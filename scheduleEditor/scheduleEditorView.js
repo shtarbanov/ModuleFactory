@@ -33,6 +33,11 @@ const scheduleEditorView = (() => {
       throw new Error('The schedule editor needs fontFamily');
     if (!(touchTarget >= 0)) throw new Error('The schedule editor needs touchTarget, in pixels');
   }
+  // the timeline's height, in pixels (a ResizeObserver in scheduleEditor.js draws it again)
+  function setHeight(height, timelineElement = timeline()) {
+    if (!(height > 0)) throw new Error('The schedule editor needs height, in pixels');
+    timelineElement.style.height = height + 'px';
+  }
   /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the box for
      typing a length, the right-click menu and the Repeat dropdown; options as checkInputs() takes. */
   function build(container, options) {
@@ -63,7 +68,7 @@ const scheduleEditorView = (() => {
     for (const key of COLOR_KEYS) root.style.setProperty(colorVariable(key), options.colors[key]);
     root.style.fontFamily = fontFamily = options.fontFamily;
     touchTarget = options.touchTarget;
-    find('.timeline').style.height = options.height + 'px';
+    setHeight(options.height, find('.timeline'));
     elements = {
       timeline: find('.timeline'),
       wave: find('.wave'),
@@ -230,6 +235,7 @@ const scheduleEditorView = (() => {
   }
 
   return {
+    setHeight,
     build,
     checkInputs,
     // the editor's elements: timeline, wave, lengthInput, contextMenu, repeatMenu, repeatCustom, repeatInput

@@ -17,7 +17,8 @@
                            menus), surfaceLine (menu borders), inputBackground, accent (selected and
                            hovered), textOnColor (text on accent and remove), remove,
                            shadow (a CSS box-shadow, for the menus)
-     height                the timeline's height in pixels (required); its width is the container's
+     height                the timeline's height in pixels (required; setHeight() changes it); its
+                           width is the container's
      fontFamily            the font family of all its text, for example 'Inter, sans-serif' (required)
      touchTarget           the smallest area a finger can hit, in pixels (required): a press from a
                            finger counts anything within that size around it; mouse and pen
@@ -51,6 +52,8 @@ const scheduleEditor = (() => {
     // a line where a run is: a time on the timeline (the delay, then one cycle), or null for none
     showRunTime: (timelineTime) => scheduleEditorDrawing.showRunTime(timelineTime),
     redraw: draw,
+    // another timeline height in pixels (the host's window was resized); it draws again by itself
+    setHeight: (height) => scheduleEditorView.setHeight(height),
     // closes the length box (keeping what was typed) and the menus
     closePopups() {
       scheduleEditorLengthBox.close(true);

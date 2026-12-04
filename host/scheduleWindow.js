@@ -1,6 +1,7 @@
 /* The schedule window: the schedule editor in it, drawing it again after a change, the component
-   it shows, opening and closing it, its buttons (fit, undo, redo, close, Start/Stop), its
-   keyboard shortcuts, and resizing it from its far side, bottom and the corner between them. */
+   it shows, opening and closing it (the Schedule button, ×, Escape, a press outside it), placing
+   it beside the Schedule button, its buttons (fit, undo, redo, close, Start/Stop), its keyboard
+   shortcuts, and resizing it from its far side, bottom and the corner between them. */
 const scheduleWindow = (() => {
   const windowElement = document.querySelector('.scheduleWindow');
   const isOpen = () => !windowElement.hidden;
@@ -10,14 +11,13 @@ const scheduleWindow = (() => {
     SIZE_KEY = 'scheduleModule-window-size';
   // the size now: the one kept in the browser, if any
   let size = (() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SIZE_KEY));
-        if (saved && saved.width > 0 && saved.editorHeight > 0)
-          return { width: saved.width, editorHeight: saved.editorHeight };
-      } catch (error) {}
-      return { ...WINDOW_SIZE };
-    })(),
-    shift = { x: 0, y: 0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem(SIZE_KEY));
+      if (saved && saved.width > 0 && saved.editorHeight > 0)
+        return { width: saved.width, editorHeight: saved.editorHeight };
+    } catch (error) {}
+    return { ...WINDOW_SIZE };
+  })();
   windowElement.style.width = size.width + 'px';
   const editor = scheduleEditor.create($('scheduleEditor'), {
     limits: sampleSchedule.LIMITS,
@@ -73,25 +73,57 @@ const scheduleWindow = (() => {
     else scheduleRun.start(render);
     render();
   });
-  // × closes the window (a running schedule keeps running); the Schedule button above the component opens it again
-  $('closeWindow').addEventListener('click', () => {
+  /* To the right of the Schedule button above the component, or to its left when there is no
+     room; the arrow aims at the button's middle. In a help demo the window is the whole page. */
+  function place() {
+    if (isOpen() && !document.documentElement.classList.contains('demo'))
+      placeBesideButton(windowElement, $('openWindow'));
+  }
+  // closing leaves a running schedule running; the Schedule button opens the window again
+  function closeWindow() {
+    if (!isOpen()) return;
     editor.closePopups();
     windowElement.hidden = true;
     componentPreview.show();
+  }
+  function openWindow() {
+    openWindowBeside(windowElement);
+    render();
+    place();
+  }
+  const toggleWindow = () => (isOpen() ? closeWindow() : openWindow());
+  $('closeWindow').addEventListener('click', () => {
+    closeWindow();
     $('openWindow').focus();
   });
-  function openWindow() {
-    if (isOpen()) return;
-    windowElement.hidden = false;
-    render();
-  }
-  $('openWindow').addEventListener('click', openWindow);
+  $('openWindow').addEventListener('click', toggleWindow);
   $('openWindow').addEventListener('keydown', event => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openWindow();
+      toggleWindow();
     }
   });
+  /* A press outside the window closes it, except on the Schedule button, the component picker
+     (which shows another component in it) and the help window. */
+  document.addEventListener('pointerdown', event => {
+    if (
+      isOpen() &&
+      event.isTrusted &&
+      !windowElement.contains(event.target) &&
+      !event.target.closest('#openWindow, #typePicker, #helpWindow')
+    )
+      closeWindow();
+  });
+  /* Escape closes the window, unless the editor used it first (to close one of its menus or
+     boxes, which it shows with preventDefault) or the help window is open. */
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !$('helpWindow').open) {
+      const focusInside = windowElement.contains(document.activeElement);
+      closeWindow();
+      if (focusInside) $('openWindow').focus();
+    }
+  });
+  addEventListener('resize', place);
   $('fit').addEventListener('click', () => editor.fit());
   $('undo').addEventListener('click', () => {
     sampleSchedule.undo();
@@ -118,33 +150,35 @@ const scheduleWindow = (() => {
   });
 
   /* ---- resizing ----
-     Handles on the far side (the right, away from the arrow), the bottom and the corner between
-     them set the window's width and the timeline's height. The side with the arrow and the top
-     stay where they are: the window is shifted (its left and top) to make up for the page moving
-     it. The size is kept in the browser. */
-  function setShift(x, y) {
-    shift = { x, y };
-    windowElement.style.left = x ? x + 'px' : '';
-    windowElement.style.top = y ? y + 'px' : '';
-  }
+     Handles on the far side (away from the arrow), the bottom and the corner between them set
+     the window's width and the timeline's height. The side with the arrow stays beside the
+     Schedule button (place), so the far side follows the pointer, as do the bottom and the
+     corner. While dragging, the window stays on the screen and on its side of the button. The
+     size is kept in the browser. */
   function resizeWindow(width, editorHeight) {
-    const before = windowElement.getBoundingClientRect();
     size = {
-      width: Math.max(WINDOW_MIN.width, Math.round(width)),
-      editorHeight: Math.max(WINDOW_MIN.editorHeight, Math.round(editorHeight))
+      width: Math.max(WINDOW_MIN.width, Math.floor(width)),
+      editorHeight: Math.max(WINDOW_MIN.editorHeight, Math.floor(editorHeight))
     };
     windowElement.style.width = size.width + 'px';
     editor.setHeight(size.editorHeight);
-    const after = windowElement.getBoundingClientRect();
-    setShift(shift.x + before.left - after.left, shift.y + before.top - after.top);
+    place();
   }
   function saveSize() {
     try {
       localStorage.setItem(SIZE_KEY, JSON.stringify(size));
     } catch (error) {}
   }
-  // pixels the far side can move outward on the page
-  const roomRight = () => innerWidth - 4 - windowElement.getBoundingClientRect().right;
+  // pixels the far side can move outward, and the timeline's height can grow, on screen
+  function room() {
+    const box = windowElement.getBoundingClientRect(),
+      flipped = windowElement.classList.contains('flip');
+    return {
+      farSide: flipped ? -1 : 1,
+      width: flipped ? box.left - 8 : innerWidth - 8 - box.right,
+      height: innerHeight - 8 - box.bottom
+    };
+  }
   let resizing = null;
   for (const handle of windowElement.querySelectorAll('[data-resize]')) {
     const sideways = handle.dataset.resize !== 'bottom',
@@ -159,16 +193,15 @@ const scheduleWindow = (() => {
         x: event.clientX,
         y: event.clientY,
         size: { ...size },
-        room: roomRight()
+        room: room()
       };
     });
     handle.addEventListener('pointermove', event => {
       const r = resizing;
       if (!r || r.handle !== handle) return;
-      resizeWindow(
-        r.size.width + (sideways ? Math.min(r.room, event.clientX - r.x) : 0),
-        r.size.editorHeight + (down ? event.clientY - r.y : 0)
-      );
+      const outward = sideways ? Math.min(r.room.width, (event.clientX - r.x) * r.room.farSide) : 0,
+        downward = down ? Math.min(r.room.height, event.clientY - r.y) : 0;
+      resizeWindow(r.size.width + outward, r.size.editorHeight + downward);
     });
     for (const type of ['pointerup', 'pointercancel'])
       handle.addEventListener(type, () => {
@@ -178,10 +211,9 @@ const scheduleWindow = (() => {
       });
   }
   const corner = windowElement.querySelector('[data-resize=corner]');
-  // double-click: the original size and place, no longer kept in the browser
+  // double-click: the original size, no longer kept in the browser
   corner.addEventListener('dblclick', () => {
     resizeWindow(WINDOW_SIZE.width, WINDOW_SIZE.editorHeight);
-    setShift(0, 0);
     try {
       localStorage.removeItem(SIZE_KEY);
     } catch (error) {}
@@ -196,11 +228,13 @@ const scheduleWindow = (() => {
     }[event.key];
     if (!step) return;
     event.preventDefault();
-    resizeWindow(size.width + Math.min(roomRight(), step[0]), size.editorHeight + step[1]);
+    const r = room();
+    resizeWindow(
+      size.width + Math.min(r.width, step[0] * r.farSide),
+      size.editorHeight + Math.min(r.height, step[1])
+    );
     saveSize();
   });
-  // a resized page lays the window out again where it belongs, at the same size
-  addEventListener('resize', () => setShift(0, 0));
 
-  return { editor, render, setComponentType, isOpen };
+  return { editor, render, setComponentType, isOpen, place };
 })();

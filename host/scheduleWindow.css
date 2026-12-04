@@ -1,28 +1,40 @@
-/* The schedule window around the schedule editor: its frame and head, the Start/Stop button
-   the editor places in its timeline, and the areas on its far side (away from the arrow), its
-   bottom and the corner between them that resize it, which are not drawn: the cursor shows them. */
+/* The schedule window around the schedule editor: its frame, placed beside the Schedule button
+   (on its left with class flip), its arrow aiming at the button (--arrow-y), its head, the
+   Start/Stop button the editor places in its timeline, and the areas on its far side (away from
+   the arrow), its bottom and the corner between them that resize it, which are not drawn: the
+   cursor shows them. */
 .scheduleWindow {
   width: 370px;
-  max-width: 100%;
-  justify-self: center;
+  max-width: calc(100vw - 16px);
+  position: absolute;
+  z-index: 10;
   background: var(--pop);
   border: 1px solid var(--popline);
   border-radius: 10px;
   box-shadow: var(--shadow);
   padding: 10px 12px 12px;
-  position: relative;
+}
+.scheduleWindow[hidden] {
+  display: none;
 }
 .scheduleWindow::before {
   content: '';
   position: absolute;
   left: -8px;
-  top: 38px;
+  top: calc(var(--arrow-y, 28px) - 7px);
   width: 14px;
   height: 14px;
   background: var(--pop);
   border-left: 1px solid var(--popline);
   border-bottom: 1px solid var(--popline);
   transform: rotate(45deg);
+}
+.scheduleWindow.flip::before {
+  left: auto;
+  right: -8px;
+  border: 0;
+  border-right: 1px solid var(--popline);
+  border-top: 1px solid var(--popline);
 }
 .head {
   display: flex;
@@ -68,6 +80,10 @@
   width: 8px;
   cursor: ew-resize;
 }
+.flip > .resizeEdge[data-resize='side'] {
+  right: auto;
+  left: -4px;
+}
 .resizeEdge[data-resize='bottom'] {
   left: 0;
   right: 0;
@@ -85,11 +101,11 @@
   touch-action: none;
   border-radius: 4px;
 }
+.flip > .resizeCorner {
+  right: auto;
+  left: -6px;
+  cursor: nesw-resize;
+}
 .resizeCorner:focus-visible {
   outline: 2px solid var(--accent);
-}
-@media (max-width: 820px) {
-  .scheduleWindow::before {
-    display: none;
-  }
 }

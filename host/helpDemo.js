@@ -18,8 +18,8 @@ function playHelpDemo(n) {
     pointer.style.transform = `translate(${x}px,${y}px)`;
     pointer.classList.toggle('down', pressed);
   };
-  const handCursor = (on) => pointer.classList.toggle('hand', on),
-    hint = (text) => {
+  const handCursor = on => pointer.classList.toggle('hand', on),
+    hint = text => {
       pointer.querySelector('b').textContent = text || '';
     };
   const client = () => {
@@ -36,17 +36,17 @@ function playHelpDemo(n) {
         isPrimary: true,
         button: 0,
         buttons: pressed ? 1 : 0,
-        ...client(),
-      }),
+        ...client()
+      })
     );
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
-    nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+  const sleep = ms => new Promise(r => setTimeout(r, ms)),
+    nextFrame = () => new Promise(r => requestAnimationFrame(r));
   const spot = (selector, dy) => {
     const r = document.querySelector(selector).getBoundingClientRect(),
       b = timeline.getBoundingClientRect();
     return [
       r.left + r.width / 2 - b.left,
-      dy === undefined ? r.top + r.height / 2 - b.top : r.top - b.top + dy,
+      dy === undefined ? r.top + r.height / 2 - b.top : r.top - b.top + dy
     ];
   };
   async function move([tx, ty], ms = 650) {
@@ -90,14 +90,14 @@ function playHelpDemo(n) {
           bubbles: true,
           cancelable: true,
           deltaY: dy,
-          ...client(),
-        }),
+          ...client()
+        })
       );
       await sleep(70);
     }
   }
   const by = ([a, b], dx, dy = 0) => [a + dx, b + dy];
-  const edge = (i) => spot(`[data-edge="${i}"]`, 16);
+  const edge = i => spot(`[data-edge="${i}"]`, 16);
   const PLAYS = [
     async () => {
       await move(edge(0));
@@ -109,7 +109,7 @@ function playHelpDemo(n) {
     },
     async () => {
       const top = spot('[data-step-top="1"]'),
-        { y } = editor.layout(),
+        stateY = editor.layout().y,
         here = steps()[1].state,
         target = steps()[0].state;
       await move(top);
@@ -117,11 +117,11 @@ function playHelpDemo(n) {
       for (const state of [
         ...sampleSchedule
           .componentType()
-          .states.map((s) => s.name)
-          .filter((l) => l !== here && l !== target),
-        target,
+          .states.map(s => s.name)
+          .filter(l => l !== here && l !== target),
+        target
       ]) {
-        await move([top[0], y(state)], 800);
+        await move([top[0], stateY(state)], 800);
         await sleep(350);
       }
       await sleep(400);
@@ -183,7 +183,7 @@ function playHelpDemo(n) {
       await click('#startStop');
       await sleep(2600);
       await click('#startStop');
-    },
+    }
   ];
   const demoTypeKey = new URLSearchParams(location.search).get('type');
   (async () => {

@@ -31,7 +31,7 @@ const scheduleWindow = (() => {
       accent: 'var(--accent)',
       textOnColor: '#fff',
       remove: 'var(--stop)',
-      shadow: 'var(--shadow)',
+      shadow: 'var(--shadow)'
     },
     height: size.editorHeight,
     fontFamily: 'Inter, system-ui, sans-serif',
@@ -43,13 +43,13 @@ const scheduleWindow = (() => {
     onViewChange(canFit) {
       $('fit').disabled = !canFit;
     },
-    runButton: $('startStop'),
+    runButton: $('startStop')
   });
 
   function render() {
     const running = scheduleRun.isRunning();
     editor.showRunTime(
-      running ? sampleSchedule.runPosition(scheduleRun.time()).timelineTime : null,
+      running ? sampleSchedule.runPosition(scheduleRun.time()).timelineTime : null
     );
     $('undo').disabled = !sampleSchedule.canUndo();
     $('redo').disabled = !sampleSchedule.canRedo();
@@ -86,7 +86,7 @@ const scheduleWindow = (() => {
     render();
   }
   $('openWindow').addEventListener('click', openWindow);
-  $('openWindow').addEventListener('keydown', (event) => {
+  $('openWindow').addEventListener('keydown', event => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       openWindow();
@@ -104,7 +104,7 @@ const scheduleWindow = (() => {
     render();
   });
   // Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) undo and redo, except while typing
-  document.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', event => {
     if (!isOpen()) return;
     if (!(event.ctrlKey || event.metaKey) || document.activeElement.tagName === 'INPUT') return;
     const key = event.key.toLowerCase();
@@ -131,7 +131,7 @@ const scheduleWindow = (() => {
     const before = windowElement.getBoundingClientRect();
     size = {
       width: Math.max(WINDOW_MIN.width, Math.round(width)),
-      editorHeight: Math.max(WINDOW_MIN.editorHeight, Math.round(editorHeight)),
+      editorHeight: Math.max(WINDOW_MIN.editorHeight, Math.round(editorHeight))
     };
     windowElement.style.width = size.width + 'px';
     editor.setHeight(size.editorHeight);
@@ -149,7 +149,7 @@ const scheduleWindow = (() => {
   for (const handle of windowElement.querySelectorAll('[data-resize]')) {
     const sideways = handle.dataset.resize !== 'bottom',
       down = handle.dataset.resize !== 'side';
-    handle.addEventListener('pointerdown', (event) => {
+    handle.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
       event.preventDefault();
       editor.closePopups();
@@ -159,15 +159,15 @@ const scheduleWindow = (() => {
         x: event.clientX,
         y: event.clientY,
         size: { ...size },
-        room: roomRight(),
+        room: roomRight()
       };
     });
-    handle.addEventListener('pointermove', (event) => {
+    handle.addEventListener('pointermove', event => {
       const r = resizing;
       if (!r || r.handle !== handle) return;
       resizeWindow(
         r.size.width + (sideways ? Math.min(r.room, event.clientX - r.x) : 0),
-        r.size.editorHeight + (down ? event.clientY - r.y : 0),
+        r.size.editorHeight + (down ? event.clientY - r.y : 0)
       );
     });
     for (const type of ['pointerup', 'pointercancel'])
@@ -187,12 +187,12 @@ const scheduleWindow = (() => {
     } catch (error) {}
   });
   // arrow keys on the corner: left and right move the far side, up and down the bottom
-  corner.addEventListener('keydown', (event) => {
+  corner.addEventListener('keydown', event => {
     const step = {
       ArrowLeft: [-10, 0],
       ArrowRight: [10, 0],
       ArrowUp: [0, -10],
-      ArrowDown: [0, 10],
+      ArrowDown: [0, 10]
     }[event.key];
     if (!step) return;
     event.preventDefault();

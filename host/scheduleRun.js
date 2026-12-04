@@ -28,6 +28,6 @@ const scheduleRun = (() => {
     stop,
     isRunning: () => !!run,
     // seconds since Start
-    time: () => (run ? run.time : 0),
+    time: () => (run ? run.time : 0)
   };
 })();

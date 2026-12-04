@@ -12,16 +12,16 @@ const scheduleEditorModel = (() => {
     beforeEdit = null,
     limits = null;
 
-  const copyOf = (s) => ({
+  const copyOf = s => ({
     delay: s.delay,
-    steps: s.steps.map((step) => ({ state: step.state, seconds: step.seconds })),
+    steps: s.steps.map(step => ({ state: step.state, seconds: step.seconds })),
     cycles: s.cycles,
-    repeatForever: s.repeatForever,
+    repeatForever: s.repeatForever
   });
   // another component's schedule and states; nothing selected
   function load(newSchedule, newStates) {
     schedule = copyOf(newSchedule);
-    states = newStates.map((s) => ({ ...s }));
+    states = newStates.map(s => ({ ...s }));
     selectedStep = -1;
     beforeEdit = null;
   }
@@ -36,7 +36,7 @@ const scheduleEditorModel = (() => {
   const runLength = () => schedule.delay + period() * schedule.cycles;
   function stepStartTimes() {
     let a = schedule.delay;
-    return schedule.steps.map((x) => {
+    return schedule.steps.map(x => {
       const r = a;
       a += x.seconds;
       return r;
@@ -46,15 +46,15 @@ const scheduleEditorModel = (() => {
   function stepAtTime(time) {
     const startTimes = stepStartTimes();
     return schedule.steps.findIndex(
-      (step, i) => time >= startTimes[i] && time < startTimes[i] + step.seconds,
+      (step, i) => time >= startTimes[i] && time < startTimes[i] + step.seconds
     );
   }
-  const stateNames = () => states.map((s) => s.name);
-  const stateOf = (name) => states.find((s) => s.name === name);
-  const stateTitle = (name) => (stateOf(name) ? stateOf(name).title : name);
+  const stateNames = () => states.map(s => s.name);
+  const stateOf = name => states.find(s => s.name === name);
+  const stateTitle = name => (stateOf(name) ? stateOf(name).title : name);
   // a state's fill color; 'none' for the rest state
-  const stateColor = (name) => (stateOf(name) && stateOf(name).color) || 'none';
-  const restState = () => (states.find((s) => !s.color) || states[0]).name;
+  const stateColor = name => (stateOf(name) && stateOf(name).color) || 'none';
+  const restState = () => (states.find(s => !s.color) || states[0]).name;
 
   // ---- edits ----
   function beginEdit() {
@@ -90,7 +90,7 @@ const scheduleEditorModel = (() => {
      from the step beside it. */
   function otherState(here, neighbor) {
     const names = stateNames();
-    return names.find((s) => s !== here && s !== neighbor) || names.find((s) => s !== here);
+    return names.find(s => s !== here && s !== neighbor) || names.find(s => s !== here);
   }
   // a new step as long as step i, in another state; with two states it also needs one in step i's state, or it would merge with its neighbor
   function insertStep(i, after) {
@@ -129,7 +129,7 @@ const scheduleEditorModel = (() => {
       schedule.repeatForever = false;
     }
   }
-  const isRepeat = (n) =>
+  const isRepeat = n =>
     n === 0 ? schedule.repeatForever : !schedule.repeatForever && n === schedule.cycles;
   function select(i) {
     selectedStep = i;
@@ -177,6 +177,6 @@ const scheduleEditorModel = (() => {
     setDelay,
     setRepeat,
     isRepeat,
-    select,
+    select
   };
 })();

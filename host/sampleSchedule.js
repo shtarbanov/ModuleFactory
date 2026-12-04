@@ -18,7 +18,7 @@ const sampleSchedule = (() => {
       delay: 0,
       steps: componentType().start.map(([state, seconds]) => ({ state, seconds })),
       cycles: 10,
-      repeatForever: false,
+      repeatForever: false
     };
     past = [];
     future = [];
@@ -41,10 +41,10 @@ const sampleSchedule = (() => {
     schedule = future.pop();
   }
 
-  const stateOf = (name) => componentType().states.find((s) => s.name === name);
-  const stateTitle = (name) => stateOf(name).title;
+  const stateOf = name => componentType().states.find(s => s.name === name);
+  const stateTitle = name => stateOf(name).title;
   // a state's color, 'none' for the rest state
-  const stateColor = (name) => stateOf(name).color || 'none';
+  const stateColor = name => stateOf(name).color || 'none';
   const period = () => schedule.steps.reduce((a, b) => a + b.seconds, 0);
   const runLength = () => schedule.delay + period() * schedule.cycles;
 
@@ -75,7 +75,7 @@ const sampleSchedule = (() => {
   function syringeFill({ waiting, cycleTime }) {
     if (waiting) return 1;
     const steps = schedule.steps,
-      time = (s) => steps.reduce((sum, x) => sum + (x.state === s ? x.seconds : 0), 0);
+      time = s => steps.reduce((sum, x) => sum + (x.state === s ? x.seconds : 0), 0);
     const pushTime = time('onPush'),
       pullTime = time('onPull');
     let fill = 1,
@@ -108,6 +108,6 @@ const sampleSchedule = (() => {
     runLength,
     runPosition,
     stepInCycle,
-    syringeFill,
+    syringeFill
   };
 })();

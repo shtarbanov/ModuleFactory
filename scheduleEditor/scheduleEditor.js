@@ -6,6 +6,8 @@
    change anything (onViewChange).
    Undo, running the schedule and the window around it belong to the host. Besides its own
    elements, it listens on the document only to close its menus (Escape, a press outside them).
+   An Escape it uses (closing a menu or the length box) is marked with preventDefault(), so a host
+   that closes its window on Escape should skip events with defaultPrevented.
 
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
@@ -50,10 +52,10 @@ const scheduleEditor = (() => {
       draw();
     },
     // a line where a run is: a time on the timeline (the delay, then one cycle), or null for none
-    showRunTime: (timelineTime) => scheduleEditorDrawing.showRunTime(timelineTime),
+    showRunTime: timelineTime => scheduleEditorDrawing.showRunTime(timelineTime),
     redraw: draw,
     // another timeline height in pixels (the host's window was resized); it draws again by itself
-    setHeight: (height) => scheduleEditorView.setHeight(height),
+    setHeight: height => scheduleEditorView.setHeight(height),
     // closes the length box (keeping what was typed) and the menus
     closePopups() {
       scheduleEditorLengthBox.close(true);
@@ -70,9 +72,9 @@ const scheduleEditor = (() => {
         y,
         base,
         margin: scheduleEditorView.margin,
-        plotWidth: scheduleEditorView.plotWidth(),
+        plotWidth: scheduleEditorView.plotWidth()
       };
-    },
+    }
   };
   function create(container, options = {}) {
     if (created) throw new Error('One schedule editor per page');

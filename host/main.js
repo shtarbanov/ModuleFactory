@@ -1,6 +1,6 @@
 /* Start-up: the component type picker, the first component, and the help demo when the page is
    one (?demo=N). */
-$('typePicker').addEventListener('click', (event) => {
+$('typePicker').addEventListener('click', event => {
   const b = event.target.closest('[data-type]');
   if (b) scheduleWindow.setComponentType(b.dataset.type);
 });

@@ -100,7 +100,7 @@
           '<b>Remove a step.</b> Click − under the + to remove the selected step (or the last one). Or drag its edge back to its start until Remove shows, then let go. You can also drag its top up or down out of the timeline.',
           '<b>One time delay.</b> Drag the leftmost point to the right to wait before the steps start. The wait happens once, before the first cycle, and is striped; it is not repeated. To type its length, double-click the delay.',
           '<b>Zoom and pan.</b> Scroll over the timeline to zoom around the pointer, or pinch it with two fingers. Or drag the time axis: left to see more time, right to see less. When zoomed in, drag empty space, drag the bar under the timeline, or Shift+scroll to move along it. The corners button at the top fits the period within the view again.',
-          '<b>Cycles to Repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule on the component, and a line shows where it is in the cycle. Undo and redo are the arrows at the top, or Ctrl+Z and Ctrl+Y.',
+          '<b>Cycles to Repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule on the component, and a line shows where it is in the cycle. Undo and redo are the arrows at the top, or Ctrl+Z and Ctrl+Y.'
         ];
         const params = new URLSearchParams(location.search),
           type = params.get('type') || 'pump',
@@ -109,10 +109,10 @@
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
         const demos = document.getElementById('demos');
         demos.innerHTML = CAPTIONS.map(
-          (caption) =>
+          caption =>
             '<figure class="demo"><iframe tabindex="-1" loading="lazy"></iframe><figcaption>' +
             caption +
-            '</figcaption></figure>',
+            '</figcaption></figure>'
         ).join('');
         demos.querySelectorAll('iframe').forEach((frame, i) => {
           const address = new URL(page, location.href);

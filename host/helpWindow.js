@@ -10,6 +10,6 @@ $('help').addEventListener('click', () => {
 });
 $('helpWindow').addEventListener('close', () => $('helpPage').removeAttribute('src'));
 $('helpClose').addEventListener('click', () => $('helpWindow').close());
-$('helpWindow').addEventListener('click', (event) => {
+$('helpWindow').addEventListener('click', event => {
   if (event.target === event.currentTarget) $('helpWindow').close();
 });

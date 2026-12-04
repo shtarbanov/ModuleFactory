@@ -20,18 +20,20 @@ const scheduleEditorView = (() => {
     'accent',
     'textOnColor',
     'remove',
-    'shadow',
+    'shadow'
   ];
-  const colorVariable = (key) => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
+  const colorVariable = key => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
   // the host's colors, height, font family and touch target (see scheduleEditor.js)
-  function checkInputs({ colors, height, fontFamily, touchTarget }) {
+  function checkInputs(options) {
+    const colors = options.colors;
     for (const key of COLOR_KEYS)
       if (!(colors && typeof colors[key] === 'string' && colors[key]))
         throw new Error('The schedule editor needs colors.' + key);
-    if (!(height > 0)) throw new Error('The schedule editor needs height, in pixels');
-    if (!(typeof fontFamily === 'string' && fontFamily))
+    if (!(options.height > 0)) throw new Error('The schedule editor needs height, in pixels');
+    if (!(typeof options.fontFamily === 'string' && options.fontFamily))
       throw new Error('The schedule editor needs fontFamily');
-    if (!(touchTarget >= 0)) throw new Error('The schedule editor needs touchTarget, in pixels');
+    if (!(options.touchTarget >= 0))
+      throw new Error('The schedule editor needs touchTarget, in pixels');
   }
   // the timeline's height, in pixels (a ResizeObserver in scheduleEditor.js draws it again)
   function setHeight(height, timelineElement = timeline()) {
@@ -59,11 +61,11 @@ const scheduleEditorView = (() => {
               repeatChoice('data-repeat-custom="1"', 'Custom…') +
               '<input class="repeatInput" type="text" inputmode="numeric"' +
               ' aria-label="Repeat count" hidden>' +
-              repeatChoice('data-repeat-count="0"', '∞ Forever'),
-          ),
-      ),
+              repeatChoice('data-repeat-count="0"', '∞ Forever')
+          )
+      )
     );
-    const find = (selector) => container.querySelector(selector);
+    const find = selector => container.querySelector(selector);
     const root = find('.scheduleEditor');
     for (const key of COLOR_KEYS) root.style.setProperty(colorVariable(key), options.colors[key]);
     root.style.fontFamily = fontFamily = options.fontFamily;
@@ -76,7 +78,7 @@ const scheduleEditorView = (() => {
       contextMenu: find('.contextMenu'),
       repeatMenu: find('.repeatMenu'),
       repeatCustom: find('[data-repeat-custom]'),
-      repeatInput: find('.repeatInput'),
+      repeatInput: find('.repeatInput')
     };
   }
   const timeline = () => elements.timeline;
@@ -98,10 +100,10 @@ const scheduleEditorView = (() => {
   const isZoomedIn = () => !!view && view.span < scheduleEditorModel.timelineLength() - EPSILON;
   const isWholeTimelineShown = () => !isZoomedIn();
   // the timeline is longer than a view this many seconds wide
-  const overflows = (span) => scheduleEditorModel.timelineLength() > span + EPSILON;
+  const overflows = span => scheduleEditorModel.timelineLength() > span + EPSILON;
   // time on the timeline to x, and back
-  const X = (t) => margin.left + (t - viewStart) * pixelsPerSecond;
-  const timeAt = (x) => (x - margin.left) / pixelsPerSecond + viewStart;
+  const X = t => margin.left + (t - viewStart) * pixelsPerSecond;
+  const timeAt = x => (x - margin.left) / pixelsPerSecond + viewStart;
   function setView(newView) {
     view = newView;
   }
@@ -117,10 +119,10 @@ const scheduleEditorView = (() => {
         pixelsPerSecond: Math.min(
           scaleAtPress,
           plotWidth() /
-            Math.max(scheduleEditorModel.limits().stepMin, scheduleEditorModel.timelineLength()),
+            Math.max(scheduleEditorModel.limits().stepMin, scheduleEditorModel.timelineLength())
         ),
         viewStart: 0,
-        whole: true,
+        whole: true
       };
   }
   // after the drag the frozen scale stays, except that a whole timeline that no longer fits is fit again
@@ -168,7 +170,7 @@ const scheduleEditorView = (() => {
   // the left margin fits the longest state title (On, Forward…)
   function fitLeftMargin() {
     const titles = scheduleEditorModel.stateNames().map(scheduleEditorModel.stateTitle);
-    margin.left = Math.ceil(Math.max(...titles.map((l) => textWidth(l, '11px')))) + 16;
+    margin.left = Math.ceil(Math.max(...titles.map(l => textWidth(l, '11px')))) + 16;
   }
 
   // the timeline's size, each state's height (y), and the rest state's (base)
@@ -177,7 +179,7 @@ const scheduleEditorView = (() => {
       H = timeline().clientHeight,
       L = scheduleEditorModel.stateNames(),
       n = L.length;
-    const y = (s) => margin.top + (L.indexOf(s) * (H - margin.top - margin.bottom - 12)) / (n - 1);
+    const y = s => margin.top + (L.indexOf(s) * (H - margin.top - margin.bottom - 12)) / (n - 1);
     const base = y(scheduleEditorModel.restState());
     return { W, H, y, base };
   }
@@ -225,7 +227,7 @@ const scheduleEditorView = (() => {
       const inset = Math.min(r.width, r.height) / 2,
         distance = Math.hypot(
           Math.max(r.left + inset - x, 0, x - (r.right - inset)),
-          Math.max(r.top + inset - y, 0, y - (r.bottom - inset)),
+          Math.max(r.top + inset - y, 0, y - (r.bottom - inset))
         ),
         area = r.width * r.height;
       if (!best || distance < best.distance || (distance === best.distance && area < best.area))
@@ -267,6 +269,6 @@ const scheduleEditorView = (() => {
     lengthLabelY,
     pointerPosition,
     stepAt,
-    hitOf,
+    hitOf
   };
 })();

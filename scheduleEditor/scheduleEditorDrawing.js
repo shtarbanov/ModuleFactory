@@ -27,7 +27,7 @@ const scheduleEditorDrawing = (() => {
     if (layout === 'none') return '';
     const number = `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${formatSeconds(seconds)}</tspan>`;
     if (layout === 'number') return number;
-    const small = (text) =>
+    const small = text =>
       `<tspan x="${x}" dy="11" style="font-size:10px;font-weight:400">${text}</tspan>`;
     return number + small('sec') + (note ? small(note) : '');
   }
@@ -61,7 +61,7 @@ const scheduleEditorDrawing = (() => {
       startTimes: scheduleEditorModel.stepStartTimes(),
       selectedStep: scheduleEditorModel.selectedStep(),
       drag: scheduleEditorPointer.drag(),
-      runTimelineTime,
+      runTimelineTime
     };
   }
   function draw() {
@@ -106,7 +106,7 @@ const scheduleEditorDrawing = (() => {
   function ticks(f) {
     const minSpacing = 38 / f.pixelsPerSecond,
       spacing =
-        [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find((v) => v >= minSpacing) || 300;
+        [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find(v => v >= minSpacing) || 300;
     let out = '';
     for (
       let t = Math.max(0, Math.floor(f.viewStart / spacing + EPSILON) * spacing);
@@ -130,8 +130,8 @@ const scheduleEditorDrawing = (() => {
       scheduleEditorModel
         .stateNames()
         .map(
-          (l) =>
-            `<text data-state-label="${l}" x="${x}" y="${f.y(l) + 4}" text-anchor="end">${scheduleEditorModel.stateTitle(l)}</text>`,
+          l =>
+            `<text data-state-label="${l}" x="${x}" y="${f.y(l) + 4}" text-anchor="end">${scheduleEditorModel.stateTitle(l)}</text>`
         )
         .join('') + `<text x="${x}" y="${f.rulerY + 18}" text-anchor="end">sec</text>`
     );
@@ -153,7 +153,7 @@ const scheduleEditorDrawing = (() => {
       mid = (a + b) / 2;
     const cycleLength = formatSeconds(scheduleEditorModel.period()) + ' sec',
       label = ['Period (' + cycleLength + ')', cycleLength].find(
-        (t) => textWidth(t, '10px') + 20 <= b - a,
+        t => textWidth(t, '10px') + 20 <= b - a
       ),
       half = label ? textWidth(label, '10px') / 2 + 4 : 0;
     return `<g class="periodMark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--scheduleEditorSurface)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
@@ -244,7 +244,7 @@ const scheduleEditorDrawing = (() => {
         f.drag && f.drag.delayHandle,
         'var(--scheduleEditorMutedText)',
         'data-delay-handle="1"',
-        f.delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay',
+        f.delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay'
       )
     );
   }
@@ -258,8 +258,8 @@ const scheduleEditorDrawing = (() => {
           f.drag && f.drag.edge === i,
           i === f.steps.length - 1 ? 'var(--scheduleEditorMutedText)' : 'transparent',
           `data-edge="${i}"`,
-          'Drag to change the length',
-        ),
+          'Drag to change the length'
+        )
       )
       .join('');
   }
@@ -281,7 +281,7 @@ const scheduleEditorDrawing = (() => {
         left: bx + 'px',
         top: by + 27 + 'px',
         width: bw + 'px',
-        height: '28px',
+        height: '28px'
       });
     return `<g class="repeat${scheduleEditorMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--scheduleEditorText)">${forever ? '∞' : runtime}</tspan></text></g>`;
   }
@@ -319,7 +319,7 @@ const scheduleEditorDrawing = (() => {
     return removeLabel(
       f,
       f.X(f.startTimes[drag.edge] + f.steps[drag.edge].seconds),
-      f.H - f.margin.bottom - 20,
+      f.H - f.margin.bottom - 20
     );
   }
   function runMarker(f) {

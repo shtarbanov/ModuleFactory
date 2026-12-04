@@ -16,7 +16,7 @@ const scheduleEditorLengthBox = (() => {
     const layout = scheduleEditorDrawing.lengthLayout(
         seconds,
         seconds * scheduleEditorView.pixelsPerSecond(),
-        isDelay ? 'delay' : '',
+        isDelay ? 'delay' : ''
       ),
       lift = layout === 'full' ? (isDelay ? 11 : 5) : 0;
     const color =
@@ -26,7 +26,7 @@ const scheduleEditorLengthBox = (() => {
     Object.assign(input.style, {
       left: clamp(x, 20, scheduleEditorView.timeline().clientWidth - 20) + 'px',
       top: scheduleEditorView.lengthLabelY(ly) - lift + 'px',
-      color,
+      color
     });
     input.dataset.which = which;
     const { stepMin, secondsMax } = scheduleEditorModel.limits();
@@ -60,11 +60,13 @@ const scheduleEditorLengthBox = (() => {
   function attach() {
     input = scheduleEditorView.elements().lengthInput;
     input.addEventListener('input', fitWidth);
-    input.addEventListener('keydown', (event) => {
+    input.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         event.preventDefault();
         close(true);
       } else if (event.key === 'Escape') {
+        // used here: the host's own Escape (closing its window) is left alone
+        event.preventDefault();
         event.stopPropagation();
         close(false);
       }

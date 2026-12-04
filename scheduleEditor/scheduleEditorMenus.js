@@ -32,14 +32,14 @@ const scheduleEditorMenus = (() => {
   function closeContextMenu() {
     contextMenu.hidden = true;
   }
-  const edit = (change) => scheduleEditorActions.editKeepingScale(change);
+  const edit = change => scheduleEditorActions.editKeepingScale(change);
   function stepMenu(i) {
     const steps = scheduleEditorModel.steps(),
       here = steps[i].state;
     return [
       { label: 'Set length…', run: () => scheduleEditorLengthBox.open(i) },
       '-',
-      ...scheduleEditorModel.stateNames().map((l) => ({
+      ...scheduleEditorModel.stateNames().map(l => ({
         label: scheduleEditorModel.stateTitle(l),
         on: l === here,
         run: () => {
@@ -48,23 +48,23 @@ const scheduleEditorMenus = (() => {
               scheduleEditorModel.setStepState(i, l);
               scheduleEditorModel.mergeSameStates();
             });
-        },
+        }
       })),
       '-',
       {
         label: 'Insert step before',
-        run: () => edit(() => scheduleEditorModel.insertStep(i, false)),
+        run: () => edit(() => scheduleEditorModel.insertStep(i, false))
       },
       {
         label: 'Insert step after',
-        run: () => edit(() => scheduleEditorModel.insertStep(i, true)),
+        run: () => edit(() => scheduleEditorModel.insertStep(i, true))
       },
       '-',
       {
         label: 'Remove',
         disabled: steps.length < 2,
-        run: () => edit(() => scheduleEditorModel.removeStep(i)),
-      },
+        run: () => edit(() => scheduleEditorModel.removeStep(i))
+      }
     ];
   }
   const delayMenu = () => [
@@ -72,8 +72,8 @@ const scheduleEditorMenus = (() => {
     {
       label: 'Remove delay',
       disabled: scheduleEditorModel.delay() === 0,
-      run: () => edit(() => scheduleEditorModel.setDelay(0)),
-    },
+      run: () => edit(() => scheduleEditorModel.setDelay(0))
+    }
   ];
   const emptyMenu = () => [
     {
@@ -82,7 +82,7 @@ const scheduleEditorMenus = (() => {
       run: () => {
         scheduleEditorView.setView(null);
         scheduleEditorDrawing.draw();
-      },
+      }
     },
     {
       label: 'Add a step',
@@ -91,8 +91,8 @@ const scheduleEditorMenus = (() => {
           const steps = scheduleEditorModel.steps(),
             last = steps[steps.length - 1];
           scheduleEditorModel.addStep(scheduleEditorModel.otherState(last.state), last.seconds);
-        }),
-    },
+        })
+    }
   ];
   function openMenuAt(event) {
     event.preventDefault();
@@ -127,7 +127,7 @@ const scheduleEditorMenus = (() => {
     const count = scheduleEditorModel.cycles();
     repeatCustom.classList.toggle(
       'on',
-      !scheduleEditorModel.repeatForever() && count !== 10 && count !== 20,
+      !scheduleEditorModel.repeatForever() && count !== 10 && count !== 20
     );
     repeatCustom.hidden = false;
     repeatInput.hidden = true;
@@ -155,7 +155,7 @@ const scheduleEditorMenus = (() => {
   function attach() {
     ({ contextMenu, repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
     // a finger's long press is handled by scheduleEditorPointer, not by the browser's menu event
-    scheduleEditorView.elements().wave.addEventListener('contextmenu', (event) => {
+    scheduleEditorView.elements().wave.addEventListener('contextmenu', event => {
       if (event.pointerType === 'touch') event.preventDefault();
       else openMenuAt(event);
     });
@@ -169,7 +169,7 @@ const scheduleEditorMenus = (() => {
       repeatInput.focus();
       repeatInput.select();
     });
-    repeatInput.addEventListener('keydown', (event) => {
+    repeatInput.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         const n = Math.round(+event.target.value);
         if (n > 0) setRepeat(n);
@@ -179,7 +179,7 @@ const scheduleEditorMenus = (() => {
     // a press anywhere outside an open menu closes it
     document.addEventListener(
       'pointerdown',
-      (event) => {
+      event => {
         if (!contextMenu.contains(event.target)) closeContextMenu();
         if (
           !repeatMenu.hidden &&
@@ -188,14 +188,20 @@ const scheduleEditorMenus = (() => {
         )
           closeRepeatMenu();
       },
-      true,
+      true
     );
-    // Escape closes the menus
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      closeRepeatMenu();
-      closeContextMenu();
-    });
+    /* Escape closes an open menu, first (capture) and marked with preventDefault, so the host can
+       leave its own use of Escape (closing its window) for when no menu was open */
+    document.addEventListener(
+      'keydown',
+      event => {
+        if (event.key !== 'Escape' || (repeatMenu.hidden && contextMenu.hidden)) return;
+        event.preventDefault();
+        closeRepeatMenu();
+        closeContextMenu();
+      },
+      true
+    );
     scheduleEditorView.timeline().addEventListener('wheel', closeContextMenu);
   }
 
@@ -206,6 +212,6 @@ const scheduleEditorMenus = (() => {
     closeContextMenu,
     closeRepeatMenu,
     toggleRepeatMenu,
-    isRepeatMenuOpen: () => !repeatMenu.hidden,
+    isRepeatMenuOpen: () => !repeatMenu.hidden
   };
 })();

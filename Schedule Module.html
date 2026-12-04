@@ -145,6 +145,7 @@
         color: var(--muted);
       }
       .ctx span.on {
+        cursor: pointer;
         background: var(--accent);
         color: #fff;
       }
@@ -669,20 +670,25 @@
     </header>
     <main class="stage">
       <div class="part">
-        <div class="ctx" aria-hidden="true">
-          <span
+        <div class="ctx">
+          <span aria-hidden="true"
             ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="8" cy="8" r="6" />
               <path d="M8 2v6" /></svg
             >Off</span
           >
-          <span class="on"
+          <span
+            class="on"
+            id="openWindow"
+            role="button"
+            tabindex="0"
+            title="Open the schedule window"
             ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="8" cy="8" r="6" />
               <path d="M8 5v3l2 2" /></svg
             >Schedule</span
           >
-          <span
+          <span aria-hidden="true"
             ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="8" cy="8" r="2.2" />
               <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" /></svg
@@ -719,7 +725,7 @@
               <path d="M14 6H7a4 4 0 0 0 0 8h3" />
             </svg>
           </button>
-          <button class="icon" aria-label="Close" title="Close">
+          <button class="icon" id="closeWindow" aria-label="Close" title="Close">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="m4 4 8 8M12 4l-8 8" />
             </svg>
@@ -859,10 +865,19 @@
           });
         };
         const save = () => ({ steps: steps.map((x) => ({ ...x })), cycles, forever, delay });
+        let futureBeforeEdit = [];
         function remember() {
           past.push(save());
           if (past.length > 100) past.shift();
+          futureBeforeEdit = future;
           future = [];
+        }
+        // an edit that ended where it started (a click on a handle, a length typed again) leaves no undo step
+        function forgetIfUnchanged() {
+          if (past.length && JSON.stringify(past[past.length - 1]) === JSON.stringify(save())) {
+            past.pop();
+            future = futureBeforeEdit;
+          }
         }
         function restore(s) {
           steps = s.steps;
@@ -960,6 +975,8 @@
           M.l = Math.ceil(Math.max(...K().levels.map((l) => measure.measureText(l).width))) + 16;
         }
         function drawWave() {
+          // nothing to draw while the window is closed (it has no width)
+          if (!fig.clientWidth) return;
           fitLeftMargin();
           const { W, H, y, base } = geo(),
             T = extent(),
@@ -1161,7 +1178,8 @@
                 : `<path d="M48 75h48m-8-6 8 6-8 6" stroke="${stroke}" stroke-width="2.5" fill="none"/>`;
             s += `<path d="M10 75h30M110 75h30" stroke="${stroke}" stroke-width="2.5"/>`;
           } else {
-            const p = run ? 40 + 30 * (state === 'Push' ? 1 - phase(run.t).ph / total() : 0.5) : 55;
+            // the plunger sits left when the syringe is full and moves right as it pushes
+            const p = run ? 40 + 50 * (1 - syringeFill(phase(run.t))) : 55;
             s += `<rect x="30" y="55" width="80" height="40" rx="3" fill="${on ? c : 'var(--bg)'}" fill-opacity="${on ? 0.3 : 1}" stroke="${stroke}" stroke-width="2.5"/>`;
             s += `<path d="M110 75h30" stroke="${stroke}" stroke-width="2.5"/>`;
             s += `<path d="M${p} 58v34M${p} 75H8" stroke="${stroke}" stroke-width="3"/>`;
@@ -1178,19 +1196,42 @@
             ph = t - delay - k * P;
           return { k, u: delay + ph, wait: false, ph };
         }
+        /* How full the syringe is (1 full, 0 empty) at a point of the run: it starts full,
+           empties over the cycle's Push steps and refills over its Pull steps. */
+        function syringeFill({ wait, ph }) {
+          if (wait) return 1;
+          const time = (s) => steps.reduce((sum, x) => sum + (x.s === s ? x.t : 0), 0);
+          const pushTime = time('Push'),
+            pullTime = time('Pull');
+          let fill = 1,
+            start = 0;
+          for (const x of steps) {
+            const done = Math.min(x.t, Math.max(0, ph - start));
+            if (x.s === 'Push') fill -= done / pushTime;
+            else if (x.s === 'Pull') fill += done / pullTime;
+            fill = Math.max(0, Math.min(1, fill));
+            start += x.t;
+          }
+          return fill;
+        }
         // the whole run as people say it: 50 sec, 2 min 5 sec, 1 h 20 min
         function duration(t) {
-          if (t < 60) return fmt(t) + ' sec';
-          const m = Math.floor(t / 60),
-            sec = Math.round(t - m * 60);
-          if (m < 60) return m + ' min' + (sec ? ' ' + sec + ' sec' : '');
-          const h = Math.floor(m / 60);
-          return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+          if (Math.round(t * 100) / 100 < 60) return fmt(t) + ' sec';
+          const seconds = Math.round(t),
+            h = Math.floor(seconds / 3600),
+            m = Math.floor(seconds / 60) % 60,
+            sec = seconds % 60;
+          if (!h) return m + ' min' + (sec ? ' ' + sec + ' sec' : '');
+          return h + ' h' + (m ? ' ' + m + ' min' : '');
         }
         const runLength = () => delay + total() * cycles;
         function status() {
           if (!run) {
-            $('status').innerHTML = `${K().label} is selected.<br>Its schedule is off.`;
+            $('status').innerHTML =
+              `${K().label} is selected.<br>Its schedule is off.` +
+              (document.querySelector('.win').hidden
+                ? '<br>Click Schedule to open its window.'
+                : '');
             symbol(null);
             return;
           }
@@ -1352,6 +1393,7 @@
           else steps[+which].t = Math.max(0.1, Math.min(300, v));
           // the scale stays put; a whole timeline is refit only when it no longer fits
           if (wasWhole) view = extent() > span + 1e-9 ? null : { span, start: 0 };
+          forgetIfUnchanged();
           all();
         }
         $('lenin').addEventListener('keydown', (e) => {
@@ -1365,6 +1407,8 @@
         });
         $('lenin').addEventListener('blur', () => closeLengthEditor(true));
         wave.addEventListener('pointerdown', (e) => {
+          // only the main button edits; the right button opens the menu
+          if (e.button !== 0) return;
           const d = e.target.dataset || {};
           if (d.dl !== undefined || d.dlen !== undefined) {
             const now = performance.now();
@@ -1542,16 +1586,14 @@
           }
           if (drag.out) removeStep(drag.p);
           else if (drag.e !== undefined && steps[drag.e].t === 0) removeStep(drag.e);
-          else {
-            if (drag.p !== undefined && !drag.moved) past.pop();
-            if (drag.moved) merge();
-          }
+          else if (drag.moved) merge();
           if (lock) {
             const span = plotW() / lock.sc;
             view = lock.whole && extent() > span + 1e-9 ? null : { span, start: lock.off };
           }
           drag = null;
           lock = null;
+          forgetIfUnchanged();
           all();
         }
         wave.addEventListener('pointerup', endDrag);
@@ -1724,6 +1766,27 @@
           true,
         );
         // help window: a modal dialog; Escape, × or a click outside it closes it
+        // × closes the window (a running schedule keeps running); the Schedule button above the component opens it again
+        $('closeWindow').addEventListener('click', () => {
+          closeLengthEditor(true);
+          closeRepeatMenu();
+          closeContextMenu();
+          document.querySelector('.win').hidden = true;
+          status();
+          $('openWindow').focus();
+        });
+        function openWindow() {
+          if (!document.querySelector('.win').hidden) return;
+          document.querySelector('.win').hidden = false;
+          all();
+        }
+        $('openWindow').addEventListener('click', openWindow);
+        $('openWindow').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openWindow();
+          }
+        });
         $('help').addEventListener('click', () => $('helpwin').showModal());
         $('helpClose').addEventListener('click', () => $('helpwin').close());
         $('helpwin').addEventListener('click', (e) => {
@@ -1749,6 +1812,7 @@
           const a = document.activeElement,
             typing =
               a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/radio|checkbox/.test(a.type));
+          if (document.querySelector('.win').hidden) return;
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
             e.preventDefault();
             $(e.shiftKey ? 'redo' : 'undo').click();

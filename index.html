@@ -203,44 +203,27 @@
       }
       .helpWindow {
         width: min(600px, calc(100vw - 32px));
-        max-height: calc(100svh - 48px);
+        height: min(860px, calc(100svh - 48px));
         padding: 0;
+        overflow: hidden;
         border: 1px solid var(--popline);
         border-radius: 12px;
         background: var(--pop);
         color: var(--text);
         box-shadow: var(--shadow);
-        font-size: 13px;
-        line-height: 1.5;
-        scrollbar-width: thin;
-        scrollbar-color: var(--line) transparent;
       }
-      .demos {
-        margin: 12px 18px 0;
+      #helpClose {
+        position: absolute;
+        top: 12px;
+        right: 12px;
       }
-      .demo {
-        margin: 0 0 14px;
-        display: flow-root;
-      }
-      .demo iframe {
-        float: left;
-        width: 340px;
-        max-width: 100%;
-        height: 196px;
-        margin: 0 14px 4px 0;
-        border: 1px solid var(--line);
-        border-radius: 8px;
+      .helpWindow iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
         background: var(--pop);
-        pointer-events: none;
         color-scheme: normal;
-      }
-      .demo:last-child iframe {
-        height: 262px;
-      }
-      .demo figcaption {
-        font-size: 13px;
-        line-height: 1.5;
-        color: var(--text);
       }
       html.demo body {
         background: var(--pop);
@@ -345,41 +328,6 @@
       }
       .helpWindow::backdrop {
         background: rgb(0 0 0/0.3);
-      }
-      .helphead {
-        display: flex;
-        align-items: center;
-        padding: 12px 12px 0 18px;
-      }
-      .helphead h3 {
-        margin: 0;
-        margin-right: auto;
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .helpbody {
-        padding-bottom: 18px;
-      }
-      .helpbody > p,
-      .helpWindow h4,
-      .helpWindow ul {
-        margin-inline: 18px;
-      }
-      .helpbody > p {
-        margin-block: 8px 4px;
-        color: var(--muted);
-      }
-      .helpWindow h4 {
-        margin-block: 14px 4px;
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .helpWindow ul {
-        margin-block: 0;
-        padding-left: 18px;
-      }
-      .helpWindow li + li {
-        margin-top: 3px;
       }
       .icon {
         width: 32px;
@@ -758,27 +706,12 @@
           </div>
         </div>
       </section>
-      <dialog class="helpWindow" id="helpWindow" aria-labelledby="helpTitle">
-        <div class="helpbody">
-          <div class="helphead">
-            <h3 id="helpTitle">How to use the schedule editor</h3>
-            <button class="icon" id="helpClose" aria-label="Close" title="Close">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-                <path d="m4 4 8 8M12 4l-8 8" />
-              </svg>
-            </button>
-          </div>
-          <p>
-            The timeline shows one cycle of the schedule; each level is a state of the component.
-            The cycle repeats as many times as you choose.
-          </p>
-          <div class="demos" id="demos"></div>
-          <p style="clear: both">
-            <b>Right-click</b> a step to type its length, change its state, insert a step of the
-            same length before or after it, or remove it. Right-click the delay to type or remove
-            it, and empty space to fit within view or add a step.
-          </p>
-        </div>
+      <dialog class="helpWindow" id="helpWindow" aria-label="Help">
+        <button class="icon" id="helpClose" aria-label="Close" title="Close">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="m4 4 8 8M12 4l-8 8" />
+          </svg></button
+        ><iframe id="helpPage" title="How to use the schedule editor"></iframe>
       </dialog>
     </main>
     <p class="note">
@@ -1960,8 +1893,17 @@
             openWindow();
           }
         });
-        // help window: a modal dialog; Escape, × or a click outside it closes it
-        $('help').addEventListener('click', () => $('helpWindow').showModal());
+        // help window: shows help.html, loaded only while open, with its demos playing on this page
+        // for the component on show; Escape, × or a click outside it closes it
+        $('help').addEventListener('click', () => {
+          const page = new URL(location.href);
+          page.search = '';
+          page.hash = '';
+          $('helpPage').src =
+            'help.html?type=' + typeKey + '&page=' + encodeURIComponent(page.href);
+          $('helpWindow').showModal();
+        });
+        $('helpWindow').addEventListener('close', () => $('helpPage').removeAttribute('src'));
         $('helpClose').addEventListener('click', () => $('helpWindow').close());
         $('helpWindow').addEventListener('click', (e) => {
           if (e.target === e.currentTarget) $('helpWindow').close();
@@ -2236,52 +2178,6 @@
           })();
         }
       }
-    </script>
-    <script>
-      /* Help window: each demo is this page in demo mode, loaded while the window is open */
-      (() => {
-        const CAPTIONS = [
-          '<b>Change a length.</b> Drag the edge at the end of a step sideways. The length shows on the step and moves in steps of 0.1 s. To type an exact length, double-click the step.',
-          '<b>Change and merge states.</b> Drag the top of a step up or down: it snaps to the nearest level. When you let go, steps next to each other in the same state merge into one.',
-          '<b>Add a step.</b> Click the + right of the last handle to add a step at the end as long as the last one, in a different state. Or press + and drag to the right to set its length as you add it.',
-          '<b>Remove a step.</b> Click − under the + to remove the selected step (or the last one). Or drag its edge back to its start until Remove shows, then let go. You can also drag its top up or down out of the timeline.',
-          '<b>One time delay.</b> Drag the leftmost point to the right to wait before the steps start. The wait happens once, before the first cycle, and is striped; it is not repeated. To type its length, double-click the delay.',
-          '<b>Zoom and pan.</b> Scroll over the timeline to zoom around the pointer. Or drag the time axis: left to see more time, right to see less. When zoomed in, drag empty space, drag the bar under the timeline, or Shift+scroll to move along it. The corners button at the top fits the period within the view again.',
-          '<b>Cycles to Repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule on the component, and a line shows where it is in the cycle. Undo and redo are the arrows at the top, or Ctrl+Z and Ctrl+Y.',
-        ];
-        const box = document.getElementById('demos'),
-          win = document.getElementById('helpWindow');
-        box.innerHTML = CAPTIONS.map(
-          (c) =>
-            '<figure class="demo"><iframe title="' +
-            c.replace(/<[^>]+>/g, '') +
-            '" tabindex="-1" loading="lazy"></iframe><figcaption>' +
-            c +
-            '</figcaption></figure>',
-        ).join('');
-        const frames = [...box.querySelectorAll('iframe')];
-        document.getElementById('help').addEventListener('click', () =>
-          frames.forEach((f, i) => {
-            const url = new URL(location.href);
-            url.search =
-              '?demo=' +
-              i +
-              '&type=' +
-              (
-                document.querySelector('#typePicker [aria-pressed="true"]') || {
-                  dataset: { type: 'pump' },
-                }
-              ).dataset.type;
-            url.hash = '';
-            f.src = url.href;
-          }),
-        );
-        win.addEventListener('close', () =>
-          frames.forEach((f) => {
-            f.removeAttribute('src');
-          }),
-        );
-      })();
     </script>
   </body>
 </html>

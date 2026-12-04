@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Schedule Module help: how to use the schedule editor, with a demo of each action playing
+     beside its explanation. The page's ? button shows it in its help window; it also opens on its
+     own. ?type= picks the component the demos use (pump by default), ?page= the module page they
+     play in (index.html by default), ?theme= light or dark. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Schedule Module Help</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* the module page's theme colors that the help uses */
+      :root {
+        color-scheme: light dark;
+        --text: light-dark(#0b1020, #e6eaff);
+        --muted: light-dark(#4a5578, #9aa6d6);
+        --line: light-dark(#c9d3f5, #26305a);
+        --pop: light-dark(#ffffff, #1a2142);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--pop);
+        color: var(--text);
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
+      body {
+        max-width: 600px;
+        padding: 12px 18px 18px;
+        font:
+          13px/1.5 Inter,
+          system-ui,
+          sans-serif;
+      }
+      /* room on the right for the help window's close button */
+      h1 {
+        display: flex;
+        align-items: center;
+        min-height: 32px;
+        margin: 0 40px 0 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .intro,
+      .outro {
+        margin: 8px 0 4px;
+        color: var(--muted);
+      }
+      .outro {
+        clear: both;
+      }
+      .demos {
+        margin-top: 12px;
+      }
+      .demo {
+        margin: 0 0 14px;
+        display: flow-root;
+      }
+      .demo iframe {
+        float: left;
+        width: 340px;
+        max-width: 100%;
+        height: 196px;
+        margin: 0 14px 4px 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--pop);
+        pointer-events: none;
+        color-scheme: normal;
+      }
+      .demo:last-child iframe {
+        height: 262px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>How to use the schedule editor</h1>
+    <p class="intro">
+      The timeline shows one cycle of the schedule; each level is a state of the component. The
+      cycle repeats as many times as you choose.
+    </p>
+    <div class="demos" id="demos"></div>
+    <p class="outro">
+      <b>Right-click</b> a step to type its length, change its state, insert a step of the same
+      length before or after it, or remove it. Right-click the delay to type or remove it, and empty
+      space to fit within view or add a step.
+    </p>
+    <script>
+      /* Each demo is the module page in demo mode (?demo=N), playing one action over and over */
+      (() => {
+        const CAPTIONS = [
+          '<b>Change a length.</b> Drag the edge at the end of a step sideways. The length shows on the step and moves in steps of 0.1 s. To type an exact length, double-click the step.',
+          '<b>Change and merge states.</b> Drag the top of a step up or down: it snaps to the nearest level. When you let go, steps next to each other in the same state merge into one.',
+          '<b>Add a step.</b> Click the + right of the last handle to add a step at the end as long as the last one, in a different state. Or press + and drag to the right to set its length as you add it.',
+          '<b>Remove a step.</b> Click − under the + to remove the selected step (or the last one). Or drag its edge back to its start until Remove shows, then let go. You can also drag its top up or down out of the timeline.',
+          '<b>One time delay.</b> Drag the leftmost point to the right to wait before the steps start. The wait happens once, before the first cycle, and is striped; it is not repeated. To type its length, double-click the delay.',
+          '<b>Zoom and pan.</b> Scroll over the timeline to zoom around the pointer. Or drag the time axis: left to see more time, right to see less. When zoomed in, drag empty space, drag the bar under the timeline, or Shift+scroll to move along it. The corners button at the top fits the period within the view again.',
+          '<b>Cycles to Repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule on the component, and a line shows where it is in the cycle. Undo and redo are the arrows at the top, or Ctrl+Z and Ctrl+Y.',
+        ];
+        const params = new URLSearchParams(location.search),
+          type = params.get('type') || 'pump',
+          page = params.get('page') || 'index.html',
+          theme = params.get('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        const demos = document.getElementById('demos');
+        demos.innerHTML = CAPTIONS.map(
+          (caption) =>
+            '<figure class="demo"><iframe tabindex="-1" loading="lazy"></iframe><figcaption>' +
+            caption +
+            '</figcaption></figure>',
+        ).join('');
+        demos.querySelectorAll('iframe').forEach((frame, i) => {
+          const address = new URL(page, location.href);
+          address.search = '?demo=' + i + '&type=' + encodeURIComponent(type);
+          frame.title = CAPTIONS[i].replace(/<[^>]+>/g, '');
+          frame.src = address.href;
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -17,21 +17,21 @@
 }
 .timeline text {
   font-size: 11px;
-  fill: var(--muted);
+  fill: var(--scheduleEditorMutedText);
 }
 .handle:hover line {
-  stroke: var(--accent);
+  stroke: var(--scheduleEditorAccent);
   stroke-opacity: 0.5;
 }
 .handle:hover circle,
 .handle.on circle {
-  stroke: var(--accent);
-  fill: var(--accent);
+  stroke: var(--scheduleEditorAccent);
+  fill: var(--scheduleEditorAccent);
   r: 4.5px;
 }
 .stepTop:hover line,
 .stepTop.on line {
-  stroke: var(--accent);
+  stroke: var(--scheduleEditorAccent);
 }
 .lengthInput {
   position: absolute;
@@ -42,9 +42,9 @@
   padding: 0 3px;
   border: 0;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--accent);
-  background: var(--pop);
-  color: var(--text);
+  box-shadow: 0 0 0 1px var(--scheduleEditorAccent);
+  background: var(--scheduleEditorSurface);
+  color: var(--scheduleEditorText);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -66,21 +66,21 @@
   margin: 0;
 }
 .repeat text {
-  fill: var(--text);
+  fill: var(--scheduleEditorText);
 }
 .repeat .repeatLabel {
-  fill: var(--muted);
+  fill: var(--scheduleEditorMutedText);
 }
 .repeat .repeatBox {
-  fill: var(--pop);
-  stroke: var(--line);
+  fill: var(--scheduleEditorSurface);
+  stroke: var(--scheduleEditorLine);
 }
 .repeat path {
-  stroke: var(--muted);
+  stroke: var(--scheduleEditorMutedText);
 }
 .repeat:hover .repeatBox,
 .repeat.on .repeatBox {
-  stroke: var(--accent);
+  stroke: var(--scheduleEditorAccent);
 }
 .popupMenu {
   position: absolute;
@@ -89,10 +89,10 @@
   display: flex;
   flex-direction: column;
   padding: 3px 0;
-  border: 1px solid var(--popline);
+  border: 1px solid var(--scheduleEditorSurfaceLine);
   border-radius: 5px;
-  background: var(--pop);
-  box-shadow: var(--shadow);
+  background: var(--scheduleEditorSurface);
+  box-shadow: var(--scheduleEditorShadow);
 }
 .popupMenu[hidden] {
   display: none;
@@ -105,11 +105,11 @@
 }
 .contextMenu hr {
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--scheduleEditorLine);
   margin: 3px 0;
 }
 .contextMenu button:disabled {
-  color: var(--muted);
+  color: var(--scheduleEditorMutedText);
   opacity: 0.5;
   background: none;
   cursor: default;
@@ -120,7 +120,7 @@
   padding: 0 10px 0 22px;
   border: 0;
   background: none;
-  color: var(--text);
+  color: var(--scheduleEditorText);
   font: inherit;
   font-size: 12px;
   text-align: left;
@@ -128,8 +128,8 @@
   position: relative;
 }
 .popupMenu button:hover {
-  background: var(--accent);
-  color: #fff;
+  background: var(--scheduleEditorAccent);
+  color: var(--scheduleEditorTextOnColor);
 }
 .popupMenu button.on::before {
   content: '✓';
@@ -144,24 +144,24 @@
   height: 24px;
   margin: 0 4px;
   padding: 0 6px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--scheduleEditorAccent);
   border-radius: 4px;
   font: inherit;
   font-size: 12px;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--scheduleEditorInputBackground);
+  color: var(--scheduleEditorText);
   outline: none;
 }
 .periodMark path {
   fill: none;
-  stroke: var(--muted);
+  stroke: var(--scheduleEditorMutedText);
   stroke-opacity: 0.6;
 }
 .timeline .periodMark text {
   font-size: 10px;
 }
 .scrollbar rect:first-child {
-  fill: var(--muted);
+  fill: var(--scheduleEditorMutedText);
   fill-opacity: 0.3;
   transition: fill-opacity 0.12s;
 }
@@ -169,15 +169,15 @@
   fill-opacity: 0.6;
 }
 .scrollbar.on rect:first-child {
-  fill: var(--accent);
+  fill: var(--scheduleEditorAccent);
   fill-opacity: 1;
 }
 .endButton:hover circle:first-child {
-  fill: var(--accent);
+  fill: var(--scheduleEditorAccent);
 }
 .endButton:hover path {
-  stroke: var(--pop);
+  stroke: var(--scheduleEditorSurface);
 }
 .endButton:has([data-minus]):hover circle:first-child {
-  fill: var(--stop);
+  fill: var(--scheduleEditorRemove);
 }

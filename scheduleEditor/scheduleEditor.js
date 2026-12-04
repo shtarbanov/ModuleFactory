@@ -1,19 +1,24 @@
 /* Schedule editor: the one thing a host page uses. scheduleEditor.create(container, options) puts
-   the editor in container and returns its controls; one editor per page. The editor knows nothing
-   of the page around it: it is given a schedule and the states it can use, and it hands back each
-   changed schedule through options.onChange. Undo, running the schedule and the window around it
-   belong to the host.
+   the editor in container and returns its controls; one editor per page. The editor is a block
+   with inputs and outputs and knows nothing of the page around it. Its inputs are the limits and
+   colors (options), and the schedule with the states it can use (load()); its outputs are each
+   changed schedule (onChange) and whether Fit within view would change anything (onViewChange).
+   Undo, running the schedule and the window around it belong to the host.
 
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
    options:
      limits                { stepMin, secondsMax }: the shortest step and the longest step or
                            delay, in seconds (required); any whole number of cycles is allowed
+     colors                every color the editor draws with (required), any CSS color, for example
+                           'var(--muted)': text, mutedText, line, surface (handles, boxes and
+                           menus), surfaceLine (menu borders), inputBackground, accent (selected and
+                           hovered), textOnColor (text on accent and remove), remove,
+                           shadow (a CSS box-shadow, for the menus)
      onChange(schedule)    after each edit that changed the schedule, with a copy of it
      onViewChange(canFit)  after each drawing: whether Fit within view would change anything
      runButton             an element (a Start button) the editor places under its Repeat box
-   The editor's stylesheet is scheduleEditor/scheduleEditor.css; it uses the theme variables --text,
-   --muted, --line, --pop, --popline, --bg, --accent, --stop and --shadow. */
+   The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
 const scheduleEditor = (() => {
   let created = false;
   const draw = () => scheduleEditorDrawing.draw();
@@ -62,8 +67,9 @@ const scheduleEditor = (() => {
   function create(container, options = {}) {
     if (created) throw new Error('One schedule editor per page');
     scheduleEditorModel.setLimits(options.limits);
+    scheduleEditorView.checkColors(options.colors);
     created = true;
-    scheduleEditorView.build(container);
+    scheduleEditorView.build(container, options.colors);
     scheduleEditorLengthBox.attach();
     scheduleEditorMenus.attach();
     scheduleEditorPointer.attach();

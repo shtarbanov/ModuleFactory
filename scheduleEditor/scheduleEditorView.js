@@ -7,9 +7,28 @@ const scheduleEditorView = (() => {
   let elements = null;
   const markup = (tag, attributes, content = '') => `<${tag} ${attributes}>${content}</${tag}>`;
   const repeatChoice = (attribute, text) => markup('button', `type="button" ${attribute}`, text);
+  // the colors the host gives; each one is a CSS variable on the editor, --scheduleEditorText…
+  const COLOR_KEYS = [
+    'text',
+    'mutedText',
+    'line',
+    'surface',
+    'surfaceLine',
+    'inputBackground',
+    'accent',
+    'textOnColor',
+    'remove',
+    'shadow',
+  ];
+  const colorVariable = (key) => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
+  function checkColors(colors) {
+    for (const key of COLOR_KEYS)
+      if (!(colors && typeof colors[key] === 'string' && colors[key]))
+        throw new Error('The schedule editor needs colors.' + key);
+  }
   /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the box for
-     typing a length, the right-click menu and the Repeat dropdown. */
-  function build(container) {
+     typing a length, the right-click menu and the Repeat dropdown; colors as checkColors() takes. */
+  function build(container, colors) {
     container.innerHTML = markup(
       'div',
       'class="scheduleEditor"',
@@ -33,6 +52,8 @@ const scheduleEditorView = (() => {
       ),
     );
     const find = (selector) => container.querySelector(selector);
+    for (const key of COLOR_KEYS)
+      find('.scheduleEditor').style.setProperty(colorVariable(key), colors[key]);
     elements = {
       timeline: find('.timeline'),
       wave: find('.wave'),
@@ -171,6 +192,7 @@ const scheduleEditorView = (() => {
 
   return {
     build,
+    checkColors,
     // the editor's elements: timeline, wave, lengthInput, contextMenu, repeatMenu, repeatCustom, repeatInput
     elements: () => elements,
     timeline,

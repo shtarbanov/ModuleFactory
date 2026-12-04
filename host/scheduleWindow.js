@@ -6,6 +6,18 @@ const scheduleWindow = (() => {
   const isOpen = () => !windowElement.hidden;
   const editor = scheduleEditor.create($('scheduleEditor'), {
     limits: sampleSchedule.LIMITS,
+    colors: {
+      text: 'var(--text)',
+      mutedText: 'var(--muted)',
+      line: 'var(--line)',
+      surface: 'var(--pop)',
+      surfaceLine: 'var(--popline)',
+      inputBackground: 'var(--bg)',
+      accent: 'var(--accent)',
+      textOnColor: '#fff',
+      remove: 'var(--stop)',
+      shadow: 'var(--shadow)',
+    },
     onChange(schedule) {
       sampleSchedule.replace(schedule);
       render();

@@ -21,7 +21,7 @@ const scheduleEditorLengthBox = (() => {
       lift = layout === 'full' ? (isDelay ? 11 : 5) : 0;
     const color =
       isDelay || scheduleEditorModel.stateColor(steps[which].state) === 'none'
-        ? 'var(--muted)'
+        ? 'var(--scheduleEditorMutedText)'
         : scheduleEditorModel.stateColor(steps[which].state);
     Object.assign(input.style, {
       left: clamp(x, 20, scheduleEditorView.timeline().clientWidth - 20) + 'px',

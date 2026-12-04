@@ -1,6 +1,9 @@
 /* Help demos: with ?demo=N the page shows only the timeline and plays one action over and over,
    with a drawn pointer firing scripted pointer events. help.html shows each demo in a frame. */
 function playHelpDemo(n) {
+  const editor = scheduleWindow.editor,
+    { timeline, wave } = editor.elements(),
+    steps = () => sampleSchedule.schedule().steps;
   document.documentElement.classList.add('demo');
   wave.setPointerCapture = () => {};
   const pointer = document.createElement('div');
@@ -106,13 +109,16 @@ function playHelpDemo(n) {
     },
     async () => {
       const top = spot('[data-step-top="1"]'),
-        { y } = timelineView.geometry(),
-        here = schedule.steps()[1].state,
-        target = schedule.steps()[0].state;
+        { y } = editor.layout(),
+        here = steps()[1].state,
+        target = steps()[0].state;
       await move(top);
       await press();
       for (const state of [
-        ...schedule.componentType().states.filter((l) => l !== here && l !== target),
+        ...sampleSchedule
+          .componentType()
+          .states.map((s) => s.name)
+          .filter((l) => l !== here && l !== target),
         target,
       ]) {
         await move([top[0], y(state)], 800);
@@ -133,7 +139,7 @@ function playHelpDemo(n) {
       await release();
     },
     async () => {
-      const i = schedule.steps().length > 2 ? 2 : 0,
+      const i = steps().length > 2 ? 2 : 0,
         start = i ? edge(i - 1) : spot('[data-delay-handle]', 16);
       await move(edge(i));
       await press();
@@ -149,10 +155,8 @@ function playHelpDemo(n) {
       await sleep(1500);
     },
     async () => {
-      const middle = [
-        timelineView.margin.left + timelineView.plotWidth() * 0.45,
-        (timelineView.margin.top + timelineView.geometry().base) / 2,
-      ];
+      const { margin, plotWidth, base } = editor.layout(),
+        middle = [margin.left + plotWidth * 0.45, (margin.top + base) / 2];
       await move(middle);
       hint('Scroll');
       await wheel(-40, 14);
@@ -174,7 +178,7 @@ function playHelpDemo(n) {
       await press();
       await release();
       await sleep(500);
-      await click('#repeatMenu [data-repeat-count="0"]');
+      await click('.repeatMenu [data-repeat-count="0"]');
       await sleep(500);
       await click('#startStop');
       await sleep(2600);
@@ -186,7 +190,7 @@ function playHelpDemo(n) {
     for (;;) {
       handCursor(false);
       scheduleWindow.setComponentType(COMPONENT_TYPES[demoTypeKey] ? demoTypeKey : 'pump');
-      scheduleMenus.closeRepeatMenu();
+      editor.closePopups();
       x = timeline.clientWidth * 0.5;
       y = timeline.clientHeight - 24;
       place();

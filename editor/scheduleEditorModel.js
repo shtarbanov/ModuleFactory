@@ -1,0 +1,165 @@
+/* Schedule editor: the schedule being edited and the states it can use, the selected step, and
+   the edits. No screen code. A schedule is { delay, steps: [{ state, seconds }], cycles,
+   repeatForever }; a state is { name, title, color }, top to bottom on the timeline, with color
+   null for the rest state. An edit runs between beginEdit() and endEdit(), which says whether it
+   changed anything. */
+const scheduleEditorModel = (() => {
+  const { snapToTenth } = scheduleEditorHelpers;
+  let schedule = { delay: 0, steps: [{ state: '', seconds: 1 }], cycles: 1, repeatForever: false },
+    states = [],
+    selectedStep = -1,
+    beforeEdit = null;
+
+  const copyOf = (s) => ({
+    delay: s.delay,
+    steps: s.steps.map((step) => ({ state: step.state, seconds: step.seconds })),
+    cycles: s.cycles,
+    repeatForever: s.repeatForever,
+  });
+  // another component's schedule and states; nothing selected
+  function load(newSchedule, newStates) {
+    schedule = copyOf(newSchedule);
+    states = newStates.map((s) => ({ ...s }));
+    selectedStep = -1;
+    beforeEdit = null;
+  }
+  // the same component's schedule changed from outside (undo, redo): the selection stays if it can
+  function setSchedule(newSchedule) {
+    schedule = copyOf(newSchedule);
+    selectedStep = Math.min(selectedStep, schedule.steps.length - 1);
+  }
+
+  const period = () => schedule.steps.reduce((a, b) => a + b.seconds, 0);
+  const timelineLength = () => schedule.delay + period();
+  const runLength = () => schedule.delay + period() * schedule.cycles;
+  function stepStartTimes() {
+    let a = schedule.delay;
+    return schedule.steps.map((x) => {
+      const r = a;
+      a += x.seconds;
+      return r;
+    });
+  }
+  // the step at a time on the timeline, or -1
+  function stepAtTime(time) {
+    const startTimes = stepStartTimes();
+    return schedule.steps.findIndex(
+      (step, i) => time >= startTimes[i] && time < startTimes[i] + step.seconds,
+    );
+  }
+  const stateNames = () => states.map((s) => s.name);
+  const stateOf = (name) => states.find((s) => s.name === name);
+  const stateTitle = (name) => (stateOf(name) ? stateOf(name).title : name);
+  // a state's fill color; 'none' for the rest state
+  const stateColor = (name) => (stateOf(name) && stateOf(name).color) || 'none';
+  const restState = () => (states.find((s) => !s.color) || states[0]).name;
+
+  // ---- edits ----
+  function beginEdit() {
+    beforeEdit = JSON.stringify(schedule);
+  }
+  // true when the edit since beginEdit() changed the schedule
+  function endEdit() {
+    const changed = beforeEdit !== null && beforeEdit !== JSON.stringify(schedule);
+    beforeEdit = null;
+    return changed;
+  }
+  function mergeSameStates() {
+    const steps = schedule.steps;
+    for (let i = steps.length - 1; i > 0; i--)
+      if (steps[i].state === steps[i - 1].state) {
+        steps[i - 1].seconds = snapToTenth(steps[i - 1].seconds + steps[i].seconds);
+        steps.splice(i, 1);
+        if (selectedStep >= i) selectedStep--;
+      }
+  }
+  function removeStep(i) {
+    schedule.steps.splice(i, 1);
+    mergeSameStates();
+    selectedStep = -1;
+  }
+  /* A state for a new step: one that differs from the step beside it and from the neighbor on the
+     other side; with only two states that is not always possible, so then just one that differs
+     from the step beside it. */
+  function otherState(here, neighbor) {
+    const names = stateNames();
+    return names.find((s) => s !== here && s !== neighbor) || names.find((s) => s !== here);
+  }
+  // a new step as long as step i, in another state; with two states it also needs one in step i's state, or it would merge with its neighbor
+  function insertStep(i, after) {
+    const steps = schedule.steps,
+      here = steps[i].state,
+      seconds = steps[i].seconds,
+      next = after ? steps[i + 1] : steps[i - 1],
+      state = otherState(here, next && next.state),
+      added = [{ state, seconds }];
+    if (next && state === next.state) {
+      if (after) added.push({ state: here, seconds });
+      else added.unshift({ state: here, seconds });
+    }
+    steps.splice(after ? i + 1 : i, 0, ...added);
+    selectedStep = after ? i + 1 : i + added.length - 1;
+  }
+  // a step at the end, selected
+  function addStep(state, seconds) {
+    schedule.steps.push({ state, seconds });
+    selectedStep = schedule.steps.length - 1;
+  }
+  function setStepSeconds(i, seconds) {
+    schedule.steps[i].seconds = seconds;
+  }
+  function setStepState(i, state) {
+    schedule.steps[i].state = state;
+  }
+  function setDelay(seconds) {
+    schedule.delay = seconds;
+  }
+  // n times, or forever when n is 0
+  function setRepeat(n) {
+    if (n === 0) schedule.repeatForever = true;
+    else {
+      schedule.cycles = n;
+      schedule.repeatForever = false;
+    }
+  }
+  const isRepeat = (n) =>
+    n === 0 ? schedule.repeatForever : !schedule.repeatForever && n === schedule.cycles;
+  function select(i) {
+    selectedStep = i;
+  }
+
+  return {
+    load,
+    setSchedule,
+    // a copy of the schedule, to hand out
+    copy: () => copyOf(schedule),
+    // the steps as they are: read them, change them only through the functions here
+    steps: () => schedule.steps,
+    delay: () => schedule.delay,
+    cycles: () => schedule.cycles,
+    repeatForever: () => schedule.repeatForever,
+    selectedStep: () => selectedStep,
+    stateNames,
+    stateTitle,
+    stateColor,
+    restState,
+    period,
+    timelineLength,
+    runLength,
+    stepStartTimes,
+    stepAtTime,
+    beginEdit,
+    endEdit,
+    mergeSameStates,
+    removeStep,
+    otherState,
+    insertStep,
+    addStep,
+    setStepSeconds,
+    setStepState,
+    setDelay,
+    setRepeat,
+    isRepeat,
+    select,
+  };
+})();

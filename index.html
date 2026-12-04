@@ -1,8 +1,9 @@
 <!doctype html>
-<!-- Schedule Module: a mock-up of PneumaticStudio's schedule editor, a selected component and
-     its schedule window. The page holds the markup; css/ holds one stylesheet per piece and js/
-     the scripts, which share one global scope and load in the order below (each starts with a
-     comment saying what it holds). ?demo=N plays one help demo (js/helpDemo.js). -->
+<!-- Schedule Module: PneumaticStudio's schedule editor, shown on a sample page with a selected
+     component and its schedule window. editor/ holds the editor, which knows nothing of the page
+     (scheduleEditor.js says how a page uses it); host/ holds the page around it. Scripts share one
+     global scope and load in the order below (each starts with a comment saying what it holds).
+     ?demo=N plays one help demo (host/helpDemo.js). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -13,11 +14,12 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/page.css" />
-    <link rel="stylesheet" href="css/scheduleWindow.css" />
-    <link rel="stylesheet" href="css/helpWindow.css" />
-    <link rel="stylesheet" href="css/helpDemo.css" />
+    <link rel="stylesheet" href="host/theme.css" />
+    <link rel="stylesheet" href="host/page.css" />
+    <link rel="stylesheet" href="host/scheduleWindow.css" />
+    <link rel="stylesheet" href="editor/scheduleEditor.css" />
+    <link rel="stylesheet" href="host/helpWindow.css" />
+    <link rel="stylesheet" href="host/helpDemo.css" />
   </head>
   <body>
     <header class="top">
@@ -98,33 +100,8 @@
             </svg>
           </button>
         </div>
-        <div class="timeline" id="timeline">
-          <svg id="wave" role="img" aria-label="One cycle of the schedule"></svg
-          ><input
-            class="lengthInput"
-            id="lengthInput"
-            type="number"
-            min="0"
-            max="300"
-            step="0.1"
-            aria-label="Length in seconds"
-            hidden
-          /><button class="startStop" id="startStop"></button>
-          <div class="popupMenu contextMenu" id="contextMenu" role="menu" hidden></div>
-          <div class="popupMenu" id="repeatMenu" role="listbox" aria-label="Repeat" hidden>
-            <button type="button" data-repeat-count="10">×10</button
-            ><button type="button" data-repeat-count="20">×20</button
-            ><button type="button" id="repeatCustom">Custom…</button
-            ><input
-              id="repeatInput"
-              type="text"
-              inputmode="numeric"
-              maxlength="3"
-              aria-label="Repeat count"
-              hidden
-            /><button type="button" data-repeat-count="0">∞ Forever</button>
-          </div>
-        </div>
+        <div id="scheduleEditor"></div>
+        <button class="startStop" id="startStop"></button>
       </section>
       <dialog class="helpWindow" id="helpWindow" aria-label="Help">
         <button class="icon" id="helpClose" aria-label="Close" title="Close">
@@ -138,19 +115,23 @@
       A mockup with sample steps: nothing here changes PneumaticStudio. Start plays the schedule on
       the component at the left.
     </p>
-    <script src="js/numbers.js"></script>
-    <script src="js/componentTypes.js"></script>
-    <script src="js/scheduleModel.js"></script>
-    <script src="js/scheduleRun.js"></script>
-    <script src="js/pageHelpers.js"></script>
-    <script src="js/timelineView.js"></script>
-    <script src="js/timelineDrawing.js"></script>
-    <script src="js/componentPreview.js"></script>
-    <script src="js/lengthEditor.js"></script>
-    <script src="js/scheduleMenus.js"></script>
-    <script src="js/timelinePointer.js"></script>
-    <script src="js/scheduleWindow.js"></script>
-    <script src="js/helpDemo.js"></script>
-    <script src="js/main.js"></script>
+    <script src="editor/scheduleEditorHelpers.js"></script>
+    <script src="editor/scheduleEditorModel.js"></script>
+    <script src="editor/scheduleEditorView.js"></script>
+    <script src="editor/scheduleEditorDrawing.js"></script>
+    <script src="editor/scheduleEditorLengthBox.js"></script>
+    <script src="editor/scheduleEditorMenus.js"></script>
+    <script src="editor/scheduleEditorPointer.js"></script>
+    <script src="editor/scheduleEditorActions.js"></script>
+    <script src="editor/scheduleEditor.js"></script>
+    <script src="host/pageHelpers.js"></script>
+    <script src="host/sampleComponentTypes.js"></script>
+    <script src="host/sampleSchedule.js"></script>
+    <script src="host/scheduleRun.js"></script>
+    <script src="host/componentPreview.js"></script>
+    <script src="host/scheduleWindow.js"></script>
+    <script src="host/helpWindow.js"></script>
+    <script src="host/helpDemo.js"></script>
+    <script src="host/main.js"></script>
   </body>
 </html>

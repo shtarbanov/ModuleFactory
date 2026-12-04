@@ -1,7 +1,19 @@
 /* Drawing the timeline: the step wave with its lengths, handles and delay, the time axis, the
    scrollbar or Period mark, the Repeat box and Runtime, the + and − buttons, and the run marker.
    Each part is a small function of the frame (`f`) that returns SVG. */
-const timelineDrawing = (() => {
+const scheduleEditorDrawing = (() => {
+  const { EPSILON, clamp, formatSeconds } = scheduleEditorHelpers;
+  const textWidth = (text, font) => scheduleEditorView.textWidth(text, font);
+  // the time the run is at on the timeline, or null when not running
+  let runTimelineTime = null;
+  // the Start button the host puts in the timeline, placed under the Repeat box; told when Fit can be used
+  let runButton = null,
+    onViewChange = () => {};
+  function setHost(options) {
+    runButton = options.runButton || null;
+    onViewChange = options.onViewChange || (() => {});
+    if (runButton) scheduleEditorView.timeline().appendChild(runButton);
+  }
   /* How a length fits a width: 'full' (the number, with "sec" and the note on lines under it),
      'number' (just the number, at the same height) or 'none'. */
   function lengthLayout(seconds, width, note) {
@@ -26,11 +38,11 @@ const timelineDrawing = (() => {
 
   // what every part of the drawing needs: sizes, state heights, time to x, the schedule, the drag and the run
   function frame() {
-    const { W, H, y, base } = timelineView.geometry(),
-      margin = timelineView.margin,
-      T = schedule.timelineLength(),
-      X = timelineView.X,
-      edgeX = margin.left + timelineView.plotWidth();
+    const { W, H, y, base } = scheduleEditorView.geometry(),
+      margin = scheduleEditorView.margin,
+      T = scheduleEditorModel.timelineLength(),
+      X = scheduleEditorView.X,
+      edgeX = margin.left + scheduleEditorView.plotWidth();
     return {
       W,
       H,
@@ -42,22 +54,22 @@ const timelineDrawing = (() => {
       edgeX,
       endShown: X(T) <= edgeX + 1,
       rulerY: H - margin.bottom + 6,
-      pixelsPerSecond: timelineView.pixelsPerSecond(),
-      viewStart: timelineView.viewStart(),
-      steps: schedule.steps(),
-      delay: schedule.delay(),
-      startTimes: schedule.stepStartTimes(),
-      selectedStep: schedule.selectedStep(),
-      drag: timelinePointer.drag(),
-      runTime: scheduleRun.isRunning() ? scheduleRun.time() : null,
+      pixelsPerSecond: scheduleEditorView.pixelsPerSecond(),
+      viewStart: scheduleEditorView.viewStart(),
+      steps: scheduleEditorModel.steps(),
+      delay: scheduleEditorModel.delay(),
+      startTimes: scheduleEditorModel.stepStartTimes(),
+      selectedStep: scheduleEditorModel.selectedStep(),
+      drag: scheduleEditorPointer.drag(),
+      runTimelineTime,
     };
   }
   function draw() {
     // nothing to draw while the window is closed (it has no width)
-    if (!timeline.clientWidth) return;
-    timelineView.fitLeftMargin();
-    timelineView.updateScale();
-    $('fit').disabled = !timelineView.canFit();
+    if (!scheduleEditorView.timeline().clientWidth) return;
+    scheduleEditorView.fitLeftMargin();
+    scheduleEditorView.updateScale();
+    onViewChange(scheduleEditorView.canFit());
     const f = frame();
     const clipped =
       background(f) +
@@ -80,11 +92,11 @@ const timelineDrawing = (() => {
       endButtons(f) +
       removeTag(f);
     const m = f.margin;
-    wave.innerHTML = `<defs><pattern id="waitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="plot"><rect x="${m.left - 8}" y="0" width="${f.endShown ? f.W - m.left + 8 : f.edgeX - m.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#plot)">${clipped}</g>${unclipped}`;
+    scheduleEditorView.elements().wave.innerHTML = `<defs><pattern id="scheduleEditorWaitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="scheduleEditorPlot"><rect x="${m.left - 8}" y="0" width="${f.endShown ? f.W - m.left + 8 : f.edgeX - m.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#scheduleEditorPlot)">${clipped}</g>${unclipped}`;
   }
 
   function background(f) {
-    const zoomed = timelineView.isZoomedIn();
+    const zoomed = scheduleEditorView.isZoomedIn();
     return `<rect x="${f.margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (f.drag && f.drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`;
   }
   function rulerLine(f) {
@@ -109,24 +121,27 @@ const timelineDrawing = (() => {
   }
   // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
   function rulerGrip(f) {
-    if (timelineView.isFrozen()) return '';
+    if (scheduleEditorView.isFrozen()) return '';
     return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
   }
   function axisLabels(f) {
     const x = f.margin.left - 10;
     return (
-      schedule
-        .componentType()
-        .states.map((l) => `<text x="${x}" y="${f.y(l) + 4}" text-anchor="end">${l}</text>`)
+      scheduleEditorModel
+        .stateNames()
+        .map(
+          (l) =>
+            `<text data-state-label="${l}" x="${x}" y="${f.y(l) + 4}" text-anchor="end">${scheduleEditorModel.stateTitle(l)}</text>`,
+        )
         .join('') + `<text x="${x}" y="${f.rulerY + 18}" text-anchor="end">sec</text>`
     );
   }
   // zoomed in: a scrollbar; otherwise a bracket marking the period, the part that repeats.
   // While dragging on the whole timeline it stays whole, so no scrollbar until a real zoom.
   function scrollbarOrPeriod(f) {
-    const view = timelineView.view(),
-      plotWidth = timelineView.plotWidth();
-    if (timelineView.isZoomedIn() && !timelineView.isFrozenWhole()) {
+    const view = scheduleEditorView.view(),
+      plotWidth = scheduleEditorView.plotWidth();
+    if (scheduleEditorView.isZoomedIn() && !scheduleEditorView.isFrozenWhole()) {
       const a = f.margin.left + (view.start / f.T) * plotWidth,
         w = Math.max(24, (view.span / f.T) * plotWidth);
       return `<g class="scrollbar${f.drag && f.drag.scrollbar ? ' on' : ''}"><rect x="${a}" y="${f.H - 6}" width="${w}" height="4" rx="2"/><rect data-scrollbar="1" x="${a}" y="${f.H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
@@ -136,7 +151,7 @@ const timelineDrawing = (() => {
       b = Math.min(f.X(f.T), f.edgeX),
       cy = f.H - 8,
       mid = (a + b) / 2;
-    const cycleLength = formatSeconds(schedule.period()) + ' sec',
+    const cycleLength = formatSeconds(scheduleEditorModel.period()) + ' sec',
       label = ['Period (' + cycleLength + ')', cycleLength].find(
         (t) => textWidth(t, '10px') + 20 <= b - a,
       ),
@@ -150,7 +165,7 @@ const timelineDrawing = (() => {
         const a = f.X(f.startTimes[i]),
           w = x.seconds * f.pixelsPerSecond,
           ly = f.y(x.state),
-          c = schedule.stateColor(x.state);
+          c = scheduleEditorModel.stateColor(x.state);
         let out = '';
         if (c !== 'none')
           out += `<rect x="${a}" y="${Math.min(ly, f.base)}" width="${w}" height="${Math.abs(f.base - ly)}" fill="${c}" fill-opacity="${i === f.selectedStep ? 0.32 : 0.16}" pointer-events="none"/>`;
@@ -166,7 +181,7 @@ const timelineDrawing = (() => {
     const width = f.delay * f.pixelsPerSecond,
       height = f.H - f.margin.bottom - f.margin.top + 10;
     return (
-      `<rect x="${f.X(0)}" y="${f.margin.top - 4}" width="${width}" height="${height}" fill="url(#waitHatch)"/>` +
+      `<rect x="${f.X(0)}" y="${f.margin.top - 4}" width="${width}" height="${height}" fill="url(#scheduleEditorWaitHatch)"/>` +
       `<line x1="${f.X(0)}" y1="${f.base}" x2="${f.X(f.delay)}" y2="${f.base}" stroke="var(--muted)" stroke-opacity=".4" stroke-width="2"/>` +
       `<rect data-delay-area="1" x="${f.X(0)}" y="${f.margin.top - 4}" width="${width}" height="${height}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`
     );
@@ -187,8 +202,10 @@ const timelineDrawing = (() => {
           w = x.seconds * f.pixelsPerSecond,
           ly = f.y(x.state),
           color =
-            schedule.stateColor(x.state) === 'none' ? 'var(--muted)' : schedule.stateColor(x.state),
-          label = lengthText(x.seconds, w, a + w / 2, timelineView.lengthLabelY(ly) + 4);
+            scheduleEditorModel.stateColor(x.state) === 'none'
+              ? 'var(--muted)'
+              : scheduleEditorModel.stateColor(x.state),
+          label = lengthText(x.seconds, w, a + w / 2, scheduleEditorView.lengthLabelY(ly) + 4);
         return (
           (label
             ? `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${color}">${label}</text>`
@@ -212,7 +229,7 @@ const timelineDrawing = (() => {
     const x = f.X(f.delay),
       width = f.delay * f.pixelsPerSecond,
       cx = (f.X(0) + x) / 2,
-      cy = timelineView.lengthLabelY(f.base);
+      cy = scheduleEditorView.lengthLabelY(f.base);
     let label = '';
     if (lengthLayout(f.delay, width, 'delay') === 'full')
       label = `<text data-delay-label="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--muted);cursor:text">${lengthText(f.delay, width, cx, cy + 4, 'delay')}<title>Double-click to type the delay</title></text>`;
@@ -252,20 +269,21 @@ const timelineDrawing = (() => {
   }
   // the Repeat dropdown and the Runtime under it; the Start button sits between them
   function repeatBox(f) {
-    const forever = schedule.forever(),
-      repeatCount = schedule.repeatCount(),
+    const forever = scheduleEditorModel.repeatForever(),
+      repeatCount = scheduleEditorModel.cycles(),
       text = forever ? '∞' : '×' + repeatCount;
     const bw = Math.ceil(Math.max(textWidth('×20', '600 12px'), textWidth(text, '600 12px'))) + 20,
       bx = f.W - 1 - bw,
       by = f.rulerY - 60,
-      runtime = formatSeconds(schedule.runLength()) + ' sec';
-    Object.assign($('startStop').style, {
-      left: bx + 'px',
-      top: by + 27 + 'px',
-      width: bw + 'px',
-      height: '28px',
-    });
-    return `<g class="repeat${scheduleMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : runtime}</tspan></text></g>`;
+      runtime = formatSeconds(scheduleEditorModel.runLength()) + ' sec';
+    if (runButton)
+      Object.assign(runButton.style, {
+        left: bx + 'px',
+        top: by + 27 + 'px',
+        width: bw + 'px',
+        height: '28px',
+      });
+    return `<g class="repeat${scheduleEditorMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : runtime}</tspan></text></g>`;
   }
   // the plus sits right of the last handle and adds a step; the minus under it removes the selected step, or the last one
   function endButtons(f) {
@@ -305,11 +323,16 @@ const timelineDrawing = (() => {
     );
   }
   function runMarker(f) {
-    if (f.runTime === null) return '';
-    const x = f.X(schedule.runPosition(f.runTime).timelineTime),
+    if (f.runTimelineTime === null) return '';
+    const x = f.X(f.runTimelineTime),
       top = f.margin.top;
     return `<line x1="${x}" y1="${top - 16}" x2="${x}" y2="${f.rulerY}" stroke="var(--accent)" stroke-width="2"/><path d="M${x - 5} ${top - 20} h10 l-5 6z" fill="var(--accent)"/>`;
   }
 
-  return { draw, lengthLayout };
+  // the run is at this time on the timeline (null: not running)
+  function showRunTime(timelineTime) {
+    runTimelineTime = timelineTime;
+    draw();
+  }
+  return { draw, lengthLayout, setHost, showRunTime };
 })();

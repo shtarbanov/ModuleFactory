@@ -11,7 +11,7 @@ const scheduleRun = (() => {
     run.time += (now - run.last) / 1000;
     run.last = now;
     const onFrame = run.onFrame;
-    if (!schedule.forever() && run.time >= schedule.runLength()) {
+    if (!sampleSchedule.schedule().repeatForever && run.time >= sampleSchedule.runLength()) {
       stop();
       onFrame();
       return;

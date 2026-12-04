@@ -1,0 +1,73 @@
+/* Schedule editor: the one thing a host page uses. scheduleEditor.create(container, options) puts
+   the editor in container and returns its controls; one editor per page. The editor knows nothing
+   of the page around it: it is given a schedule and the states it can use, and it hands back each
+   changed schedule through options.onChange. Undo, running the schedule and the window around it
+   belong to the host.
+
+   A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
+   { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
+   options:
+     onChange(schedule)    after each edit that changed the schedule, with a copy of it
+     onViewChange(canFit)  after each drawing: whether Fit within view would change anything
+     runButton             an element (a Start button) the editor places under its Repeat box
+   The editor's stylesheet is editor/scheduleEditor.css; it uses the theme variables --text,
+   --muted, --line, --pop, --popline, --bg, --accent, --stop and --shadow. */
+const scheduleEditor = (() => {
+  let created = false;
+  const draw = () => scheduleEditorDrawing.draw();
+  const controls = {
+    // another schedule with its states (another component): nothing selected, the whole timeline in view
+    load(schedule, states) {
+      scheduleEditorModel.load(schedule, states);
+      scheduleEditorView.setView(null);
+      draw();
+    },
+    // the same component's schedule, changed by the host (undo, redo)
+    setSchedule(schedule) {
+      scheduleEditorModel.setSchedule(schedule);
+      draw();
+    },
+    // a copy of the schedule as it is now
+    schedule: () => scheduleEditorModel.copy(),
+    // the whole timeline in view again
+    fit() {
+      scheduleEditorView.setView(null);
+      draw();
+    },
+    // a line where a run is: a time on the timeline (the delay, then one cycle), or null for none
+    showRunTime: (timelineTime) => scheduleEditorDrawing.showRunTime(timelineTime),
+    redraw: draw,
+    // closes the length box (keeping what was typed) and the menus
+    closePopups() {
+      scheduleEditorLengthBox.close(true);
+      scheduleEditorMenus.closeRepeatMenu();
+      scheduleEditorMenus.closeContextMenu();
+    },
+    // the editor's elements: timeline, wave (the SVG drawing), lengthInput, contextMenu, repeatMenu…
+    elements: () => scheduleEditorView.elements(),
+    /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
+       base the rest state's, margin { left, right, top, bottom } and plotWidth. */
+    layout() {
+      const { y, base } = scheduleEditorView.geometry();
+      return {
+        y,
+        base,
+        margin: scheduleEditorView.margin,
+        plotWidth: scheduleEditorView.plotWidth(),
+      };
+    },
+  };
+  function create(container, options = {}) {
+    if (created) throw new Error('One schedule editor per page');
+    created = true;
+    scheduleEditorView.build(container);
+    scheduleEditorLengthBox.attach();
+    scheduleEditorMenus.attach();
+    scheduleEditorPointer.attach();
+    scheduleEditorActions.setHost(options);
+    scheduleEditorDrawing.setHost(options);
+    new ResizeObserver(draw).observe(scheduleEditorView.timeline());
+    return controls;
+  }
+  return { create };
+})();

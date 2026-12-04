@@ -3,8 +3,10 @@
    pointer positions back into steps. */
 const scheduleEditorView = (() => {
   const { EPSILON, clamp } = scheduleEditorHelpers;
-  // the editor's elements, found once build() has made them
-  let elements = null;
+  // the editor's elements, found once build() has made them; the host's font family and touch target
+  let elements = null,
+    fontFamily = '',
+    touchTarget = 0;
   const markup = (tag, attributes, content = '') => `<${tag} ${attributes}>${content}</${tag}>`;
   const repeatChoice = (attribute, text) => markup('button', `type="button" ${attribute}`, text);
   // the colors the host gives; each one is a CSS variable on the editor, --scheduleEditorText…
@@ -21,14 +23,19 @@ const scheduleEditorView = (() => {
     'shadow',
   ];
   const colorVariable = (key) => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
-  function checkColors(colors) {
+  // the host's colors, height, font family and touch target (see scheduleEditor.js)
+  function checkInputs({ colors, height, fontFamily, touchTarget }) {
     for (const key of COLOR_KEYS)
       if (!(colors && typeof colors[key] === 'string' && colors[key]))
         throw new Error('The schedule editor needs colors.' + key);
+    if (!(height > 0)) throw new Error('The schedule editor needs height, in pixels');
+    if (!(typeof fontFamily === 'string' && fontFamily))
+      throw new Error('The schedule editor needs fontFamily');
+    if (!(touchTarget >= 0)) throw new Error('The schedule editor needs touchTarget, in pixels');
   }
   /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the box for
-     typing a length, the right-click menu and the Repeat dropdown; colors as checkColors() takes. */
-  function build(container, colors) {
+     typing a length, the right-click menu and the Repeat dropdown; options as checkInputs() takes. */
+  function build(container, options) {
     container.innerHTML = markup(
       'div',
       'class="scheduleEditor"',
@@ -52,8 +59,11 @@ const scheduleEditorView = (() => {
       ),
     );
     const find = (selector) => container.querySelector(selector);
-    for (const key of COLOR_KEYS)
-      find('.scheduleEditor').style.setProperty(colorVariable(key), colors[key]);
+    const root = find('.scheduleEditor');
+    for (const key of COLOR_KEYS) root.style.setProperty(colorVariable(key), options.colors[key]);
+    root.style.fontFamily = fontFamily = options.fontFamily;
+    touchTarget = options.touchTarget;
+    find('.timeline').style.height = options.height + 'px';
     elements = {
       timeline: find('.timeline'),
       wave: find('.wave'),
@@ -65,10 +75,10 @@ const scheduleEditorView = (() => {
     };
   }
   const timeline = () => elements.timeline;
-  // the width of a text in pixels in the timeline's font; font is its size and weight ('600 12px')
+  // the width of a text in pixels in the host's font family; font is its size and weight ('600 12px')
   const textMeasure = document.createElement('canvas').getContext('2d');
   function textWidth(text, font) {
-    textMeasure.font = font + ' ' + getComputedStyle(timeline()).fontFamily;
+    textMeasure.font = font + ' ' + fontFamily;
     return textMeasure.measureText(text).width;
   }
 
@@ -187,12 +197,41 @@ const scheduleEditorView = (() => {
     if (!(y > margin.top - 16 && y < timeline().clientHeight - margin.bottom + 6)) return -1;
     return scheduleEditorModel.stepAtTime(timeAt(x));
   }
-  // what the pointer is on: the element's data- attributes, or its text's when it is one line of a text (the delay's number)
-  const hitOf = (event) => (event.target.closest('text') || event.target).dataset || {};
+  // what can be pressed in the drawing, by its data- attribute
+  const PRESSABLE =
+    '[data-edge],[data-step-top],[data-delay-handle],[data-delay-area],[data-delay-label],' +
+    '[data-add],[data-minus],[data-repeat],[data-scrollbar],[data-go-to-end],[data-ruler]';
+  /* What a press is on: the element's data- attributes, or its text's when it is one line of a
+     text (the delay's number). A finger is hit within the host's touch target: each thing counts
+     as at least that wide and tall, and of those under the finger the one whose middle line is
+     nearest wins (a handle's center line, a step top's level), the smallest on a tie. */
+  function hitOf(event) {
+    const pressed = (event.target.closest('text') || event.target).dataset || {};
+    if (event.pointerType !== 'touch') return pressed;
+    let best = null;
+    for (const element of elements.wave.querySelectorAll(PRESSABLE)) {
+      const r = element.getBoundingClientRect(),
+        growX = Math.max(0, touchTarget - r.width) / 2,
+        growY = Math.max(0, touchTarget - r.height) / 2;
+      const { clientX: x, clientY: y } = event;
+      if (x < r.left - growX || x > r.right + growX || y < r.top - growY || y > r.bottom + growY)
+        continue;
+      // the middle line: the box shrunk by half its shorter side from every edge
+      const inset = Math.min(r.width, r.height) / 2,
+        distance = Math.hypot(
+          Math.max(r.left + inset - x, 0, x - (r.right - inset)),
+          Math.max(r.top + inset - y, 0, y - (r.bottom - inset)),
+        ),
+        area = r.width * r.height;
+      if (!best || distance < best.distance || (distance === best.distance && area < best.area))
+        best = { distance, area, element };
+    }
+    return best ? best.element.dataset : pressed;
+  }
 
   return {
     build,
-    checkColors,
+    checkInputs,
     // the editor's elements: timeline, wave, lengthInput, contextMenu, repeatMenu, repeatCustom, repeatInput
     elements: () => elements,
     timeline,

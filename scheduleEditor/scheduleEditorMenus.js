@@ -154,7 +154,11 @@ const scheduleEditorMenus = (() => {
   // listens to the menus and the drawing that scheduleEditorView.build() made
   function attach() {
     ({ contextMenu, repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
-    scheduleEditorView.elements().wave.addEventListener('contextmenu', openMenuAt);
+    // a finger's long press is handled by scheduleEditorPointer, not by the browser's menu event
+    scheduleEditorView.elements().wave.addEventListener('contextmenu', (event) => {
+      if (event.pointerType === 'touch') event.preventDefault();
+      else openMenuAt(event);
+    });
     for (const b of repeatMenu.querySelectorAll('[data-repeat-count]'))
       b.addEventListener('click', () => setRepeat(+b.dataset.repeatCount));
     // Custom…: a box in its place to type any count
@@ -197,6 +201,8 @@ const scheduleEditorMenus = (() => {
 
   return {
     attach,
+    // the right-click menu for what is under a press: { clientX, clientY, target, pointerType, preventDefault }
+    openMenuAt,
     closeContextMenu,
     closeRepeatMenu,
     toggleRepeatMenu,

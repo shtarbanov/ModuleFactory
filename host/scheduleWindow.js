@@ -18,6 +18,9 @@ const scheduleWindow = (() => {
       remove: 'var(--stop)',
       shadow: 'var(--shadow)',
     },
+    height: 172,
+    fontFamily: 'Inter, system-ui, sans-serif',
+    touchTarget: 44,
     onChange(schedule) {
       sampleSchedule.replace(schedule);
       render();

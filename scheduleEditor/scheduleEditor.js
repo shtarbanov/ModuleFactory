@@ -1,9 +1,11 @@
 /* Schedule editor: the one thing a host page uses. scheduleEditor.create(container, options) puts
    the editor in container and returns its controls; one editor per page. The editor is a block
-   with inputs and outputs and knows nothing of the page around it. Its inputs are the limits and
-   colors (options), and the schedule with the states it can use (load()); its outputs are each
-   changed schedule (onChange) and whether Fit within view would change anything (onViewChange).
-   Undo, running the schedule and the window around it belong to the host.
+   with inputs and outputs and knows nothing of the page around it. Its inputs are the limits,
+   colors, height, font family and touch target (options), and the schedule with the states it can
+   use (load()); its outputs are each changed schedule (onChange) and whether Fit within view would
+   change anything (onViewChange).
+   Undo, running the schedule and the window around it belong to the host. Besides its own
+   elements, it listens on the document only to close its menus (Escape, a press outside them).
 
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
@@ -15,6 +17,11 @@
                            menus), surfaceLine (menu borders), inputBackground, accent (selected and
                            hovered), textOnColor (text on accent and remove), remove,
                            shadow (a CSS box-shadow, for the menus)
+     height                the timeline's height in pixels (required); its width is the container's
+     fontFamily            the font family of all its text, for example 'Inter, sans-serif' (required)
+     touchTarget           the smallest area a finger can hit, in pixels (required): a press from a
+                           finger counts anything within that size around it; mouse and pen
+                           presses hit only what is drawn
      onChange(schedule)    after each edit that changed the schedule, with a copy of it
      onViewChange(canFit)  after each drawing: whether Fit within view would change anything
      runButton             an element (a Start button) the editor places under its Repeat box
@@ -67,9 +74,9 @@ const scheduleEditor = (() => {
   function create(container, options = {}) {
     if (created) throw new Error('One schedule editor per page');
     scheduleEditorModel.setLimits(options.limits);
-    scheduleEditorView.checkColors(options.colors);
+    scheduleEditorView.checkInputs(options);
     created = true;
-    scheduleEditorView.build(container, options.colors);
+    scheduleEditorView.build(container, options);
     scheduleEditorLengthBox.attach();
     scheduleEditorMenus.attach();
     scheduleEditorPointer.attach();

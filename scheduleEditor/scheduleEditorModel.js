@@ -60,6 +60,11 @@ const scheduleEditorModel = (() => {
   function beginEdit() {
     beforeEdit = JSON.stringify(schedule);
   }
+  // drops the edit since beginEdit(): the schedule is as it was
+  function cancelEdit() {
+    if (beforeEdit !== null) schedule = JSON.parse(beforeEdit);
+    beforeEdit = null;
+  }
   // true when the edit since beginEdit() changed the schedule
   function endEdit() {
     const changed = beforeEdit !== null && beforeEdit !== JSON.stringify(schedule);
@@ -160,6 +165,7 @@ const scheduleEditorModel = (() => {
     stepStartTimes,
     stepAtTime,
     beginEdit,
+    cancelEdit,
     endEdit,
     mergeSameStates,
     removeStep,

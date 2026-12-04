@@ -1,8 +1,8 @@
 /* Schedule editor: the timeline and everything drawn on it, the length box, the Repeat dropdown
-   and the right-click menu. Colors come from the host's theme variables (see scheduleEditor.js). */
+   and the right-click menu. Its colors, height and font family are the host's inputs, set on the
+   editor's elements when it is built (see scheduleEditor.js). */
 .timeline {
   position: relative;
-  height: 172px;
   margin: 8px 0 8px;
   touch-action: none;
   user-select: none;

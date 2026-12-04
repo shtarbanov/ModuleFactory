@@ -84,9 +84,9 @@
     </p>
     <div class="demos" id="demos"></div>
     <p class="outro">
-      <b>Right-click</b> a step to type its length, change its state, insert a step of the same
-      length before or after it, or remove it. Right-click the delay to type or remove it, and empty
-      space to fit within view or add a step.
+      <b>Right-click</b> (on a touch screen, press and hold) a step to type its length, change its
+      state, insert a step of the same length before or after it, or remove it. Right-click the
+      delay to type or remove it, and empty space to fit within view or add a step.
     </p>
     <script>
       /* Each demo is the module page in demo mode (?demo=N), playing one action over and over */
@@ -97,7 +97,7 @@
           '<b>Add a step.</b> Click the + right of the last handle to add a step at the end as long as the last one, in a different state. Or press + and drag to the right to set its length as you add it.',
           '<b>Remove a step.</b> Click − under the + to remove the selected step (or the last one). Or drag its edge back to its start until Remove shows, then let go. You can also drag its top up or down out of the timeline.',
           '<b>One time delay.</b> Drag the leftmost point to the right to wait before the steps start. The wait happens once, before the first cycle, and is striped; it is not repeated. To type its length, double-click the delay.',
-          '<b>Zoom and pan.</b> Scroll over the timeline to zoom around the pointer. Or drag the time axis: left to see more time, right to see less. When zoomed in, drag empty space, drag the bar under the timeline, or Shift+scroll to move along it. The corners button at the top fits the period within the view again.',
+          '<b>Zoom and pan.</b> Scroll over the timeline to zoom around the pointer, or pinch it with two fingers. Or drag the time axis: left to see more time, right to see less. When zoomed in, drag empty space, drag the bar under the timeline, or Shift+scroll to move along it. The corners button at the top fits the period within the view again.',
           '<b>Cycles to Repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule on the component, and a line shows where it is in the cycle. Undo and redo are the arrows at the top, or Ctrl+Z and Ctrl+Y.',
         ];
         const params = new URLSearchParams(location.search),

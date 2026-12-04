@@ -1110,7 +1110,7 @@
               width: bw + 'px',
               height: '28px',
             });
-            outside += `<g class="repeat${$('repeatMenu').hidden ? '' : ' on'}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + formatDuration(runLength()) + ' in all'}</title></rect><text class="repeatLabel" y="${rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : formatDuration(runLength())}</tspan></text></g>`;
+            outside += `<g class="repeat${$('repeatMenu').hidden ? '' : ' on'}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + formatSeconds(runLength()) + ' sec in all'}</title></rect><text class="repeatLabel" y="${rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : formatSeconds(runLength()) + ' sec'}</tspan></text></g>`;
           }
           {
             const x = X(delay),
@@ -1233,16 +1233,6 @@
             start += x.seconds;
           }
           return fill;
-        }
-        // the whole run as people say it: 50 sec, 2 min 5 sec, 1 h 20 min
-        function formatDuration(t) {
-          if (Math.round(t * 100) / 100 < 60) return formatSeconds(t) + ' sec';
-          const seconds = Math.round(t),
-            h = Math.floor(seconds / 3600),
-            m = Math.floor(seconds / 60) % 60,
-            sec = seconds % 60;
-          if (!h) return m + ' min' + (sec ? ' ' + sec + ' sec' : '');
-          return h + ' h' + (m ? ' ' + m + ' min' : '');
         }
         const runLength = () => delay + period() * repeatCount;
         function showStatus() {

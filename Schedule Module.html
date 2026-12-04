@@ -26,13 +26,12 @@
         --accent: light-dark(#1240e0, #7b95ff);
         --dot: light-dark(#c3cbe6, #2a3256);
         --run: light-dark(#e2553f, #ff6a50);
-        --rev: light-dark(#3d8fd8, #5cb4ff);
+        --reverse: light-dark(#3d8fd8, #5cb4ff);
         --pop: light-dark(#ffffff, #1a2142);
         --popline: light-dark(#c9d3f5, #4a5aa0);
         --shadow: light-dark(0 8px 24px rgba(5, 10, 30, 0.18), 0 10px 30px rgba(0, 0, 0, 0.65));
         --go: light-dark(#178a3e, #23a455);
         --stop: light-dark(#d0342c, #e5483f);
-        --sel: light-dark(#eef2ff, #232c57);
       }
       :root[data-theme='light'] {
         color-scheme: light;
@@ -85,7 +84,7 @@
         font-size: 14px;
         max-width: 60ch;
       }
-      .kinds {
+      .typePicker {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
@@ -95,7 +94,7 @@
         border-radius: 8px;
         padding: 3px;
       }
-      .kinds button {
+      .typePicker button {
         border: 0;
         background: none;
         padding: 6px 10px;
@@ -104,7 +103,7 @@
         color: var(--muted);
         min-height: 32px;
       }
-      .kinds button[aria-pressed='true'] {
+      .typePicker button[aria-pressed='true'] {
         background: var(--accent);
         color: #fff;
       }
@@ -118,14 +117,14 @@
         background-size: 20px 20px;
         min-height: calc(100svh - 96px);
       }
-      .part {
+      .component {
         position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         padding-top: 8px;
       }
-      .ctx {
+      .componentToolbar {
         display: flex;
         gap: 2px;
         background: var(--pop);
@@ -135,7 +134,7 @@
         box-shadow: var(--shadow);
         margin-bottom: 12px;
       }
-      .ctx span {
+      .componentToolbar span {
         display: flex;
         align-items: center;
         gap: 5px;
@@ -144,16 +143,16 @@
         font-size: 13px;
         color: var(--muted);
       }
-      .ctx span.on {
+      .componentToolbar span.on {
         cursor: pointer;
         background: var(--accent);
         color: #fff;
       }
-      .ctx svg {
+      .componentToolbar svg {
         width: 14px;
         height: 14px;
       }
-      #sym {
+      #componentSymbol {
         width: 150px;
         height: 150px;
         display: block;
@@ -168,7 +167,7 @@
         min-height: 40px;
         font-variant-numeric: tabular-nums;
       }
-      .win {
+      .scheduleWindow {
         width: 370px;
         max-width: 100%;
         justify-self: center;
@@ -179,7 +178,7 @@
         padding: 10px 12px 12px;
         position: relative;
       }
-      .win::before {
+      .scheduleWindow::before {
         content: '';
         position: absolute;
         left: -8px;
@@ -202,7 +201,7 @@
         font-weight: 600;
         margin-right: auto;
       }
-      .helpwin {
+      .helpWindow {
         width: min(600px, calc(100vw - 32px));
         max-height: calc(100svh - 48px);
         padding: 0;
@@ -247,10 +246,10 @@
         background: var(--pop);
       }
       html.demo .top,
-      html.demo .part,
+      html.demo .component,
       html.demo .note,
       html.demo .head,
-      html.demo .helpwin {
+      html.demo .helpWindow {
         display: none;
       }
       html.demo .stage {
@@ -258,7 +257,7 @@
         padding: 0;
         margin: 0;
       }
-      html.demo .win {
+      html.demo .scheduleWindow {
         width: 100%;
         box-sizing: border-box;
         margin: 0;
@@ -267,7 +266,7 @@
         border-radius: 0;
         padding: 4px 10px;
       }
-      html.demo .win::before {
+      html.demo .scheduleWindow::before {
         display: none;
       }
       .democursor {
@@ -279,7 +278,7 @@
         pointer-events: none;
         z-index: 5;
       }
-      .fig .democursor svg {
+      .timeline .democursor svg {
         position: absolute;
         inset: auto;
         left: 0;
@@ -291,7 +290,7 @@
         stroke-width: 0.9;
         overflow: visible;
       }
-      .fig .democursor svg.hand {
+      .timeline .democursor svg.hand {
         display: none;
         left: -9px;
         top: -9px;
@@ -307,8 +306,8 @@
       .democursor.hand i {
         display: none;
       }
-      .fig .democursor.hand:not(.down) svg.open,
-      .fig .democursor.hand.down svg.grab {
+      .timeline .democursor.hand:not(.down) svg.open,
+      .timeline .democursor.hand.down svg.grab {
         display: block;
       }
       .democursor i {
@@ -344,7 +343,7 @@
       .democursor b:empty {
         display: none;
       }
-      .helpwin::backdrop {
+      .helpWindow::backdrop {
         background: rgb(0 0 0/0.3);
       }
       .helphead {
@@ -362,24 +361,24 @@
         padding-bottom: 18px;
       }
       .helpbody > p,
-      .helpwin h4,
-      .helpwin ul {
+      .helpWindow h4,
+      .helpWindow ul {
         margin-inline: 18px;
       }
       .helpbody > p {
         margin-block: 8px 4px;
         color: var(--muted);
       }
-      .helpwin h4 {
+      .helpWindow h4 {
         margin-block: 14px 4px;
         font-size: 13px;
         font-weight: 600;
       }
-      .helpwin ul {
+      .helpWindow ul {
         margin-block: 0;
         padding-left: 18px;
       }
-      .helpwin li + li {
+      .helpWindow li + li {
         margin-top: 3px;
       }
       .icon {
@@ -406,7 +405,7 @@
         width: 16px;
         height: 16px;
       }
-      .fig {
+      .timeline {
         position: relative;
         height: 172px;
         margin: 8px 0 8px;
@@ -414,14 +413,14 @@
         user-select: none;
         -webkit-user-select: none;
       }
-      .fig svg {
+      .timeline svg {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         overflow: visible;
       }
-      .fig text {
+      .timeline text {
         font-size: 11px;
         fill: var(--muted);
       }
@@ -435,11 +434,11 @@
         fill: var(--accent);
         r: 4.5px;
       }
-      .level:hover line,
-      .level.on line {
+      .stepTop:hover line,
+      .stepTop.on line {
         stroke: var(--accent);
       }
-      .lenin {
+      .lengthInput {
         position: absolute;
         transform: translate(-50%, -50%);
         width: 22px;
@@ -460,35 +459,35 @@
         appearance: textfield;
         -moz-appearance: textfield;
       }
-      .lenin[hidden] {
+      .lengthInput[hidden] {
         display: none;
       }
-      .lenin:focus-visible {
+      .lengthInput:focus-visible {
         outline: none;
       }
-      .lenin::-webkit-inner-spin-button,
-      .lenin::-webkit-outer-spin-button {
+      .lengthInput::-webkit-inner-spin-button,
+      .lengthInput::-webkit-outer-spin-button {
         -webkit-appearance: none;
         margin: 0;
       }
-      .cyc text {
+      .repeat text {
         fill: var(--text);
       }
-      .cyc .cyclabel {
+      .repeat .repeatLabel {
         fill: var(--muted);
       }
-      .cyc .cycbox {
+      .repeat .repeatBox {
         fill: var(--pop);
         stroke: var(--line);
       }
-      .cyc path {
+      .repeat path {
         stroke: var(--muted);
       }
-      .cyc:hover .cycbox,
-      .cyc.on .cycbox {
+      .repeat:hover .repeatBox,
+      .repeat.on .repeatBox {
         stroke: var(--accent);
       }
-      .cycmenu {
+      .popupMenu {
         position: absolute;
         z-index: 5;
         width: 96px;
@@ -500,27 +499,27 @@
         background: var(--pop);
         box-shadow: var(--shadow);
       }
-      .cycmenu[hidden] {
+      .popupMenu[hidden] {
         display: none;
       }
-      .ctxmenu {
+      .contextMenu {
         position: fixed;
         width: auto;
         min-width: 150px;
         z-index: 20;
       }
-      .ctxmenu hr {
+      .contextMenu hr {
         border: 0;
         border-top: 1px solid var(--line);
         margin: 3px 0;
       }
-      .ctxmenu button:disabled {
+      .contextMenu button:disabled {
         color: var(--muted);
         opacity: 0.5;
         background: none;
         cursor: default;
       }
-      .cycmenu button {
+      .popupMenu button {
         height: 24px;
         white-space: nowrap;
         padding: 0 10px 0 22px;
@@ -533,20 +532,20 @@
         cursor: pointer;
         position: relative;
       }
-      .cycmenu button:hover {
+      .popupMenu button:hover {
         background: var(--accent);
         color: #fff;
       }
-      .cycmenu button.on::before {
+      .popupMenu button.on::before {
         content: '✓';
         position: absolute;
         left: 8px;
       }
-      .cycmenu button[hidden],
-      .cycmenu input[hidden] {
+      .popupMenu button[hidden],
+      .popupMenu input[hidden] {
         display: none;
       }
-      .cycmenu input {
+      .popupMenu input {
         height: 24px;
         margin: 0 4px;
         padding: 0 6px;
@@ -558,36 +557,36 @@
         color: var(--text);
         outline: none;
       }
-      .cycmark path {
+      .periodMark path {
         fill: none;
         stroke: var(--muted);
         stroke-opacity: 0.6;
       }
-      .fig .cycmark text {
+      .timeline .periodMark text {
         font-size: 10px;
       }
-      .sb rect:first-child {
+      .scrollbar rect:first-child {
         fill: var(--muted);
         fill-opacity: 0.3;
         transition: fill-opacity 0.12s;
       }
-      .sb:hover rect:first-child {
+      .scrollbar:hover rect:first-child {
         fill-opacity: 0.6;
       }
-      .sb.on rect:first-child {
+      .scrollbar.on rect:first-child {
         fill: var(--accent);
         fill-opacity: 1;
       }
-      .endplus:hover circle:first-child {
+      .endButton:hover circle:first-child {
         fill: var(--accent);
       }
-      .endplus:hover path {
+      .endButton:hover path {
         stroke: var(--pop);
       }
-      .endplus:has([data-minus]):hover circle:first-child {
+      .endButton:has([data-minus]):hover circle:first-child {
         fill: var(--stop);
       }
-      .go {
+      .startStop {
         position: absolute;
         padding: 0;
         border: 0;
@@ -599,13 +598,13 @@
         font-weight: 600;
         cursor: pointer;
       }
-      .go.stopping {
+      .startStop.stopping {
         background: var(--stop);
       }
-      .go:hover {
+      .startStop:hover {
         box-shadow: 0 0 0 1px var(--accent);
       }
-      .go:focus-visible {
+      .startStop:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
@@ -625,16 +624,16 @@
           grid-template-columns: minmax(0, 1fr);
           gap: 16px;
         }
-        .win::before {
+        .scheduleWindow::before {
           display: none;
         }
-        .part {
+        .component {
           flex-direction: row;
           justify-content: center;
           gap: 16px;
           flex-wrap: wrap;
         }
-        #sym {
+        #componentSymbol {
           width: 110px;
           height: 110px;
         }
@@ -646,7 +645,7 @@
         .top h1 {
           font-size: 26px;
         }
-        .kinds {
+        .typePicker {
           margin-left: 0;
         }
       }
@@ -661,16 +660,16 @@
           kind of component.
         </p>
       </div>
-      <div class="kinds" id="kinds" role="group" aria-label="Component">
-        <button data-k="pump" aria-pressed="true">Pump</button>
-        <button data-k="rev" aria-pressed="false">Reversible pump</button>
-        <button data-k="valve" aria-pressed="false">Valve</button>
-        <button data-k="syringe" aria-pressed="false">Syringe</button>
+      <div class="typePicker" id="typePicker" role="group" aria-label="Component">
+        <button data-type="pump" aria-pressed="true">Pump</button>
+        <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+        <button data-type="valve" aria-pressed="false">Valve</button>
+        <button data-type="syringe" aria-pressed="false">Syringe</button>
       </div>
     </header>
     <main class="stage">
-      <div class="part">
-        <div class="ctx">
+      <div class="component">
+        <div class="componentToolbar">
           <span aria-hidden="true"
             ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="8" cy="8" r="6" />
@@ -694,12 +693,12 @@
               <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" /></svg
           ></span>
         </div>
-        <svg id="sym" viewBox="0 0 150 150" aria-label="Selected component"></svg>
+        <svg id="componentSymbol" viewBox="0 0 150 150" aria-label="Selected component"></svg>
         <div class="status" id="status"></div>
       </div>
-      <section class="win" aria-labelledby="wt">
+      <section class="scheduleWindow" aria-labelledby="windowTitle">
         <div class="head">
-          <h2 id="wt">Pump</h2>
+          <h2 id="windowTitle">Pump</h2>
           <button class="icon" id="help" aria-label="Help" title="Help" aria-haspopup="dialog">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="8" cy="8" r="6.3" />
@@ -731,35 +730,35 @@
             </svg>
           </button>
         </div>
-        <div class="fig" id="fig">
+        <div class="timeline" id="timeline">
           <svg id="wave" role="img" aria-label="One cycle of the schedule"></svg
           ><input
-            class="lenin"
-            id="lenin"
+            class="lengthInput"
+            id="lengthInput"
             type="number"
             min="0"
             max="300"
             step="0.1"
             aria-label="Length in seconds"
             hidden
-          /><button class="go" id="go"></button>
-          <div class="cycmenu ctxmenu" id="ctxmenu" role="menu" hidden></div>
-          <div class="cycmenu" id="cycmenu" role="listbox" aria-label="Repeat" hidden>
-            <button type="button" data-n="10">×10</button
-            ><button type="button" data-n="20">×20</button
-            ><button type="button" id="cyccustom">Custom…</button
+          /><button class="startStop" id="startStop"></button>
+          <div class="popupMenu contextMenu" id="contextMenu" role="menu" hidden></div>
+          <div class="popupMenu" id="repeatMenu" role="listbox" aria-label="Repeat" hidden>
+            <button type="button" data-repeat-count="10">×10</button
+            ><button type="button" data-repeat-count="20">×20</button
+            ><button type="button" id="repeatCustom">Custom…</button
             ><input
-              id="cycin"
+              id="repeatInput"
               type="text"
               inputmode="numeric"
               maxlength="3"
               aria-label="Repeat count"
               hidden
-            /><button type="button" data-n="0">∞ Forever</button>
+            /><button type="button" data-repeat-count="0">∞ Forever</button>
           </div>
         </div>
       </section>
-      <dialog class="helpwin" id="helpwin" aria-labelledby="helpTitle">
+      <dialog class="helpWindow" id="helpWindow" aria-labelledby="helpTitle">
         <div class="helpbody">
           <div class="helphead">
             <h3 id="helpTitle">How to use the schedule editor</h3>
@@ -788,11 +787,11 @@
     </p>
     <script>
       {
-        const KINDS = {
+        const COMPONENT_TYPES = {
           pump: {
             title: 'Pump',
             label: 'P1',
-            levels: ['On', 'Off'],
+            states: ['On', 'Off'],
             rest: 'Off',
             start: [
               ['On', 2],
@@ -801,10 +800,10 @@
               ['Off', 1.5],
             ],
           },
-          rev: {
+          pumpReversible: {
             title: 'Reversible pump',
             label: 'P2',
-            levels: ['Forward', 'Off', 'Reverse'],
+            states: ['Forward', 'Off', 'Reverse'],
             rest: 'Off',
             start: [
               ['Forward', 2],
@@ -816,7 +815,7 @@
           valve: {
             title: 'Valve',
             label: 'V1',
-            levels: ['Closed', 'Open'],
+            states: ['Closed', 'Open'],
             rest: 'Open',
             start: [
               ['Closed', 1],
@@ -826,7 +825,7 @@
           syringe: {
             title: 'Syringe',
             label: 'S1',
-            levels: ['Push', 'Off', 'Pull'],
+            states: ['Push', 'Off', 'Pull'],
             rest: 'Off',
             start: [
               ['Push', 2],
@@ -836,100 +835,112 @@
             ],
           },
         };
-        const BLUE = new Set(['Reverse', 'Pull']);
-        const tone = (s) => (s === K().rest ? 'none' : BLUE.has(s) ? 'var(--rev)' : 'var(--run)');
+        const REVERSE_STATES = new Set(['Reverse', 'Pull']);
+        const stateColor = (s) =>
+          s === componentType().rest
+            ? 'none'
+            : REVERSE_STATES.has(s)
+              ? 'var(--reverse)'
+              : 'var(--run)';
         let delay = 0,
-          kind = 'pump',
+          typeKey = 'pump',
           steps = [],
-          cycles = 10,
+          repeatCount = 10,
           forever = false,
-          sel = -1,
+          selectedStep = -1,
           drag = null,
-          sc = 1,
-          lock = null,
+          pixelsPerSecond = 1,
+          frozenView = null,
           past = [],
           future = [],
           run = null;
-        const K = () => KINDS[kind];
+        const componentType = () => COMPONENT_TYPES[typeKey];
         const $ = (id) => document.getElementById(id);
-        const fmt = (v) => String(Math.round(v * 100) / 100);
-        const snap = (v) => Math.round(v * 10) / 10;
-        const total = () => steps.reduce((a, b) => a + b.t, 0);
-        const extent = () => delay + total();
-        const starts = () => {
+        const formatSeconds = (v) => String(Math.round(v * 100) / 100);
+        const snapToTenth = (v) => Math.round(v * 10) / 10;
+        const period = () => steps.reduce((a, b) => a + b.seconds, 0);
+        const timelineLength = () => delay + period();
+        const stepStartTimes = () => {
           let a = delay;
           return steps.map((x) => {
             const r = a;
-            a += x.t;
+            a += x.seconds;
             return r;
           });
         };
-        const save = () => ({ steps: steps.map((x) => ({ ...x })), cycles, forever, delay });
+        const snapshot = () => ({
+          steps: steps.map((x) => ({ ...x })),
+          repeatCount,
+          forever,
+          delay,
+        });
         let futureBeforeEdit = [];
-        function remember() {
-          past.push(save());
+        function rememberForUndo() {
+          past.push(snapshot());
           if (past.length > 100) past.shift();
           futureBeforeEdit = future;
           future = [];
         }
         // an edit that ended where it started (a click on a handle, a length typed again) leaves no undo step
         function forgetIfUnchanged() {
-          if (past.length && JSON.stringify(past[past.length - 1]) === JSON.stringify(save())) {
+          if (past.length && JSON.stringify(past[past.length - 1]) === JSON.stringify(snapshot())) {
             past.pop();
             future = futureBeforeEdit;
           }
         }
-        function restore(s) {
+        function restoreSnapshot(s) {
           steps = s.steps;
           delay = s.delay;
-          cycles = s.cycles;
+          repeatCount = s.repeatCount;
           forever = s.forever;
-          sel = Math.min(sel, steps.length - 1);
-          all();
+          selectedStep = Math.min(selectedStep, steps.length - 1);
+          renderAll();
         }
-        function merge() {
+        function mergeSameStates() {
           for (let i = steps.length - 1; i > 0; i--)
-            if (steps[i].s === steps[i - 1].s) {
-              steps[i - 1].t = snap(steps[i - 1].t + steps[i].t);
+            if (steps[i].state === steps[i - 1].state) {
+              steps[i - 1].seconds = snapToTenth(steps[i - 1].seconds + steps[i].seconds);
               steps.splice(i, 1);
-              if (sel >= i) sel--;
+              if (selectedStep >= i) selectedStep--;
             }
         }
-        function setKind(k) {
-          kind = k;
+        function setComponentType(k) {
+          typeKey = k;
           view = null;
           delay = 0;
-          steps = K().start.map(([s, t]) => ({ s, t }));
-          cycles = 10;
+          steps = componentType().start.map(([state, seconds]) => ({ state, seconds }));
+          repeatCount = 10;
           forever = false;
-          sel = -1;
+          selectedStep = -1;
           past = [];
           future = [];
-          stop();
-          for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === k);
-          $('wt').textContent = K().title;
-          all();
+          stopRun();
+          for (const b of $('typePicker').children)
+            b.setAttribute('aria-pressed', b.dataset.type === k);
+          $('windowTitle').textContent = componentType().title;
+          renderAll();
         }
 
-        const fig = $('fig'),
+        const timeline = $('timeline'),
           wave = $('wave');
-        const M = { l: 64, r: 66, t: 22, b: 44 };
+        const margin = { left: 64, right: 66, top: 22, bottom: 44 };
         let view = null,
-          off = 0;
-        const plotW = () => fig.clientWidth - M.l - M.r;
-        function geo() {
-          const W = fig.clientWidth,
-            H = fig.clientHeight,
-            L = K().levels,
+          viewStart = 0;
+        const plotWidth = () => timeline.clientWidth - margin.left - margin.right;
+        function timelineGeometry() {
+          const W = timeline.clientWidth,
+            H = timeline.clientHeight,
+            L = componentType().states,
             n = L.length;
-          const y = (s) => M.t + (L.indexOf(s) * (H - M.t - M.b - 12)) / (n - 1);
-          const base = y(K().rest);
+          const y = (s) =>
+            margin.top + (L.indexOf(s) * (H - margin.top - margin.bottom - 12)) / (n - 1);
+          const base = y(componentType().rest);
           return { W, H, y, base };
         }
         // where a length shows: in the middle of the step's area; a rest step (or the delay) uses the empty band above or below its line
         function lengthLabelY(ly) {
-          const { y, base } = geo(),
-            L = K().levels,
+          const { y, base } = timelineGeometry(),
+            L = componentType().states,
             top = y(L[0]),
             bottom = y(L[L.length - 1]);
           if (ly !== base) return (ly + base) / 2;
@@ -939,18 +950,18 @@
         }
         // a length that fits its width: the number with "sec" on a second line, just the number (at the same height) when narrow, or nothing
         function lengthText(seconds, width, x, y, note) {
-          const family = getComputedStyle(fig).fontFamily,
-            number = fmt(seconds);
-          measure.font = '600 12px ' + family;
-          const numberWidth = measure.measureText(number).width;
-          measure.font = '10px ' + family;
+          const family = getComputedStyle(timeline).fontFamily,
+            number = formatSeconds(seconds);
+          textMeasure.font = '600 12px ' + family;
+          const numberWidth = textMeasure.measureText(number).width;
+          textMeasure.font = '10px ' + family;
           const small = (text) =>
             `<tspan x="${x}" dy="11" style="font-size:10px;font-weight:400">${text}</tspan>`;
           if (
             Math.max(
               numberWidth,
-              measure.measureText('sec').width,
-              note ? measure.measureText(note).width : 0,
+              textMeasure.measureText('sec').width,
+              note ? textMeasure.measureText(note).width : 0,
             ) +
               4 <=
             width
@@ -964,142 +975,149 @@
             ? `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${number}</tspan>`
             : '';
         }
-        function removeTag(x, cy, W) {
-          const cx = Math.max(M.l + 34, Math.min(W - 34, x));
+        function removeLabel(x, cy, W) {
+          const cx = Math.max(margin.left + 34, Math.min(W - 34, x));
           return `<g pointer-events="none"><rect x="${cx - 32}" y="${cy - 10}" width="64" height="20" rx="4" fill="var(--stop)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" style="fill:#fff;font-weight:600">Remove</text></g>`;
         }
         // the left margin fits the longest state name (On, Forward…)
-        const measure = document.createElement('canvas').getContext('2d');
+        const textMeasure = document.createElement('canvas').getContext('2d');
         function fitLeftMargin() {
-          measure.font = '11px ' + getComputedStyle(fig).fontFamily;
-          M.l = Math.ceil(Math.max(...K().levels.map((l) => measure.measureText(l).width))) + 16;
+          textMeasure.font = '11px ' + getComputedStyle(timeline).fontFamily;
+          margin.left =
+            Math.ceil(
+              Math.max(...componentType().states.map((l) => textMeasure.measureText(l).width)),
+            ) + 16;
         }
         function drawWave() {
           // nothing to draw while the window is closed (it has no width)
-          if (!fig.clientWidth) return;
+          if (!timeline.clientWidth) return;
           fitLeftMargin();
-          const { W, H, y, base } = geo(),
-            T = extent(),
-            st = starts(),
-            L = K().levels;
-          if (view && !lock)
+          const { W, H, y, base } = timelineGeometry(),
+            T = timelineLength(),
+            startTimes = stepStartTimes(),
+            L = componentType().states;
+          if (view && !frozenView)
             view.start = Math.max(0, Math.min(Math.max(0, T - view.span), view.start));
           $('fit').disabled = !view || (Math.abs(view.span - T) < 1e-6 && view.start < 1e-6);
-          if (lock) {
-            sc = lock.sc;
-            off = lock.off;
+          if (frozenView) {
+            pixelsPerSecond = frozenView.pixelsPerSecond;
+            viewStart = frozenView.viewStart;
           } else if (view) {
-            sc = plotW() / view.span;
-            off = view.start;
+            pixelsPerSecond = plotWidth() / view.span;
+            viewStart = view.start;
           } else {
-            sc = plotW() / T;
-            off = 0;
+            pixelsPerSecond = plotWidth() / T;
+            viewStart = 0;
           }
-          const X = (t) => M.l + (t - off) * sc;
+          const X = (t) => margin.left + (t - viewStart) * pixelsPerSecond;
           const zoomed = view && view.span < T - 1e-9;
-          let s = `<rect x="${M.l - 8}" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:${zoomed ? (drag && drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`,
+          let s = `<rect x="${margin.left - 8}" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:${zoomed ? (drag && drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`,
             outside = '';
-          const want = 38 / sc,
-            step =
-              [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find((v) => v >= want) || 300,
-            ry = H - M.b + 6;
-          s += `<line x1="${X(0)}" y1="${ry}" x2="${Math.max(X(T), M.l + plotW())}" y2="${ry}" stroke="var(--line)"/>`;
+          const minTickSpacing = 38 / pixelsPerSecond,
+            tickSpacing =
+              [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find(
+                (v) => v >= minTickSpacing,
+              ) || 300,
+            rulerY = H - margin.bottom + 6;
+          s += `<line x1="${X(0)}" y1="${rulerY}" x2="${Math.max(X(T), margin.left + plotWidth())}" y2="${rulerY}" stroke="var(--line)"/>`;
           const endX = X(T),
-            edgeX = M.l + plotW(),
-            endShown = endX <= edgeX + 1,
-            markX = Math.min(endX, edgeX);
+            edgeX = margin.left + plotWidth(),
+            endShown = endX <= edgeX + 1;
           for (
-            let t = Math.max(0, Math.floor(off / step + 1e-9) * step);
+            let t = Math.max(0, Math.floor(viewStart / tickSpacing + 1e-9) * tickSpacing);
             X(t) <= edgeX + 1;
-            t += step
+            t += tickSpacing
           ) {
             const x = X(t);
             if (x > edgeX + 1) break;
-            if (x < M.l - 12) continue;
-            outside += `<line x1="${x}" y1="${ry}" x2="${x}" y2="${ry + 5}" stroke="var(--line)"/><text x="${x}" y="${ry + 18}" text-anchor="middle">${fmt(t)}</text>`;
+            if (x < margin.left - 12) continue;
+            outside += `<line x1="${x}" y1="${rulerY}" x2="${x}" y2="${rulerY + 5}" stroke="var(--line)"/><text x="${x}" y="${rulerY + 18}" text-anchor="middle">${formatSeconds(t)}</text>`;
           }
           // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
-          if (!lock)
-            outside += `<rect data-ruler="1" x="${M.l - 6}" y="${ry - 6}" width="${edgeX - M.l + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
+          if (!frozenView)
+            outside += `<rect data-ruler="1" x="${margin.left - 6}" y="${rulerY - 6}" width="${edgeX - margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
           for (const l of L) {
             const ly = y(l);
-            outside += `<text x="${M.l - 10}" y="${ly + 4}" text-anchor="end">${l}</text>`;
+            outside += `<text x="${margin.left - 10}" y="${ly + 4}" text-anchor="end">${l}</text>`;
           }
-          outside += `<text x="${M.l - 10}" y="${ry + 18}" text-anchor="end">sec</text>`;
+          outside += `<text x="${margin.left - 10}" y="${rulerY + 18}" text-anchor="end">sec</text>`;
           // while dragging on the whole timeline it stays whole, so no scrollbar until a real zoom
-          if (view && view.span < T - 1e-9 && !(lock && lock.whole)) {
-            const a = M.l + (view.start / T) * plotW(),
-              w = Math.max(24, (view.span / T) * plotW());
-            outside += `<g class="sb${drag && drag.sb ? ' on' : ''}"><rect x="${a}" y="${H - 6}" width="${w}" height="4" rx="2"/><rect data-sb="1" x="${a}" y="${H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
+          if (view && view.span < T - 1e-9 && !(frozenView && frozenView.whole)) {
+            const a = margin.left + (view.start / T) * plotWidth(),
+              w = Math.max(24, (view.span / T) * plotWidth());
+            outside += `<g class="scrollbar${drag && drag.scrollbar ? ' on' : ''}"><rect x="${a}" y="${H - 6}" width="${w}" height="4" rx="2"/><rect data-scrollbar="1" x="${a}" y="${H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
           } else if (T > 0) {
-            const a = Math.max(M.l, X(delay)),
+            const a = Math.max(margin.left, X(delay)),
               b = Math.min(X(T), edgeX),
               cy = H - 8,
               mid = (a + b) / 2;
-            measure.font = '10px ' + getComputedStyle(fig).fontFamily;
-            const cycleLength = fmt(total()) + ' sec',
+            textMeasure.font = '10px ' + getComputedStyle(timeline).fontFamily;
+            const cycleLength = formatSeconds(period()) + ' sec',
               label = ['Period (' + cycleLength + ')', cycleLength].find(
-                (t) => measure.measureText(t).width + 20 <= b - a,
+                (t) => textMeasure.measureText(t).width + 20 <= b - a,
               ),
-              half = label ? measure.measureText(label).width / 2 + 4 : 0;
+              half = label ? textMeasure.measureText(label).width / 2 + 4 : 0;
             // where the cycle is: hidden while zoomed in, when the scrollbar takes its place
-            outside += `<g class="cycmark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--pop)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
+            outside += `<g class="periodMark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--pop)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
           }
           steps.forEach((x, i) => {
-            const a = X(st[i]),
-              w = x.t * sc,
-              ly = y(x.s),
-              c = tone(x.s);
+            const a = X(startTimes[i]),
+              w = x.seconds * pixelsPerSecond,
+              ly = y(x.state),
+              c = stateColor(x.state);
             if (c !== 'none')
-              s += `<rect x="${a}" y="${Math.min(ly, base)}" width="${w}" height="${Math.abs(base - ly)}" fill="${c}" fill-opacity="${i === sel ? 0.32 : 0.16}" pointer-events="none"/>`;
-            if (i === sel && !(drag && drag.e !== undefined))
-              s += `<rect x="${a + 1}" y="${M.t - 14}" width="${Math.max(0, w - 2)}" height="${H - M.b - M.t + 20}" rx="4" fill="none" stroke="var(--accent)"/>`;
+              s += `<rect x="${a}" y="${Math.min(ly, base)}" width="${w}" height="${Math.abs(base - ly)}" fill="${c}" fill-opacity="${i === selectedStep ? 0.32 : 0.16}" pointer-events="none"/>`;
+            if (i === selectedStep && !(drag && drag.edge !== undefined))
+              s += `<rect x="${a + 1}" y="${margin.top - 14}" width="${Math.max(0, w - 2)}" height="${H - margin.bottom - margin.top + 20}" rx="4" fill="none" stroke="var(--accent)"/>`;
           });
           if (delay > 0) {
-            s += `<rect x="${X(0)}" y="${M.t - 4}" width="${delay * sc}" height="${H - M.b - M.t + 10}" fill="url(#waitHatch)"/>`;
+            s += `<rect x="${X(0)}" y="${margin.top - 4}" width="${delay * pixelsPerSecond}" height="${H - margin.bottom - margin.top + 10}" fill="url(#waitHatch)"/>`;
             s += `<line x1="${X(0)}" y1="${base}" x2="${X(delay)}" y2="${base}" stroke="var(--muted)" stroke-opacity=".4" stroke-width="2"/>`;
-            s += `<rect data-dl="1" x="${X(0)}" y="${M.t - 4}" width="${delay * sc}" height="${H - M.b - M.t + 10}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`;
+            s += `<rect data-delay-area="1" x="${X(0)}" y="${margin.top - 4}" width="${delay * pixelsPerSecond}" height="${H - margin.bottom - margin.top + 10}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`;
           }
           let d = `M${X(delay)} ${base}`;
           steps.forEach((x, i) => {
-            if (x.t > 0) d += ` V${y(x.s)} H${X(st[i] + x.t)}`;
+            if (x.seconds > 0) d += ` V${y(x.state)} H${X(startTimes[i] + x.seconds)}`;
           });
           d += ` V${base}`;
           s += `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>`;
           steps.forEach((x, i) => {
-            const a = X(st[i]),
-              w = x.t * sc,
-              ly = y(x.s);
-            const label = lengthText(x.t, w, a + w / 2, lengthLabelY(ly) + 4);
+            const a = X(startTimes[i]),
+              w = x.seconds * pixelsPerSecond,
+              ly = y(x.state);
+            const label = lengthText(x.seconds, w, a + w / 2, lengthLabelY(ly) + 4);
             if (label)
-              s += `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${tone(x.s) === 'none' ? 'var(--muted)' : tone(x.s)}">${label}</text>`;
-            s += `<g class="level${drag && drag.p === i ? ' on' : ''}"><line x1="${a}" y1="${ly}" x2="${a + w}" y2="${ly}" stroke="transparent" stroke-width="3" stroke-linecap="round" pointer-events="none"/><rect data-p="${i}" x="${a + 5}" y="${ly - 16}" width="${Math.max(0, w - 10)}" height="32" fill="transparent" style="cursor:ns-resize"><title>Drag up or down to change</title></rect></g>`;
+              s += `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${stateColor(x.state) === 'none' ? 'var(--muted)' : stateColor(x.state)}">${label}</text>`;
+            s += `<g class="stepTop${drag && drag.stepTop === i ? ' on' : ''}"><line x1="${a}" y1="${ly}" x2="${a + w}" y2="${ly}" stroke="transparent" stroke-width="3" stroke-linecap="round" pointer-events="none"/><rect data-step-top="${i}" x="${a + 5}" y="${ly - 16}" width="${Math.max(0, w - 10)}" height="32" fill="transparent" style="cursor:ns-resize"><title>Drag up or down to change</title></rect></g>`;
           });
           if (!endShown)
-            outside += `<g style="cursor:pointer"><path d="M${edgeX + 2} ${ry - 9}l7 5-7 5z" fill="var(--text)"/><rect data-goend="1" x="${edgeX - 6}" y="${ry - 14}" width="22" height="20" fill="transparent"><title>Go to the end</title></rect></g>`;
+            outside += `<g style="cursor:pointer"><path d="M${edgeX + 2} ${rulerY - 9}l7 5-7 5z" fill="var(--text)"/><rect data-go-to-end="1" x="${edgeX - 6}" y="${rulerY - 14}" width="22" height="20" fill="transparent"><title>Go to the end</title></rect></g>`;
           {
-            const text = forever ? '∞' : '×' + cycles;
-            measure.font = '600 12px ' + getComputedStyle(fig).fontFamily;
+            const text = forever ? '∞' : '×' + repeatCount;
+            textMeasure.font = '600 12px ' + getComputedStyle(timeline).fontFamily;
             const bw =
                 Math.ceil(
-                  Math.max(measure.measureText('×20').width, measure.measureText(text).width),
+                  Math.max(
+                    textMeasure.measureText('×20').width,
+                    textMeasure.measureText(text).width,
+                  ),
                 ) + 20,
               bx = W - 1 - bw,
-              by = ry - 60;
-            Object.assign($('go').style, {
+              by = rulerY - 60;
+            Object.assign($('startStop').style, {
               left: bx + 'px',
               top: by + 27 + 'px',
               width: bw + 'px',
               height: '28px',
             });
-            outside += `<g class="cyc${$('cycmenu').hidden ? '' : ' on'}"><text class="cyclabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="cycbox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-cyc="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + cycles + ' times, ' + duration(runLength()) + ' in all'}</title></rect><text class="cyclabel" y="${ry + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : duration(runLength())}</tspan></text></g>`;
+            outside += `<g class="repeat${$('repeatMenu').hidden ? '' : ' on'}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + formatDuration(runLength()) + ' in all'}</title></rect><text class="repeatLabel" y="${rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : formatDuration(runLength())}</tspan></text></g>`;
           }
           {
             const x = X(delay),
-              on = drag && drag.st;
+              on = drag && drag.delayHandle;
             const delayLabel = lengthText(
                 delay,
-                delay * sc,
+                delay * pixelsPerSecond,
                 (X(0) + x) / 2,
                 lengthLabelY(base) + 4,
                 'delay',
@@ -1108,69 +1126,70 @@
               cy = lengthLabelY(base);
             // too narrow for the words across: "delay" runs upward instead
             if (!delayLabel.includes('>delay<')) {
-              if (delay * sc >= 12)
-                s += `<rect x="${cx - 19}" y="${cy - 7}" width="38" height="14" rx="3" transform="rotate(-90 ${cx} ${cy})" fill="var(--pop)" pointer-events="none"/><text data-dlen="1" x="${cx}" y="${cy + 4}" transform="rotate(-90 ${cx} ${cy})" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--text);cursor:text">delay<title>Double-click to type the delay</title></text>`;
+              if (delay * pixelsPerSecond >= 12)
+                s += `<rect x="${cx - 19}" y="${cy - 7}" width="38" height="14" rx="3" transform="rotate(-90 ${cx} ${cy})" fill="var(--pop)" pointer-events="none"/><text data-delay-label="1" x="${cx}" y="${cy + 4}" transform="rotate(-90 ${cx} ${cy})" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--text);cursor:text">delay<title>Double-click to type the delay</title></text>`;
             } else
-              s += `<text data-dlen="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--muted);cursor:text">${delayLabel}<title>Double-click to type the delay</title></text>`;
-            s += `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${M.t - 12}" x2="${x}" y2="${H - M.b + 6}" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<circle cx="${x}" cy="${M.t - 6}" r="3.5" fill="var(--pop)" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<rect data-st="1" x="${x - 8}" y="${M.t - 22}" width="16" height="${H - M.b - M.t + 28}" fill="transparent" style="cursor:ew-resize"><title>${delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay'}</title></rect></g>`;
+              s += `<text data-delay-label="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--muted);cursor:text">${delayLabel}<title>Double-click to type the delay</title></text>`;
+            s += `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${margin.top - 12}" x2="${x}" y2="${H - margin.bottom + 6}" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>`;
+            s += `<circle cx="${x}" cy="${margin.top - 6}" r="3.5" fill="var(--pop)" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.2" pointer-events="none"/>`;
+            s += `<rect data-delay-handle="1" x="${x - 8}" y="${margin.top - 22}" width="16" height="${H - margin.bottom - margin.top + 28}" fill="transparent" style="cursor:ew-resize"><title>${delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay'}</title></rect></g>`;
           }
-          st.forEach((a, i) => {
-            const x = X(a + steps[i].t),
-              on = drag && drag.e === i;
-            s += `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${M.t - 12}" x2="${x}" y2="${H - M.b + 6}" stroke="${on ? 'var(--accent)' : i === steps.length - 1 ? 'var(--muted)' : 'transparent'}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<circle cx="${x}" cy="${M.t - 6}" r="3.5" fill="var(--pop)" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<rect data-e="${i}" x="${x - 8}" y="${M.t - 22}" width="16" height="${H - M.b - M.t + 28}" fill="transparent" style="cursor:ew-resize"><title>Drag to change the length</title></rect></g>`;
-            if (on && steps[i].t === 0)
-              outside += removeTag(
-                drag.at ? drag.at.x : x,
-                drag.at ? drag.at.y - 24 : H - M.b - 20,
+          startTimes.forEach((a, i) => {
+            const x = X(a + steps[i].seconds),
+              on = drag && drag.edge === i;
+            s += `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${margin.top - 12}" x2="${x}" y2="${H - margin.bottom + 6}" stroke="${on ? 'var(--accent)' : i === steps.length - 1 ? 'var(--muted)' : 'transparent'}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>`;
+            s += `<circle cx="${x}" cy="${margin.top - 6}" r="3.5" fill="var(--pop)" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.2" pointer-events="none"/>`;
+            s += `<rect data-edge="${i}" x="${x - 8}" y="${margin.top - 22}" width="16" height="${H - margin.bottom - margin.top + 28}" fill="transparent" style="cursor:ew-resize"><title>Drag to change the length</title></rect></g>`;
+            if (on && steps[i].seconds === 0)
+              outside += removeLabel(
+                drag.pointer ? drag.pointer.x : x,
+                drag.pointer ? drag.pointer.y - 24 : H - margin.bottom - 20,
                 W,
               );
           });
           // the plus sits right of the last handle, the minus under it
           {
-            const hx = X(st[st.length - 1] + steps[steps.length - 1].t),
+            const hx = X(startTimes[startTimes.length - 1] + steps[steps.length - 1].seconds),
               x = hx + 13,
-              cy = M.t - 6;
+              cy = margin.top - 6;
             if (hx <= edgeX + 1)
-              outside += `<g class="endplus"><circle cx="${x}" cy="${cy}" r="6" fill="var(--pop)" stroke="var(--accent)" stroke-width="1.3"/><path d="M${x - 3} ${cy}h6M${x} ${cy - 3}v6" stroke="var(--accent)" stroke-width="1.5"/>${drag ? '' : `<circle data-add="1" cx="${x}" cy="${cy}" r="9" fill="transparent" style="cursor:copy"><title>Add a step</title></circle>`}</g>`;
+              outside += `<g class="endButton"><circle cx="${x}" cy="${cy}" r="6" fill="var(--pop)" stroke="var(--accent)" stroke-width="1.3"/><path d="M${x - 3} ${cy}h6M${x} ${cy - 3}v6" stroke="var(--accent)" stroke-width="1.5"/>${drag ? '' : `<circle data-add="1" cx="${x}" cy="${cy}" r="9" fill="transparent" style="cursor:copy"><title>Add a step</title></circle>`}</g>`;
             // the minus removes the selected step, or the last one when none is selected
             const mx = x,
               my = cy + 24,
-              which = sel >= 0 ? 'the selected step' : 'the last step';
+              which = selectedStep >= 0 ? 'the selected step' : 'the last step';
             if (steps.length > 1 && hx <= edgeX + 1)
-              outside += `<g class="endplus"><circle cx="${mx}" cy="${my}" r="6" fill="var(--pop)" stroke="var(--stop)" stroke-width="1.3"/><path d="M${mx - 3} ${my}h6" stroke="var(--stop)" stroke-width="1.5"/>${drag ? '' : `<circle data-minus="1" cx="${mx}" cy="${my}" r="8" fill="transparent" style="cursor:pointer"><title>Remove ${which}</title></circle>`}</g>`;
+              outside += `<g class="endButton"><circle cx="${mx}" cy="${my}" r="6" fill="var(--pop)" stroke="var(--stop)" stroke-width="1.3"/><path d="M${mx - 3} ${my}h6" stroke="var(--stop)" stroke-width="1.5"/>${drag ? '' : `<circle data-minus="1" cx="${mx}" cy="${my}" r="8" fill="transparent" style="cursor:pointer"><title>Remove ${which}</title></circle>`}</g>`;
           }
           if (drag && drag.out) {
-            const a = X(st[drag.p]),
-              w = steps[drag.p].t * sc;
-            s += `<rect x="${a}" y="${M.t - 14}" width="${w}" height="${H - M.b - M.t + 20}" rx="4" fill="var(--stop)" fill-opacity=".14" stroke="var(--stop)"/>`;
-            outside += removeTag(
-              drag.at ? drag.at.x : a + w / 2,
-              drag.at ? drag.at.y - 24 : (M.t + H - M.b) / 2,
+            const a = X(startTimes[drag.stepTop]),
+              w = steps[drag.stepTop].seconds * pixelsPerSecond;
+            s += `<rect x="${a}" y="${margin.top - 14}" width="${w}" height="${H - margin.bottom - margin.top + 20}" rx="4" fill="var(--stop)" fill-opacity=".14" stroke="var(--stop)"/>`;
+            outside += removeLabel(
+              drag.pointer ? drag.pointer.x : a + w / 2,
+              drag.pointer ? drag.pointer.y - 24 : (margin.top + H - margin.bottom) / 2,
               W,
             );
           }
           if (run) {
-            const x = X(phase(run.t).u);
-            s += `<line x1="${x}" y1="${M.t - 16}" x2="${x}" y2="${H - M.b + 6}" stroke="var(--accent)" stroke-width="2"/><path d="M${x - 5} ${M.t - 20} h10 l-5 6z" fill="var(--accent)"/>`;
+            const x = X(runPosition(run.time).timelineTime);
+            s += `<line x1="${x}" y1="${margin.top - 16}" x2="${x}" y2="${H - margin.bottom + 6}" stroke="var(--accent)" stroke-width="2"/><path d="M${x - 5} ${margin.top - 20} h10 l-5 6z" fill="var(--accent)"/>`;
           }
-          wave.innerHTML = `<defs><pattern id="waitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="plot"><rect x="${M.l - 8}" y="0" width="${endShown ? W - M.l + 8 : edgeX - M.l + 8}" height="${H - 12}"/></clipPath></defs><g clip-path="url(#plot)">${s}</g>${outside}`;
+          wave.innerHTML = `<defs><pattern id="waitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="plot"><rect x="${margin.left - 8}" y="0" width="${endShown ? W - margin.left + 8 : edgeX - margin.left + 8}" height="${H - 12}"/></clipPath></defs><g clip-path="url(#plot)">${s}</g>${outside}`;
         }
 
-        function symbol(state) {
-          const c = state && tone(state) !== 'none' ? tone(state) : 'none',
+        function drawComponentSymbol(state) {
+          const c = state && stateColor(state) !== 'none' ? stateColor(state) : 'none',
             on = c !== 'none';
           let s = '';
           const stroke = 'var(--text)';
-          if (kind === 'pump' || kind === 'rev') {
+          if (typeKey === 'pump' || typeKey === 'pumpReversible') {
             s += `<circle cx="75" cy="75" r="40" fill="${on ? c : 'var(--bg)'}" fill-opacity="${on ? 0.3 : 1}" stroke="${stroke}" stroke-width="2.5"/>`;
             s += `<path d="M75 37 L58 63 H92Z" fill="${stroke}"/>`;
-            if (kind === 'rev') s += `<path d="M75 113 L58 87 H92Z" fill="${stroke}"/>`;
+            if (typeKey === 'pumpReversible')
+              s += `<path d="M75 113 L58 87 H92Z" fill="${stroke}"/>`;
             s += `<path d="M75 10v25M75 115v16" stroke="${stroke}" stroke-width="2.5"/>`;
-          } else if (kind === 'valve') {
+          } else if (typeKey === 'valve') {
             s += `<rect x="40" y="50" width="70" height="50" fill="${on ? c : 'var(--bg)'}" fill-opacity="${on ? 0.3 : 1}" stroke="${stroke}" stroke-width="2.5"/>`;
             s +=
               state === 'Closed'
@@ -1179,44 +1198,45 @@
             s += `<path d="M10 75h30M110 75h30" stroke="${stroke}" stroke-width="2.5"/>`;
           } else {
             // the plunger sits left when the syringe is full and moves right as it pushes
-            const p = run ? 40 + 50 * (1 - syringeFill(phase(run.t))) : 55;
+            const p = run ? 40 + 50 * (1 - syringeFill(runPosition(run.time))) : 55;
             s += `<rect x="30" y="55" width="80" height="40" rx="3" fill="${on ? c : 'var(--bg)'}" fill-opacity="${on ? 0.3 : 1}" stroke="${stroke}" stroke-width="2.5"/>`;
             s += `<path d="M110 75h30" stroke="${stroke}" stroke-width="2.5"/>`;
             s += `<path d="M${p} 58v34M${p} 75H8" stroke="${stroke}" stroke-width="3"/>`;
           }
-          s += `<text x="75" y="146" text-anchor="middle" style="font:600 13px Inter,sans-serif;fill:var(--text)">${K().label}</text>`;
-          $('sym').innerHTML = s;
+          s += `<text x="75" y="146" text-anchor="middle" style="font:600 13px Inter,sans-serif;fill:var(--text)">${componentType().label}</text>`;
+          $('componentSymbol').innerHTML = s;
         }
 
-        /* Where time t of a run falls: cycle k, position u on the drawn timeline, whether it is in the delay. */
-        function phase(t) {
-          const P = total();
-          if (t < delay) return { k: 0, u: t, wait: true, ph: 0 };
-          const k = Math.floor((t - delay) / P),
-            ph = t - delay - k * P;
-          return { k, u: delay + ph, wait: false, ph };
+        /* Where time t of a run falls: its cycle (from 0), the time within that cycle, the matching
+           time on the drawn timeline, and whether it is still in the delay. */
+        function runPosition(t) {
+          const P = period();
+          if (t < delay) return { cycle: 0, cycleTime: 0, timelineTime: t, waiting: true };
+          const cycle = Math.floor((t - delay) / P),
+            cycleTime = t - delay - cycle * P;
+          return { cycle, cycleTime, timelineTime: delay + cycleTime, waiting: false };
         }
         /* How full the syringe is (1 full, 0 empty) at a point of the run: it starts full,
            empties over the cycle's Push steps and refills over its Pull steps. */
-        function syringeFill({ wait, ph }) {
-          if (wait) return 1;
-          const time = (s) => steps.reduce((sum, x) => sum + (x.s === s ? x.t : 0), 0);
+        function syringeFill({ waiting, cycleTime }) {
+          if (waiting) return 1;
+          const time = (s) => steps.reduce((sum, x) => sum + (x.state === s ? x.seconds : 0), 0);
           const pushTime = time('Push'),
             pullTime = time('Pull');
           let fill = 1,
             start = 0;
           for (const x of steps) {
-            const done = Math.min(x.t, Math.max(0, ph - start));
-            if (x.s === 'Push') fill -= done / pushTime;
-            else if (x.s === 'Pull') fill += done / pullTime;
+            const done = Math.min(x.seconds, Math.max(0, cycleTime - start));
+            if (x.state === 'Push') fill -= done / pushTime;
+            else if (x.state === 'Pull') fill += done / pullTime;
             fill = Math.max(0, Math.min(1, fill));
-            start += x.t;
+            start += x.seconds;
           }
           return fill;
         }
         // the whole run as people say it: 50 sec, 2 min 5 sec, 1 h 20 min
-        function duration(t) {
-          if (Math.round(t * 100) / 100 < 60) return fmt(t) + ' sec';
+        function formatDuration(t) {
+          if (Math.round(t * 100) / 100 < 60) return formatSeconds(t) + ' sec';
           const seconds = Math.round(t),
             h = Math.floor(seconds / 3600),
             m = Math.floor(seconds / 60) % 60,
@@ -1224,130 +1244,136 @@
           if (!h) return m + ' min' + (sec ? ' ' + sec + ' sec' : '');
           return h + ' h' + (m ? ' ' + m + ' min' : '');
         }
-        const runLength = () => delay + total() * cycles;
-        function status() {
+        const runLength = () => delay + period() * repeatCount;
+        function showStatus() {
           if (!run) {
             $('status').innerHTML =
-              `${K().label} is selected.<br>Its schedule is off.` +
-              (document.querySelector('.win').hidden
+              `${componentType().label} is selected.<br>Its schedule is off.` +
+              (document.querySelector('.scheduleWindow').hidden
                 ? '<br>Click Schedule to open its window.'
                 : '');
-            symbol(null);
+            drawComponentSymbol(null);
             return;
           }
-          const { k, wait, ph, u } = phase(run.t);
-          if (wait) {
+          const { cycle, waiting, cycleTime, timelineTime } = runPosition(run.time);
+          if (waiting) {
             $('status').innerHTML =
-              `<b style="color:var(--text)">Waiting</b><br>steps start in ${(delay - u).toFixed(1)} s`;
-            symbol(null);
+              `<b style="color:var(--text)">Waiting</b><br>steps start in ${(delay - timelineTime).toFixed(1)} s`;
+            drawComponentSymbol(null);
             return;
           }
           let i = 0,
             a = 0;
-          while (i < steps.length - 1 && a + steps[i].t <= ph) {
-            a += steps[i].t;
+          while (i < steps.length - 1 && a + steps[i].seconds <= cycleTime) {
+            a += steps[i].seconds;
             i++;
           }
           $('status').innerHTML =
-            `<b style="color:var(--text)">${steps[i].s}</b> · step ${i + 1} of ${steps.length}<br>cycle ${k + 1}${forever ? '' : ' of ' + cycles} · ${run.t.toFixed(1)} s`;
-          symbol(steps[i].s);
+            `<b style="color:var(--text)">${steps[i].state}</b> · step ${i + 1} of ${steps.length}<br>cycle ${cycle + 1}${forever ? '' : ' of ' + repeatCount} · ${run.time.toFixed(1)} s`;
+          drawComponentSymbol(steps[i].state);
         }
 
         // the repeat dropdown: ×10, ×20, a typed count, or ∞ for forever
         function openRepeatMenu() {
-          const { W, H } = geo(),
-            ry = H - M.b + 6,
-            menu = $('cycmenu');
+          const { W, H } = timelineGeometry(),
+            rulerY = H - margin.bottom + 6,
+            menu = $('repeatMenu');
           menu.style.left = W - 96 + 'px';
-          menu.style.top = ry - 39 + 'px';
-          for (const b of menu.querySelectorAll('[data-n]'))
+          menu.style.top = rulerY - 39 + 'px';
+          for (const b of menu.querySelectorAll('[data-repeat-count]'))
             b.classList.toggle(
               'on',
-              +b.dataset.n === 0 ? forever : !forever && +b.dataset.n === cycles,
+              +b.dataset.repeatCount === 0
+                ? forever
+                : !forever && +b.dataset.repeatCount === repeatCount,
             );
-          $('cyccustom').classList.toggle('on', !forever && cycles !== 10 && cycles !== 20);
-          $('cyccustom').hidden = false;
-          $('cycin').hidden = true;
+          $('repeatCustom').classList.toggle(
+            'on',
+            !forever && repeatCount !== 10 && repeatCount !== 20,
+          );
+          $('repeatCustom').hidden = false;
+          $('repeatInput').hidden = true;
           menu.hidden = false;
           drawWave();
         }
         function closeRepeatMenu() {
-          if ($('cycmenu').hidden) return;
-          $('cycmenu').hidden = true;
-          $('cycin').blur();
+          if ($('repeatMenu').hidden) return;
+          $('repeatMenu').hidden = true;
+          $('repeatInput').blur();
           drawWave();
         }
         function setRepeat(n) {
           closeRepeatMenu();
-          if (n === 0 ? forever : !forever && n === cycles) return;
-          remember();
+          if (n === 0 ? forever : !forever && n === repeatCount) return;
+          rememberForUndo();
           if (n === 0) forever = true;
           else {
-            cycles = n;
+            repeatCount = n;
             forever = false;
           }
-          all();
+          renderAll();
         }
-        function all() {
+        function renderAll() {
           drawWave();
           $('undo').disabled = !past.length;
           $('redo').disabled = !future.length;
-          $('go').className = 'go' + (run ? ' stopping' : '');
-          $('go').textContent = run ? 'Stop' : 'Start';
-          status();
+          $('startStop').className = 'startStop' + (run ? ' stopping' : '');
+          $('startStop').textContent = run ? 'Stop' : 'Start';
+          showStatus();
         }
 
         function tick(now) {
           if (!run) return;
-          run.t += (now - run.last) / 1000;
+          run.time += (now - run.last) / 1000;
           run.last = now;
-          if (!forever && run.t >= runLength()) {
-            stop();
-            all();
+          if (!forever && run.time >= runLength()) {
+            stopRun();
+            renderAll();
             return;
           }
           drawWave();
-          status();
+          showStatus();
           run.raf = requestAnimationFrame(tick);
         }
-        function stop() {
+        function stopRun() {
           if (run) cancelAnimationFrame(run.raf);
           run = null;
         }
-        $('go').addEventListener('click', () => {
-          if (run) stop();
+        $('startStop').addEventListener('click', () => {
+          if (run) stopRun();
           else {
-            run = { t: 0, last: performance.now() };
+            run = { time: 0, last: performance.now() };
             run.raf = requestAnimationFrame(tick);
           }
-          all();
+          renderAll();
         });
 
-        const pt = (e) => {
+        const pointerPosition = (e) => {
           const r = wave.getBoundingClientRect();
           return { x: e.clientX - r.left, y: e.clientY - r.top };
         };
         function removeStep(i) {
           steps.splice(i, 1);
-          merge();
-          sel = -1;
+          mergeSameStates();
+          selectedStep = -1;
         }
         let lastDelayClick = 0;
         // typing an exact length: double-click a step, or the delay's length
-        let lastTop = {};
+        let lastStepClick = {};
         function editLength(which) {
-          const { y, base } = geo(),
-            el = $('lenin'),
+          const { y, base } = timelineGeometry(),
+            el = $('lengthInput'),
             isDelay = which === 'delay',
-            st = starts();
+            startTimes = stepStartTimes();
           const x = isDelay
-              ? M.l + (delay / 2 - off) * sc
-              : M.l + (st[which] + steps[which].t / 2 - off) * sc,
-            ly = isDelay ? base : y(steps[which].s);
+              ? margin.left + (delay / 2 - viewStart) * pixelsPerSecond
+              : margin.left +
+                (startTimes[which] + steps[which].seconds / 2 - viewStart) * pixelsPerSecond,
+            ly = isDelay ? base : y(steps[which].state);
           // in place: the box sits exactly on the number, in its color, and the number hides under it
-          const width = isDelay ? delay * sc : steps[which].t * sc,
+          const width = isDelay ? delay * pixelsPerSecond : steps[which].seconds * pixelsPerSecond,
             label = lengthText(
-              isDelay ? delay : steps[which].t,
+              isDelay ? delay : steps[which].seconds,
               width,
               0,
               0,
@@ -1356,47 +1382,47 @@
             lift = label.includes('>delay<') ? 11 : label.includes('>sec<') ? 5 : 0;
           const color = isDelay
             ? 'var(--muted)'
-            : tone(steps[which].s) === 'none'
+            : stateColor(steps[which].state) === 'none'
               ? 'var(--muted)'
-              : tone(steps[which].s);
+              : stateColor(steps[which].state);
           Object.assign(el.style, {
-            left: Math.max(20, Math.min(fig.clientWidth - 20, x)) + 'px',
+            left: Math.max(20, Math.min(timeline.clientWidth - 20, x)) + 'px',
             top: lengthLabelY(ly) - lift + 'px',
             color,
           });
           el.dataset.which = which;
           el.min = isDelay ? 0 : 0.1;
-          el.value = fmt(isDelay ? delay : steps[which].t);
+          el.value = formatSeconds(isDelay ? delay : steps[which].seconds);
           fitLengthBox();
           el.hidden = false;
           el.focus();
           el.select();
         }
         function fitLengthBox() {
-          const el = $('lenin');
-          measure.font = '600 12px ' + getComputedStyle(fig).fontFamily;
+          const el = $('lengthInput');
+          textMeasure.font = '600 12px ' + getComputedStyle(timeline).fontFamily;
           el.style.width =
-            Math.max(22, Math.ceil(measure.measureText(el.value || '0').width) + 10) + 'px';
+            Math.max(22, Math.ceil(textMeasure.measureText(el.value || '0').width) + 10) + 'px';
         }
-        $('lenin').addEventListener('input', fitLengthBox);
+        $('lengthInput').addEventListener('input', fitLengthBox);
         function closeLengthEditor(apply) {
-          const el = $('lenin');
+          const el = $('lengthInput');
           if (el.hidden) return;
           el.hidden = true;
           const which = el.dataset.which,
             v = Math.round(+el.value * 100) / 100;
           if (!apply || el.value === '' || !(v >= 0)) return;
-          remember();
-          const wasWhole = !view || view.span >= extent() - 1e-9,
-            span = view ? view.span : plotW() / sc;
+          rememberForUndo();
+          const wasWhole = !view || view.span >= timelineLength() - 1e-9,
+            span = view ? view.span : plotWidth() / pixelsPerSecond;
           if (which === 'delay') delay = Math.min(300, v);
-          else steps[+which].t = Math.max(0.1, Math.min(300, v));
+          else steps[+which].seconds = Math.max(0.1, Math.min(300, v));
           // the scale stays put; a whole timeline is refit only when it no longer fits
-          if (wasWhole) view = extent() > span + 1e-9 ? null : { span, start: 0 };
+          if (wasWhole) view = timelineLength() > span + 1e-9 ? null : { span, start: 0 };
           forgetIfUnchanged();
-          all();
+          renderAll();
         }
-        $('lenin').addEventListener('keydown', (e) => {
+        $('lengthInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
             closeLengthEditor(true);
@@ -1405,12 +1431,12 @@
             closeLengthEditor(false);
           }
         });
-        $('lenin').addEventListener('blur', () => closeLengthEditor(true));
+        $('lengthInput').addEventListener('blur', () => closeLengthEditor(true));
         wave.addEventListener('pointerdown', (e) => {
           // only the main button edits; the right button opens the menu
           if (e.button !== 0) return;
-          const d = e.target.dataset || {};
-          if (d.dl !== undefined || d.dlen !== undefined) {
+          const hit = e.target.dataset || {};
+          if (hit.delayArea !== undefined || hit.delayLabel !== undefined) {
             const now = performance.now();
             if (now - lastDelayClick < 400) {
               e.preventDefault();
@@ -1419,159 +1445,219 @@
             } else lastDelayClick = now;
             return;
           }
-          if (d.goend !== undefined) {
-            if (view) view.start = extent() - view.span;
+          if (hit.goToEnd !== undefined) {
+            if (view) view.start = timelineLength() - view.span;
             drawWave();
             return;
           }
-          if (d.cyc !== undefined) {
-            if ($('cycmenu').hidden) openRepeatMenu();
+          if (hit.repeat !== undefined) {
+            if ($('repeatMenu').hidden) openRepeatMenu();
             else closeRepeatMenu();
             return;
-          } else if (d.sb !== undefined) {
-            drag = { sb: true, x0: e.clientX, s0: view.start };
-          } else if (d.st !== undefined) {
-            remember();
-            drag = { st: true, k: sc, px: pt(e).x, d0: delay };
-            lock = { sc, off, whole: !view || view.span >= extent() - 1e-9 };
-          } else if (d.e !== undefined) {
-            remember();
-            drag = { e: +d.e, k: sc, o: off };
-            lock = { sc, off, whole: !view || view.span >= extent() - 1e-9 };
-          } else if (d.minus !== undefined) {
-            remember();
-            if (!view) view = { span: plotW() / sc, start: 0 };
-            removeStep(sel >= 0 ? sel : steps.length - 1);
-            all();
+          } else if (hit.scrollbar !== undefined) {
+            drag = { scrollbar: true, pressX: e.clientX, viewStartAtPress: view.start };
+          } else if (hit.delayHandle !== undefined) {
+            rememberForUndo();
+            drag = {
+              delayHandle: true,
+              scaleAtPress: pixelsPerSecond,
+              pressX: pointerPosition(e).x,
+              delayAtPress: delay,
+            };
+            frozenView = {
+              pixelsPerSecond,
+              viewStart,
+              whole: !view || view.span >= timelineLength() - 1e-9,
+            };
+          } else if (hit.edge !== undefined) {
+            rememberForUndo();
+            drag = { edge: +hit.edge, scaleAtPress: pixelsPerSecond, viewStartAtPress: viewStart };
+            frozenView = {
+              pixelsPerSecond,
+              viewStart,
+              whole: !view || view.span >= timelineLength() - 1e-9,
+            };
+          } else if (hit.minus !== undefined) {
+            rememberForUndo();
+            if (!view) view = { span: plotWidth() / pixelsPerSecond, start: 0 };
+            removeStep(selectedStep >= 0 ? selectedStep : steps.length - 1);
+            renderAll();
             return;
-          } else if (d.add !== undefined) {
-            remember();
-            if (view && view.span < extent() - 1e-9) {
+          } else if (hit.add !== undefined) {
+            rememberForUndo();
+            if (view && view.span < timelineLength() - 1e-9) {
               view = null;
               drawWave();
             }
             const last = steps[steps.length - 1];
-            steps.push({ s: K().levels.find((l) => l !== last.s), t: 0.1 });
-            sel = steps.length - 1;
-            drag = { e: steps.length - 1, k: sc, o: off, added: true, cx: e.clientX, t: last.t };
-            lock = { sc, off, whole: !view || view.span >= extent() - 1e-9 };
+            steps.push({
+              state: componentType().states.find((l) => l !== last.state),
+              seconds: 0.1,
+            });
+            selectedStep = steps.length - 1;
+            drag = {
+              edge: steps.length - 1,
+              scaleAtPress: pixelsPerSecond,
+              viewStartAtPress: viewStart,
+              added: true,
+              pressX: e.clientX,
+              lastLength: last.seconds,
+            };
+            frozenView = {
+              pixelsPerSecond,
+              viewStart,
+              whole: !view || view.span >= timelineLength() - 1e-9,
+            };
           } else if (
-            d.p !== undefined &&
-            lastTop.i === +d.p &&
-            performance.now() - lastTop.t < 400
+            hit.stepTop !== undefined &&
+            lastStepClick.i === +hit.stepTop &&
+            performance.now() - lastStepClick.time < 400
           ) {
             e.preventDefault();
-            lastTop = {};
-            sel = +d.p;
-            editLength(+d.p);
+            lastStepClick = {};
+            selectedStep = +hit.stepTop;
+            editLength(+hit.stepTop);
             return;
-          } else if (d.p !== undefined) {
-            lastTop = { i: +d.p, t: performance.now() };
-            sel = +d.p;
-            remember();
-            drag = { p: +d.p, moved: false };
-            lock = { sc, off, whole: !view || view.span >= extent() - 1e-9 };
-          } else if (d.ruler !== undefined) {
+          } else if (hit.stepTop !== undefined) {
+            lastStepClick = { i: +hit.stepTop, time: performance.now() };
+            selectedStep = +hit.stepTop;
+            rememberForUndo();
+            drag = { stepTop: +hit.stepTop, moved: false };
+            frozenView = {
+              pixelsPerSecond,
+              viewStart,
+              whole: !view || view.span >= timelineLength() - 1e-9,
+            };
+          } else if (hit.ruler !== undefined) {
             const start = view ? view.start : 0;
             drag = {
               ruler: true,
-              s0: start,
-              t0: Math.max(start + 0.05, (pt(e).x - M.l) / sc + off),
+              viewStartAtPress: start,
+              grabbedTime: Math.max(
+                start + 0.05,
+                (pointerPosition(e).x - margin.left) / pixelsPerSecond + viewStart,
+              ),
             };
           } else {
-            const at = pt(e),
-              time = (at.x - M.l) / sc + off,
-              st = starts(),
-              inside = at.y > M.t - 16 && at.y < fig.clientHeight - M.b + 6;
-            const i = inside ? steps.findIndex((x, k) => time >= st[k] && time < st[k] + x.t) : -1;
-            if (i >= 0 && lastTop.i === i && performance.now() - lastTop.t < 400) {
+            const at = pointerPosition(e),
+              time = (at.x - margin.left) / pixelsPerSecond + viewStart,
+              startTimes = stepStartTimes(),
+              inside = at.y > margin.top - 16 && at.y < timeline.clientHeight - margin.bottom + 6;
+            const i = inside
+              ? steps.findIndex((x, k) => time >= startTimes[k] && time < startTimes[k] + x.seconds)
+              : -1;
+            if (i >= 0 && lastStepClick.i === i && performance.now() - lastStepClick.time < 400) {
               e.preventDefault();
-              lastTop = {};
-              sel = i;
+              lastStepClick = {};
+              selectedStep = i;
               editLength(i);
               return;
             }
-            lastTop = i >= 0 ? { i, t: performance.now() } : {};
-            sel = -1;
-            if (!(view && view.span < extent() - 1e-9)) {
-              all();
+            lastStepClick = i >= 0 ? { i, time: performance.now() } : {};
+            selectedStep = -1;
+            if (!(view && view.span < timelineLength() - 1e-9)) {
+              renderAll();
               return;
             }
-            drag = { pan: true, x0: e.clientX, s0: view.start };
+            drag = { pan: true, pressX: e.clientX, viewStartAtPress: view.start };
           }
           wave.setPointerCapture(e.pointerId);
-          all();
+          renderAll();
         });
         wave.addEventListener('pointermove', (e) => {
           if (!drag) return;
-          const p = pt(e);
-          drag.at = p;
+          const p = pointerPosition(e);
+          drag.pointer = p;
           if (drag.ruler) {
             const span = Math.max(
               0.3,
-              Math.min(50 * extent(), ((drag.t0 - drag.s0) * plotW()) / Math.max(8, pt(e).x - M.l)),
+              Math.min(
+                50 * timelineLength(),
+                ((drag.grabbedTime - drag.viewStartAtPress) * plotWidth()) /
+                  Math.max(8, pointerPosition(e).x - margin.left),
+              ),
             );
-            view = { span, start: drag.s0 };
+            view = { span, start: drag.viewStartAtPress };
             drawWave();
             return;
           }
           if (drag.pan) {
             view.start = Math.max(
               0,
-              Math.min(extent() - view.span, drag.s0 - (e.clientX - drag.x0) / sc),
-            );
-            drawWave();
-            return;
-          }
-          if (drag.sb) {
-            view.start = Math.max(
-              0,
               Math.min(
-                extent() - view.span,
-                drag.s0 + ((e.clientX - drag.x0) * extent()) / plotW(),
+                timelineLength() - view.span,
+                drag.viewStartAtPress - (e.clientX - drag.pressX) / pixelsPerSecond,
               ),
             );
             drawWave();
             return;
           }
-          if (drag.st) {
-            delay = Math.max(0, Math.min(300, snap(drag.d0 + (p.x - drag.px) / drag.k)));
-            if (lock.whole)
-              lock = {
-                sc: Math.min(drag.k, plotW() / Math.max(0.1, extent())),
-                off: 0,
+          if (drag.scrollbar) {
+            view.start = Math.max(
+              0,
+              Math.min(
+                timelineLength() - view.span,
+                drag.viewStartAtPress +
+                  ((e.clientX - drag.pressX) * timelineLength()) / plotWidth(),
+              ),
+            );
+            drawWave();
+            return;
+          }
+          if (drag.delayHandle) {
+            delay = Math.max(
+              0,
+              Math.min(
+                300,
+                snapToTenth(drag.delayAtPress + (p.x - drag.pressX) / drag.scaleAtPress),
+              ),
+            );
+            if (frozenView.whole)
+              frozenView = {
+                pixelsPerSecond: Math.min(
+                  drag.scaleAtPress,
+                  plotWidth() / Math.max(0.1, timelineLength()),
+                ),
+                viewStart: 0,
                 whole: true,
               };
-          } else if (drag.e !== undefined) {
-            if (drag.added && Math.abs(e.clientX - drag.cx) < 4) return;
+          } else if (drag.edge !== undefined) {
+            if (drag.added && Math.abs(e.clientX - drag.pressX) < 4) return;
             drag.added = false;
-            const i = drag.e,
-              t = snap((p.x - M.l) / drag.k + drag.o - starts()[i]);
-            steps[i].t = steps.length > 1 && t < 0.05 ? 0 : Math.max(0.1, Math.min(300, t));
-            if (lock.whole)
-              lock = {
-                sc: Math.min(drag.k, plotW() / Math.max(0.1, extent())),
-                off: 0,
+            const i = drag.edge,
+              t = snapToTenth(
+                (p.x - margin.left) / drag.scaleAtPress +
+                  drag.viewStartAtPress -
+                  stepStartTimes()[i],
+              );
+            steps[i].seconds = steps.length > 1 && t < 0.05 ? 0 : Math.max(0.1, Math.min(300, t));
+            if (frozenView.whole)
+              frozenView = {
+                pixelsPerSecond: Math.min(
+                  drag.scaleAtPress,
+                  plotWidth() / Math.max(0.1, timelineLength()),
+                ),
+                viewStart: 0,
                 whole: true,
               };
           } else {
-            const { y, H } = geo();
+            const { y, H } = timelineGeometry();
             drag.out = steps.length > 1 && (p.y < -24 || p.y > H + 24);
             if (drag.out) {
               drawWave();
               return;
             }
-            let best = steps[drag.p].s,
-              bd = 1e9;
-            for (const l of K().levels) {
-              const dd = Math.abs(y(l) - p.y);
-              if (dd < bd) {
-                bd = dd;
+            let best = steps[drag.stepTop].state,
+              bestDistance = 1e9;
+            for (const l of componentType().states) {
+              const distance = Math.abs(y(l) - p.y);
+              if (distance < bestDistance) {
+                bestDistance = distance;
                 best = l;
               }
             }
-            if (best !== steps[drag.p].s) {
-              steps[drag.p].s = best;
+            if (best !== steps[drag.stepTop].state) {
+              steps[drag.stepTop].state = best;
               drag.moved = true;
             }
           }
@@ -1580,21 +1666,24 @@
         function endDrag() {
           if (!drag) return;
           if (drag.added) {
-            steps[drag.e].t = drag.t;
-            lock = null;
-            if (view && extent() > view.span + 1e-9) view = null;
+            steps[drag.edge].seconds = drag.lastLength;
+            frozenView = null;
+            if (view && timelineLength() > view.span + 1e-9) view = null;
           }
-          if (drag.out) removeStep(drag.p);
-          else if (drag.e !== undefined && steps[drag.e].t === 0) removeStep(drag.e);
-          else if (drag.moved) merge();
-          if (lock) {
-            const span = plotW() / lock.sc;
-            view = lock.whole && extent() > span + 1e-9 ? null : { span, start: lock.off };
+          if (drag.out) removeStep(drag.stepTop);
+          else if (drag.edge !== undefined && steps[drag.edge].seconds === 0) removeStep(drag.edge);
+          else if (drag.moved) mergeSameStates();
+          if (frozenView) {
+            const span = plotWidth() / frozenView.pixelsPerSecond;
+            view =
+              frozenView.whole && timelineLength() > span + 1e-9
+                ? null
+                : { span, start: frozenView.viewStart };
           }
           drag = null;
-          lock = null;
+          frozenView = null;
           forgetIfUnchanged();
-          all();
+          renderAll();
         }
         wave.addEventListener('pointerup', endDrag);
         wave.addEventListener('pointercancel', endDrag);
@@ -1608,28 +1697,30 @@
         // right-click menu: what it offers depends on what is under the pointer (a step, the delay, or empty space)
         // edits keep the axis scale; a whole timeline is refit only when it no longer fits
         function keepScale(change) {
-          const span = view ? view.span : plotW() / sc,
-            whole = !view || view.span >= extent() - 1e-9;
-          remember();
+          const span = view ? view.span : plotWidth() / pixelsPerSecond,
+            whole = !view || view.span >= timelineLength() - 1e-9;
+          rememberForUndo();
           change();
-          if (whole) view = extent() > span + 1e-9 ? null : { span, start: 0 };
-          all();
+          if (whole) view = timelineLength() > span + 1e-9 ? null : { span, start: 0 };
+          renderAll();
         }
-        const otherLevel = (...not) =>
-          K().levels.find((l) => !not.includes(l)) || K().levels.find((l) => l !== not[0]);
+        const otherState = (...not) =>
+          componentType().states.find((l) => !not.includes(l)) ||
+          componentType().states.find((l) => l !== not[0]);
         // a new step as long as the clicked one, in another state; with two states it also needs one in the clicked step's state, or it would merge with its neighbor
         function insertStep(i, after) {
-          const here = steps[i].s,
-            t = steps[i].t,
+          const here = steps[i].state,
+            seconds = steps[i].seconds,
             next = after ? steps[i + 1] : steps[i - 1],
-            s = otherLevel(here, next && next.s),
-            added = [{ s, t }];
-          if (next && s === next.s) added[after ? 'push' : 'unshift']({ s: here, t });
+            state = otherState(here, next && next.state),
+            added = [{ state, seconds }];
+          if (next && state === next.state)
+            added[after ? 'push' : 'unshift']({ state: here, seconds });
           steps.splice(after ? i + 1 : i, 0, ...added);
-          sel = after ? i + 1 : i + added.length - 1;
+          selectedStep = after ? i + 1 : i + added.length - 1;
         }
         function openContextMenu(e, items) {
-          const menu = $('ctxmenu');
+          const menu = $('contextMenu');
           menu.replaceChildren();
           for (const item of items) {
             if (item === '-') {
@@ -1640,7 +1731,7 @@
             b.type = 'button';
             b.textContent = item.label;
             if (item.on) b.className = 'on';
-            b.disabled = !!item.off;
+            b.disabled = !!item.disabled;
             b.addEventListener('click', () => {
               closeContextMenu();
               item.run();
@@ -1652,21 +1743,21 @@
           menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 4) + 'px';
         }
         function closeContextMenu() {
-          $('ctxmenu').hidden = true;
+          $('contextMenu').hidden = true;
         }
         function stepMenu(i) {
-          const here = steps[i].s;
+          const here = steps[i].state;
           return [
             { label: 'Set length…', run: () => editLength(i) },
             '-',
-            ...K().levels.map((l) => ({
+            ...componentType().states.map((l) => ({
               label: l,
               on: l === here,
               run: () => {
                 if (l !== here)
                   keepScale(() => {
-                    steps[i].s = l;
-                    merge();
+                    steps[i].state = l;
+                    mergeSameStates();
                   });
               },
             })),
@@ -1674,14 +1765,18 @@
             { label: 'Insert step before', run: () => keepScale(() => insertStep(i, false)) },
             { label: 'Insert step after', run: () => keepScale(() => insertStep(i, true)) },
             '-',
-            { label: 'Remove', off: steps.length < 2, run: () => keepScale(() => removeStep(i)) },
+            {
+              label: 'Remove',
+              disabled: steps.length < 2,
+              run: () => keepScale(() => removeStep(i)),
+            },
           ];
         }
         const delayMenu = () => [
           { label: 'Set delay…', run: () => editLength('delay') },
           {
             label: 'Remove delay',
-            off: delay === 0,
+            disabled: delay === 0,
             run: () =>
               keepScale(() => {
                 delay = 0;
@@ -1691,7 +1786,7 @@
         const emptyMenu = () => [
           {
             label: 'Fit within view',
-            off: $('fit').disabled,
+            disabled: $('fit').disabled,
             run: () => {
               view = null;
               drawWave();
@@ -1702,8 +1797,8 @@
             run: () =>
               keepScale(() => {
                 const last = steps[steps.length - 1];
-                steps.push({ s: otherLevel(last.s), t: last.t });
-                sel = steps.length - 1;
+                steps.push({ state: otherState(last.state), seconds: last.seconds });
+                selectedStep = steps.length - 1;
               }),
           },
         ];
@@ -1711,42 +1806,49 @@
           e.preventDefault();
           if (drag) return;
           closeRepeatMenu();
-          const d = e.target.dataset || {};
-          if (d.dl !== undefined || d.dlen !== undefined || d.st !== undefined)
+          const hit = e.target.dataset || {};
+          if (
+            hit.delayArea !== undefined ||
+            hit.delayLabel !== undefined ||
+            hit.delayHandle !== undefined
+          )
             return openContextMenu(e, delayMenu());
-          let i = d.p !== undefined ? +d.p : d.e !== undefined ? +d.e : -1;
-          if (i < 0 && d.ruler === undefined) {
-            const at = pt(e),
-              time = (at.x - M.l) / sc + off,
-              st = starts();
-            if (at.y > M.t - 16 && at.y < fig.clientHeight - M.b + 6)
-              i = steps.findIndex((x, k) => time >= st[k] && time < st[k] + x.t);
+          let i =
+            hit.stepTop !== undefined ? +hit.stepTop : hit.edge !== undefined ? +hit.edge : -1;
+          if (i < 0 && hit.ruler === undefined) {
+            const at = pointerPosition(e),
+              time = (at.x - margin.left) / pixelsPerSecond + viewStart,
+              startTimes = stepStartTimes();
+            if (at.y > margin.top - 16 && at.y < timeline.clientHeight - margin.bottom + 6)
+              i = steps.findIndex(
+                (x, k) => time >= startTimes[k] && time < startTimes[k] + x.seconds,
+              );
           }
           if (i < 0) return openContextMenu(e, emptyMenu());
-          sel = i;
+          selectedStep = i;
           drawWave();
           openContextMenu(e, stepMenu(i));
         });
         document.addEventListener(
           'pointerdown',
           (e) => {
-            if (!e.target.closest('#ctxmenu')) closeContextMenu();
+            if (!e.target.closest('#contextMenu')) closeContextMenu();
           },
           true,
         );
-        fig.addEventListener('wheel', closeContextMenu);
-        for (const b of document.querySelectorAll('#cycmenu [data-n]'))
-          b.addEventListener('click', () => setRepeat(+b.dataset.n));
+        timeline.addEventListener('wheel', closeContextMenu);
+        for (const b of document.querySelectorAll('#repeatMenu [data-repeat-count]'))
+          b.addEventListener('click', () => setRepeat(+b.dataset.repeatCount));
         // Custom…: a box in its place to type any count
-        $('cyccustom').addEventListener('click', () => {
-          const el = $('cycin');
-          $('cyccustom').hidden = true;
+        $('repeatCustom').addEventListener('click', () => {
+          const el = $('repeatInput');
+          $('repeatCustom').hidden = true;
           el.hidden = false;
-          el.value = forever ? '' : cycles;
+          el.value = forever ? '' : repeatCount;
           el.focus();
           el.select();
         });
-        $('cycin').addEventListener('keydown', (e) => {
+        $('repeatInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             const n = Math.round(+e.target.value);
             if (n > 0) setRepeat(Math.min(999, n));
@@ -1757,9 +1859,9 @@
           'pointerdown',
           (e) => {
             if (
-              !$('cycmenu').hidden &&
-              !e.target.closest('#cycmenu') &&
-              !(e.target.dataset && e.target.dataset.cyc !== undefined)
+              !$('repeatMenu').hidden &&
+              !e.target.closest('#repeatMenu') &&
+              !(e.target.dataset && e.target.dataset.repeat !== undefined)
             )
               closeRepeatMenu();
           },
@@ -1771,14 +1873,14 @@
           closeLengthEditor(true);
           closeRepeatMenu();
           closeContextMenu();
-          document.querySelector('.win').hidden = true;
-          status();
+          document.querySelector('.scheduleWindow').hidden = true;
+          showStatus();
           $('openWindow').focus();
         });
         function openWindow() {
-          if (!document.querySelector('.win').hidden) return;
-          document.querySelector('.win').hidden = false;
-          all();
+          if (!document.querySelector('.scheduleWindow').hidden) return;
+          document.querySelector('.scheduleWindow').hidden = false;
+          renderAll();
         }
         $('openWindow').addEventListener('click', openWindow);
         $('openWindow').addEventListener('keydown', (e) => {
@@ -1787,10 +1889,10 @@
             openWindow();
           }
         });
-        $('help').addEventListener('click', () => $('helpwin').showModal());
-        $('helpClose').addEventListener('click', () => $('helpwin').close());
-        $('helpwin').addEventListener('click', (e) => {
-          if (e.target === e.currentTarget) $('helpwin').close();
+        $('help').addEventListener('click', () => $('helpWindow').showModal());
+        $('helpClose').addEventListener('click', () => $('helpWindow').close());
+        $('helpWindow').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) $('helpWindow').close();
         });
         $('fit').addEventListener('click', () => {
           view = null;
@@ -1798,21 +1900,21 @@
         });
         $('undo').addEventListener('click', () => {
           if (past.length) {
-            future.push(save());
-            restore(past.pop());
+            future.push(snapshot());
+            restoreSnapshot(past.pop());
           }
         });
         $('redo').addEventListener('click', () => {
           if (future.length) {
-            past.push(save());
-            restore(future.pop());
+            past.push(snapshot());
+            restoreSnapshot(future.pop());
           }
         });
         document.addEventListener('keydown', (e) => {
           const a = document.activeElement,
             typing =
               a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/radio|checkbox/.test(a.type));
-          if (document.querySelector('.win').hidden) return;
+          if (document.querySelector('.scheduleWindow').hidden) return;
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
             e.preventDefault();
             $(e.shiftKey ? 'redo' : 'undo').click();
@@ -1821,30 +1923,35 @@
             $('redo').click();
           }
         });
-        $('kinds').addEventListener('click', (e) => {
-          const b = e.target.closest('[data-k]');
-          if (b) setKind(b.dataset.k);
+        $('typePicker').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-type]');
+          if (b) setComponentType(b.dataset.type);
         });
-        fig.addEventListener(
+        timeline.addEventListener(
           'wheel',
           (e) => {
             if (drag) return;
             e.preventDefault();
-            const T = extent(),
-              pw = plotW(),
-              px = e.clientX - fig.getBoundingClientRect().left;
+            const T = timelineLength(),
+              pw = plotWidth(),
+              px = e.clientX - timeline.getBoundingClientRect().left;
             let span = view ? view.span : T,
               start = view ? view.start : 0;
             const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX,
               dy = e.shiftKey ? 0 : e.deltaY;
             if (Math.abs(dy) >= Math.abs(dx)) {
               const k = e.deltaMode === 1 ? 40 : 1,
-                t0 = start + ((Math.max(M.l, Math.min(M.l + pw, px)) - M.l) * span) / pw;
+                t0 =
+                  start +
+                  ((Math.max(margin.left, Math.min(margin.left + pw, px)) - margin.left) * span) /
+                    pw;
               span = Math.max(
                 0.3,
                 Math.min(Math.max(T, view ? view.span : T), span * Math.exp(dy * k * 0.0018)),
               );
-              start = t0 - ((Math.max(M.l, Math.min(M.l + pw, px)) - M.l) * span) / pw;
+              start =
+                t0 -
+                ((Math.max(margin.left, Math.min(margin.left + pw, px)) - margin.left) * span) / pw;
             } else start += (dx * span) / pw;
             start = Math.max(0, Math.min(Math.max(0, T - span), start));
             view = { span, start };
@@ -1852,9 +1959,9 @@
           },
           { passive: false },
         );
-        const ro = new ResizeObserver(() => drawWave());
-        ro.observe(fig);
-        setKind('pump');
+        const resizeObserver = new ResizeObserver(() => drawWave());
+        resizeObserver.observe(timeline);
+        setComponentType('pump');
         // help demos: ?demo=N shows only the timeline and plays one interaction with scripted pointer events
         const demoMatch = location.search.match(/[?&]demo=(\d)/);
         if (demoMatch) playDemo(+demoMatch[1]);
@@ -1865,7 +1972,7 @@
           pointer.className = 'democursor';
           pointer.innerHTML =
             '<i></i><svg class="arrow" viewBox="0 0 10 14"><path d="M0 0V11.5L3 8.8L5.2 13.4L7 12.6L4.8 8.1H8.8Z"/></svg><svg class="hand open" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><svg class="hand grab" viewBox="0 0 24 24"><path d="M18 11.5V9a2 2 0 0 0-4 0v1.4M14 10V8a2 2 0 0 0-4 0v2M10 9.9V9a2 2 0 0 0-4 0v5M6 14a2 2 0 0 0-4 0M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"/></svg><b></b>';
-          fig.append(pointer);
+          timeline.append(pointer);
           let x = 0,
             y = 0,
             pressed = false;
@@ -1878,7 +1985,7 @@
               pointer.querySelector('b').textContent = text || '';
             };
           const client = () => {
-            const b = fig.getBoundingClientRect();
+            const b = timeline.getBoundingClientRect();
             return { clientX: b.left + x, clientY: b.top + y };
           };
           const fire = (el, type) =>
@@ -1898,7 +2005,7 @@
             nextFrame = () => new Promise((r) => requestAnimationFrame(r));
           const spot = (selector, dy) => {
             const r = document.querySelector(selector).getBoundingClientRect(),
-              b = fig.getBoundingClientRect();
+              b = timeline.getBoundingClientRect();
             return [
               r.left + r.width / 2 - b.left,
               dy === undefined ? r.top + r.height / 2 - b.top : r.top - b.top + dy,
@@ -1940,7 +2047,7 @@
           }
           async function wheel(dy, count) {
             for (let i = 0; i < count; i++) {
-              fig.dispatchEvent(
+              timeline.dispatchEvent(
                 new WheelEvent('wheel', {
                   bubbles: true,
                   cancelable: true,
@@ -1952,7 +2059,7 @@
             }
           }
           const by = ([a, b], dx, dy = 0) => [a + dx, b + dy];
-          const edge = (i) => spot(`[data-e="${i}"]`, 16);
+          const edge = (i) => spot(`[data-edge="${i}"]`, 16);
           const PLAYS = [
             async () => {
               await move(edge(0));
@@ -1963,28 +2070,28 @@
               await release();
             },
             async () => {
-              const top = spot('[data-p="1"]'),
-                { y } = geo(),
-                here = steps[1].s,
-                target = steps[0].s;
+              const top = spot('[data-step-top="1"]'),
+                { y } = timelineGeometry(),
+                here = steps[1].state,
+                target = steps[0].state;
               await move(top);
               await press();
-              for (const level of [
-                ...K().levels.filter((l) => l !== here && l !== target),
+              for (const state of [
+                ...componentType().states.filter((l) => l !== here && l !== target),
                 target,
               ]) {
-                await move([top[0], y(level)], 800);
+                await move([top[0], y(state)], 800);
                 await sleep(350);
               }
               await sleep(400);
               await release();
             },
             async () => {
-              await move(spot('.endplus [data-add]'));
+              await move(spot('.endButton [data-add]'));
               await press();
               await release();
               await sleep(1000);
-              const plus = spot('.endplus [data-add]');
+              const plus = spot('.endButton [data-add]');
               await move(plus);
               await press();
               await move(by(plus, 45), 1100);
@@ -1992,7 +2099,7 @@
             },
             async () => {
               const i = steps.length > 2 ? 2 : 0,
-                start = i ? edge(i - 1) : spot('[data-st]', 16);
+                start = i ? edge(i - 1) : spot('[data-delay-handle]', 16);
               await move(edge(i));
               await press();
               await move(by(start, i ? -4 : 2), 1100);
@@ -2000,14 +2107,17 @@
               await release();
             },
             async () => {
-              await move(spot('[data-st]', 16));
+              await move(spot('[data-delay-handle]', 16));
               await press();
-              await move(by(spot('[data-st]', 16), 55), 1100);
+              await move(by(spot('[data-delay-handle]', 16), 55), 1100);
               await release();
               await sleep(1500);
             },
             async () => {
-              const middle = [M.l + plotW() * 0.45, (M.t + geo().base) / 2];
+              const middle = [
+                margin.left + plotWidth() * 0.45,
+                (margin.top + timelineGeometry().base) / 2,
+              ];
               await move(middle);
               hint('Scroll');
               await wheel(-40, 14);
@@ -2025,25 +2135,25 @@
               hint('');
             },
             async () => {
-              await move(spot('[data-cyc]'));
+              await move(spot('[data-repeat]'));
               await press();
               await release();
               await sleep(500);
-              await click('#cycmenu [data-n="0"]');
+              await click('#repeatMenu [data-repeat-count="0"]');
               await sleep(500);
-              await click('#go');
+              await click('#startStop');
               await sleep(2600);
-              await click('#go');
+              await click('#startStop');
             },
           ];
-          const demoKind = new URLSearchParams(location.search).get('kind');
+          const demoTypeKey = new URLSearchParams(location.search).get('type');
           (async () => {
             for (;;) {
               handCursor(false);
-              setKind(KINDS[demoKind] ? demoKind : 'pump');
+              setComponentType(COMPONENT_TYPES[demoTypeKey] ? demoTypeKey : 'pump');
               closeRepeatMenu();
-              x = fig.clientWidth * 0.5;
-              y = fig.clientHeight - 24;
+              x = timeline.clientWidth * 0.5;
+              y = timeline.clientHeight - 24;
               place();
               await sleep(600);
               await PLAYS[n]();
@@ -2066,7 +2176,7 @@
           '<b>Cycles to Repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule on the component, and a line shows where it is in the cycle. Undo and redo are the arrows at the top, or Ctrl+Z and Ctrl+Y.',
         ];
         const box = document.getElementById('demos'),
-          win = document.getElementById('helpwin');
+          win = document.getElementById('helpWindow');
         box.innerHTML = CAPTIONS.map(
           (c) =>
             '<figure class="demo"><iframe title="' +
@@ -2082,9 +2192,12 @@
             url.search =
               '?demo=' +
               i +
-              '&kind=' +
-              (document.querySelector('#kinds [aria-pressed="true"]') || { dataset: { k: 'pump' } })
-                .dataset.k;
+              '&type=' +
+              (
+                document.querySelector('#typePicker [aria-pressed="true"]') || {
+                  dataset: { type: 'pump' },
+                }
+              ).dataset.type;
             url.hash = '';
             f.src = url.href;
           }),

@@ -1,6 +1,6 @@
 /* The schedule window: the schedule editor in it, drawing it again after a change, the component
    it shows, opening and closing it, its buttons (fit, undo, redo, close, Start/Stop), its
-   keyboard shortcuts, and resizing it with the grip in its bottom left corner. */
+   keyboard shortcuts, and resizing it from its sides, bottom and bottom corners. */
 const scheduleWindow = (() => {
   const windowElement = document.querySelector('.scheduleWindow');
   const isOpen = () => !windowElement.hidden;
@@ -104,66 +104,91 @@ const scheduleWindow = (() => {
   });
 
   /* ---- resizing ----
-     The grip sets the window's width and the timeline's height. It sits in the bottom left corner
-     because the window grows to the left (it is at the right of the page, or centered when narrow). */
+     Handles on the left, right and bottom edges and the two bottom corners set the window's width
+     and the timeline's height. The dragged edge follows the pointer and the opposite one stays
+     where it was, and so does the top: the window is shifted (its left and top) to make up for the
+     page moving it. */
   const MIN_WIDTH = 300,
     MIN_TIMELINE_HEIGHT = 150,
-    KEY_STEP = 10;
-  const grip = $('resizeGrip');
+    KEY_STEP = 10,
+    PAGE_GAP = 4;
+  // each handle: which way its horizontal edge moves (-1 left, 1 right, 0 none) and whether it moves the bottom
+  const HANDLES = {
+    left: [-1, false],
+    right: [1, false],
+    bottom: [0, true],
+    bottomLeft: [-1, true],
+    bottomRight: [1, true],
+  };
   let timelineHeight = TIMELINE_HEIGHT,
+    shift = { x: 0, y: 0 },
     resizing = null;
-  const windowWidth = () => windowElement.getBoundingClientRect().width;
-  function resizeTo(width, height) {
+  const windowBox = () => windowElement.getBoundingClientRect();
+  function setShift(x, y) {
+    shift = { x, y };
+    windowElement.style.left = x ? x + 'px' : '';
+    windowElement.style.top = y ? y + 'px' : '';
+  }
+  // a width (null for the original) with one side edge kept where it is ('left' or 'right'), and the top
+  function resizeTo(width, height, keptEdge) {
+    const before = windowBox();
     if (width === null) windowElement.style.width = '';
     else windowElement.style.width = Math.max(MIN_WIDTH, Math.round(width)) + 'px';
     timelineHeight = Math.max(MIN_TIMELINE_HEIGHT, Math.round(height));
     editor.setHeight(timelineHeight);
+    const after = windowBox();
+    setShift(shift.x + before[keptEdge] - after[keptEdge], shift.y + before.top - after.top);
   }
-  // how far the left edge moves for each pixel of width: 1 at the page's right, 0.5 when centered
-  function leftEdgeMovesPerPixel() {
-    const width = windowWidth(),
-      left = windowElement.getBoundingClientRect().left;
-    windowElement.style.width = width + 40 + 'px';
-    const moved = left - windowElement.getBoundingClientRect().left;
-    windowElement.style.width = width + 'px';
-    return moved > 0 ? moved / 40 : 1;
+  function originalSize() {
+    resizeTo(null, TIMELINE_HEIGHT, 'left');
+    setShift(0, 0);
   }
-  grip.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    editor.closePopups();
-    grip.setPointerCapture(event.pointerId);
-    resizing = {
-      x: event.clientX,
-      y: event.clientY,
-      width: windowWidth(),
-      height: timelineHeight,
-      leftPerPixel: leftEdgeMovesPerPixel(),
-    };
-  });
-  grip.addEventListener('pointermove', (event) => {
-    if (!resizing) return;
-    resizeTo(
-      resizing.width + (resizing.x - event.clientX) / resizing.leftPerPixel,
-      resizing.height + event.clientY - resizing.y,
-    );
-  });
-  for (const type of ['pointerup', 'pointercancel'])
-    grip.addEventListener(type, () => (resizing = null));
-  // double-click: the original size
-  grip.addEventListener('dblclick', () => resizeTo(null, TIMELINE_HEIGHT));
-  // arrow keys: left and right change the width, up and down the height
-  grip.addEventListener('keydown', (event) => {
-    const change = {
-      ArrowLeft: [KEY_STEP, 0],
-      ArrowRight: [-KEY_STEP, 0],
-      ArrowUp: [0, -KEY_STEP],
-      ArrowDown: [0, KEY_STEP],
-    }[event.key];
-    if (!change) return;
-    event.preventDefault();
-    resizeTo(windowWidth() + change[0], timelineHeight + change[1]);
-  });
+  for (const [name, [horizontal, bottom]] of Object.entries(HANDLES)) {
+    const handle = windowElement.querySelector('[data-resize="' + name + '"]');
+    const keptEdge = horizontal < 0 ? 'right' : 'left';
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      editor.closePopups();
+      handle.setPointerCapture(event.pointerId);
+      const box = windowBox();
+      resizing = {
+        handle,
+        x: event.clientX,
+        y: event.clientY,
+        width: box.width,
+        height: timelineHeight,
+        // the dragged edge stays on the page
+        minX: PAGE_GAP - (horizontal < 0 ? box.left : box.right),
+        maxX: innerWidth - PAGE_GAP - (horizontal < 0 ? box.left : box.right),
+      };
+    });
+    handle.addEventListener('pointermove', (event) => {
+      if (!resizing || resizing.handle !== handle) return;
+      const dx = Math.min(resizing.maxX, Math.max(resizing.minX, event.clientX - resizing.x));
+      resizeTo(
+        resizing.width + horizontal * dx,
+        resizing.height + (bottom ? event.clientY - resizing.y : 0),
+        keptEdge,
+      );
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      handle.addEventListener(type, () => (resizing = null));
+    // double-click: the original size and place
+    handle.addEventListener('dblclick', originalSize);
+    // arrow keys on a corner: left and right move its side edge, up and down the bottom
+    handle.addEventListener('keydown', (event) => {
+      const change = {
+        ArrowLeft: [-KEY_STEP, 0],
+        ArrowRight: [KEY_STEP, 0],
+        ArrowUp: [0, -KEY_STEP],
+        ArrowDown: [0, KEY_STEP],
+      }[event.key];
+      if (!change) return;
+      event.preventDefault();
+      resizeTo(windowBox().width + horizontal * change[0], timelineHeight + change[1], keptEdge);
+    });
+  }
 
   return { editor, render, setComponentType, isOpen };
 })();

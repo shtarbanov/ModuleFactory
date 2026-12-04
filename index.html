@@ -102,15 +102,28 @@
         </div>
         <div id="scheduleEditor"></div>
         <button class="startStop" id="startStop"></button>
+        <span class="resizeEdge" data-resize="left" aria-hidden="true"></span>
+        <span class="resizeEdge" data-resize="right" aria-hidden="true"></span>
+        <span class="resizeEdge" data-resize="bottom" aria-hidden="true"></span>
         <span
           class="resizeGrip"
-          id="resizeGrip"
+          data-resize="bottomLeft"
           role="button"
           tabindex="0"
-          aria-label="Resize the window"
+          aria-label="Resize the window from the bottom left"
           title="Drag to resize (double-click: original size)"
           ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
             <path d="M3 6l7 7M3 10l3 3" /></svg
+        ></span>
+        <span
+          class="resizeGrip"
+          data-resize="bottomRight"
+          role="button"
+          tabindex="0"
+          aria-label="Resize the window from the bottom right"
+          title="Drag to resize (double-click: original size)"
+          ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M13 6l-7 7M13 10l-3 3" /></svg
         ></span>
       </section>
       <dialog class="helpWindow" id="helpWindow" aria-label="Help">

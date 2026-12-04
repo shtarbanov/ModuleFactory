@@ -2,7 +2,7 @@
    view and at what scale, and the geometry that turns states and seconds into positions and
    pointer positions back into steps. */
 const scheduleEditorView = (() => {
-  const { EPSILON, MIN_STEP, clamp } = scheduleEditorHelpers;
+  const { EPSILON, clamp } = scheduleEditorHelpers;
   // the editor's elements, found once build() has made them
   let elements = null;
   const markup = (tag, attributes, content = '') => `<${tag} ${attributes}>${content}</${tag}>`;
@@ -17,7 +17,7 @@ const scheduleEditorView = (() => {
         'div',
         'class="timeline"',
         markup('svg', 'class="wave" role="img" aria-label="One cycle of the schedule"') +
-          '<input class="lengthInput" type="number" min="0" max="300" step="0.1"' +
+          '<input class="lengthInput" type="number" min="0" step="0.1"' +
           ' aria-label="Length in seconds" hidden>' +
           markup('div', 'class="popupMenu contextMenu" role="menu" hidden') +
           markup(
@@ -26,7 +26,7 @@ const scheduleEditorView = (() => {
             repeatChoice('data-repeat-count="10"', '×10') +
               repeatChoice('data-repeat-count="20"', '×20') +
               repeatChoice('data-repeat-custom="1"', 'Custom…') +
-              '<input class="repeatInput" type="text" inputmode="numeric" maxlength="3"' +
+              '<input class="repeatInput" type="text" inputmode="numeric"' +
               ' aria-label="Repeat count" hidden>' +
               repeatChoice('data-repeat-count="0"', '∞ Forever'),
           ),
@@ -80,7 +80,8 @@ const scheduleEditorView = (() => {
       frozenView = {
         pixelsPerSecond: Math.min(
           scaleAtPress,
-          plotWidth() / Math.max(MIN_STEP, scheduleEditorModel.timelineLength()),
+          plotWidth() /
+            Math.max(scheduleEditorModel.limits().stepMin, scheduleEditorModel.timelineLength()),
         ),
         viewStart: 0,
         whole: true,

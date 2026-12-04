@@ -1,7 +1,7 @@
 /* Typing an exact length in place: a box over a step's or the delay's number, opened by a
    double-click or by Set length… / Set delay… in the right-click menu. */
 const scheduleEditorLengthBox = (() => {
-  const { MIN_STEP, MAX_SECONDS, clamp, formatSeconds } = scheduleEditorHelpers;
+  const { clamp, formatSeconds } = scheduleEditorHelpers;
   let input = null;
   // which: a step's index, or 'delay'
   function open(which) {
@@ -29,7 +29,9 @@ const scheduleEditorLengthBox = (() => {
       color,
     });
     input.dataset.which = which;
-    input.min = isDelay ? 0 : MIN_STEP;
+    const { stepMin, secondsMax } = scheduleEditorModel.limits();
+    input.min = isDelay ? 0 : stepMin;
+    input.max = secondsMax;
     input.value = formatSeconds(seconds);
     fitWidth();
     input.hidden = false;
@@ -49,8 +51,9 @@ const scheduleEditorLengthBox = (() => {
       v = Math.round(+input.value * 100) / 100;
     if (!apply || input.value === '' || !(v >= 0)) return;
     scheduleEditorActions.editKeepingScale(() => {
-      if (which === 'delay') scheduleEditorModel.setDelay(Math.min(MAX_SECONDS, v));
-      else scheduleEditorModel.setStepSeconds(+which, clamp(v, MIN_STEP, MAX_SECONDS));
+      const { stepMin, secondsMax } = scheduleEditorModel.limits();
+      if (which === 'delay') scheduleEditorModel.setDelay(Math.min(secondsMax, v));
+      else scheduleEditorModel.setStepSeconds(+which, clamp(v, stepMin, secondsMax));
     });
   }
   // listens to the box that scheduleEditorView.build() made

@@ -2,7 +2,8 @@
    top, the + or −, the ruler, the scrollbar, empty space); then dragging, letting go, double-clicks,
    and the wheel, which zooms around the pointer or moves along the timeline. */
 const scheduleEditorPointer = (() => {
-  const { MIN_STEP, MAX_SECONDS, clamp, snapToTenth } = scheduleEditorHelpers;
+  const { clamp, snapToTenth } = scheduleEditorHelpers;
+  const limits = () => scheduleEditorModel.limits();
   // two clicks on the same thing within this time make a double-click
   const DOUBLE_CLICK_MS = 400;
   // the drag under way, with what it holds and what it needs from the press; null when none
@@ -98,7 +99,7 @@ const scheduleEditorPointer = (() => {
     }
     const steps = scheduleEditorModel.steps(),
       last = steps[steps.length - 1];
-    scheduleEditorModel.addStep(scheduleEditorModel.otherState(last.state), MIN_STEP);
+    scheduleEditorModel.addStep(scheduleEditorModel.otherState(last.state), limits().stepMin);
     scheduleEditorView.freeze();
     startDrag(event, {
       edge: scheduleEditorModel.steps().length - 1,
@@ -194,7 +195,7 @@ const scheduleEditorPointer = (() => {
       clamp(
         snapToTenth(drag.delayAtPress + (p.x - drag.pressX) / drag.scaleAtPress),
         0,
-        MAX_SECONDS,
+        limits().secondsMax,
       ),
     );
     scheduleEditorView.keepWholeTimelineShown(drag.scaleAtPress);
@@ -209,7 +210,10 @@ const scheduleEditorPointer = (() => {
       );
     // dragged back to its start: the step shrinks to nothing and goes when it is let go
     drag.removing = scheduleEditorModel.steps().length > 1 && t < 0.05;
-    scheduleEditorModel.setStepSeconds(i, drag.removing ? 0 : clamp(t, MIN_STEP, MAX_SECONDS));
+    scheduleEditorModel.setStepSeconds(
+      i,
+      drag.removing ? 0 : clamp(t, limits().stepMin, limits().secondsMax),
+    );
     scheduleEditorView.keepWholeTimelineShown(drag.scaleAtPress);
   }
   // the top snaps to the nearest state; dragged out of the timeline, the step goes when it is let go

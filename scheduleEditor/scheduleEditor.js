@@ -7,10 +7,12 @@
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
    options:
+     limits                { stepMin, secondsMax, cyclesMax }: the shortest step and the longest
+                           step or delay in seconds, and the most cycles (required)
      onChange(schedule)    after each edit that changed the schedule, with a copy of it
      onViewChange(canFit)  after each drawing: whether Fit within view would change anything
      runButton             an element (a Start button) the editor places under its Repeat box
-   The editor's stylesheet is editor/scheduleEditor.css; it uses the theme variables --text,
+   The editor's stylesheet is scheduleEditor/scheduleEditor.css; it uses the theme variables --text,
    --muted, --line, --pop, --popline, --bg, --accent, --stop and --shadow. */
 const scheduleEditor = (() => {
   let created = false;
@@ -59,6 +61,7 @@ const scheduleEditor = (() => {
   };
   function create(container, options = {}) {
     if (created) throw new Error('One schedule editor per page');
+    scheduleEditorModel.setLimits(options.limits);
     created = true;
     scheduleEditorView.build(container);
     scheduleEditorLengthBox.attach();

@@ -5,6 +5,7 @@ const scheduleWindow = (() => {
   const windowElement = document.querySelector('.scheduleWindow');
   const isOpen = () => !windowElement.hidden;
   const editor = scheduleEditor.create($('scheduleEditor'), {
+    limits: sampleSchedule.LIMITS,
     onChange(schedule) {
       sampleSchedule.replace(schedule);
       render();

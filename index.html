@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Schedule Module: PneumaticStudio's schedule editor, shown on a sample page with a selected
-     component and its schedule window. editor/ holds the editor, which knows nothing of the page
+     component and its schedule window. scheduleEditor/ holds the editor, which knows nothing of the page
      (scheduleEditor.js says how a page uses it); host/ holds the page around it. Scripts share one
      global scope and load in the order below (each starts with a comment saying what it holds).
      ?demo=N plays one help demo (host/helpDemo.js). -->
@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="host/theme.css" />
     <link rel="stylesheet" href="host/page.css" />
     <link rel="stylesheet" href="host/scheduleWindow.css" />
-    <link rel="stylesheet" href="editor/scheduleEditor.css" />
+    <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="host/helpWindow.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
   </head>
@@ -115,15 +115,15 @@
       A mockup with sample steps: nothing here changes PneumaticStudio. Start plays the schedule on
       the component at the left.
     </p>
-    <script src="editor/scheduleEditorHelpers.js"></script>
-    <script src="editor/scheduleEditorModel.js"></script>
-    <script src="editor/scheduleEditorView.js"></script>
-    <script src="editor/scheduleEditorDrawing.js"></script>
-    <script src="editor/scheduleEditorLengthBox.js"></script>
-    <script src="editor/scheduleEditorMenus.js"></script>
-    <script src="editor/scheduleEditorPointer.js"></script>
-    <script src="editor/scheduleEditorActions.js"></script>
-    <script src="editor/scheduleEditor.js"></script>
+    <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
+    <script src="scheduleEditor/scheduleEditorModel.js"></script>
+    <script src="scheduleEditor/scheduleEditorView.js"></script>
+    <script src="scheduleEditor/scheduleEditorDrawing.js"></script>
+    <script src="scheduleEditor/scheduleEditorLengthBox.js"></script>
+    <script src="scheduleEditor/scheduleEditorMenus.js"></script>
+    <script src="scheduleEditor/scheduleEditorPointer.js"></script>
+    <script src="scheduleEditor/scheduleEditorActions.js"></script>
+    <script src="scheduleEditor/scheduleEditor.js"></script>
     <script src="host/pageHelpers.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>

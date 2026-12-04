@@ -1,14 +1,16 @@
 /* Schedule editor: the schedule being edited and the states it can use, the selected step, and
    the edits. No screen code. A schedule is { delay, steps: [{ state, seconds }], cycles,
    repeatForever }; a state is { name, title, color }, top to bottom on the timeline, with color
-   null for the rest state. An edit runs between beginEdit() and endEdit(), which says whether it
+   null for the rest state. The host sets the limits: { stepMin, secondsMax, cyclesMax }, the
+   shortest step and the longest step or delay in seconds, and the most cycles. An edit runs between beginEdit() and endEdit(), which says whether it
    changed anything. */
 const scheduleEditorModel = (() => {
   const { snapToTenth } = scheduleEditorHelpers;
   let schedule = { delay: 0, steps: [{ state: '', seconds: 1 }], cycles: 1, repeatForever: false },
     states = [],
     selectedStep = -1,
-    beforeEdit = null;
+    beforeEdit = null,
+    limits = null;
 
   const copyOf = (s) => ({
     delay: s.delay,
@@ -128,7 +130,16 @@ const scheduleEditorModel = (() => {
     selectedStep = i;
   }
 
+  function setLimits(newLimits) {
+    for (const key of ['stepMin', 'secondsMax', 'cyclesMax'])
+      if (!(newLimits && newLimits[key] > 0))
+        throw new Error('The schedule editor needs limits.' + key + ', a number above 0');
+    limits = { ...newLimits };
+  }
+
   return {
+    setLimits,
+    limits: () => limits,
     load,
     setSchedule,
     // a copy of the schedule, to hand out

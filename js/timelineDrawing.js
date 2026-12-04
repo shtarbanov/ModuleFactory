@@ -1,0 +1,315 @@
+/* Drawing the timeline: the step wave with its lengths, handles and delay, the time axis, the
+   scrollbar or Period mark, the Repeat box and Runtime, the + and − buttons, and the run marker.
+   Each part is a small function of the frame (`f`) that returns SVG. */
+const timelineDrawing = (() => {
+  /* How a length fits a width: 'full' (the number, with "sec" and the note on lines under it),
+     'number' (just the number, at the same height) or 'none'. */
+  function lengthLayout(seconds, width, note) {
+    const numberWidth = textWidth(formatSeconds(seconds), '600 12px');
+    const wordsWidth = Math.max(textWidth('sec', '10px'), note ? textWidth(note, '10px') : 0);
+    if (Math.max(numberWidth, wordsWidth) + 4 <= width) return 'full';
+    return numberWidth + 4 <= width ? 'number' : 'none';
+  }
+  function lengthText(seconds, width, x, y, note) {
+    const layout = lengthLayout(seconds, width, note);
+    if (layout === 'none') return '';
+    const number = `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${formatSeconds(seconds)}</tspan>`;
+    if (layout === 'number') return number;
+    const small = (text) =>
+      `<tspan x="${x}" dy="11" style="font-size:10px;font-weight:400">${text}</tspan>`;
+    return number + small('sec') + (note ? small(note) : '');
+  }
+  function removeLabel(f, x, cy) {
+    const cx = clamp(x, f.margin.left + 34, f.W - 34);
+    return `<g pointer-events="none"><rect x="${cx - 32}" y="${cy - 10}" width="64" height="20" rx="4" fill="var(--stop)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" style="fill:#fff;font-weight:600">Remove</text></g>`;
+  }
+
+  // what every part of the drawing needs: sizes, state heights, time to x, the schedule, the drag and the run
+  function frame() {
+    const { W, H, y, base } = timelineView.geometry(),
+      margin = timelineView.margin,
+      T = schedule.timelineLength(),
+      X = timelineView.X,
+      edgeX = margin.left + timelineView.plotWidth();
+    return {
+      W,
+      H,
+      y,
+      base,
+      T,
+      X,
+      margin,
+      edgeX,
+      endShown: X(T) <= edgeX + 1,
+      rulerY: H - margin.bottom + 6,
+      pixelsPerSecond: timelineView.pixelsPerSecond(),
+      viewStart: timelineView.viewStart(),
+      steps: schedule.steps(),
+      delay: schedule.delay(),
+      startTimes: schedule.stepStartTimes(),
+      selectedStep: schedule.selectedStep(),
+      drag: timelinePointer.drag(),
+      runTime: scheduleRun.isRunning() ? scheduleRun.time() : null,
+    };
+  }
+  function draw() {
+    // nothing to draw while the window is closed (it has no width)
+    if (!timeline.clientWidth) return;
+    timelineView.fitLeftMargin();
+    timelineView.updateScale();
+    $('fit').disabled = !timelineView.canFit();
+    const f = frame();
+    const clipped =
+      background(f) +
+      rulerLine(f) +
+      stepFills(f) +
+      delayArea(f) +
+      wavePath(f) +
+      stepLengthsAndTops(f) +
+      delayLengthAndHandle(f) +
+      edgeHandles(f) +
+      removeOutline(f) +
+      runMarker(f);
+    const unclipped =
+      ticks(f) +
+      rulerGrip(f) +
+      axisLabels(f) +
+      scrollbarOrPeriod(f) +
+      goToEndArrow(f) +
+      repeatBox(f) +
+      endButtons(f) +
+      removeTag(f);
+    const m = f.margin;
+    wave.innerHTML = `<defs><pattern id="waitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="plot"><rect x="${m.left - 8}" y="0" width="${f.endShown ? f.W - m.left + 8 : f.edgeX - m.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#plot)">${clipped}</g>${unclipped}`;
+  }
+
+  function background(f) {
+    const zoomed = timelineView.isZoomedIn();
+    return `<rect x="${f.margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (f.drag && f.drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`;
+  }
+  function rulerLine(f) {
+    return `<line x1="${f.X(0)}" y1="${f.rulerY}" x2="${Math.max(f.X(f.T), f.edgeX)}" y2="${f.rulerY}" stroke="var(--line)"/>`;
+  }
+  // tick marks at least 38 px apart, on round numbers of seconds
+  function ticks(f) {
+    const minSpacing = 38 / f.pixelsPerSecond,
+      spacing =
+        [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find((v) => v >= minSpacing) || 300;
+    let out = '';
+    for (
+      let t = Math.max(0, Math.floor(f.viewStart / spacing + EPSILON) * spacing);
+      f.X(t) <= f.edgeX + 1;
+      t += spacing
+    ) {
+      const x = f.X(t);
+      if (x < f.margin.left - 12) continue;
+      out += `<line x1="${x}" y1="${f.rulerY}" x2="${x}" y2="${f.rulerY + 5}" stroke="var(--line)"/><text x="${x}" y="${f.rulerY + 18}" text-anchor="middle">${formatSeconds(t)}</text>`;
+    }
+    return out;
+  }
+  // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
+  function rulerGrip(f) {
+    if (timelineView.isFrozen()) return '';
+    return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
+  }
+  function axisLabels(f) {
+    const x = f.margin.left - 10;
+    return (
+      schedule
+        .componentType()
+        .states.map((l) => `<text x="${x}" y="${f.y(l) + 4}" text-anchor="end">${l}</text>`)
+        .join('') + `<text x="${x}" y="${f.rulerY + 18}" text-anchor="end">sec</text>`
+    );
+  }
+  // zoomed in: a scrollbar; otherwise a bracket marking the period, the part that repeats.
+  // While dragging on the whole timeline it stays whole, so no scrollbar until a real zoom.
+  function scrollbarOrPeriod(f) {
+    const view = timelineView.view(),
+      plotWidth = timelineView.plotWidth();
+    if (timelineView.isZoomedIn() && !timelineView.isFrozenWhole()) {
+      const a = f.margin.left + (view.start / f.T) * plotWidth,
+        w = Math.max(24, (view.span / f.T) * plotWidth);
+      return `<g class="scrollbar${f.drag && f.drag.scrollbar ? ' on' : ''}"><rect x="${a}" y="${f.H - 6}" width="${w}" height="4" rx="2"/><rect data-scrollbar="1" x="${a}" y="${f.H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
+    }
+    if (!(f.T > 0)) return '';
+    const a = Math.max(f.margin.left, f.X(f.delay)),
+      b = Math.min(f.X(f.T), f.edgeX),
+      cy = f.H - 8,
+      mid = (a + b) / 2;
+    const cycleLength = formatSeconds(schedule.period()) + ' sec',
+      label = ['Period (' + cycleLength + ')', cycleLength].find(
+        (t) => textWidth(t, '10px') + 20 <= b - a,
+      ),
+      half = label ? textWidth(label, '10px') / 2 + 4 : 0;
+    return `<g class="periodMark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--pop)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
+  }
+  // each step's area in its state's color, and the outline of the selected step
+  function stepFills(f) {
+    return f.steps
+      .map((x, i) => {
+        const a = f.X(f.startTimes[i]),
+          w = x.seconds * f.pixelsPerSecond,
+          ly = f.y(x.state),
+          c = schedule.stateColor(x.state);
+        let out = '';
+        if (c !== 'none')
+          out += `<rect x="${a}" y="${Math.min(ly, f.base)}" width="${w}" height="${Math.abs(f.base - ly)}" fill="${c}" fill-opacity="${i === f.selectedStep ? 0.32 : 0.16}" pointer-events="none"/>`;
+        if (i === f.selectedStep && !(f.drag && f.drag.edge !== undefined))
+          out += `<rect x="${a + 1}" y="${f.margin.top - 14}" width="${Math.max(0, w - 2)}" height="${f.H - f.margin.bottom - f.margin.top + 20}" rx="4" fill="none" stroke="var(--accent)"/>`;
+        return out;
+      })
+      .join('');
+  }
+  // the delay: striped, waits once before the first cycle
+  function delayArea(f) {
+    if (!(f.delay > 0)) return '';
+    const width = f.delay * f.pixelsPerSecond,
+      height = f.H - f.margin.bottom - f.margin.top + 10;
+    return (
+      `<rect x="${f.X(0)}" y="${f.margin.top - 4}" width="${width}" height="${height}" fill="url(#waitHatch)"/>` +
+      `<line x1="${f.X(0)}" y1="${f.base}" x2="${f.X(f.delay)}" y2="${f.base}" stroke="var(--muted)" stroke-opacity=".4" stroke-width="2"/>` +
+      `<rect data-delay-area="1" x="${f.X(0)}" y="${f.margin.top - 4}" width="${width}" height="${height}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`
+    );
+  }
+  function wavePath(f) {
+    let d = `M${f.X(f.delay)} ${f.base}`;
+    f.steps.forEach((x, i) => {
+      if (x.seconds > 0) d += ` V${f.y(x.state)} H${f.X(f.startTimes[i] + x.seconds)}`;
+    });
+    d += ` V${f.base}`;
+    return `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>`;
+  }
+  // each step's length, and its top, which drags up or down to change its state
+  function stepLengthsAndTops(f) {
+    return f.steps
+      .map((x, i) => {
+        const a = f.X(f.startTimes[i]),
+          w = x.seconds * f.pixelsPerSecond,
+          ly = f.y(x.state),
+          color =
+            schedule.stateColor(x.state) === 'none' ? 'var(--muted)' : schedule.stateColor(x.state),
+          label = lengthText(x.seconds, w, a + w / 2, timelineView.lengthLabelY(ly) + 4);
+        return (
+          (label
+            ? `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${color}">${label}</text>`
+            : '') +
+          `<g class="stepTop${f.drag && f.drag.stepTop === i ? ' on' : ''}"><line x1="${a}" y1="${ly}" x2="${a + w}" y2="${ly}" stroke="transparent" stroke-width="3" stroke-linecap="round" pointer-events="none"/><rect data-step-top="${i}" x="${a + 5}" y="${ly - 16}" width="${Math.max(0, w - 10)}" height="32" fill="transparent" style="cursor:ns-resize"><title>Drag up or down to change</title></rect></g>`
+        );
+      })
+      .join('');
+  }
+  // a handle that drags sideways: the end of a step, or the end of the delay
+  function handle(f, x, on, idleLineColor, hitAttribute, title) {
+    const color = on ? 'var(--accent)' : 'var(--muted)',
+      m = f.margin;
+    return (
+      `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${m.top - 12}" x2="${x}" y2="${f.rulerY}" stroke="${on ? 'var(--accent)' : idleLineColor}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>` +
+      `<circle cx="${x}" cy="${m.top - 6}" r="3.5" fill="var(--pop)" stroke="${color}" stroke-width="1.2" pointer-events="none"/>` +
+      `<rect ${hitAttribute} x="${x - 8}" y="${m.top - 22}" width="16" height="${f.H - m.bottom - m.top + 28}" fill="transparent" style="cursor:ew-resize"><title>${title}</title></rect></g>`
+    );
+  }
+  function delayLengthAndHandle(f) {
+    const x = f.X(f.delay),
+      width = f.delay * f.pixelsPerSecond,
+      cx = (f.X(0) + x) / 2,
+      cy = timelineView.lengthLabelY(f.base);
+    let label = '';
+    if (lengthLayout(f.delay, width, 'delay') === 'full')
+      label = `<text data-delay-label="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--muted);cursor:text">${lengthText(f.delay, width, cx, cy + 4, 'delay')}<title>Double-click to type the delay</title></text>`;
+    // too narrow for the words across: "delay" runs upward instead
+    else if (width >= 12)
+      label = `<rect x="${cx - 19}" y="${cy - 7}" width="38" height="14" rx="3" transform="rotate(-90 ${cx} ${cy})" fill="var(--pop)" pointer-events="none"/><text data-delay-label="1" x="${cx}" y="${cy + 4}" transform="rotate(-90 ${cx} ${cy})" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--text);cursor:text">delay<title>Double-click to type the delay</title></text>`;
+    return (
+      label +
+      handle(
+        f,
+        x,
+        f.drag && f.drag.delayHandle,
+        'var(--muted)',
+        'data-delay-handle="1"',
+        f.delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay',
+      )
+    );
+  }
+  // the end of each step; only the last one shows its line when idle
+  function edgeHandles(f) {
+    return f.startTimes
+      .map((a, i) =>
+        handle(
+          f,
+          f.X(a + f.steps[i].seconds),
+          f.drag && f.drag.edge === i,
+          i === f.steps.length - 1 ? 'var(--muted)' : 'transparent',
+          `data-edge="${i}"`,
+          'Drag to change the length',
+        ),
+      )
+      .join('');
+  }
+  function goToEndArrow(f) {
+    if (f.endShown) return '';
+    return `<g style="cursor:pointer"><path d="M${f.edgeX + 2} ${f.rulerY - 9}l7 5-7 5z" fill="var(--text)"/><rect data-go-to-end="1" x="${f.edgeX - 6}" y="${f.rulerY - 14}" width="22" height="20" fill="transparent"><title>Go to the end</title></rect></g>`;
+  }
+  // the Repeat dropdown and the Runtime under it; the Start button sits between them
+  function repeatBox(f) {
+    const forever = schedule.forever(),
+      repeatCount = schedule.repeatCount(),
+      text = forever ? '∞' : '×' + repeatCount;
+    const bw = Math.ceil(Math.max(textWidth('×20', '600 12px'), textWidth(text, '600 12px'))) + 20,
+      bx = f.W - 1 - bw,
+      by = f.rulerY - 60,
+      runtime = formatSeconds(schedule.runLength()) + ' sec';
+    Object.assign($('startStop').style, {
+      left: bx + 'px',
+      top: by + 27 + 'px',
+      width: bw + 'px',
+      height: '28px',
+    });
+    return `<g class="repeat${scheduleMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : runtime}</tspan></text></g>`;
+  }
+  // the plus sits right of the last handle and adds a step; the minus under it removes the selected step, or the last one
+  function endButtons(f) {
+    const last = f.steps.length - 1,
+      hx = f.X(f.startTimes[last] + f.steps[last].seconds),
+      x = hx + 13,
+      cy = f.margin.top - 6,
+      my = cy + 24,
+      which = f.selectedStep >= 0 ? 'the selected step' : 'the last step';
+    if (hx > f.edgeX + 1) return '';
+    let out = `<g class="endButton"><circle cx="${x}" cy="${cy}" r="6" fill="var(--pop)" stroke="var(--accent)" stroke-width="1.3"/><path d="M${x - 3} ${cy}h6M${x} ${cy - 3}v6" stroke="var(--accent)" stroke-width="1.5"/>${f.drag ? '' : `<circle data-add="1" cx="${x}" cy="${cy}" r="9" fill="transparent" style="cursor:copy"><title>Add a step</title></circle>`}</g>`;
+    if (f.steps.length > 1)
+      out += `<g class="endButton"><circle cx="${x}" cy="${my}" r="6" fill="var(--pop)" stroke="var(--stop)" stroke-width="1.3"/><path d="M${x - 3} ${my}h6" stroke="var(--stop)" stroke-width="1.5"/>${f.drag ? '' : `<circle data-minus="1" cx="${x}" cy="${my}" r="8" fill="transparent" style="cursor:pointer"><title>Remove ${which}</title></circle>`}</g>`;
+    return out;
+  }
+  // a step dragged out of the timeline, which goes when it is let go
+  function removeOutline(f) {
+    if (!(f.drag && f.drag.out)) return '';
+    const a = f.X(f.startTimes[f.drag.stepTop]),
+      w = f.steps[f.drag.stepTop].seconds * f.pixelsPerSecond;
+    return `<rect x="${a}" y="${f.margin.top - 14}" width="${w}" height="${f.H - f.margin.bottom - f.margin.top + 20}" rx="4" fill="var(--stop)" fill-opacity=".14" stroke="var(--stop)"/>`;
+  }
+  // "Remove" by the pointer while a step is dragged out or shrunk to nothing
+  function removeTag(f) {
+    const drag = f.drag;
+    if (!drag || !(drag.out || drag.removing)) return '';
+    if (drag.pointer) return removeLabel(f, drag.pointer.x, drag.pointer.y - 24);
+    if (drag.out) {
+      const a = f.X(f.startTimes[drag.stepTop]),
+        w = f.steps[drag.stepTop].seconds * f.pixelsPerSecond;
+      return removeLabel(f, a + w / 2, (f.margin.top + f.H - f.margin.bottom) / 2);
+    }
+    return removeLabel(
+      f,
+      f.X(f.startTimes[drag.edge] + f.steps[drag.edge].seconds),
+      f.H - f.margin.bottom - 20,
+    );
+  }
+  function runMarker(f) {
+    if (f.runTime === null) return '';
+    const x = f.X(schedule.runPosition(f.runTime).timelineTime),
+      top = f.margin.top;
+    return `<line x1="${x}" y1="${top - 16}" x2="${x}" y2="${f.rulerY}" stroke="var(--accent)" stroke-width="2"/><path d="M${x - 5} ${top - 20} h10 l-5 6z" fill="var(--accent)"/>`;
+  }
+
+  return { draw, lengthLayout };
+})();

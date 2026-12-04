@@ -1,0 +1,25 @@
+/* Theme colors: light and dark, following the system unless the page sets data-theme. Shared by
+   the module page and its help page. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0a0d18);
+  --panel: light-dark(#eef2ff, #11162b);
+  --text: light-dark(#0b1020, #e6eaff);
+  --muted: light-dark(#4a5578, #9aa6d6);
+  --line: light-dark(#c9d3f5, #26305a);
+  --accent: light-dark(#1240e0, #7b95ff);
+  --dot: light-dark(#c3cbe6, #2a3256);
+  --run: light-dark(#e2553f, #ff6a50);
+  --reverse: light-dark(#3d8fd8, #5cb4ff);
+  --pop: light-dark(#ffffff, #1a2142);
+  --popline: light-dark(#c9d3f5, #4a5aa0);
+  --shadow: light-dark(0 8px 24px rgba(5, 10, 30, 0.18), 0 10px 30px rgba(0, 0, 0, 0.65));
+  --go: light-dark(#178a3e, #23a455);
+  --stop: light-dark(#d0342c, #e5483f);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

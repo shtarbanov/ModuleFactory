@@ -1,0 +1,244 @@
+/* The schedule window: its frame and head, the timeline and everything drawn on it, the length
+   box, the Repeat dropdown, the right-click menu and the Start/Stop button. */
+.scheduleWindow {
+  width: 370px;
+  max-width: 100%;
+  justify-self: center;
+  background: var(--pop);
+  border: 1px solid var(--popline);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 10px 12px 12px;
+  position: relative;
+}
+.scheduleWindow::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 38px;
+  width: 14px;
+  height: 14px;
+  background: var(--pop);
+  border-left: 1px solid var(--popline);
+  border-bottom: 1px solid var(--popline);
+  transform: rotate(45deg);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  margin-right: auto;
+}
+.timeline {
+  position: relative;
+  height: 172px;
+  margin: 8px 0 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.timeline svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.timeline text {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.handle:hover line {
+  stroke: var(--accent);
+  stroke-opacity: 0.5;
+}
+.handle:hover circle,
+.handle.on circle {
+  stroke: var(--accent);
+  fill: var(--accent);
+  r: 4.5px;
+}
+.stepTop:hover line,
+.stepTop.on line {
+  stroke: var(--accent);
+}
+.lengthInput {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 16px;
+  box-sizing: border-box;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--pop);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  z-index: 3;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.lengthInput[hidden] {
+  display: none;
+}
+.lengthInput:focus-visible {
+  outline: none;
+}
+.lengthInput::-webkit-inner-spin-button,
+.lengthInput::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.repeat text {
+  fill: var(--text);
+}
+.repeat .repeatLabel {
+  fill: var(--muted);
+}
+.repeat .repeatBox {
+  fill: var(--pop);
+  stroke: var(--line);
+}
+.repeat path {
+  stroke: var(--muted);
+}
+.repeat:hover .repeatBox,
+.repeat.on .repeatBox {
+  stroke: var(--accent);
+}
+.popupMenu {
+  position: absolute;
+  z-index: 5;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  padding: 3px 0;
+  border: 1px solid var(--popline);
+  border-radius: 5px;
+  background: var(--pop);
+  box-shadow: var(--shadow);
+}
+.popupMenu[hidden] {
+  display: none;
+}
+.contextMenu {
+  position: fixed;
+  width: auto;
+  min-width: 150px;
+  z-index: 20;
+}
+.contextMenu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 3px 0;
+}
+.contextMenu button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  background: none;
+  cursor: default;
+}
+.popupMenu button {
+  height: 24px;
+  white-space: nowrap;
+  padding: 0 10px 0 22px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+.popupMenu button:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.popupMenu button.on::before {
+  content: '✓';
+  position: absolute;
+  left: 8px;
+}
+.popupMenu button[hidden],
+.popupMenu input[hidden] {
+  display: none;
+}
+.popupMenu input {
+  height: 24px;
+  margin: 0 4px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+.periodMark path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.6;
+}
+.timeline .periodMark text {
+  font-size: 10px;
+}
+.scrollbar rect:first-child {
+  fill: var(--muted);
+  fill-opacity: 0.3;
+  transition: fill-opacity 0.12s;
+}
+.scrollbar:hover rect:first-child {
+  fill-opacity: 0.6;
+}
+.scrollbar.on rect:first-child {
+  fill: var(--accent);
+  fill-opacity: 1;
+}
+.endButton:hover circle:first-child {
+  fill: var(--accent);
+}
+.endButton:hover path {
+  stroke: var(--pop);
+}
+.endButton:has([data-minus]):hover circle:first-child {
+  fill: var(--stop);
+}
+.startStop {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--go);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.startStop.stopping {
+  background: var(--stop);
+}
+.startStop:hover {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.startStop:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 820px) {
+  .scheduleWindow::before {
+    display: none;
+  }
+}

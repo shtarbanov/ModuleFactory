@@ -1,5 +1,6 @@
 /* The schedule window around the schedule editor: its frame and head, the Start/Stop button
-   the editor places in its timeline, and the handles on its sides, bottom and bottom corners that resize it. */
+   the editor places in its timeline, and the handles on its far side (away from the arrow), bottom and the corner between them
+   that resize it. */
 .scheduleWindow {
   width: 370px;
   max-width: 100%;
@@ -60,18 +61,12 @@
   position: absolute;
   touch-action: none;
 }
-.resizeEdge[data-resize='left'],
-.resizeEdge[data-resize='right'] {
+.resizeEdge[data-resize='side'] {
   top: 0;
   bottom: 0;
+  right: -4px;
   width: 8px;
   cursor: ew-resize;
-}
-.resizeEdge[data-resize='left'] {
-  left: -4px;
-}
-.resizeEdge[data-resize='right'] {
-  right: -4px;
 }
 .resizeEdge[data-resize='bottom'] {
   left: 0;
@@ -82,22 +77,15 @@
 }
 .resizeGrip {
   position: absolute;
+  right: 0;
   bottom: 0;
   width: 24px;
   height: 24px;
   display: grid;
   place-items: center;
   color: var(--muted);
-  touch-action: none;
-}
-.resizeGrip[data-resize='bottomLeft'] {
-  left: 0;
-  cursor: nesw-resize;
-  border-radius: 0 6px 0 10px;
-}
-.resizeGrip[data-resize='bottomRight'] {
-  right: 0;
   cursor: nwse-resize;
+  touch-action: none;
   border-radius: 6px 0 10px 0;
 }
 .resizeGrip:hover {

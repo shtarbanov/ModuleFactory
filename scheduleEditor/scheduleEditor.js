@@ -7,8 +7,8 @@
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
    options:
-     limits                { stepMin, secondsMax, cyclesMax }: the shortest step and the longest
-                           step or delay in seconds, and the most cycles (required)
+     limits                { stepMin, secondsMax }: the shortest step and the longest step or
+                           delay, in seconds (required); any whole number of cycles is allowed
      onChange(schedule)    after each edit that changed the schedule, with a copy of it
      onViewChange(canFit)  after each drawing: whether Fit within view would change anything
      runButton             an element (a Start button) the editor places under its Repeat box

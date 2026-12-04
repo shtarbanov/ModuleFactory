@@ -161,7 +161,6 @@ const scheduleEditorMenus = (() => {
     repeatCustom.addEventListener('click', () => {
       repeatCustom.hidden = true;
       repeatInput.hidden = false;
-      repeatInput.maxLength = String(scheduleEditorModel.limits().cyclesMax).length;
       repeatInput.value = scheduleEditorModel.repeatForever() ? '' : scheduleEditorModel.cycles();
       repeatInput.focus();
       repeatInput.select();
@@ -169,7 +168,7 @@ const scheduleEditorMenus = (() => {
     repeatInput.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         const n = Math.round(+event.target.value);
-        if (n > 0) setRepeat(Math.min(scheduleEditorModel.limits().cyclesMax, n));
+        if (n > 0) setRepeat(n);
         else closeRepeatMenu();
       }
     });

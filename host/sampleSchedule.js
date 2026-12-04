@@ -2,8 +2,8 @@
    where a run is at a given time. No screen code. The schedule editor edits a copy and hands each
    changed schedule back to replace(). */
 const sampleSchedule = (() => {
-  // the shortest step and the longest step or delay in seconds, and the most cycles
-  const LIMITS = { stepMin: 0.1, secondsMax: 300, cyclesMax: 999 };
+  // the shortest step and the longest step or delay, in seconds
+  const LIMITS = { stepMin: 0.1, secondsMax: 300 };
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
   let typeKey = 'pump',
     schedule = null,

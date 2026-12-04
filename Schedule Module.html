@@ -842,6 +842,13 @@
             : REVERSE_STATES.has(s)
               ? 'var(--reverse)'
               : 'var(--run)';
+        // the shortest step and the longest step or delay, in seconds
+        const MIN_STEP = 0.1,
+          MAX_SECONDS = 300;
+        // two clicks on the same thing within this time make a double-click
+        const DOUBLE_CLICK_MS = 400;
+        // slack when comparing times, for rounding errors
+        const EPSILON = 1e-9;
         let delay = 0,
           typeKey = 'pump',
           steps = [],
@@ -856,6 +863,7 @@
           run = null;
         const componentType = () => COMPONENT_TYPES[typeKey];
         const $ = (id) => document.getElementById(id);
+        const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
         const formatSeconds = (v) => String(Math.round(v * 100) / 100);
         const snapToTenth = (v) => Math.round(v * 10) / 10;
         const period = () => steps.reduce((a, b) => a + b.seconds, 0);
@@ -927,6 +935,27 @@
         let view = null,
           viewStart = 0;
         const plotWidth = () => timeline.clientWidth - margin.left - margin.right;
+        // zoomed in: part of the timeline is out of view
+        const isZoomedIn = () => !!view && view.span < timelineLength() - EPSILON;
+        const isWholeTimelineShown = () => !isZoomedIn();
+        // the timeline is longer than a view this many seconds wide
+        const overflows = (span) => timelineLength() > span + EPSILON;
+        // during a drag the scale stays put, so the pointer and what it holds stay together
+        function freezeView() {
+          frozenView = { pixelsPerSecond, viewStart, whole: isWholeTimelineShown() };
+        }
+        // ...unless the whole timeline was shown: then it shrinks to keep all of it in view
+        function keepWholeTimelineShown() {
+          if (frozenView.whole)
+            frozenView = {
+              pixelsPerSecond: Math.min(
+                drag.scaleAtPress,
+                plotWidth() / Math.max(MIN_STEP, timelineLength()),
+              ),
+              viewStart: 0,
+              whole: true,
+            };
+        }
         function timelineGeometry() {
           const W = timeline.clientWidth,
             H = timeline.clientHeight,
@@ -948,35 +977,31 @@
           if (base === top) return (base + bottom) / 2;
           return base - 19;
         }
-        // a length that fits its width: the number with "sec" on a second line, just the number (at the same height) when narrow, or nothing
-        function lengthText(seconds, width, x, y, note) {
-          const family = getComputedStyle(timeline).fontFamily,
-            number = formatSeconds(seconds);
+        /* How a length fits a width: 'full' (the number, with "sec" and the note on lines under it),
+           'number' (just the number, at the same height) or 'none'. */
+        function lengthLayout(seconds, width, note) {
+          const family = getComputedStyle(timeline).fontFamily;
           textMeasure.font = '600 12px ' + family;
-          const numberWidth = textMeasure.measureText(number).width;
+          const numberWidth = textMeasure.measureText(formatSeconds(seconds)).width;
           textMeasure.font = '10px ' + family;
+          const wordsWidth = Math.max(
+            textMeasure.measureText('sec').width,
+            note ? textMeasure.measureText(note).width : 0,
+          );
+          if (Math.max(numberWidth, wordsWidth) + 4 <= width) return 'full';
+          return numberWidth + 4 <= width ? 'number' : 'none';
+        }
+        function lengthText(seconds, width, x, y, note) {
+          const layout = lengthLayout(seconds, width, note);
+          if (layout === 'none') return '';
+          const number = `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${formatSeconds(seconds)}</tspan>`;
+          if (layout === 'number') return number;
           const small = (text) =>
             `<tspan x="${x}" dy="11" style="font-size:10px;font-weight:400">${text}</tspan>`;
-          if (
-            Math.max(
-              numberWidth,
-              textMeasure.measureText('sec').width,
-              note ? textMeasure.measureText(note).width : 0,
-            ) +
-              4 <=
-            width
-          )
-            return (
-              `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${number}</tspan>` +
-              small('sec') +
-              (note ? small(note) : '')
-            );
-          return numberWidth + 4 <= width
-            ? `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${number}</tspan>`
-            : '';
+          return number + small('sec') + (note ? small(note) : '');
         }
         function removeLabel(x, cy, W) {
-          const cx = Math.max(margin.left + 34, Math.min(W - 34, x));
+          const cx = clamp(x, margin.left + 34, W - 34);
           return `<g pointer-events="none"><rect x="${cx - 32}" y="${cy - 10}" width="64" height="20" rx="4" fill="var(--stop)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" style="fill:#fff;font-weight:600">Remove</text></g>`;
         }
         // the left margin fits the longest state name (On, Forward…)
@@ -988,16 +1013,12 @@
               Math.max(...componentType().states.map((l) => textMeasure.measureText(l).width)),
             ) + 16;
         }
-        function drawWave() {
-          // nothing to draw while the window is closed (it has no width)
-          if (!timeline.clientWidth) return;
-          fitLeftMargin();
-          const { W, H, y, base } = timelineGeometry(),
-            T = timelineLength(),
-            startTimes = stepStartTimes(),
-            L = componentType().states;
-          if (view && !frozenView)
-            view.start = Math.max(0, Math.min(Math.max(0, T - view.span), view.start));
+
+        // ---- the timeline drawing ----
+        // the scale: frozen during a drag, else the zoomed view, else the whole timeline
+        function updateScale() {
+          const T = timelineLength();
+          if (view && !frozenView) view.start = clamp(view.start, 0, Math.max(0, T - view.span));
           $('fit').disabled = !view || (Math.abs(view.span - T) < 1e-6 && view.start < 1e-6);
           if (frozenView) {
             pixelsPerSecond = frozenView.pixelsPerSecond;
@@ -1009,173 +1030,280 @@
             pixelsPerSecond = plotWidth() / T;
             viewStart = 0;
           }
-          const X = (t) => margin.left + (t - viewStart) * pixelsPerSecond;
-          const zoomed = view && view.span < T - 1e-9;
-          let s = `<rect x="${margin.left - 8}" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:${zoomed ? (drag && drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`,
-            outside = '';
-          const minTickSpacing = 38 / pixelsPerSecond,
-            tickSpacing =
-              [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find(
-                (v) => v >= minTickSpacing,
-              ) || 300,
-            rulerY = H - margin.bottom + 6;
-          s += `<line x1="${X(0)}" y1="${rulerY}" x2="${Math.max(X(T), margin.left + plotWidth())}" y2="${rulerY}" stroke="var(--line)"/>`;
-          const endX = X(T),
+        }
+        // what every part of the drawing needs: sizes, state heights, and time to x
+        function waveFrame() {
+          const { W, H, y, base } = timelineGeometry(),
+            T = timelineLength(),
             edgeX = margin.left + plotWidth(),
-            endShown = endX <= edgeX + 1;
+            X = (t) => margin.left + (t - viewStart) * pixelsPerSecond;
+          return {
+            W,
+            H,
+            y,
+            base,
+            T,
+            X,
+            edgeX,
+            endShown: X(T) <= edgeX + 1,
+            rulerY: H - margin.bottom + 6,
+            startTimes: stepStartTimes(),
+          };
+        }
+        function drawWave() {
+          // nothing to draw while the window is closed (it has no width)
+          if (!timeline.clientWidth) return;
+          fitLeftMargin();
+          updateScale();
+          const f = waveFrame();
+          const clipped =
+            background(f) +
+            rulerLine(f) +
+            stepFills(f) +
+            delayArea(f) +
+            wavePath(f) +
+            stepLengthsAndTops(f) +
+            delayLengthAndHandle(f) +
+            edgeHandles(f) +
+            removeOutline(f) +
+            runMarker(f);
+          const unclipped =
+            ticks(f) +
+            rulerGrip(f) +
+            axisLabels(f) +
+            scrollbarOrPeriod(f) +
+            goToEndArrow(f) +
+            repeatBox(f) +
+            endButtons(f) +
+            removeTag(f);
+          wave.innerHTML = `<defs><pattern id="waitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="plot"><rect x="${margin.left - 8}" y="0" width="${f.endShown ? f.W - margin.left + 8 : f.edgeX - margin.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#plot)">${clipped}</g>${unclipped}`;
+        }
+        function background(f) {
+          const zoomed = isZoomedIn();
+          return `<rect x="${margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (drag && drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`;
+        }
+        function rulerLine(f) {
+          return `<line x1="${f.X(0)}" y1="${f.rulerY}" x2="${Math.max(f.X(f.T), f.edgeX)}" y2="${f.rulerY}" stroke="var(--line)"/>`;
+        }
+        // tick marks at least 38 px apart, on round numbers of seconds
+        function ticks(f) {
+          const minSpacing = 38 / pixelsPerSecond,
+            spacing =
+              [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120].find((v) => v >= minSpacing) ||
+              300;
+          let out = '';
           for (
-            let t = Math.max(0, Math.floor(viewStart / tickSpacing + 1e-9) * tickSpacing);
-            X(t) <= edgeX + 1;
-            t += tickSpacing
+            let t = Math.max(0, Math.floor(viewStart / spacing + EPSILON) * spacing);
+            f.X(t) <= f.edgeX + 1;
+            t += spacing
           ) {
-            const x = X(t);
-            if (x > edgeX + 1) break;
+            const x = f.X(t);
             if (x < margin.left - 12) continue;
-            outside += `<line x1="${x}" y1="${rulerY}" x2="${x}" y2="${rulerY + 5}" stroke="var(--line)"/><text x="${x}" y="${rulerY + 18}" text-anchor="middle">${formatSeconds(t)}</text>`;
+            out += `<line x1="${x}" y1="${f.rulerY}" x2="${x}" y2="${f.rulerY + 5}" stroke="var(--line)"/><text x="${x}" y="${f.rulerY + 18}" text-anchor="middle">${formatSeconds(t)}</text>`;
           }
-          // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
-          if (!frozenView)
-            outside += `<rect data-ruler="1" x="${margin.left - 6}" y="${rulerY - 6}" width="${edgeX - margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
-          for (const l of L) {
-            const ly = y(l);
-            outside += `<text x="${margin.left - 10}" y="${ly + 4}" text-anchor="end">${l}</text>`;
+          return out;
+        }
+        // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
+        function rulerGrip(f) {
+          if (frozenView) return '';
+          return `<rect data-ruler="1" x="${margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
+        }
+        function axisLabels(f) {
+          return (
+            componentType()
+              .states.map(
+                (l) =>
+                  `<text x="${margin.left - 10}" y="${f.y(l) + 4}" text-anchor="end">${l}</text>`,
+              )
+              .join('') +
+            `<text x="${margin.left - 10}" y="${f.rulerY + 18}" text-anchor="end">sec</text>`
+          );
+        }
+        // zoomed in: a scrollbar; otherwise a bracket marking the period, the part that repeats.
+        // While dragging on the whole timeline it stays whole, so no scrollbar until a real zoom.
+        function scrollbarOrPeriod(f) {
+          if (isZoomedIn() && !(frozenView && frozenView.whole)) {
+            const a = margin.left + (view.start / f.T) * plotWidth(),
+              w = Math.max(24, (view.span / f.T) * plotWidth());
+            return `<g class="scrollbar${drag && drag.scrollbar ? ' on' : ''}"><rect x="${a}" y="${f.H - 6}" width="${w}" height="4" rx="2"/><rect data-scrollbar="1" x="${a}" y="${f.H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
           }
-          outside += `<text x="${margin.left - 10}" y="${rulerY + 18}" text-anchor="end">sec</text>`;
-          // while dragging on the whole timeline it stays whole, so no scrollbar until a real zoom
-          if (view && view.span < T - 1e-9 && !(frozenView && frozenView.whole)) {
-            const a = margin.left + (view.start / T) * plotWidth(),
-              w = Math.max(24, (view.span / T) * plotWidth());
-            outside += `<g class="scrollbar${drag && drag.scrollbar ? ' on' : ''}"><rect x="${a}" y="${H - 6}" width="${w}" height="4" rx="2"/><rect data-scrollbar="1" x="${a}" y="${H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
-          } else if (T > 0) {
-            const a = Math.max(margin.left, X(delay)),
-              b = Math.min(X(T), edgeX),
-              cy = H - 8,
-              mid = (a + b) / 2;
-            textMeasure.font = '10px ' + getComputedStyle(timeline).fontFamily;
-            const cycleLength = formatSeconds(period()) + ' sec',
-              label = ['Period (' + cycleLength + ')', cycleLength].find(
-                (t) => textMeasure.measureText(t).width + 20 <= b - a,
-              ),
-              half = label ? textMeasure.measureText(label).width / 2 + 4 : 0;
-            // where the cycle is: hidden while zoomed in, when the scrollbar takes its place
-            outside += `<g class="periodMark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--pop)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
-          }
+          if (!(f.T > 0)) return '';
+          const a = Math.max(margin.left, f.X(delay)),
+            b = Math.min(f.X(f.T), f.edgeX),
+            cy = f.H - 8,
+            mid = (a + b) / 2;
+          textMeasure.font = '10px ' + getComputedStyle(timeline).fontFamily;
+          const cycleLength = formatSeconds(period()) + ' sec',
+            label = ['Period (' + cycleLength + ')', cycleLength].find(
+              (t) => textMeasure.measureText(t).width + 20 <= b - a,
+            ),
+            half = label ? textMeasure.measureText(label).width / 2 + 4 : 0;
+          return `<g class="periodMark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--pop)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
+        }
+        // each step's area in its state's color, and the outline of the selected step
+        function stepFills(f) {
+          return steps
+            .map((x, i) => {
+              const a = f.X(f.startTimes[i]),
+                w = x.seconds * pixelsPerSecond,
+                ly = f.y(x.state),
+                c = stateColor(x.state);
+              let out = '';
+              if (c !== 'none')
+                out += `<rect x="${a}" y="${Math.min(ly, f.base)}" width="${w}" height="${Math.abs(f.base - ly)}" fill="${c}" fill-opacity="${i === selectedStep ? 0.32 : 0.16}" pointer-events="none"/>`;
+              if (i === selectedStep && !(drag && drag.edge !== undefined))
+                out += `<rect x="${a + 1}" y="${margin.top - 14}" width="${Math.max(0, w - 2)}" height="${f.H - margin.bottom - margin.top + 20}" rx="4" fill="none" stroke="var(--accent)"/>`;
+              return out;
+            })
+            .join('');
+        }
+        // the delay: striped, waits once before the first cycle
+        function delayArea(f) {
+          if (!(delay > 0)) return '';
+          const width = delay * pixelsPerSecond,
+            height = f.H - margin.bottom - margin.top + 10;
+          return (
+            `<rect x="${f.X(0)}" y="${margin.top - 4}" width="${width}" height="${height}" fill="url(#waitHatch)"/>` +
+            `<line x1="${f.X(0)}" y1="${f.base}" x2="${f.X(delay)}" y2="${f.base}" stroke="var(--muted)" stroke-opacity=".4" stroke-width="2"/>` +
+            `<rect data-delay-area="1" x="${f.X(0)}" y="${margin.top - 4}" width="${width}" height="${height}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`
+          );
+        }
+        function wavePath(f) {
+          let d = `M${f.X(delay)} ${f.base}`;
           steps.forEach((x, i) => {
-            const a = X(startTimes[i]),
-              w = x.seconds * pixelsPerSecond,
-              ly = y(x.state),
-              c = stateColor(x.state);
-            if (c !== 'none')
-              s += `<rect x="${a}" y="${Math.min(ly, base)}" width="${w}" height="${Math.abs(base - ly)}" fill="${c}" fill-opacity="${i === selectedStep ? 0.32 : 0.16}" pointer-events="none"/>`;
-            if (i === selectedStep && !(drag && drag.edge !== undefined))
-              s += `<rect x="${a + 1}" y="${margin.top - 14}" width="${Math.max(0, w - 2)}" height="${H - margin.bottom - margin.top + 20}" rx="4" fill="none" stroke="var(--accent)"/>`;
+            if (x.seconds > 0) d += ` V${f.y(x.state)} H${f.X(f.startTimes[i] + x.seconds)}`;
           });
-          if (delay > 0) {
-            s += `<rect x="${X(0)}" y="${margin.top - 4}" width="${delay * pixelsPerSecond}" height="${H - margin.bottom - margin.top + 10}" fill="url(#waitHatch)"/>`;
-            s += `<line x1="${X(0)}" y1="${base}" x2="${X(delay)}" y2="${base}" stroke="var(--muted)" stroke-opacity=".4" stroke-width="2"/>`;
-            s += `<rect data-delay-area="1" x="${X(0)}" y="${margin.top - 4}" width="${delay * pixelsPerSecond}" height="${H - margin.bottom - margin.top + 10}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`;
-          }
-          let d = `M${X(delay)} ${base}`;
-          steps.forEach((x, i) => {
-            if (x.seconds > 0) d += ` V${y(x.state)} H${X(startTimes[i] + x.seconds)}`;
-          });
-          d += ` V${base}`;
-          s += `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>`;
-          steps.forEach((x, i) => {
-            const a = X(startTimes[i]),
-              w = x.seconds * pixelsPerSecond,
-              ly = y(x.state);
-            const label = lengthText(x.seconds, w, a + w / 2, lengthLabelY(ly) + 4);
-            if (label)
-              s += `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${stateColor(x.state) === 'none' ? 'var(--muted)' : stateColor(x.state)}">${label}</text>`;
-            s += `<g class="stepTop${drag && drag.stepTop === i ? ' on' : ''}"><line x1="${a}" y1="${ly}" x2="${a + w}" y2="${ly}" stroke="transparent" stroke-width="3" stroke-linecap="round" pointer-events="none"/><rect data-step-top="${i}" x="${a + 5}" y="${ly - 16}" width="${Math.max(0, w - 10)}" height="32" fill="transparent" style="cursor:ns-resize"><title>Drag up or down to change</title></rect></g>`;
-          });
-          if (!endShown)
-            outside += `<g style="cursor:pointer"><path d="M${edgeX + 2} ${rulerY - 9}l7 5-7 5z" fill="var(--text)"/><rect data-go-to-end="1" x="${edgeX - 6}" y="${rulerY - 14}" width="22" height="20" fill="transparent"><title>Go to the end</title></rect></g>`;
-          {
-            const text = forever ? '∞' : '×' + repeatCount;
-            textMeasure.font = '600 12px ' + getComputedStyle(timeline).fontFamily;
-            const bw =
-                Math.ceil(
-                  Math.max(
-                    textMeasure.measureText('×20').width,
-                    textMeasure.measureText(text).width,
-                  ),
-                ) + 20,
-              bx = W - 1 - bw,
-              by = rulerY - 60;
-            Object.assign($('startStop').style, {
-              left: bx + 'px',
-              top: by + 27 + 'px',
-              width: bw + 'px',
-              height: '28px',
-            });
-            outside += `<g class="repeat${$('repeatMenu').hidden ? '' : ' on'}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + formatSeconds(runLength()) + ' sec in all'}</title></rect><text class="repeatLabel" y="${rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : formatSeconds(runLength()) + ' sec'}</tspan></text></g>`;
-          }
-          {
-            const x = X(delay),
-              on = drag && drag.delayHandle;
-            const delayLabel = lengthText(
-                delay,
-                delay * pixelsPerSecond,
-                (X(0) + x) / 2,
-                lengthLabelY(base) + 4,
-                'delay',
-              ),
-              cx = (X(0) + x) / 2,
-              cy = lengthLabelY(base);
-            // too narrow for the words across: "delay" runs upward instead
-            if (!delayLabel.includes('>delay<')) {
-              if (delay * pixelsPerSecond >= 12)
-                s += `<rect x="${cx - 19}" y="${cy - 7}" width="38" height="14" rx="3" transform="rotate(-90 ${cx} ${cy})" fill="var(--pop)" pointer-events="none"/><text data-delay-label="1" x="${cx}" y="${cy + 4}" transform="rotate(-90 ${cx} ${cy})" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--text);cursor:text">delay<title>Double-click to type the delay</title></text>`;
-            } else
-              s += `<text data-delay-label="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--muted);cursor:text">${delayLabel}<title>Double-click to type the delay</title></text>`;
-            s += `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${margin.top - 12}" x2="${x}" y2="${H - margin.bottom + 6}" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<circle cx="${x}" cy="${margin.top - 6}" r="3.5" fill="var(--pop)" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<rect data-delay-handle="1" x="${x - 8}" y="${margin.top - 22}" width="16" height="${H - margin.bottom - margin.top + 28}" fill="transparent" style="cursor:ew-resize"><title>${delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay'}</title></rect></g>`;
-          }
-          startTimes.forEach((a, i) => {
-            const x = X(a + steps[i].seconds),
-              on = drag && drag.edge === i;
-            s += `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${margin.top - 12}" x2="${x}" y2="${H - margin.bottom + 6}" stroke="${on ? 'var(--accent)' : i === steps.length - 1 ? 'var(--muted)' : 'transparent'}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<circle cx="${x}" cy="${margin.top - 6}" r="3.5" fill="var(--pop)" stroke="${on ? 'var(--accent)' : 'var(--muted)'}" stroke-width="1.2" pointer-events="none"/>`;
-            s += `<rect data-edge="${i}" x="${x - 8}" y="${margin.top - 22}" width="16" height="${H - margin.bottom - margin.top + 28}" fill="transparent" style="cursor:ew-resize"><title>Drag to change the length</title></rect></g>`;
-            if (on && steps[i].seconds === 0)
-              outside += removeLabel(
-                drag.pointer ? drag.pointer.x : x,
-                drag.pointer ? drag.pointer.y - 24 : H - margin.bottom - 20,
-                W,
+          d += ` V${f.base}`;
+          return `<path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>`;
+        }
+        // each step's length, and its top, which drags up or down to change its state
+        function stepLengthsAndTops(f) {
+          return steps
+            .map((x, i) => {
+              const a = f.X(f.startTimes[i]),
+                w = x.seconds * pixelsPerSecond,
+                ly = f.y(x.state),
+                color = stateColor(x.state) === 'none' ? 'var(--muted)' : stateColor(x.state),
+                label = lengthText(x.seconds, w, a + w / 2, lengthLabelY(ly) + 4);
+              return (
+                (label
+                  ? `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${color}">${label}</text>`
+                  : '') +
+                `<g class="stepTop${drag && drag.stepTop === i ? ' on' : ''}"><line x1="${a}" y1="${ly}" x2="${a + w}" y2="${ly}" stroke="transparent" stroke-width="3" stroke-linecap="round" pointer-events="none"/><rect data-step-top="${i}" x="${a + 5}" y="${ly - 16}" width="${Math.max(0, w - 10)}" height="32" fill="transparent" style="cursor:ns-resize"><title>Drag up or down to change</title></rect></g>`
               );
+            })
+            .join('');
+        }
+        // a handle that drags sideways: the end of a step, or the end of the delay
+        function handle(f, x, on, idleLineColor, hitAttribute, title) {
+          const color = on ? 'var(--accent)' : 'var(--muted)';
+          return (
+            `<g class="handle${on ? ' on' : ''}"><line x1="${x}" y1="${margin.top - 12}" x2="${x}" y2="${f.rulerY}" stroke="${on ? 'var(--accent)' : idleLineColor}" stroke-opacity="${on ? 1 : 0.35}" stroke-width="1.2" pointer-events="none"/>` +
+            `<circle cx="${x}" cy="${margin.top - 6}" r="3.5" fill="var(--pop)" stroke="${color}" stroke-width="1.2" pointer-events="none"/>` +
+            `<rect ${hitAttribute} x="${x - 8}" y="${margin.top - 22}" width="16" height="${f.H - margin.bottom - margin.top + 28}" fill="transparent" style="cursor:ew-resize"><title>${title}</title></rect></g>`
+          );
+        }
+        function delayLengthAndHandle(f) {
+          const x = f.X(delay),
+            width = delay * pixelsPerSecond,
+            cx = (f.X(0) + x) / 2,
+            cy = lengthLabelY(f.base);
+          let label = '';
+          if (lengthLayout(delay, width, 'delay') === 'full')
+            label = `<text data-delay-label="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--muted);cursor:text">${lengthText(delay, width, cx, cy + 4, 'delay')}<title>Double-click to type the delay</title></text>`;
+          // too narrow for the words across: "delay" runs upward instead
+          else if (width >= 12)
+            label = `<rect x="${cx - 19}" y="${cy - 7}" width="38" height="14" rx="3" transform="rotate(-90 ${cx} ${cy})" fill="var(--pop)" pointer-events="none"/><text data-delay-label="1" x="${cx}" y="${cy + 4}" transform="rotate(-90 ${cx} ${cy})" text-anchor="middle" style="font-size:11px;font-weight:600;fill:var(--text);cursor:text">delay<title>Double-click to type the delay</title></text>`;
+          return (
+            label +
+            handle(
+              f,
+              x,
+              drag && drag.delayHandle,
+              'var(--muted)',
+              'data-delay-handle="1"',
+              delay > 0 ? 'Drag to change the delay' : 'Drag to add a delay',
+            )
+          );
+        }
+        // the end of each step; only the last one shows its line when idle
+        function edgeHandles(f) {
+          return f.startTimes
+            .map((a, i) =>
+              handle(
+                f,
+                f.X(a + steps[i].seconds),
+                drag && drag.edge === i,
+                i === steps.length - 1 ? 'var(--muted)' : 'transparent',
+                `data-edge="${i}"`,
+                'Drag to change the length',
+              ),
+            )
+            .join('');
+        }
+        function goToEndArrow(f) {
+          if (f.endShown) return '';
+          return `<g style="cursor:pointer"><path d="M${f.edgeX + 2} ${f.rulerY - 9}l7 5-7 5z" fill="var(--text)"/><rect data-go-to-end="1" x="${f.edgeX - 6}" y="${f.rulerY - 14}" width="22" height="20" fill="transparent"><title>Go to the end</title></rect></g>`;
+        }
+        // the Repeat dropdown and the Runtime under it; the Start button sits between them
+        function repeatBox(f) {
+          const text = forever ? '∞' : '×' + repeatCount;
+          textMeasure.font = '600 12px ' + getComputedStyle(timeline).fontFamily;
+          const bw =
+              Math.ceil(
+                Math.max(textMeasure.measureText('×20').width, textMeasure.measureText(text).width),
+              ) + 20,
+            bx = f.W - 1 - bw,
+            by = f.rulerY - 60,
+            runtime = formatSeconds(runLength()) + ' sec';
+          Object.assign($('startStop').style, {
+            left: bx + 'px',
+            top: by + 27 + 'px',
+            width: bw + 'px',
+            height: '28px',
           });
-          // the plus sits right of the last handle, the minus under it
-          {
-            const hx = X(startTimes[startTimes.length - 1] + steps[steps.length - 1].seconds),
-              x = hx + 13,
-              cy = margin.top - 6;
-            if (hx <= edgeX + 1)
-              outside += `<g class="endButton"><circle cx="${x}" cy="${cy}" r="6" fill="var(--pop)" stroke="var(--accent)" stroke-width="1.3"/><path d="M${x - 3} ${cy}h6M${x} ${cy - 3}v6" stroke="var(--accent)" stroke-width="1.5"/>${drag ? '' : `<circle data-add="1" cx="${x}" cy="${cy}" r="9" fill="transparent" style="cursor:copy"><title>Add a step</title></circle>`}</g>`;
-            // the minus removes the selected step, or the last one when none is selected
-            const mx = x,
-              my = cy + 24,
-              which = selectedStep >= 0 ? 'the selected step' : 'the last step';
-            if (steps.length > 1 && hx <= edgeX + 1)
-              outside += `<g class="endButton"><circle cx="${mx}" cy="${my}" r="6" fill="var(--pop)" stroke="var(--stop)" stroke-width="1.3"/><path d="M${mx - 3} ${my}h6" stroke="var(--stop)" stroke-width="1.5"/>${drag ? '' : `<circle data-minus="1" cx="${mx}" cy="${my}" r="8" fill="transparent" style="cursor:pointer"><title>Remove ${which}</title></circle>`}</g>`;
-          }
-          if (drag && drag.out) {
-            const a = X(startTimes[drag.stepTop]),
+          return `<g class="repeat${$('repeatMenu').hidden ? '' : ' on'}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--text)">${forever ? '∞' : runtime}</tspan></text></g>`;
+        }
+        // the plus sits right of the last handle and adds a step; the minus under it removes the selected step, or the last one
+        function endButtons(f) {
+          const last = steps.length - 1,
+            hx = f.X(f.startTimes[last] + steps[last].seconds),
+            x = hx + 13,
+            cy = margin.top - 6,
+            my = cy + 24,
+            which = selectedStep >= 0 ? 'the selected step' : 'the last step';
+          if (hx > f.edgeX + 1) return '';
+          let out = `<g class="endButton"><circle cx="${x}" cy="${cy}" r="6" fill="var(--pop)" stroke="var(--accent)" stroke-width="1.3"/><path d="M${x - 3} ${cy}h6M${x} ${cy - 3}v6" stroke="var(--accent)" stroke-width="1.5"/>${drag ? '' : `<circle data-add="1" cx="${x}" cy="${cy}" r="9" fill="transparent" style="cursor:copy"><title>Add a step</title></circle>`}</g>`;
+          if (steps.length > 1)
+            out += `<g class="endButton"><circle cx="${x}" cy="${my}" r="6" fill="var(--pop)" stroke="var(--stop)" stroke-width="1.3"/><path d="M${x - 3} ${my}h6" stroke="var(--stop)" stroke-width="1.5"/>${drag ? '' : `<circle data-minus="1" cx="${x}" cy="${my}" r="8" fill="transparent" style="cursor:pointer"><title>Remove ${which}</title></circle>`}</g>`;
+          return out;
+        }
+        // a step dragged out of the timeline, which goes when it is let go
+        function removeOutline(f) {
+          if (!(drag && drag.out)) return '';
+          const a = f.X(f.startTimes[drag.stepTop]),
+            w = steps[drag.stepTop].seconds * pixelsPerSecond;
+          return `<rect x="${a}" y="${margin.top - 14}" width="${w}" height="${f.H - margin.bottom - margin.top + 20}" rx="4" fill="var(--stop)" fill-opacity=".14" stroke="var(--stop)"/>`;
+        }
+        // "Remove" by the pointer while a step is dragged out or shrunk to nothing
+        function removeTag(f) {
+          if (!drag || !(drag.out || drag.removing)) return '';
+          if (drag.pointer) return removeLabel(drag.pointer.x, drag.pointer.y - 24, f.W);
+          if (drag.out) {
+            const a = f.X(f.startTimes[drag.stepTop]),
               w = steps[drag.stepTop].seconds * pixelsPerSecond;
-            s += `<rect x="${a}" y="${margin.top - 14}" width="${w}" height="${H - margin.bottom - margin.top + 20}" rx="4" fill="var(--stop)" fill-opacity=".14" stroke="var(--stop)"/>`;
-            outside += removeLabel(
-              drag.pointer ? drag.pointer.x : a + w / 2,
-              drag.pointer ? drag.pointer.y - 24 : (margin.top + H - margin.bottom) / 2,
-              W,
-            );
+            return removeLabel(a + w / 2, (margin.top + f.H - margin.bottom) / 2, f.W);
           }
-          if (run) {
-            const x = X(runPosition(run.time).timelineTime);
-            s += `<line x1="${x}" y1="${margin.top - 16}" x2="${x}" y2="${H - margin.bottom + 6}" stroke="var(--accent)" stroke-width="2"/><path d="M${x - 5} ${margin.top - 20} h10 l-5 6z" fill="var(--accent)"/>`;
-          }
-          wave.innerHTML = `<defs><pattern id="waitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pop)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="plot"><rect x="${margin.left - 8}" y="0" width="${endShown ? W - margin.left + 8 : edgeX - margin.left + 8}" height="${H - 12}"/></clipPath></defs><g clip-path="url(#plot)">${s}</g>${outside}`;
+          return removeLabel(
+            f.X(f.startTimes[drag.edge] + steps[drag.edge].seconds),
+            f.H - margin.bottom - 20,
+            f.W,
+          );
+        }
+        function runMarker(f) {
+          if (!run) return '';
+          const x = f.X(runPosition(run.time).timelineTime);
+          return `<line x1="${x}" y1="${margin.top - 16}" x2="${x}" y2="${f.rulerY}" stroke="var(--accent)" stroke-width="2"/><path d="M${x - 5} ${margin.top - 20} h10 l-5 6z" fill="var(--accent)"/>`;
         }
 
         function drawComponentSymbol(state) {
@@ -1226,10 +1354,10 @@
           let fill = 1,
             start = 0;
           for (const x of steps) {
-            const done = Math.min(x.seconds, Math.max(0, cycleTime - start));
+            const done = clamp(cycleTime - start, 0, x.seconds);
             if (x.state === 'Push') fill -= done / pushTime;
             else if (x.state === 'Pull') fill += done / pullTime;
-            fill = Math.max(0, Math.min(1, fill));
+            fill = clamp(fill, 0, 1);
             start += x.seconds;
           }
           return fill;
@@ -1292,6 +1420,10 @@
           $('repeatInput').blur();
           drawWave();
         }
+        function toggleRepeatMenu() {
+          if ($('repeatMenu').hidden) openRepeatMenu();
+          else closeRepeatMenu();
+        }
         function setRepeat(n) {
           closeRepeatMenu();
           if (n === 0 ? forever : !forever && n === repeatCount) return;
@@ -1342,47 +1474,70 @@
           const r = wave.getBoundingClientRect();
           return { x: e.clientX - r.left, y: e.clientY - r.top };
         };
+        // the step whose area is under a point, or -1
+        function stepAt({ x, y }) {
+          if (!(y > margin.top - 16 && y < timeline.clientHeight - margin.bottom + 6)) return -1;
+          const time = (x - margin.left) / pixelsPerSecond + viewStart,
+            startTimes = stepStartTimes();
+          return steps.findIndex(
+            (step, i) => time >= startTimes[i] && time < startTimes[i] + step.seconds,
+          );
+        }
         function removeStep(i) {
           steps.splice(i, 1);
           mergeSameStates();
           selectedStep = -1;
         }
-        let lastDelayClick = 0;
+        // a second click on the same thing ('delay', 'step 2') soon after the first; null (a click on nothing) starts over
+        let lastClick = {};
+        function isDoubleClick(target) {
+          const now = performance.now(),
+            double =
+              target !== null &&
+              lastClick.target === target &&
+              now - lastClick.time < DOUBLE_CLICK_MS;
+          lastClick = double || target === null ? {} : { target, time: now };
+          return double;
+        }
+        // edits keep the axis scale; a whole timeline is refit only when it no longer fits
+        function keepScale(change) {
+          const span = view ? view.span : plotWidth() / pixelsPerSecond,
+            whole = isWholeTimelineShown();
+          rememberForUndo();
+          change();
+          if (whole) view = overflows(span) ? null : { span, start: 0 };
+          forgetIfUnchanged();
+          renderAll();
+        }
+
         // typing an exact length: double-click a step, or the delay's length
-        let lastStepClick = {};
         function editLength(which) {
           const { y, base } = timelineGeometry(),
             el = $('lengthInput'),
             isDelay = which === 'delay',
-            startTimes = stepStartTimes();
-          const x = isDelay
-              ? margin.left + (delay / 2 - viewStart) * pixelsPerSecond
-              : margin.left +
-                (startTimes[which] + steps[which].seconds / 2 - viewStart) * pixelsPerSecond,
+            seconds = isDelay ? delay : steps[which].seconds,
+            start = isDelay ? 0 : stepStartTimes()[which],
+            x = margin.left + (start + seconds / 2 - viewStart) * pixelsPerSecond,
             ly = isDelay ? base : y(steps[which].state);
           // in place: the box sits exactly on the number, in its color, and the number hides under it
-          const width = isDelay ? delay * pixelsPerSecond : steps[which].seconds * pixelsPerSecond,
-            label = lengthText(
-              isDelay ? delay : steps[which].seconds,
-              width,
-              0,
-              0,
-              isDelay ? 'delay' : '',
-            ),
-            lift = label.includes('>delay<') ? 11 : label.includes('>sec<') ? 5 : 0;
-          const color = isDelay
-            ? 'var(--muted)'
-            : stateColor(steps[which].state) === 'none'
+          const lift =
+            lengthLayout(seconds, seconds * pixelsPerSecond, isDelay ? 'delay' : '') === 'full'
+              ? isDelay
+                ? 11
+                : 5
+              : 0;
+          const color =
+            isDelay || stateColor(steps[which].state) === 'none'
               ? 'var(--muted)'
               : stateColor(steps[which].state);
           Object.assign(el.style, {
-            left: Math.max(20, Math.min(timeline.clientWidth - 20, x)) + 'px',
+            left: clamp(x, 20, timeline.clientWidth - 20) + 'px',
             top: lengthLabelY(ly) - lift + 'px',
             color,
           });
           el.dataset.which = which;
-          el.min = isDelay ? 0 : 0.1;
-          el.value = formatSeconds(isDelay ? delay : steps[which].seconds);
+          el.min = isDelay ? 0 : MIN_STEP;
+          el.value = formatSeconds(seconds);
           fitLengthBox();
           el.hidden = false;
           el.focus();
@@ -1402,15 +1557,10 @@
           const which = el.dataset.which,
             v = Math.round(+el.value * 100) / 100;
           if (!apply || el.value === '' || !(v >= 0)) return;
-          rememberForUndo();
-          const wasWhole = !view || view.span >= timelineLength() - 1e-9,
-            span = view ? view.span : plotWidth() / pixelsPerSecond;
-          if (which === 'delay') delay = Math.min(300, v);
-          else steps[+which].seconds = Math.max(0.1, Math.min(300, v));
-          // the scale stays put; a whole timeline is refit only when it no longer fits
-          if (wasWhole) view = timelineLength() > span + 1e-9 ? null : { span, start: 0 };
-          forgetIfUnchanged();
-          renderAll();
+          keepScale(() => {
+            if (which === 'delay') delay = Math.min(MAX_SECONDS, v);
+            else steps[+which].seconds = clamp(v, MIN_STEP, MAX_SECONDS);
+          });
         }
         $('lengthInput').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
@@ -1422,253 +1572,206 @@
           }
         });
         $('lengthInput').addEventListener('blur', () => closeLengthEditor(true));
+
+        // ---- pressing on the timeline: what happens depends on what the press lands on ----
+        // what the pointer is on: the element's data- attributes, or its text's when it is one line of a text (the delay's number)
+        const hitOf = (e) => (e.target.closest('text') || e.target).dataset || {};
         wave.addEventListener('pointerdown', (e) => {
           // only the main button edits; the right button opens the menu
           if (e.button !== 0) return;
-          const hit = e.target.dataset || {};
-          if (hit.delayArea !== undefined || hit.delayLabel !== undefined) {
-            const now = performance.now();
-            if (now - lastDelayClick < 400) {
-              e.preventDefault();
-              lastDelayClick = 0;
-              editLength('delay');
-            } else lastDelayClick = now;
-            return;
-          }
-          if (hit.goToEnd !== undefined) {
-            if (view) view.start = timelineLength() - view.span;
-            drawWave();
-            return;
-          }
-          if (hit.repeat !== undefined) {
-            if ($('repeatMenu').hidden) openRepeatMenu();
-            else closeRepeatMenu();
-            return;
-          } else if (hit.scrollbar !== undefined) {
-            drag = { scrollbar: true, pressX: e.clientX, viewStartAtPress: view.start };
-          } else if (hit.delayHandle !== undefined) {
-            rememberForUndo();
-            drag = {
-              delayHandle: true,
-              scaleAtPress: pixelsPerSecond,
+          const hit = hitOf(e);
+          if (hit.delayArea !== undefined || hit.delayLabel !== undefined) pressDelayArea(e);
+          else if (hit.goToEnd !== undefined) goToEnd();
+          else if (hit.repeat !== undefined) toggleRepeatMenu();
+          else if (hit.scrollbar !== undefined)
+            startDrag(e, {
+              scrollbar: true,
               pressX: pointerPosition(e).x,
-              delayAtPress: delay,
-            };
-            frozenView = {
-              pixelsPerSecond,
-              viewStart,
-              whole: !view || view.span >= timelineLength() - 1e-9,
-            };
-          } else if (hit.edge !== undefined) {
-            rememberForUndo();
-            drag = { edge: +hit.edge, scaleAtPress: pixelsPerSecond, viewStartAtPress: viewStart };
-            frozenView = {
-              pixelsPerSecond,
-              viewStart,
-              whole: !view || view.span >= timelineLength() - 1e-9,
-            };
-          } else if (hit.minus !== undefined) {
-            rememberForUndo();
-            if (!view) view = { span: plotWidth() / pixelsPerSecond, start: 0 };
-            removeStep(selectedStep >= 0 ? selectedStep : steps.length - 1);
-            renderAll();
-            return;
-          } else if (hit.add !== undefined) {
-            rememberForUndo();
-            if (view && view.span < timelineLength() - 1e-9) {
-              view = null;
-              drawWave();
-            }
-            const last = steps[steps.length - 1];
-            steps.push({
-              state: componentType().states.find((l) => l !== last.state),
-              seconds: 0.1,
+              viewStartAtPress: view.start,
             });
-            selectedStep = steps.length - 1;
-            drag = {
-              edge: steps.length - 1,
-              scaleAtPress: pixelsPerSecond,
-              viewStartAtPress: viewStart,
-              added: true,
-              pressX: e.clientX,
-              lastLength: last.seconds,
-            };
-            frozenView = {
-              pixelsPerSecond,
-              viewStart,
-              whole: !view || view.span >= timelineLength() - 1e-9,
-            };
-          } else if (
-            hit.stepTop !== undefined &&
-            lastStepClick.i === +hit.stepTop &&
-            performance.now() - lastStepClick.time < 400
-          ) {
-            e.preventDefault();
-            lastStepClick = {};
-            selectedStep = +hit.stepTop;
-            editLength(+hit.stepTop);
-            return;
-          } else if (hit.stepTop !== undefined) {
-            lastStepClick = { i: +hit.stepTop, time: performance.now() };
-            selectedStep = +hit.stepTop;
-            rememberForUndo();
-            drag = { stepTop: +hit.stepTop, moved: false };
-            frozenView = {
-              pixelsPerSecond,
-              viewStart,
-              whole: !view || view.span >= timelineLength() - 1e-9,
-            };
-          } else if (hit.ruler !== undefined) {
-            const start = view ? view.start : 0;
-            drag = {
-              ruler: true,
-              viewStartAtPress: start,
-              grabbedTime: Math.max(
-                start + 0.05,
-                (pointerPosition(e).x - margin.left) / pixelsPerSecond + viewStart,
-              ),
-            };
-          } else {
-            const at = pointerPosition(e),
-              time = (at.x - margin.left) / pixelsPerSecond + viewStart,
-              startTimes = stepStartTimes(),
-              inside = at.y > margin.top - 16 && at.y < timeline.clientHeight - margin.bottom + 6;
-            const i = inside
-              ? steps.findIndex((x, k) => time >= startTimes[k] && time < startTimes[k] + x.seconds)
-              : -1;
-            if (i >= 0 && lastStepClick.i === i && performance.now() - lastStepClick.time < 400) {
-              e.preventDefault();
-              lastStepClick = {};
-              selectedStep = i;
-              editLength(i);
-              return;
-            }
-            lastStepClick = i >= 0 ? { i, time: performance.now() } : {};
-            selectedStep = -1;
-            if (!(view && view.span < timelineLength() - 1e-9)) {
-              renderAll();
-              return;
-            }
-            drag = { pan: true, pressX: e.clientX, viewStartAtPress: view.start };
-          }
+          else if (hit.delayHandle !== undefined) pressDelayHandle(e);
+          else if (hit.edge !== undefined) pressEdge(e, +hit.edge);
+          else if (hit.minus !== undefined) pressMinus();
+          else if (hit.add !== undefined) pressAdd(e);
+          else if (hit.stepTop !== undefined) pressStepTop(e, +hit.stepTop);
+          else if (hit.ruler !== undefined) pressRuler(e);
+          else pressEmpty(e);
+        });
+        function startDrag(e, record) {
+          drag = record;
           wave.setPointerCapture(e.pointerId);
           renderAll();
-        });
+        }
+        function pressDelayArea(e) {
+          if (!isDoubleClick('delay')) return;
+          e.preventDefault();
+          editLength('delay');
+        }
+        function goToEnd() {
+          if (view) view.start = timelineLength() - view.span;
+          drawWave();
+        }
+        function pressDelayHandle(e) {
+          rememberForUndo();
+          freezeView();
+          startDrag(e, {
+            delayHandle: true,
+            scaleAtPress: pixelsPerSecond,
+            pressX: pointerPosition(e).x,
+            delayAtPress: delay,
+          });
+        }
+        function pressEdge(e, i) {
+          rememberForUndo();
+          freezeView();
+          startDrag(e, { edge: i, scaleAtPress: pixelsPerSecond, viewStartAtPress: viewStart });
+        }
+        function pressMinus() {
+          rememberForUndo();
+          if (!view) view = { span: plotWidth() / pixelsPerSecond, start: 0 };
+          removeStep(selectedStep >= 0 ? selectedStep : steps.length - 1);
+          renderAll();
+        }
+        // the + adds a step in another state; a click makes it as long as the last step, a drag sets its length
+        function pressAdd(e) {
+          rememberForUndo();
+          if (isZoomedIn()) {
+            view = null;
+            drawWave();
+          }
+          const last = steps[steps.length - 1];
+          steps.push({ state: otherState(last.state), seconds: MIN_STEP });
+          selectedStep = steps.length - 1;
+          freezeView();
+          startDrag(e, {
+            edge: steps.length - 1,
+            scaleAtPress: pixelsPerSecond,
+            viewStartAtPress: viewStart,
+            added: true,
+            pressX: pointerPosition(e).x,
+            lastLength: last.seconds,
+          });
+        }
+        function pressStepTop(e, i) {
+          selectedStep = i;
+          if (isDoubleClick('step ' + i)) {
+            e.preventDefault();
+            editLength(i);
+            return;
+          }
+          rememberForUndo();
+          freezeView();
+          startDrag(e, { stepTop: i, moved: false });
+        }
+        function pressRuler(e) {
+          const start = view ? view.start : 0;
+          startDrag(e, {
+            ruler: true,
+            viewStartAtPress: start,
+            grabbedTime: Math.max(
+              start + 0.05,
+              (pointerPosition(e).x - margin.left) / pixelsPerSecond + viewStart,
+            ),
+          });
+        }
+        // empty space: a double-click on a step's area types its length; a drag pans when zoomed in
+        function pressEmpty(e) {
+          const i = stepAt(pointerPosition(e));
+          if (isDoubleClick(i >= 0 ? 'step ' + i : null)) {
+            e.preventDefault();
+            selectedStep = i;
+            editLength(i);
+            return;
+          }
+          selectedStep = -1;
+          if (!isZoomedIn()) return renderAll();
+          startDrag(e, { pan: true, pressX: pointerPosition(e).x, viewStartAtPress: view.start });
+        }
+
+        // ---- dragging ----
         wave.addEventListener('pointermove', (e) => {
           if (!drag) return;
           const p = pointerPosition(e);
           drag.pointer = p;
-          if (drag.ruler) {
-            const span = Math.max(
-              0.3,
-              Math.min(
-                50 * timelineLength(),
-                ((drag.grabbedTime - drag.viewStartAtPress) * plotWidth()) /
-                  Math.max(8, pointerPosition(e).x - margin.left),
-              ),
-            );
-            view = { span, start: drag.viewStartAtPress };
-            drawWave();
-            return;
-          }
-          if (drag.pan) {
-            view.start = Math.max(
-              0,
-              Math.min(
-                timelineLength() - view.span,
-                drag.viewStartAtPress - (e.clientX - drag.pressX) / pixelsPerSecond,
-              ),
-            );
-            drawWave();
-            return;
-          }
-          if (drag.scrollbar) {
-            view.start = Math.max(
-              0,
-              Math.min(
-                timelineLength() - view.span,
-                drag.viewStartAtPress +
-                  ((e.clientX - drag.pressX) * timelineLength()) / plotWidth(),
-              ),
-            );
-            drawWave();
-            return;
-          }
-          if (drag.delayHandle) {
-            delay = Math.max(
-              0,
-              Math.min(
-                300,
-                snapToTenth(drag.delayAtPress + (p.x - drag.pressX) / drag.scaleAtPress),
-              ),
-            );
-            if (frozenView.whole)
-              frozenView = {
-                pixelsPerSecond: Math.min(
-                  drag.scaleAtPress,
-                  plotWidth() / Math.max(0.1, timelineLength()),
-                ),
-                viewStart: 0,
-                whole: true,
-              };
-          } else if (drag.edge !== undefined) {
-            if (drag.added && Math.abs(e.clientX - drag.pressX) < 4) return;
-            drag.added = false;
-            const i = drag.edge,
-              t = snapToTenth(
-                (p.x - margin.left) / drag.scaleAtPress +
-                  drag.viewStartAtPress -
-                  stepStartTimes()[i],
-              );
-            steps[i].seconds = steps.length > 1 && t < 0.05 ? 0 : Math.max(0.1, Math.min(300, t));
-            if (frozenView.whole)
-              frozenView = {
-                pixelsPerSecond: Math.min(
-                  drag.scaleAtPress,
-                  plotWidth() / Math.max(0.1, timelineLength()),
-                ),
-                viewStart: 0,
-                whole: true,
-              };
-          } else {
-            const { y, H } = timelineGeometry();
-            drag.out = steps.length > 1 && (p.y < -24 || p.y > H + 24);
-            if (drag.out) {
-              drawWave();
-              return;
-            }
-            let best = steps[drag.stepTop].state,
-              bestDistance = 1e9;
-            for (const l of componentType().states) {
-              const distance = Math.abs(y(l) - p.y);
-              if (distance < bestDistance) {
-                bestDistance = distance;
-                best = l;
-              }
-            }
-            if (best !== steps[drag.stepTop].state) {
-              steps[drag.stepTop].state = best;
-              drag.moved = true;
-            }
-          }
+          // a click on the + adds a step as long as the last one; only a real drag sets its length
+          if (drag.added && Math.abs(p.x - drag.pressX) < 4) return;
+          if (drag.ruler) stretchView(p);
+          else if (drag.pan) panView(p);
+          else if (drag.scrollbar) scrollView(p);
+          else if (drag.delayHandle) moveDelay(p);
+          else if (drag.edge !== undefined) moveEdge(p);
+          else moveStepTop(p);
           drawWave();
         });
+        function stretchView(p) {
+          const span = clamp(
+            ((drag.grabbedTime - drag.viewStartAtPress) * plotWidth()) /
+              Math.max(8, p.x - margin.left),
+            0.3,
+            50 * timelineLength(),
+          );
+          view = { span, start: drag.viewStartAtPress };
+        }
+        function panView(p) {
+          view.start = clamp(
+            drag.viewStartAtPress - (p.x - drag.pressX) / pixelsPerSecond,
+            0,
+            timelineLength() - view.span,
+          );
+        }
+        function scrollView(p) {
+          view.start = clamp(
+            drag.viewStartAtPress + ((p.x - drag.pressX) * timelineLength()) / plotWidth(),
+            0,
+            timelineLength() - view.span,
+          );
+        }
+        function moveDelay(p) {
+          delay = clamp(
+            snapToTenth(drag.delayAtPress + (p.x - drag.pressX) / drag.scaleAtPress),
+            0,
+            MAX_SECONDS,
+          );
+          keepWholeTimelineShown();
+        }
+        function moveEdge(p) {
+          drag.added = false;
+          const i = drag.edge,
+            t = snapToTenth(
+              (p.x - margin.left) / drag.scaleAtPress + drag.viewStartAtPress - stepStartTimes()[i],
+            );
+          // dragged back to its start: the step shrinks to nothing and goes when it is let go
+          drag.removing = steps.length > 1 && t < 0.05;
+          steps[i].seconds = drag.removing ? 0 : clamp(t, MIN_STEP, MAX_SECONDS);
+          keepWholeTimelineShown();
+        }
+        // the top snaps to the nearest state; dragged out of the timeline, the step goes when it is let go
+        function moveStepTop(p) {
+          const { y, H } = timelineGeometry();
+          drag.out = steps.length > 1 && (p.y < -24 || p.y > H + 24);
+          if (drag.out) return;
+          const nearest = componentType().states.reduce((a, b) =>
+            Math.abs(y(b) - p.y) < Math.abs(y(a) - p.y) ? b : a,
+          );
+          if (nearest !== steps[drag.stepTop].state) {
+            steps[drag.stepTop].state = nearest;
+            drag.moved = true;
+          }
+        }
         function endDrag() {
           if (!drag) return;
           if (drag.added) {
             steps[drag.edge].seconds = drag.lastLength;
             frozenView = null;
-            if (view && timelineLength() > view.span + 1e-9) view = null;
+            if (view && overflows(view.span)) view = null;
           }
           if (drag.out) removeStep(drag.stepTop);
-          else if (drag.edge !== undefined && steps[drag.edge].seconds === 0) removeStep(drag.edge);
+          else if (drag.removing) removeStep(drag.edge);
           else if (drag.moved) mergeSameStates();
           if (frozenView) {
             const span = plotWidth() / frozenView.pixelsPerSecond;
             view =
-              frozenView.whole && timelineLength() > span + 1e-9
-                ? null
-                : { span, start: frozenView.viewStart };
+              frozenView.whole && overflows(span) ? null : { span, start: frozenView.viewStart };
           }
           drag = null;
           frozenView = null;
@@ -1678,25 +1781,14 @@
         wave.addEventListener('pointerup', endDrag);
         wave.addEventListener('pointercancel', endDrag);
 
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            closeRepeatMenu();
-            closeContextMenu();
-          }
-        });
-        // right-click menu: what it offers depends on what is under the pointer (a step, the delay, or empty space)
-        // edits keep the axis scale; a whole timeline is refit only when it no longer fits
-        function keepScale(change) {
-          const span = view ? view.span : plotWidth() / pixelsPerSecond,
-            whole = !view || view.span >= timelineLength() - 1e-9;
-          rememberForUndo();
-          change();
-          if (whole) view = timelineLength() > span + 1e-9 ? null : { span, start: 0 };
-          renderAll();
+        // ---- the right-click menu: what it offers depends on what is under the pointer (a step, the delay, or empty space) ----
+        /* A state for a new step: one that differs from the step beside it and from the neighbor
+           on the other side; with only two states that is not always possible, so then just one
+           that differs from the step beside it. */
+        function otherState(here, neighbor) {
+          const states = componentType().states;
+          return states.find((s) => s !== here && s !== neighbor) || states.find((s) => s !== here);
         }
-        const otherState = (...not) =>
-          componentType().states.find((l) => !not.includes(l)) ||
-          componentType().states.find((l) => l !== not[0]);
         // a new step as long as the clicked one, in another state; with two states it also needs one in the clicked step's state, or it would merge with its neighbor
         function insertStep(i, after) {
           const here = steps[i].state,
@@ -1704,8 +1796,10 @@
             next = after ? steps[i + 1] : steps[i - 1],
             state = otherState(here, next && next.state),
             added = [{ state, seconds }];
-          if (next && state === next.state)
-            added[after ? 'push' : 'unshift']({ state: here, seconds });
+          if (next && state === next.state) {
+            if (after) added.push({ state: here, seconds });
+            else added.unshift({ state: here, seconds });
+          }
           steps.splice(after ? i + 1 : i, 0, ...added);
           selectedStep = after ? i + 1 : i + added.length - 1;
         }
@@ -1796,33 +1890,33 @@
           e.preventDefault();
           if (drag) return;
           closeRepeatMenu();
-          const hit = e.target.dataset || {};
+          const hit = hitOf(e);
           if (
             hit.delayArea !== undefined ||
             hit.delayLabel !== undefined ||
             hit.delayHandle !== undefined
           )
             return openContextMenu(e, delayMenu());
-          let i =
-            hit.stepTop !== undefined ? +hit.stepTop : hit.edge !== undefined ? +hit.edge : -1;
-          if (i < 0 && hit.ruler === undefined) {
-            const at = pointerPosition(e),
-              time = (at.x - margin.left) / pixelsPerSecond + viewStart,
-              startTimes = stepStartTimes();
-            if (at.y > margin.top - 16 && at.y < timeline.clientHeight - margin.bottom + 6)
-              i = steps.findIndex(
-                (x, k) => time >= startTimes[k] && time < startTimes[k] + x.seconds,
-              );
-          }
+          let i = -1;
+          if (hit.stepTop !== undefined) i = +hit.stepTop;
+          else if (hit.edge !== undefined) i = +hit.edge;
+          else if (hit.ruler === undefined) i = stepAt(pointerPosition(e));
           if (i < 0) return openContextMenu(e, emptyMenu());
           selectedStep = i;
           drawWave();
           openContextMenu(e, stepMenu(i));
         });
+        // a press anywhere outside an open menu closes it
         document.addEventListener(
           'pointerdown',
           (e) => {
             if (!e.target.closest('#contextMenu')) closeContextMenu();
+            if (
+              !$('repeatMenu').hidden &&
+              !e.target.closest('#repeatMenu') &&
+              !(e.target.dataset && e.target.dataset.repeat !== undefined)
+            )
+              closeRepeatMenu();
           },
           true,
         );
@@ -1845,19 +1939,6 @@
             else closeRepeatMenu();
           }
         });
-        document.addEventListener(
-          'pointerdown',
-          (e) => {
-            if (
-              !$('repeatMenu').hidden &&
-              !e.target.closest('#repeatMenu') &&
-              !(e.target.dataset && e.target.dataset.repeat !== undefined)
-            )
-              closeRepeatMenu();
-          },
-          true,
-        );
-        // help window: a modal dialog; Escape, × or a click outside it closes it
         // × closes the window (a running schedule keeps running); the Schedule button above the component opens it again
         $('closeWindow').addEventListener('click', () => {
           closeLengthEditor(true);
@@ -1879,6 +1960,7 @@
             openWindow();
           }
         });
+        // help window: a modal dialog; Escape, × or a click outside it closes it
         $('help').addEventListener('click', () => $('helpWindow').showModal());
         $('helpClose').addEventListener('click', () => $('helpWindow').close());
         $('helpWindow').addEventListener('click', (e) => {
@@ -1900,15 +1982,20 @@
             restoreSnapshot(future.pop());
           }
         });
+        // Escape closes the menus; Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) undo and redo, except while typing
         document.addEventListener('keydown', (e) => {
-          const a = document.activeElement,
-            typing =
-              a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/radio|checkbox/.test(a.type));
+          if (e.key === 'Escape') {
+            closeRepeatMenu();
+            closeContextMenu();
+            return;
+          }
           if (document.querySelector('.scheduleWindow').hidden) return;
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) {
+          if (!(e.ctrlKey || e.metaKey) || document.activeElement.tagName === 'INPUT') return;
+          const key = e.key.toLowerCase();
+          if (key === 'z') {
             e.preventDefault();
             $(e.shiftKey ? 'redo' : 'undo').click();
-          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) {
+          } else if (key === 'y') {
             e.preventDefault();
             $('redo').click();
           }
@@ -1917,6 +2004,7 @@
           const b = e.target.closest('[data-type]');
           if (b) setComponentType(b.dataset.type);
         });
+        // the wheel zooms around the pointer; sideways (or with Shift) it moves along the timeline
         timeline.addEventListener(
           'wheel',
           (e) => {
@@ -1924,27 +2012,23 @@
             e.preventDefault();
             const T = timelineLength(),
               pw = plotWidth(),
-              px = e.clientX - timeline.getBoundingClientRect().left;
+              intoPlot =
+                clamp(
+                  e.clientX - timeline.getBoundingClientRect().left,
+                  margin.left,
+                  margin.left + pw,
+                ) - margin.left;
             let span = view ? view.span : T,
               start = view ? view.start : 0;
             const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX,
               dy = e.shiftKey ? 0 : e.deltaY;
             if (Math.abs(dy) >= Math.abs(dx)) {
               const k = e.deltaMode === 1 ? 40 : 1,
-                t0 =
-                  start +
-                  ((Math.max(margin.left, Math.min(margin.left + pw, px)) - margin.left) * span) /
-                    pw;
-              span = Math.max(
-                0.3,
-                Math.min(Math.max(T, view ? view.span : T), span * Math.exp(dy * k * 0.0018)),
-              );
-              start =
-                t0 -
-                ((Math.max(margin.left, Math.min(margin.left + pw, px)) - margin.left) * span) / pw;
+                timeUnderPointer = start + (intoPlot * span) / pw;
+              span = clamp(span * Math.exp(dy * k * 0.0018), 0.3, Math.max(T, span));
+              start = timeUnderPointer - (intoPlot * span) / pw;
             } else start += (dx * span) / pw;
-            start = Math.max(0, Math.min(Math.max(0, T - span), start));
-            view = { span, start };
+            view = { span, start: clamp(start, 0, Math.max(0, T - span)) };
             drawWave();
           },
           { passive: false },

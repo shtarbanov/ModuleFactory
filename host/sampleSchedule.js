@@ -4,7 +4,6 @@
 const sampleSchedule = (() => {
   // the shortest step and the longest step or delay, in seconds
   const LIMITS = { stepMin: 0.1, secondsMax: 300 };
-  const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
   let typeKey = 'pump',
     schedule = null,
     past = [],
@@ -41,10 +40,6 @@ const sampleSchedule = (() => {
     schedule = future.pop();
   }
 
-  const stateOf = name => componentType().states.find(s => s.name === name);
-  const stateTitle = name => stateOf(name).title;
-  // a state's color, 'none' for the rest state
-  const stateColor = name => stateOf(name).color || 'none';
   const period = () => schedule.steps.reduce((a, b) => a + b.seconds, 0);
   const runLength = () => schedule.delay + period() * schedule.cycles;
 
@@ -59,37 +54,6 @@ const sampleSchedule = (() => {
       cycleTime = t - delay - cycle * P;
     return { cycle, cycleTime, timelineTime: delay + cycleTime, waiting: false };
   }
-  // the step under way at a time within a cycle
-  function stepInCycle(cycleTime) {
-    const steps = schedule.steps;
-    let i = 0,
-      a = 0;
-    while (i < steps.length - 1 && a + steps[i].seconds <= cycleTime) {
-      a += steps[i].seconds;
-      i++;
-    }
-    return i;
-  }
-  /* How full the syringe is (1 full, 0 empty) at a point of the run: it starts full, empties over
-     the cycle's Push steps and refills over its Pull steps. */
-  function syringeFill({ waiting, cycleTime }) {
-    if (waiting) return 1;
-    const steps = schedule.steps,
-      time = s => steps.reduce((sum, x) => sum + (x.state === s ? x.seconds : 0), 0);
-    const pushTime = time('onPush'),
-      pullTime = time('onPull');
-    let fill = 1,
-      start = 0;
-    for (const x of steps) {
-      const done = clamp(cycleTime - start, 0, x.seconds);
-      if (x.state === 'onPush') fill -= done / pushTime;
-      else if (x.state === 'onPull') fill += done / pullTime;
-      fill = clamp(fill, 0, 1);
-      start += x.seconds;
-    }
-    return fill;
-  }
-
   return {
     LIMITS,
     typeKey: () => typeKey,
@@ -102,12 +66,8 @@ const sampleSchedule = (() => {
     replace,
     undo,
     redo,
-    stateTitle,
-    stateColor,
     period,
     runLength,
-    runPosition,
-    stepInCycle,
-    syringeFill
+    runPosition
   };
 })();

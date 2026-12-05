@@ -1,10 +1,11 @@
 <!doctype html>
-<!-- Schedule Module: PneumaticStudio's schedule editor, shown on a sample page with a selected
-     component and its schedule window. scheduleEditor/ holds the editor, which knows nothing of the page
-     (scheduleEditor.js says how a page uses it); host/ holds the page around it. Scripts share one
-     global scope and load in the order below (each starts with a comment saying what it holds).
-     demoPlayer/ holds the demo player, copied from PneumaticStudio.
-     ?demo=<key> plays one help demo (host/helpDemo.js). -->
+<!-- Schedule Module: where PneumaticStudio's modules are made, each in its own folder with its
+     scripts and stylesheet, knowing nothing of the page: scheduleEditor/ (the schedule editor),
+     windowBeside/ (a window beside a button) and demoPlayer/ (the help demos' player). Each
+     module's main script says how a page uses it. host/ is a bare page that puts them together to
+     try them; PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
+     Scripts share one global scope and load in the order below. ?demo=<key> plays one help demo
+     (host/helpDemo.js). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -17,116 +18,21 @@
     />
     <link rel="stylesheet" href="host/theme.css" />
     <link rel="stylesheet" href="host/page.css" />
-    <link rel="stylesheet" href="host/scheduleWindow.css" />
+    <link rel="stylesheet" href="windowBeside/windowBeside.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
-    <link rel="stylesheet" href="host/helpWindow.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
   </head>
   <body>
-    <header class="top">
-      <div>
-        <h1>Schedule Module</h1>
-        <p>
-          One cycle drawn on a seconds axis, made of any number of steps, repeated. Try it with each
-          kind of component.
-        </p>
-      </div>
-      <div class="typePicker" id="typePicker" role="group" aria-label="Component">
-        <button data-type="pump" aria-pressed="true">Pump</button>
-        <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
-        <button data-type="valve" aria-pressed="false">Valve</button>
-        <button data-type="syringe" aria-pressed="false">Syringe</button>
-      </div>
-    </header>
-    <main class="stage">
-      <div class="component">
-        <div class="componentToolbar">
-          <span aria-hidden="true"
-            ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <circle cx="8" cy="8" r="6" />
-              <path d="M8 2v6" /></svg
-            >Off</span
-          >
-          <span
-            class="on"
-            id="openWindow"
-            role="button"
-            tabindex="0"
-            title="Open the schedule window"
-            ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <circle cx="8" cy="8" r="6" />
-              <path d="M8 5v3l2 2" /></svg
-            >Schedule</span
-          >
-          <span aria-hidden="true"
-            ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <circle cx="8" cy="8" r="2.2" />
-              <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" /></svg
-          ></span>
-        </div>
-        <svg id="componentSymbol" viewBox="0 0 150 150" aria-label="Selected component"></svg>
-        <div class="status" id="status"></div>
-      </div>
-      <section class="scheduleWindow" aria-labelledby="windowTitle">
-        <div class="head">
-          <h2 id="windowTitle">Pump</h2>
-          <button class="icon" id="help" aria-label="Help" title="Help" aria-haspopup="dialog">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-              <circle cx="8" cy="8" r="6.3" />
-              <path
-                d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.7c-.5.2-.8.6-.8 1.1v.4"
-                stroke-linecap="round"
-              />
-              <circle cx="8" cy="11.4" r=".5" fill="currentColor" stroke="none" />
-            </svg></button
-          ><button class="icon" id="fit" aria-label="Fit within view" title="Fit within view">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5" />
-            </svg></button
-          ><button class="icon" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="M5 3 2 6l3 3" />
-              <path d="M2 6h7a4 4 0 0 1 0 8H6" />
-            </svg>
-          </button>
-          <button class="icon" id="redo" aria-label="Redo" title="Redo (Ctrl+Y)">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="m11 3 3 3-3 3" />
-              <path d="M14 6H7a4 4 0 0 0 0 8h3" />
-            </svg>
-          </button>
-          <button class="icon" id="closeWindow" aria-label="Close" title="Close">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="m4 4 8 8M12 4l-8 8" />
-            </svg>
-          </button>
-        </div>
-        <div id="scheduleEditor"></div>
-        <button class="startStop" id="startStop"></button>
-        <span class="resizeEdge" data-resize="side" aria-hidden="true"></span>
-        <span class="resizeEdge" data-resize="bottom" aria-hidden="true"></span>
-        <span
-          class="resizeCorner"
-          data-resize="corner"
-          role="button"
-          tabindex="0"
-          aria-label="Resize the window"
-          title="Drag to resize (double-click: original size)"
-        ></span>
-      </section>
-      <dialog class="helpWindow" id="helpWindow" aria-label="Help">
-        <button class="icon" id="helpClose" aria-label="Close" title="Close">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg></button
-        ><iframe id="helpPage" title="How to use the schedule editor"></iframe>
-      </dialog>
-    </main>
-    <p class="note">
-      A mockup with sample steps: nothing here changes PneumaticStudio. Start plays the schedule on
-      the component at the left.
-    </p>
+    <h1>Schedule Module</h1>
+    <p>PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.</p>
+    <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
+      <button data-type="pump" aria-pressed="true">Pump</button>
+      <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+      <button data-type="valve" aria-pressed="false">Valve</button>
+      <button data-type="syringe" aria-pressed="false">Syringe</button>
+    </div>
+    <button id="openWindow">Schedule</button>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
     <script src="scheduleEditor/scheduleEditorModel.js"></script>
     <script src="scheduleEditor/scheduleEditorView.js"></script>
@@ -137,14 +43,11 @@
     <script src="scheduleEditor/scheduleEditorActions.js"></script>
     <script src="scheduleEditor/scheduleEditorDemos.js"></script>
     <script src="scheduleEditor/scheduleEditor.js"></script>
+    <script src="windowBeside/windowBeside.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
-    <script src="host/pageHelpers.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
     <script src="host/scheduleRun.js"></script>
-    <script src="host/componentPreview.js"></script>
-    <script src="host/scheduleWindow.js"></script>
-    <script src="host/helpWindow.js"></script>
     <script src="host/helpDemo.js"></script>
     <script src="host/main.js"></script>
   </body>

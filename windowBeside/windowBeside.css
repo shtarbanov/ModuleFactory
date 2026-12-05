@@ -1,0 +1,130 @@
+/* Window beside a button (windowBeside.js): its frame and its arrow aiming at the button (on its
+   right edge when the window is on the button's left, class flip), its title bar and buttons, and
+   the areas on its far side, its bottom and the corner between them that resize it, which are not
+   drawn: the cursor shows them (the corner only when focused, as arrow keys resize it). Colors and
+   the title font are the host's, set by the script as --windowBeside-… variables. */
+.windowBeside {
+  position: fixed;
+  z-index: 20;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--windowBeside-surface);
+  color: var(--windowBeside-text);
+  border: 1px solid var(--windowBeside-line);
+  border-radius: 10px;
+  box-shadow: var(--windowBeside-shadow);
+}
+.windowBeside[hidden] {
+  display: none;
+}
+.windowBeside::before,
+.windowBeside::after {
+  content: '';
+  position: absolute;
+  top: var(--windowBeside-arrow-y, 28px);
+  width: 0;
+  height: 0;
+  border: solid transparent;
+  transform: translateY(-50%);
+}
+.windowBeside::before {
+  left: -10px;
+  border-width: 10px 10px 10px 0;
+  border-right-color: var(--windowBeside-line);
+}
+.windowBeside::after {
+  left: -8.5px;
+  border-width: 9px 9px 9px 0;
+  border-right-color: var(--windowBeside-surface);
+}
+.windowBeside.flip::before {
+  left: auto;
+  right: -10px;
+  border-width: 10px 0 10px 10px;
+  border-color: transparent transparent transparent var(--windowBeside-line);
+}
+.windowBeside.flip::after {
+  left: auto;
+  right: -8.5px;
+  border-width: 9px 0 9px 9px;
+  border-color: transparent transparent transparent var(--windowBeside-surface);
+}
+.windowBesideHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -4px -6px 6px 0;
+}
+.windowBesideTitle {
+  margin: 0 auto 0 0;
+  font: var(--windowBeside-title-font);
+}
+.windowBesideButton {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--windowBeside-muted-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.windowBesideButton:hover:not(:disabled) {
+  background: var(--windowBeside-hover);
+  color: var(--windowBeside-text);
+}
+.windowBesideButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.windowBesideButton:focus-visible,
+.windowBesideResize:focus-visible {
+  outline: 2px solid var(--windowBeside-accent);
+}
+.windowBesideButton svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.windowBesideResize {
+  position: absolute;
+  touch-action: none;
+}
+.windowBesideResize[data-resize='side'] {
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 8px;
+  cursor: ew-resize;
+}
+.windowBeside.flip > .windowBesideResize[data-resize='side'] {
+  right: auto;
+  left: -4px;
+}
+.windowBesideResize[data-resize='bottom'] {
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.windowBesideResize[data-resize='corner'] {
+  right: -6px;
+  bottom: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  cursor: nwse-resize;
+}
+.windowBeside.flip > .windowBesideResize[data-resize='corner'] {
+  right: auto;
+  left: -6px;
+  cursor: nesw-resize;
+}

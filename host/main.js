@@ -1,12 +1,144 @@
-/* Start-up: the component type picker, the first component with its window placed, and the help
-   demo when the page is one (?demo=<key>). */
+/* The host: puts the modules together on a bare page to try them. The schedule editor
+   (scheduleEditor/) goes in a window beside the Schedule button (windowBeside/), with the sample
+   schedule (sampleSchedule.js) and its run (scheduleRun.js); ?demo=<key> plays one of the
+   editor's help demos with the demo player (demoPlayer/). */
+const $ = id => document.getElementById(id);
+const icon = paths => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>';
+
+const scheduleWindow = windowBeside.create({
+  id: 'scheduleWindow',
+  parent: document.body,
+  title: '',
+  buttons: [
+    {
+      name: 'help',
+      label: 'Help',
+      hint: 'How to use the schedule editor',
+      icon: icon(
+        '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.3v.2"/>'
+      ),
+      onClick: () => open('help.html?type=' + sampleSchedule.typeKey())
+    },
+    {
+      name: 'fit',
+      label: 'Fit within view',
+      hint: 'Fit within view',
+      icon: icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+      onClick: () => editor.fit()
+    },
+    {
+      name: 'undo',
+      label: 'Undo',
+      hint: 'Undo',
+      icon: icon('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+      onClick: () => changeHistory(sampleSchedule.undo)
+    },
+    {
+      name: 'redo',
+      label: 'Redo',
+      hint: 'Redo',
+      icon: icon('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'),
+      onClick: () => changeHistory(sampleSchedule.redo)
+    },
+    {
+      name: 'close',
+      label: 'Close',
+      hint: 'Close',
+      icon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+      onClick: () => scheduleWindow.close()
+    }
+  ],
+  hintAttribute: 'title',
+  resizeLabel: 'Resize the window',
+  resizeHint: 'Drag to resize (double-click: original size)',
+  size: { width: 370, bodyHeight: 172 },
+  minSize: { width: 300, bodyHeight: 150 },
+  colors: {
+    surface: 'var(--pop)',
+    line: 'var(--popline)',
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    hover: 'var(--panel)',
+    accent: 'var(--accent)',
+    shadow: 'var(--shadow)'
+  },
+  titleFont: '600 14px Inter, system-ui, sans-serif',
+  onResize: size => editor.setHeight(size.bodyHeight),
+  onClose: () => editor.closePopups(),
+  // the type picker shows another component in the open window
+  staysOpenFor: event => !!event.target.closest('#typePicker')
+});
+scheduleWindow.body.innerHTML =
+  '<div id="scheduleEditor"></div><button class="startStop" id="startStop"></button>';
+
+const editor = scheduleEditor.create($('scheduleEditor'), {
+  limits: sampleSchedule.LIMITS,
+  colors: {
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    line: 'var(--line)',
+    surface: 'var(--pop)',
+    surfaceLine: 'var(--popline)',
+    inputBackground: 'var(--bg)',
+    accent: 'var(--accent)',
+    textOnColor: '#fff',
+    remove: 'var(--stop)',
+    shadow: 'var(--shadow)'
+  },
+  height: 172,
+  fontFamily: 'Inter, system-ui, sans-serif',
+  touchTarget: 44,
+  onChange(schedule) {
+    sampleSchedule.replace(schedule);
+    render();
+  },
+  onViewChange(canFit) {
+    scheduleWindow.button('fit').disabled = !canFit;
+  },
+  runButton: $('startStop')
+});
+
+// undo and redo, and what the window shows after them
+function changeHistory(step) {
+  step();
+  editor.setSchedule(sampleSchedule.schedule());
+  render();
+}
+// where a run is, the history buttons and Start or Stop
+function render() {
+  const running = scheduleRun.isRunning();
+  editor.showRunTime(running ? sampleSchedule.runPosition(scheduleRun.time()).timelineTime : null);
+  scheduleWindow.button('undo').disabled = !sampleSchedule.canUndo();
+  scheduleWindow.button('redo').disabled = !sampleSchedule.canRedo();
+  $('startStop').classList.toggle('stopping', running);
+  $('startStop').textContent = running ? 'Stop' : 'Start';
+}
+// another component type: its starting schedule, the whole timeline in view, no run
+function setComponentType(key) {
+  sampleSchedule.setComponentType(key);
+  scheduleRun.stop();
+  editor.load(sampleSchedule.schedule(), sampleSchedule.componentType().states);
+  for (const b of $('typePicker').children) b.setAttribute('aria-pressed', b.dataset.type === key);
+  scheduleWindow.setTitle(sampleSchedule.componentType().title + ' schedule');
+  render();
+}
+
+$('startStop').addEventListener('click', () => {
+  if (scheduleRun.isRunning()) scheduleRun.stop();
+  else scheduleRun.start(render);
+  render();
+});
 $('typePicker').addEventListener('click', event => {
   const b = event.target.closest('[data-type]');
-  if (b) scheduleWindow.setComponentType(b.dataset.type);
+  if (b) setComponentType(b.dataset.type);
 });
-scheduleWindow.setComponentType('pump');
-scheduleWindow.place();
-// the page's font, once loaded, may move the Schedule button
-document.fonts.ready.then(scheduleWindow.place);
+// the Schedule button opens the window beside it, or closes it
+$('openWindow').addEventListener('click', () => {
+  if (scheduleWindow.isOpen()) scheduleWindow.close();
+  else scheduleWindow.open(() => $('openWindow'));
+});
+
+setComponentType('pump');
 const demoKey = new URLSearchParams(location.search).get('demo');
 if (demoKey) playHelpDemo(demoKey);
+else scheduleWindow.open(() => $('openWindow'));

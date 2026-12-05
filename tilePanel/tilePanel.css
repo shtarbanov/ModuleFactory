@@ -1,0 +1,151 @@
+/* Tile panel (tilePanel.js): the panel, its heading, section titles and tile grids, the tiles
+   (hovered, picked, being rearranged, and the copy that follows the pointer), the splitter and
+   the details area, and the panel collapsed to a strip. Colors, fonts and sizes are the host's,
+   set by the script as --tilePanel-… variables. */
+.tilePanel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  background: var(--tilePanel-background);
+}
+.tilePanelTiles {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 6px 0 14px 8px;
+}
+.tilePanelHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.tilePanelHeading span {
+  overflow: hidden;
+  font: 600 13px var(--tilePanel-heading-font-family);
+  white-space: nowrap;
+}
+.tilePanelSectionTitle {
+  margin: 12px 2px 6px;
+  overflow: hidden;
+  color: var(--tilePanel-muted-text);
+  font: 600 12px var(--tilePanel-font-family);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tilePanelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--tilePanel-tile-size));
+  justify-content: start;
+  gap: 6px;
+}
+
+/* a tile: its drawing in the middle */
+.tilePanelTile {
+  display: grid;
+  place-items: center;
+  height: var(--tilePanel-tile-size);
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--tilePanel-line);
+  border-radius: 8px;
+  background: var(--tilePanel-tile-background);
+  color: var(--tilePanel-text);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tilePanelTile svg {
+  width: calc(var(--tilePanel-tile-size) * 0.8);
+  height: calc(var(--tilePanel-tile-size) * 0.73);
+}
+.tilePanelTile:hover {
+  border-color: var(--tilePanel-accent);
+  color: var(--tilePanel-accent);
+}
+.tilePanelTile.picked {
+  border-color: var(--tilePanel-accent);
+  color: var(--tilePanel-accent);
+  box-shadow: inset 0 0 0 1px var(--tilePanel-accent);
+  background: color-mix(in srgb, var(--tilePanel-accent) 6%, var(--tilePanel-tile-background));
+}
+.tilePanelTile:focus-visible {
+  outline: 2px solid var(--tilePanel-accent);
+  outline-offset: 2px;
+}
+/* the tile being rearranged, where it will go, and its copy following the pointer */
+.tilePanelTile.moving {
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: grabbing;
+}
+.tilePanelTile.tilePanelDragged {
+  position: fixed;
+  z-index: 50;
+  border-color: var(--tilePanel-accent);
+  background: var(--tilePanel-drag-surface);
+  color: var(--tilePanel-accent);
+  box-shadow: var(--tilePanel-shadow);
+  opacity: 0.95;
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+/* the splitter above the details, with a wider area to grab it */
+.tilePanelSplitter {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: 2px;
+  background: var(--tilePanel-divider);
+  cursor: row-resize;
+  touch-action: none;
+}
+.tilePanelSplitter::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+.tilePanelSplitter:hover,
+.tilePanelSplitter.active,
+.tilePanelSplitter:focus-visible {
+  background: var(--tilePanel-accent);
+  outline: none;
+}
+.tilePanelDetails {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: var(--tilePanel-details-height);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 8px 8px 10px;
+  background: var(--tilePanel-details-background);
+}
+.tilePanelSplitter[hidden],
+.tilePanelDetails[hidden] {
+  display: none;
+}
+
+/* collapsed to a strip: the tiles' place, empty */
+.tilePanel.collapsed .tilePanelTiles {
+  padding: 6px 7px;
+}
+.tilePanel.collapsed .tilePanelHeading span,
+.tilePanel.collapsed .tilePanelSectionTitle,
+.tilePanel.collapsed .tilePanelGrid,
+.tilePanel.collapsed .tilePanelSplitter,
+.tilePanel.collapsed .tilePanelDetails {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .tilePanelSectionTitle {
+    margin: 8px 0 4px;
+    font-size: 11px;
+  }
+}

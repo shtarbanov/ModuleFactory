@@ -2,7 +2,7 @@
 <!-- PneumaticStudio_MODULES: where PneumaticStudio's modules are made, each in its own folder
      with its scripts and stylesheet, knowing nothing of the page: scheduleEditor/ (the schedule editor),
      windowBeside/ (a window beside a button), rightClickMenu/ (a right-click menu), contextualToolbar/ (a toolbar above a selected
-     component) and demoPlayer/
+     component), tilePanel/ (a panel of tiles with details) and demoPlayer/
      (the help demos' player). Each
      module's main script says how a page uses it. host/ is a bare page that puts them together to
      try them; PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="windowBeside/windowBeside.css" />
     <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css" />
     <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css" />
+    <link rel="stylesheet" href="tilePanel/tilePanel.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
@@ -31,7 +32,8 @@
     <h1>PneumaticStudio_MODULES</h1>
     <p>
       PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.
-      Right-click the page for the sample menu; click the box for its toolbar.
+      Right-click the page for the sample menu; click the box for its toolbar; the panel on the
+      right holds sample tiles.
     </p>
     <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
@@ -42,6 +44,7 @@
     </div>
     <button id="openWindow">Schedule</button>
     <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+    <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="Shapes"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
     <script src="scheduleEditor/scheduleEditorModel.js"></script>
     <script src="scheduleEditor/scheduleEditorView.js"></script>
@@ -55,6 +58,7 @@
     <script src="windowBeside/windowBeside.js"></script>
     <script src="rightClickMenu/rightClickMenu.js"></script>
     <script src="contextualToolbar/contextualToolbar.js"></script>
+    <script src="tilePanel/tilePanel.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
@@ -63,5 +67,6 @@
     <script src="host/main.js"></script>
     <script src="host/sampleMenu.js"></script>
     <script src="host/sampleToolbar.js"></script>
+    <script src="host/sampleTilePanel.js"></script>
   </body>
 </html>

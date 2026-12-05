@@ -1,0 +1,371 @@
+/* Tile panel: the one thing a host page uses. tilePanel.create(container, options) fills
+   container (a side panel) with tiles in titled sections under a heading, and a details area
+   under them, with a splitter above it to resize it. A tile is picked by a click, added by Enter
+   or Space, rearranged within its section by dragging it, and dragged out of the panel (onto the
+   page beside it) by dragging it past the panel's edge; things in the details area marked with a
+   data-tile-panel-drag-out="<key>" attribute (a preview) drag out that tile at once. What the
+   tiles mean, what the details show and what a dragged-out tile does belong to the host. Like
+   every module it is a block: it knows nothing of the page and takes everything as inputs, with
+   no defaults. A page can have any number of them.
+
+   options:
+     heading        the text above the tiles
+     sections       [{ title, tiles }] top to bottom, each tile { key, title, label, drawing,
+                    viewBox }: key unique in the panel, title its hint, label what a screen reader
+                    says ('Add Pump'), drawing SVG markup in the viewBox ('-30 -20 60 40')
+     hintAttribute  the attribute that holds a tile's hint: 'title', or the page's own
+     colors         background (the panel), tileBackground, line (a tile's border), text,
+                    mutedText (section titles), accent (hovered, picked, dragged; the splitter
+                    while used), divider (the splitter), detailsBackground, dragSurface (the
+                    dragged tile), shadow (a CSS box-shadow, the dragged tile's); any CSS colors
+     fontFamily, headingFontFamily  the section titles', and the heading's, font family
+     tileSize       a tile's width and height in pixels (setTileSize() changes it)
+     detailsId      the details area's id
+     detailsHeight  the details area's height in pixels (setDetailsHeight() changes it and returns
+                    the height it took); it keeps
+                    at least detailsMinHeight, and leaves 80 pixels of the panel for the tiles
+     detailsMinHeight
+     splitterLabel, splitterHint  what a screen reader says for the splitter, and its hint
+     onPick(key)            a tile was clicked (pressed and let go without moving away)
+     onAdd(key)             Enter or Space on a tile
+     onReorder(sectionIndex, keys)  a section's tiles were rearranged: their keys in order
+     onDragOutStart(key, event), onDragOutMove(event), onDragOutEnd(event)  a tile dragged out
+                    of the panel: where the pointer is (clientX, clientY); at the end,
+                    event.type is 'pointercancel' when the drag was cancelled
+     onDetailsResize(height)  the splitter was moved (by pointer or arrow keys)
+   Returns { element, details, tilesElement, setPicked(key), showDetails(shown),
+   setCollapsed(collapsed), setTileSize(pixels), setDetailsHeight(pixels), scrollToTile(key) }:
+   details is the area the host fills; setPicked marks one tile (null for none); showDetails
+   shows or hides the details area and its splitter; setCollapsed shows only the heading's place
+   (for a panel collapsed to a thin strip); scrollToTile scrolls just enough to show the section
+   holding the tile, with its title.
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is tilePanel/tilePanel.css. */
+const tilePanel = (() => {
+  // pixels a press must move before it is a drag
+  const DRAG_DISTANCE = 6,
+    // pixels of the panel kept for the tiles when the details area grows
+    TILES_KEPT = 80;
+  const COLOR_KEYS = [
+    'background',
+    'tileBackground',
+    'line',
+    'text',
+    'mutedText',
+    'accent',
+    'divider',
+    'detailsBackground',
+    'dragSurface',
+    'shadow'
+  ];
+  const TEXT_KEYS = [
+    'heading',
+    'hintAttribute',
+    'fontFamily',
+    'headingFontFamily',
+    'detailsId',
+    'splitterLabel',
+    'splitterHint'
+  ];
+  const CALLBACK_KEYS = [
+    'onPick',
+    'onAdd',
+    'onReorder',
+    'onDragOutStart',
+    'onDragOutMove',
+    'onDragOutEnd',
+    'onDetailsResize'
+  ];
+
+  function checkInputs(container, options) {
+    const needs = name => {
+      throw new Error('A tile panel needs ' + name);
+    };
+    if (!(container instanceof Element)) needs('a container element');
+    for (const key of TEXT_KEYS)
+      if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
+    for (const key of COLOR_KEYS)
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+    for (const key of ['tileSize', 'detailsHeight', 'detailsMinHeight'])
+      if (!(options[key] > 0)) needs(key + ', in pixels');
+    for (const key of CALLBACK_KEYS)
+      if (typeof options[key] !== 'function') needs(key + ', a function');
+    if (!Array.isArray(options.sections)) needs('sections, a list');
+    for (const section of options.sections) {
+      if (!(typeof section.title === 'string' && Array.isArray(section.tiles)))
+        needs('sections of { title, tiles }');
+      for (const tile of section.tiles)
+        for (const key of ['key', 'title', 'label', 'drawing', 'viewBox'])
+          if (typeof tile[key] !== 'string') needs('tiles with ' + key + ', a text');
+    }
+  }
+
+  const escapeText = text =>
+    String(text).replace(
+      /[&<>"]/g,
+      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]
+    );
+  const attribute = (name, value) => ' ' + name + '="' + escapeText(value) + '"';
+  const cssName = key => key.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase());
+
+  function create(container, options) {
+    checkInputs(container, options);
+    const tileMarkup = tile =>
+      '<div class="tilePanelTile" tabindex="0" role="button"' +
+      attribute('data-key', tile.key) +
+      attribute(options.hintAttribute, tile.title) +
+      attribute('aria-label', tile.label) +
+      '><svg aria-hidden="true"' +
+      attribute('viewBox', tile.viewBox) +
+      '>' +
+      tile.drawing +
+      '</svg></div>';
+    const sectionMarkup = section =>
+      '<h2 class="tilePanelSectionTitle">' +
+      escapeText(section.title) +
+      '</h2><div class="tilePanelGrid">' +
+      section.tiles.map(tileMarkup).join('') +
+      '</div>';
+    container.classList.add('tilePanel');
+    for (const key of COLOR_KEYS)
+      container.style.setProperty('--tilePanel-' + cssName(key), options.colors[key]);
+    container.style.setProperty('--tilePanel-font-family', options.fontFamily);
+    container.style.setProperty('--tilePanel-heading-font-family', options.headingFontFamily);
+    container.innerHTML =
+      '<div class="tilePanelTiles"><div class="tilePanelHeading"><span>' +
+      escapeText(options.heading) +
+      '</span></div>' +
+      options.sections.map(sectionMarkup).join('') +
+      '</div><div class="tilePanelSplitter" role="separator" aria-orientation="horizontal"' +
+      ' tabindex="0" hidden' +
+      attribute('aria-label', options.splitterLabel) +
+      attribute(options.hintAttribute, options.splitterHint) +
+      '></div><div class="tilePanelDetails" hidden' +
+      attribute('id', options.detailsId) +
+      '></div>';
+    const tilesElement = container.querySelector('.tilePanelTiles'),
+      splitter = container.querySelector('.tilePanelSplitter'),
+      details = container.querySelector('.tilePanelDetails');
+    const grids = () => [...tilesElement.querySelectorAll('.tilePanelGrid')];
+    const tileIn = (grid, key) => grid && [...grid.children].find(t => t.dataset.key === key);
+
+    /* The panel's controls (see the top of this file). */
+    const controls = {
+      element: container,
+      details,
+      tilesElement,
+      setTileSize(pixels) {
+        container.style.setProperty('--tilePanel-tile-size', pixels + 'px');
+      },
+      setDetailsHeight(pixels) {
+        const panelHeight = container.getBoundingClientRect().height;
+        const h = Math.round(
+          Math.max(options.detailsMinHeight, Math.min(panelHeight - TILES_KEPT, pixels))
+        );
+        container.style.setProperty('--tilePanel-details-height', h + 'px');
+        return h;
+      },
+      setPicked(key) {
+        for (const tile of tilesElement.querySelectorAll('.tilePanelTile'))
+          tile.classList.toggle('picked', tile.dataset.key === key);
+      },
+      showDetails(shown) {
+        details.hidden = !shown;
+        splitter.hidden = !shown;
+      },
+      setCollapsed(collapsed) {
+        container.classList.toggle('collapsed', collapsed);
+      },
+      scrollToTile(key) {
+        const tile = tilesElement.querySelector('[data-key="' + CSS.escape(key) + '"]');
+        if (!tile) return;
+        const grid = tile.parentElement,
+          title = grid.previousElementSibling,
+          box = tilesElement.getBoundingClientRect();
+        const top = title.getBoundingClientRect().top - box.top - 6,
+          bottom = grid.getBoundingClientRect().bottom - box.top + 8;
+        if (top < 0 || bottom - top > tilesElement.clientHeight) tilesElement.scrollTop += top;
+        else if (bottom > tilesElement.clientHeight)
+          tilesElement.scrollTop += bottom - tilesElement.clientHeight;
+      }
+    };
+    controls.setTileSize(options.tileSize);
+    container.style.setProperty('--tilePanel-details-height', options.detailsHeight + 'px');
+
+    /* A press on a tile or on something in the details marked to drag out: a click, a
+       rearranging drag within its section, or a drag out of the panel. */
+    let drag = null;
+    const movedFar = event =>
+      Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > DRAG_DISTANCE;
+    const overTiles = event => {
+      const r = tilesElement.getBoundingClientRect();
+      return (
+        event.clientX >= r.left &&
+        event.clientX <= r.right &&
+        event.clientY >= r.top &&
+        event.clientY <= r.bottom
+      );
+    };
+    const capture = (element, event) => {
+      try {
+        element.setPointerCapture(event.pointerId);
+      } catch {
+        // the pointer is already gone
+      }
+    };
+    // the copy of a tile that follows the pointer while it is rearranged
+    let ghost = null;
+    const removeGhost = () => {
+      if (ghost) ghost.remove();
+      ghost = null;
+    };
+
+    container.addEventListener('pointerdown', event => {
+      if (event.button > 0) return;
+      const marked = event.target.closest('[data-tile-panel-drag-out]');
+      if (marked && details.contains(marked) && !event.target.closest('button')) {
+        event.preventDefault();
+        drag = {
+          key: marked.dataset.tilePanelDragOut,
+          fromDetails: true,
+          startX: event.clientX,
+          startY: event.clientY
+        };
+        capture(container, event);
+        return;
+      }
+      const tile = event.target.closest('.tilePanelTile');
+      if (!tile || !tilesElement.contains(tile)) return;
+      event.preventDefault();
+      drag = {
+        key: tile.dataset.key,
+        sectionIndex: grids().indexOf(tile.parentElement),
+        startX: event.clientX,
+        startY: event.clientY
+      };
+      capture(tile, event);
+    });
+
+    function rearrange(event) {
+      const grid = grids()[drag.sectionIndex],
+        moving = tileIn(grid, drag.key);
+      if (!moving) return;
+      if (!drag.rearranging) {
+        drag.rearranging = true;
+        drag.tilesAtStart = [...grid.children];
+        const r = moving.getBoundingClientRect();
+        drag.grabX = drag.startX - r.left;
+        drag.grabY = drag.startY - r.top;
+        ghost = moving.cloneNode(true);
+        ghost.classList.add('tilePanelDragged');
+        ghost.removeAttribute('tabindex');
+        for (const [name, value] of Object.entries({
+          'tilePanel-accent': options.colors.accent,
+          'tilePanel-drag-surface': options.colors.dragSurface,
+          'tilePanel-shadow': options.colors.shadow
+        }))
+          ghost.style.setProperty('--' + name, value);
+        ghost.style.width = r.width + 'px';
+        ghost.style.height = r.height + 'px';
+        document.body.append(ghost);
+        moving.classList.add('moving');
+      }
+      ghost.style.left = event.clientX - drag.grabX + 'px';
+      ghost.style.top = event.clientY - drag.grabY + 'px';
+      const under = document.elementFromPoint(event.clientX, event.clientY),
+        tileUnder = under && under.closest && under.closest('.tilePanelTile');
+      if (tileUnder && tileUnder !== moving && tileUnder.parentElement === grid) {
+        const r = tileUnder.getBoundingClientRect(),
+          before = event.clientX > r.left + r.width / 2 ? tileUnder.nextSibling : tileUnder;
+        if (before !== moving && moving.nextSibling !== before) {
+          grid.insertBefore(moving, before);
+          capture(moving, event);
+        }
+      }
+    }
+    // a rearranging drag that left the panel: the tiles go back as they were
+    function undoRearranging(event) {
+      const grid = grids()[drag.sectionIndex];
+      if (grid && drag.tilesAtStart) {
+        for (const t of drag.tilesAtStart) grid.append(t);
+        const moving = tileIn(grid, drag.key);
+        if (moving) {
+          moving.classList.remove('moving');
+          capture(moving, event);
+        }
+      }
+      drag.rearranging = false;
+      drag.tilesAtStart = null;
+      removeGhost();
+    }
+
+    container.addEventListener('pointermove', event => {
+      if (!drag) return;
+      if (drag.draggedOut) return options.onDragOutMove(event);
+      const inside = overTiles(event);
+      if (!drag.fromDetails && inside && (drag.rearranging || movedFar(event)))
+        return rearrange(event);
+      if (movedFar(event) && (!inside || drag.fromDetails)) {
+        if (drag.rearranging) undoRearranging(event);
+        drag.draggedOut = true;
+        options.onDragOutStart(drag.key, event);
+      }
+    });
+
+    function endDrag(event) {
+      if (!drag) return;
+      const ended = drag;
+      drag = null;
+      removeGhost();
+      if (ended.draggedOut) return options.onDragOutEnd(event);
+      if (ended.rearranging) {
+        const grid = grids()[ended.sectionIndex];
+        for (const t of grid.querySelectorAll('.moving')) t.classList.remove('moving');
+        options.onReorder(
+          ended.sectionIndex,
+          [...grid.children].map(t => t.dataset.key)
+        );
+        return;
+      }
+      if (!ended.fromDetails && event.type !== 'pointercancel') options.onPick(ended.key);
+    }
+    container.addEventListener('pointerup', endDrag);
+    container.addEventListener('pointercancel', endDrag);
+    container.addEventListener('keydown', event => {
+      const tile = event.target.closest('.tilePanelTile');
+      if (tile && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        options.onAdd(tile.dataset.key);
+      }
+    });
+
+    // the splitter above the details: dragged, or moved by the arrow keys
+    let resizing = null;
+    const resize = pixels => options.onDetailsResize(controls.setDetailsHeight(pixels));
+    splitter.addEventListener('pointerdown', event => {
+      resizing = { panelBottom: container.getBoundingClientRect().bottom };
+      splitter.classList.add('active');
+      splitter.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    splitter.addEventListener('pointermove', event => {
+      if (resizing) resize(resizing.panelBottom - event.clientY);
+    });
+    const endResizing = () => {
+      resizing = null;
+      splitter.classList.remove('active');
+    };
+    splitter.addEventListener('pointerup', endResizing);
+    splitter.addEventListener('pointercancel', endResizing);
+    splitter.addEventListener('keydown', event => {
+      const step = { ArrowUp: 20, ArrowDown: -20 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      resize(details.getBoundingClientRect().height + step);
+    });
+
+    return controls;
+  }
+  return { create };
+})();

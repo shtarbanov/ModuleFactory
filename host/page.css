@@ -1,8 +1,10 @@
 /* The bare page around the modules: the line saying what was chosen, the type picker, the
-   Schedule button and the sample component the sample toolbar belongs to. */
+   Schedule button, the sample component the sample toolbar belongs to, and the sample tile
+   panel with the shapes dragged out of it. */
 body {
   margin: 0;
-  padding: 16px 20px;
+  /* the right side is kept for the sample tile panel */
+  padding: 16px 210px 16px 20px;
   background: var(--bg);
   color: var(--text);
   font:
@@ -61,4 +63,31 @@ p {
 /* what was last chosen or pressed: room kept for it, so the page does not move when it appears */
 #lastChoice {
   min-height: 21px;
+}
+/* the sample tile panel down the right, its details, and a shape dragged out of it */
+.sampleTilePanel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 190px;
+  border-left: 1px solid var(--line);
+}
+.sampleShape {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.sampleTileDetailsDrawing {
+  width: 72px;
+  height: 72px;
+  margin: 8px 0;
+  cursor: grab;
+}
+.sampleDroppedShape {
+  position: fixed;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  pointer-events: none;
 }

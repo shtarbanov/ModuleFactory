@@ -1,0 +1,103 @@
+/* A sample tile panel (tilePanel/) down the right of the bare page, with shapes for tiles:
+   click one for its details (a large drawing that can be dragged out too), Enter or Space adds
+   it, drag it among its section to rearrange, or past the panel's edge onto the page, where it
+   is put down; the line under the heading says what happened. */
+const sampleShape = (key, title, drawing) => ({
+  key,
+  title,
+  label: 'Add ' + title,
+  drawing: '<g class="sampleShape">' + drawing + '</g>',
+  viewBox: '-14 -14 28 28'
+});
+const SAMPLE_SECTIONS = [
+  {
+    title: 'Round',
+    tiles: [
+      sampleShape('circle', 'Circle', '<circle r="10"/>'),
+      sampleShape('ring', 'Ring', '<circle r="10"/><circle r="5"/>'),
+      sampleShape('dot', 'Dot', '<circle r="4"/>')
+    ]
+  },
+  {
+    title: 'Straight',
+    tiles: [
+      sampleShape('square', 'Square', '<rect x="-9" y="-9" width="18" height="18"/>'),
+      sampleShape('triangle', 'Triangle', '<path d="M0 -10L10 8H-10Z"/>'),
+      sampleShape('cross', 'Cross', '<path d="M-9 -9L9 9M9 -9L-9 9"/>')
+    ]
+  }
+];
+const sampleTiles = Object.fromEntries(SAMPLE_SECTIONS.flatMap(s => s.tiles).map(t => [t.key, t]));
+const said = text => {
+  $('lastChoice').textContent = text;
+};
+// a shape following the pointer while a tile is dragged out, put down where it is let go
+let draggedShape = null;
+const placeShape = (shape, event) => {
+  shape.style.left = event.clientX - 14 + 'px';
+  shape.style.top = event.clientY - 14 + 'px';
+};
+function showSampleTileDetails(key) {
+  const tile = sampleTiles[key];
+  sampleTilePanel.setPicked(key);
+  sampleTilePanel.showDetails(true);
+  sampleTilePanel.details.innerHTML =
+    '<b>' +
+    tile.title +
+    '</b><svg class="sampleTileDetailsDrawing" viewBox="' +
+    tile.viewBox +
+    '" data-tile-panel-drag-out="' +
+    key +
+    '">' +
+    tile.drawing +
+    '</svg><span>Drag the drawing out too.</span>';
+}
+const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
+  heading: 'Shapes',
+  sections: SAMPLE_SECTIONS,
+  hintAttribute: 'title',
+  colors: {
+    background: 'var(--panel)',
+    tileBackground: 'var(--bg)',
+    line: 'var(--line)',
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    accent: 'var(--accent)',
+    divider: 'var(--line)',
+    detailsBackground: 'var(--bg)',
+    dragSurface: 'var(--pop)',
+    shadow: 'var(--shadow)'
+  },
+  fontFamily: 'Inter, system-ui, sans-serif',
+  headingFontFamily: 'Inter, system-ui, sans-serif',
+  tileSize: 48,
+  detailsId: 'sampleTileDetails',
+  detailsHeight: 160,
+  detailsMinHeight: 100,
+  splitterLabel: 'Resize the details',
+  splitterHint: 'Drag to resize',
+  onPick(key) {
+    showSampleTileDetails(key);
+    said('Picked: ' + key);
+  },
+  onAdd: key => said('Added: ' + key),
+  onReorder: (sectionIndex, keys) =>
+    said('Rearranged ' + SAMPLE_SECTIONS[sectionIndex].title + ': ' + keys.join(', ')),
+  onDragOutStart(key, event) {
+    draggedShape = document.createElement('div');
+    draggedShape.className = 'sampleDroppedShape';
+    draggedShape.innerHTML =
+      '<svg viewBox="' + sampleTiles[key].viewBox + '">' + sampleTiles[key].drawing + '</svg>';
+    document.body.append(draggedShape);
+    placeShape(draggedShape, event);
+    said('Dragging out: ' + key);
+  },
+  onDragOutMove: event => placeShape(draggedShape, event),
+  onDragOutEnd(event) {
+    const outside = event.clientX < sampleTilePanel.element.getBoundingClientRect().left;
+    if (event.type === 'pointercancel' || !outside) draggedShape.remove();
+    said(outside ? 'Put down on the page' : 'Let go over the panel: nothing put down');
+    draggedShape = null;
+  },
+  onDetailsResize: height => said('Details: ' + height + ' px high')
+});

@@ -1,9 +1,9 @@
 <!doctype html>
 <!-- PneumaticStudio_MODULES: where PneumaticStudio's modules are made, each in its own folder
-     with its scripts and stylesheet, knowing nothing of the page: scheduleEditor/ (the schedule editor),
-     windowBeside/ (a window beside a button), rightClickMenu/ (a right-click menu), contextualToolbar/ (a toolbar above a selected
-     component), tilePanel/ (a panel of tiles with details) and demoPlayer/
-     (the help demos' player). Each
+     with its scripts and stylesheet, knowing nothing of the page: scheduleEditor/ (the schedule
+     editor), windowBeside/ (a window beside a button), rightClickMenu/ (a right-click menu),
+     contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a panel of tiles with
+     details), tooltips/ (hints near the pointer) and demoPlayer/ (the help demos' player). Each
      module's main script says how a page uses it. host/ is a bare page that puts them together to
      try them; PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
      Scripts share one global scope and load in the order below. ?demo=<key> plays one help demo
@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css" />
     <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css" />
     <link rel="stylesheet" href="tilePanel/tilePanel.css" />
+    <link rel="stylesheet" href="tooltips/tooltips.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
@@ -59,6 +60,7 @@
     <script src="rightClickMenu/rightClickMenu.js"></script>
     <script src="contextualToolbar/contextualToolbar.js"></script>
     <script src="tilePanel/tilePanel.js"></script>
+    <script src="tooltips/tooltips.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
@@ -68,5 +70,6 @@
     <script src="host/sampleMenu.js"></script>
     <script src="host/sampleToolbar.js"></script>
     <script src="host/sampleTilePanel.js"></script>
+    <script src="host/pageTooltips.js"></script>
   </body>
 </html>

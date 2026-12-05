@@ -1,8 +1,8 @@
 /* The host: puts the modules together on a bare page to try them. The schedule editor
    (scheduleEditor/) goes in a window beside the Schedule button (windowBeside/), with the sample
    schedule (sampleSchedule.js) and its run (scheduleRun.js); sampleMenu.js adds a right-click
-   menu (rightClickMenu/) sampleToolbar.js a contextual toolbar (contextualToolbar/) and sampleTilePanel.js a tile panel
-   (tilePanel/); ?demo=<key> plays one of the
+   menu (rightClickMenu/) sampleToolbar.js a contextual toolbar (contextualToolbar/), sampleTilePanel.js a tile panel
+   (tilePanel/) and pageTooltips.js the hints (tooltips/); ?demo=<key> plays one of the
    editor's help demos with the demo player (demoPlayer/). */
 const $ = id => document.getElementById(id);
 const icon = paths => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>';

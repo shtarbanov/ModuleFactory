@@ -1,0 +1,118 @@
+/* Modal window (windowModal.js): its frame in the middle of the page over the dimmed page, its
+   title bar and close button, a body that scrolls between the title bar and the footer, and the
+   footer's note and buttons (primary, danger or plain). Colors and fonts are the host's, set by
+   the script as --windowModal-… variables. */
+.windowModal {
+  box-sizing: border-box;
+  width: min(var(--windowModal-width), 94vw);
+  max-height: min(820px, 90vh);
+  padding: 0;
+  border: 1px solid var(--windowModal-line);
+  border-radius: 10px;
+  background: var(--windowModal-surface);
+  color: var(--windowModal-text);
+  box-shadow: var(--windowModal-shadow);
+  overflow: hidden;
+}
+.windowModal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.windowModal::backdrop {
+  background: var(--windowModal-backdrop);
+}
+.windowModalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 6px 20px;
+}
+.windowModalTitle {
+  margin: 0;
+  font: var(--windowModal-title-font);
+}
+.windowModalClose {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--windowModal-muted-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.windowModalClose:hover {
+  background: var(--windowModal-hover);
+  color: var(--windowModal-text);
+}
+.windowModalClose svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.windowModalBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 20px 16px;
+}
+.windowModalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--windowModal-line);
+  background: var(--windowModal-footer-background);
+}
+.windowModalNote {
+  font: var(--windowModal-note-font);
+  color: var(--windowModal-muted-text);
+}
+.windowModalButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.windowModalButton {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--windowModal-line);
+  border-radius: 6px;
+  background: var(--windowModal-button-background);
+  color: var(--windowModal-text);
+  font: var(--windowModal-button-font);
+  cursor: pointer;
+}
+.windowModalButton[hidden] {
+  display: none;
+}
+.windowModalButton:hover:not(:disabled) {
+  border-color: var(--windowModal-accent);
+}
+.windowModalButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.windowModalButton.primary {
+  background: var(--windowModal-accent);
+  border-color: var(--windowModal-accent);
+  color: var(--windowModal-text-on-accent);
+}
+.windowModalButton.danger {
+  color: var(--windowModal-danger);
+}
+.windowModalClose:focus-visible,
+.windowModalButton:focus-visible {
+  outline: 2px solid var(--windowModal-accent);
+  outline-offset: 2px;
+}

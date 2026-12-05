@@ -2,7 +2,8 @@
    (scheduleEditor/) goes in a window beside the Schedule button (windowBeside/), with the sample
    schedule (sampleSchedule.js) and its run (scheduleRun.js); sampleMenu.js adds a right-click
    menu (rightClickMenu/) sampleToolbar.js a contextual toolbar (contextualToolbar/), sampleTilePanel.js a tile panel
-   (tilePanel/), sampleWindowBelow.js a window below a button (windowBeside/ again) and
+   (tilePanel/), sampleWindowBelow.js a window below a button (windowBeside/ again), sampleWindowModal.js a
+   modal window (windowModal/) and
    pageTooltips.js the hints (tooltips/); ?demo=<key> plays one of the
    editor's help demos with the demo player (demoPlayer/). */
 const $ = id => document.getElementById(id);

@@ -1,0 +1,187 @@
+/* Modal window: the one thing a host page uses. windowModal.create(options) makes a window in the
+   middle of the page that dims the rest of the page and blocks it until the window closes. It has
+   a title bar with its title and a close button, a body the host fills (scrolling when the window
+   is taller than the screen allows), and a footer with a short note on the left and the host's
+   buttons on the right. The close button, Escape or a press on the dimmed page closes it. Like
+   every module it is a block: it knows nothing of the page and takes everything as inputs, with
+   no defaults. A page can have any number of them.
+
+   options:
+     id            the window element's id
+     parent        the element it is put in
+     title         its title (setTitle() changes it)
+     width         its width in pixels (never wider than the screen; setWidth() changes it)
+     closeLabel    the close button's accessible name and hint; closeIcon its SVG markup
+     hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
+     colors        surface, line, text, mutedText, hover (the close button's hovered background),
+                   accent (a primary button, hovered buttons' borders), textOnAccent, danger (a
+                   danger button's text), buttonBackground, footerBackground, backdrop (over the
+                   page), shadow (a CSS box-shadow); any CSS colors
+     titleFont     the title's CSS font, for example "600 18px 'Space Grotesk', sans-serif";
+                   buttonFont the buttons', noteFont the note's
+     onClose()     after it closes, however it was closed
+   Returns { element, body, open(), close(), isOpen(), setTitle(text), setWidth(pixels),
+   setNote(text), setButtons(buttons), button(name) }. The footer's buttons, left to right, are
+   setButtons([{ name, label, kind, onClick }]), kind 'primary', 'danger' or 'plain'; button(name)
+   is one of them (to change its label, disable or hide it).
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is windowModal/windowModal.css. */
+const windowModal = (() => {
+  const BUTTON_KINDS = ['primary', 'danger', 'plain'];
+
+  function checkInputs(options) {
+    const needs = name => {
+      throw new Error('A modal window needs ' + name);
+    };
+    for (const key of [
+      'id',
+      'title',
+      'closeLabel',
+      'closeIcon',
+      'hintAttribute',
+      'titleFont',
+      'buttonFont',
+      'noteFont'
+    ])
+      if (typeof options[key] !== 'string') needs(key + ', a text');
+    if (!(options.parent instanceof Element)) needs('parent, an element');
+    if (!(options.width > 0)) needs('width, in pixels');
+    for (const key of [
+      'surface',
+      'line',
+      'text',
+      'mutedText',
+      'hover',
+      'accent',
+      'textOnAccent',
+      'danger',
+      'buttonBackground',
+      'footerBackground',
+      'backdrop',
+      'shadow'
+    ])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+    if (typeof options.onClose !== 'function') needs('onClose, a function');
+  }
+  function checkButtons(buttons) {
+    const ok =
+      Array.isArray(buttons) &&
+      buttons.every(
+        b =>
+          b &&
+          typeof b.name === 'string' &&
+          typeof b.label === 'string' &&
+          BUTTON_KINDS.includes(b.kind) &&
+          typeof b.onClick === 'function'
+      );
+    if (!ok)
+      throw new Error(
+        "A modal window's buttons need name, label, kind ('primary', 'danger' or 'plain') and onClick"
+      );
+  }
+
+  function create(options) {
+    checkInputs(options);
+    const element = document.createElement('dialog');
+    element.id = options.id;
+    element.className = 'windowModal';
+    element.innerHTML =
+      '<div class="windowModalHead"><h3 class="windowModalTitle"></h3>' +
+      '<button class="windowModalClose">' +
+      options.closeIcon +
+      '</button></div><div class="windowModalBody"></div>' +
+      '<div class="windowModalFooter"><span class="windowModalNote"></span>' +
+      '<span class="windowModalButtons"></span></div>';
+    const colors = options.colors;
+    for (const [name, value] of Object.entries({
+      surface: colors.surface,
+      line: colors.line,
+      text: colors.text,
+      'muted-text': colors.mutedText,
+      hover: colors.hover,
+      accent: colors.accent,
+      'text-on-accent': colors.textOnAccent,
+      danger: colors.danger,
+      'button-background': colors.buttonBackground,
+      'footer-background': colors.footerBackground,
+      backdrop: colors.backdrop,
+      shadow: colors.shadow,
+      'title-font': options.titleFont,
+      'button-font': options.buttonFont,
+      'note-font': options.noteFont
+    }))
+      element.style.setProperty('--windowModal-' + name, value);
+    const titleElement = element.querySelector('.windowModalTitle'),
+      body = element.querySelector('.windowModalBody'),
+      note = element.querySelector('.windowModalNote'),
+      buttonsElement = element.querySelector('.windowModalButtons'),
+      closeButton = element.querySelector('.windowModalClose');
+    titleElement.id = options.id + 'Title';
+    element.setAttribute('aria-labelledby', titleElement.id);
+    titleElement.textContent = options.title;
+    closeButton.setAttribute('aria-label', options.closeLabel);
+    closeButton.setAttribute(options.hintAttribute, options.closeLabel);
+    options.parent.append(element);
+
+    const setWidth = width => element.style.setProperty('--windowModal-width', width + 'px');
+    setWidth(options.width);
+    const isOpen = () => element.open;
+    const close = () => {
+      if (isOpen()) element.close();
+    };
+    // Escape closes the dialog by itself; however it closes, the host hears of it
+    element.addEventListener('close', () => options.onClose());
+    closeButton.addEventListener('click', close);
+    // a press on the dimmed page: the dialog is what is clicked, outside its own box
+    element.addEventListener('click', event => {
+      if (event.target !== element) return;
+      const r = element.getBoundingClientRect();
+      if (
+        event.clientX < r.left ||
+        event.clientX > r.right ||
+        event.clientY < r.top ||
+        event.clientY > r.bottom
+      )
+        close();
+    });
+
+    let handlers = {};
+    buttonsElement.addEventListener('click', event => {
+      const b = event.target.closest('button[data-name]');
+      if (b && handlers[b.dataset.name]) handlers[b.dataset.name]();
+    });
+
+    return {
+      element,
+      body,
+      open: () => {
+        if (!isOpen()) element.showModal();
+      },
+      close,
+      isOpen,
+      setTitle: text => {
+        titleElement.textContent = text;
+      },
+      setWidth,
+      setNote: text => {
+        note.textContent = text;
+      },
+      setButtons: buttons => {
+        checkButtons(buttons);
+        handlers = {};
+        buttonsElement.replaceChildren(
+          ...buttons.map(b => {
+            const made = document.createElement('button');
+            made.className = 'windowModalButton ' + b.kind;
+            made.dataset.name = b.name;
+            made.textContent = b.label;
+            handlers[b.name] = b.onClick;
+            return made;
+          })
+        );
+      },
+      button: name => buttonsElement.querySelector(`[data-name="${name}"]`)
+    };
+  }
+  return { create };
+})();

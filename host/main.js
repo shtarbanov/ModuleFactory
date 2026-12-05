@@ -85,8 +85,7 @@ const scheduleMenu = rightClickMenu.create({
   },
   font: '14px Inter, system-ui, sans-serif'
 });
-scheduleWindow.body.innerHTML =
-  '<div id="scheduleEditor"></div><button class="startStop" id="startStop"></button>';
+scheduleWindow.body.innerHTML = '<div id="scheduleEditor"></div>';
 
 const editor = scheduleEditor.create($('scheduleEditor'), {
   limits: sampleSchedule.LIMITS,
@@ -100,6 +99,8 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
     accent: 'var(--accent)',
     textOnColor: '#fff',
     remove: 'var(--stop)',
+    start: 'var(--go)',
+    stop: 'var(--stop)',
     shadow: 'var(--shadow)'
   },
   height: 172,
@@ -113,7 +114,18 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
   onViewChange(canFit) {
     scheduleWindow.button('fit').disabled = !canFit;
   },
-  runButton: $('startStop')
+  runButton: {
+    startLabel: 'Start',
+    stopLabel: 'Stop',
+    startHint: 'Play the schedule on the sample component',
+    stopHint: 'Stop playing the schedule',
+    hintAttribute: 'title'
+  },
+  onRunPress() {
+    if (scheduleRun.isRunning()) scheduleRun.stop();
+    else scheduleRun.start(render);
+    render();
+  }
 });
 
 // undo and redo, and what the window shows after them
@@ -128,8 +140,7 @@ function render() {
   editor.showRunTime(running ? sampleSchedule.runPosition(scheduleRun.time()).timelineTime : null);
   scheduleWindow.button('undo').disabled = !sampleSchedule.canUndo();
   scheduleWindow.button('redo').disabled = !sampleSchedule.canRedo();
-  $('startStop').classList.toggle('stopping', running);
-  $('startStop').textContent = running ? 'Stop' : 'Start';
+  editor.showRunning(running);
 }
 // another component type: its starting schedule, the whole timeline in view, no run
 function setComponentType(key) {
@@ -141,11 +152,6 @@ function setComponentType(key) {
   render();
 }
 
-$('startStop').addEventListener('click', () => {
-  if (scheduleRun.isRunning()) scheduleRun.stop();
-  else scheduleRun.start(render);
-  render();
-});
 $('typePicker').addEventListener('click', event => {
   const b = event.target.closest('[data-type]');
   if (b) setComponentType(b.dataset.type);

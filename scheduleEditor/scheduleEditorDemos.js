@@ -3,7 +3,7 @@
    rest of the editor it knows nothing of the page: a host plays a demo with the editor's controls
    (what scheduleEditor.create() returned) and the Start button it gave the editor, after loading
    a schedule of at least three steps, and shows the captions in its help.
-     scheduleEditorDemos            [{ key, caption, play(pointer, { editor, runButton }), roomBelow }]
+     scheduleEditorDemos            [{ key, caption, play(pointer, { editor }), roomBelow }]
    A caption is HTML. roomBelow, when there is one, is the pixels the demo needs under the editor
    (for a menu that opens downward), which the host adds to the height it shows. */
 const scheduleEditorDemos = (() => {
@@ -119,7 +119,7 @@ const scheduleEditorDemos = (() => {
       roomBelow: 66,
       caption:
         '<b>Cycles to repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule, and a line shows where it is in the cycle.',
-      async play(pointer, { runButton }) {
+      async play(pointer, { editor }) {
         await pointer.move(pointer.spot('[data-repeat]'));
         await pointer.press();
         await pointer.release();
@@ -127,7 +127,7 @@ const scheduleEditorDemos = (() => {
         await pointer.move(pointer.spot('.repeatMenu [data-repeat-count="0"]'));
         await pointer.click();
         await pointer.sleep(500);
-        await pointer.move(pointer.spot(runButton));
+        await pointer.move(pointer.spot(editor.elements().runButton));
         await pointer.click();
         await pointer.sleep(2600);
         await pointer.click();

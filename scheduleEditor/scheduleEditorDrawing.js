@@ -6,13 +6,10 @@ const scheduleEditorDrawing = (() => {
   const textWidth = (text, font) => scheduleEditorView.textWidth(text, font);
   // the time the run is at on the timeline, or null when not running
   let runTimelineTime = null;
-  // the Start button the host puts in the timeline, placed under the Repeat box; told when Fit can be used
-  let runButton = null,
-    onViewChange = () => {};
+  // the host is told when Fit can be used
+  let onViewChange = () => {};
   function setHost(options) {
-    runButton = options.runButton || null;
     onViewChange = options.onViewChange || (() => {});
-    if (runButton) scheduleEditorView.timeline().appendChild(runButton);
   }
   /* How a length fits a width: 'full' (the number, with "sec" and the note on lines under it),
      'number' (just the number, at the same height) or 'none'. */
@@ -286,13 +283,12 @@ const scheduleEditorDrawing = (() => {
       bx = f.W - 1 - bw,
       by = f.rulerY - 60,
       runtime = formatSeconds(scheduleEditorModel.runLength()) + ' sec';
-    if (runButton)
-      Object.assign(runButton.style, {
-        left: bx + 'px',
-        top: by + 27 + 'px',
-        width: bw + 'px',
-        height: '28px'
-      });
+    Object.assign(scheduleEditorView.elements().runButton.style, {
+      left: bx + 'px',
+      top: by + 27 + 'px',
+      width: bw + 'px',
+      height: '28px'
+    });
     return `<g class="repeat${scheduleEditorMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--scheduleEditorText)">${forever ? '∞' : runtime}</tspan></text></g>`;
   }
   // the plus sits right of the last handle and adds a step; the minus under it removes the selected step, or the last one

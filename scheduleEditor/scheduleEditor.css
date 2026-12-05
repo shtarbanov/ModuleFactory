@@ -82,6 +82,26 @@
 .repeat.on .repeatBox {
   stroke: var(--scheduleEditorAccent);
 }
+/* the Start button under the Repeat box (placed and sized by the drawing), red as Stop */
+.runButton {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--scheduleEditorStart);
+  color: var(--scheduleEditorTextOnColor);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.runButton.stopping {
+  background: var(--scheduleEditorStop);
+}
+.runButton:focus-visible {
+  outline: 2px solid var(--scheduleEditorAccent);
+  outline-offset: 2px;
+}
 .popupMenu {
   position: absolute;
   z-index: 5;

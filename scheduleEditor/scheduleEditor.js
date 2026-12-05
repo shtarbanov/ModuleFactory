@@ -17,7 +17,8 @@
      colors                every color the editor draws with (required), any CSS color, for example
                            'var(--muted)': text, mutedText, line, surface (handles, boxes and
                            menus), surfaceLine (menu borders), inputBackground, accent (selected and
-                           hovered), textOnColor (text on accent and remove), remove,
+                           hovered), textOnColor (text on accent, remove and the Start button),
+                           remove, start and stop (the Start button, and as Stop while running),
                            shadow (a CSS box-shadow, for the menus)
      height                the timeline's height in pixels (required; setHeight() changes it); its
                            width is the container's
@@ -27,7 +28,11 @@
                            presses hit only what is drawn
      onChange(schedule)    after each edit that changed the schedule, with a copy of it
      onViewChange(canFit)  after each drawing: whether Fit within view would change anything
-     runButton             an element (a Start button) the editor places under its Repeat box
+     runButton             the Start button's texts (required), which the editor draws under its
+                           Repeat box: { startLabel, stopLabel, startHint, stopHint, hintAttribute }
+                           (the attribute that holds a hint: 'title', or the page's own); it shows
+                           start or stop as showRunning() says
+     onRunPress()          when the Start (or Stop) button is pressed: running belongs to the host
      menu                  the right-click menu the editor opens on its timeline (required): an
                            object with open(x, y, entries) and close(), such as one made by
                            rightClickMenu.create() (rightClickMenu/, a module beside this one), with
@@ -35,7 +40,8 @@
                            The host puts it where a press on it counts as inside its window
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
 const scheduleEditor = (() => {
-  let created = false;
+  let created = false,
+    runButtonTexts = null;
   const draw = () => scheduleEditorDrawing.draw();
   const controls = {
     // another schedule with its states (another component): nothing selected, the whole timeline in view
@@ -56,6 +62,14 @@ const scheduleEditor = (() => {
       scheduleEditorView.setView(null);
       draw();
     },
+    // the Start button as Stop (running true) or as Start
+    showRunning(running) {
+      const b = scheduleEditorView.elements().runButton,
+        run = runButtonTexts;
+      b.textContent = running ? run.stopLabel : run.startLabel;
+      b.setAttribute(run.hintAttribute, running ? run.stopHint : run.startHint);
+      b.classList.toggle('stopping', running);
+    },
     // a line where a run is: a time on the timeline (the delay, then one cycle), or null for none
     showRunTime: timelineTime => scheduleEditorDrawing.showRunTime(timelineTime),
     redraw: draw,
@@ -67,7 +81,7 @@ const scheduleEditor = (() => {
       scheduleEditorMenus.closeRepeatMenu();
       scheduleEditorMenus.closeContextMenu();
     },
-    // the editor's elements: timeline, wave (the SVG drawing), lengthInput, repeatMenu…
+    // the editor's elements: timeline, wave (the SVG drawing), lengthInput, runButton…
     elements: () => scheduleEditorView.elements(),
     /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
        base the rest state's, margin { left, right, top, bottom } and plotWidth. */
@@ -87,6 +101,8 @@ const scheduleEditor = (() => {
     scheduleEditorView.checkInputs(options);
     created = true;
     scheduleEditorView.build(container, options);
+    runButtonTexts = options.runButton;
+    controls.showRunning(false);
     scheduleEditorLengthBox.attach();
     scheduleEditorMenus.attach(options);
     scheduleEditorPointer.attach();

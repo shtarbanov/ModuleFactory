@@ -14,6 +14,6 @@ function playHelpDemo(key) {
       setComponentType(COMPONENT_TYPES[typeKey] ? typeKey : 'pump');
       editor.closePopups();
     },
-    play: pointer => demo.play(pointer, { editor, runButton: $('startStop') })
+    play: pointer => demo.play(pointer, { editor })
   });
 }

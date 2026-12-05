@@ -20,10 +20,12 @@ const scheduleEditorView = (() => {
     'accent',
     'textOnColor',
     'remove',
+    'start',
+    'stop',
     'shadow'
   ];
   const colorVariable = key => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
-  // the host's colors, height, font family, touch target and menu (see scheduleEditor.js)
+  // the host's colors, height, font family, touch target, menu and Start button (see scheduleEditor.js)
   function checkInputs(options) {
     const colors = options.colors;
     for (const key of COLOR_KEYS)
@@ -34,6 +36,12 @@ const scheduleEditorView = (() => {
       throw new Error('The schedule editor needs fontFamily');
     if (!(options.touchTarget >= 0))
       throw new Error('The schedule editor needs touchTarget, in pixels');
+    const run = options.runButton;
+    for (const key of ['startLabel', 'stopLabel', 'startHint', 'stopHint', 'hintAttribute'])
+      if (!(run && typeof run[key] === 'string'))
+        throw new Error('The schedule editor needs runButton.' + key + ', a text');
+    if (typeof options.onRunPress !== 'function')
+      throw new Error('The schedule editor needs onRunPress, a function');
     const menu = options.menu;
     if (!(menu && typeof menu.open === 'function' && typeof menu.close === 'function'))
       throw new Error('The schedule editor needs menu, with open(x, y, entries) and close()');
@@ -44,7 +52,7 @@ const scheduleEditorView = (() => {
     timelineElement.style.height = height + 'px';
   }
   /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the box for
-     typing a length and the Repeat dropdown; options as checkInputs() takes. */
+     typing a length, the Repeat dropdown and the Start button; options as checkInputs() takes. */
   function build(container, options) {
     container.innerHTML = markup(
       'div',
@@ -64,7 +72,8 @@ const scheduleEditorView = (() => {
               '<input class="repeatInput" type="text" inputmode="numeric"' +
               ' aria-label="Repeat count" hidden>' +
               repeatChoice('data-repeat-count="0"', '∞ Forever')
-          )
+          ) +
+          markup('button', 'type="button" class="runButton"')
       )
     );
     const find = selector => container.querySelector(selector);
@@ -79,8 +88,10 @@ const scheduleEditorView = (() => {
       lengthInput: find('.lengthInput'),
       repeatMenu: find('.repeatMenu'),
       repeatCustom: find('[data-repeat-custom]'),
-      repeatInput: find('.repeatInput')
+      repeatInput: find('.repeatInput'),
+      runButton: find('.runButton')
     };
+    elements.runButton.addEventListener('click', () => options.onRunPress());
   }
   const timeline = () => elements.timeline;
   // the width of a text in pixels in the host's font family; font is its size and weight ('600 12px')
@@ -241,7 +252,8 @@ const scheduleEditorView = (() => {
     setHeight,
     build,
     checkInputs,
-    // the editor's elements: timeline, wave, lengthInput, repeatMenu, repeatCustom, repeatInput
+    // the editor's elements: timeline, wave, lengthInput, repeatMenu, repeatCustom, repeatInput,
+    // runButton
     elements: () => elements,
     timeline,
     textWidth,

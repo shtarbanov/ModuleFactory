@@ -151,6 +151,13 @@ const scheduleEditorModel = (() => {
     selectedStep: () => selectedStep,
     stateNames,
     stateTitle: name => (stateOf(name) ? stateOf(name).title : name),
+    // a state's title as lines for the timeline's left side: after a colon a new line ('On: open'
+    // is 'On:' above 'open')
+    stateTitleLines(name) {
+      const title = stateOf(name) ? stateOf(name).title : name,
+        colon = title.indexOf(': ');
+      return colon < 0 ? [title] : [title.slice(0, colon + 1), title.slice(colon + 2)];
+    },
     stateColor,
     restState,
     period,

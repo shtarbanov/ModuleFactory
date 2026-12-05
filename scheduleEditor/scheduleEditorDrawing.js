@@ -124,15 +124,25 @@ const scheduleEditorDrawing = (() => {
     if (scheduleEditorView.isFrozen()) return '';
     return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
   }
+  // each state's title, right-aligned beside its level: one line, or two centered on the level
+  const STATE_LINE_HEIGHT = 12;
+  function stateLabel(f, x, state) {
+    const lines = scheduleEditorModel.stateTitleLines(state),
+      firstY = f.y(state) + 4 - ((lines.length - 1) * STATE_LINE_HEIGHT) / 2;
+    return (
+      `<text data-state-label="${state}" text-anchor="end">` +
+      lines
+        .map((line, i) => `<tspan x="${x}" y="${firstY + i * STATE_LINE_HEIGHT}">${line}</tspan>`)
+        .join('') +
+      '</text>'
+    );
+  }
   function axisLabels(f) {
     const x = f.margin.left - 10;
     return (
       scheduleEditorModel
         .stateNames()
-        .map(
-          l =>
-            `<text data-state-label="${l}" x="${x}" y="${f.y(l) + 4}" text-anchor="end">${scheduleEditorModel.stateTitle(l)}</text>`
-        )
+        .map(state => stateLabel(f, x, state))
         .join('') + `<text x="${x}" y="${f.rulerY + 18}" text-anchor="end">sec</text>`
     );
   }

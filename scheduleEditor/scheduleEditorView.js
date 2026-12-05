@@ -167,10 +167,10 @@ const scheduleEditorView = (() => {
       viewStart = 0;
     }
   }
-  // the left margin fits the longest state title (On, Forward…)
+  // the left margin fits the longest line of the state titles (On, Forward, On: / open…)
   function fitLeftMargin() {
-    const titles = scheduleEditorModel.stateNames().map(scheduleEditorModel.stateTitle);
-    margin.left = Math.ceil(Math.max(...titles.map(l => textWidth(l, '11px')))) + 16;
+    const lines = scheduleEditorModel.stateNames().flatMap(scheduleEditorModel.stateTitleLines);
+    margin.left = Math.ceil(Math.max(...lines.map(l => textWidth(l, '11px')))) + 16;
   }
 
   // the timeline's size, each state's height (y), and the rest state's (base)

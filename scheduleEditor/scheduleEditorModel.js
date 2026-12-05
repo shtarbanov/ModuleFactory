@@ -51,7 +51,6 @@ const scheduleEditorModel = (() => {
   }
   const stateNames = () => states.map(s => s.name);
   const stateOf = name => states.find(s => s.name === name);
-  const stateTitle = name => (stateOf(name) ? stateOf(name).title : name);
   // a state's fill color; 'none' for the rest state
   const stateColor = name => (stateOf(name) && stateOf(name).color) || 'none';
   const restState = () => (states.find(s => !s.color) || states[0]).name;
@@ -59,11 +58,6 @@ const scheduleEditorModel = (() => {
   // ---- edits ----
   function beginEdit() {
     beforeEdit = JSON.stringify(schedule);
-  }
-  // drops the edit since beginEdit(): the schedule is as it was
-  function cancelEdit() {
-    if (beforeEdit !== null) schedule = JSON.parse(beforeEdit);
-    beforeEdit = null;
   }
   // true when the edit since beginEdit() changed the schedule
   function endEdit() {
@@ -156,7 +150,7 @@ const scheduleEditorModel = (() => {
     repeatForever: () => schedule.repeatForever,
     selectedStep: () => selectedStep,
     stateNames,
-    stateTitle,
+    stateTitle: name => (stateOf(name) ? stateOf(name).title : name),
     stateColor,
     restState,
     period,
@@ -165,7 +159,11 @@ const scheduleEditorModel = (() => {
     stepStartTimes,
     stepAtTime,
     beginEdit,
-    cancelEdit,
+    // drops the edit since beginEdit(): the schedule is as it was
+    cancelEdit() {
+      if (beforeEdit !== null) schedule = JSON.parse(beforeEdit);
+      beforeEdit = null;
+    },
     endEdit,
     mergeSameStates,
     removeStep,

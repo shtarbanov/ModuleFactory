@@ -11,7 +11,7 @@ const scheduleEditorPointer = (() => {
   const LONG_PRESS_MS = 500,
     LONG_PRESS_SLOP = 8;
   // the drag under way, with what it holds and what it needs from the press; null when none
-  let drag = null;
+  let dragging = null;
   // a second click on the same thing ('delay', 'step 2') soon after the first; null (a click on nothing) starts over
   let lastClick = {};
   function isDoubleClick(target) {
@@ -22,7 +22,7 @@ const scheduleEditorPointer = (() => {
     return double;
   }
   const pointerPosition = event => scheduleEditorView.pointerPosition(event);
-  const render = () => scheduleEditorActions.redraw();
+  const redraw = () => scheduleEditorActions.redraw();
   const wave = () => scheduleEditorView.elements().wave;
 
   // ---- fingers: a long press, and two fingers pinching ----
@@ -30,7 +30,7 @@ const scheduleEditorPointer = (() => {
   const fingers = new Map();
   // a long press waiting to open the menu, and a pinch under way; null when none
   let longPress = null,
-    pinch = null;
+    pinching = null;
   function startLongPress(event, hit) {
     // the + and −, the Repeat box, the scrollbar and the end arrow have no menu
     if (['add', 'minus', 'repeat', 'scrollbar', 'goToEnd'].some(key => hit[key] !== undefined))
@@ -57,11 +57,11 @@ const scheduleEditorPointer = (() => {
   }
   // drops the drag under way and any change it made
   function cancelDrag() {
-    if (!drag) return;
-    drag = null;
+    if (!dragging) return;
+    dragging = null;
     scheduleEditorModel.cancelEdit();
     scheduleEditorView.cancelFreeze();
-    render();
+    redraw();
   }
   // the time under a point, and how far into the plot the point is
   function plotPoint(clientX) {
@@ -80,7 +80,7 @@ const scheduleEditorPointer = (() => {
       span = view ? view.span : T,
       start = view ? view.start : 0,
       mid = plotPoint((a.clientX + b.clientX) / 2);
-    pinch = {
+    pinching = {
       distance: Math.max(20, Math.abs(a.clientX - b.clientX)),
       span,
       timeAtMiddle: start + (mid * span) / scheduleEditorView.plotWidth()
@@ -92,8 +92,8 @@ const scheduleEditorPointer = (() => {
       T = scheduleEditorModel.timelineLength(),
       pw = scheduleEditorView.plotWidth(),
       distance = Math.max(20, Math.abs(a.clientX - b.clientX)),
-      span = clamp((pinch.span * pinch.distance) / distance, 0.3, Math.max(T, pinch.span)),
-      start = pinch.timeAtMiddle - (plotPoint((a.clientX + b.clientX) / 2) * span) / pw;
+      span = clamp((pinching.span * pinching.distance) / distance, 0.3, Math.max(T, pinching.span)),
+      start = pinching.timeAtMiddle - (plotPoint((a.clientX + b.clientX) / 2) * span) / pw;
     scheduleEditorView.setView({ span, start: clamp(start, 0, Math.max(0, T - span)) });
     scheduleEditorDrawing.draw();
   }
@@ -104,7 +104,7 @@ const scheduleEditorPointer = (() => {
       fingers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
       wave().setPointerCapture(event.pointerId);
       if (fingers.size === 2) return startPinch();
-      if (fingers.size > 2 || pinch) return;
+      if (fingers.size > 2 || pinching) return;
     }
     // only the main button edits; the right button opens the menu
     if (event.button !== 0) return;
@@ -128,9 +128,9 @@ const scheduleEditorPointer = (() => {
     else pressEmpty(event);
   }
   function startDrag(event, record) {
-    drag = record;
+    dragging = record;
     wave().setPointerCapture(event.pointerId);
-    render();
+    redraw();
   }
   function pressDelayArea(event) {
     if (!isDoubleClick('delay')) return;
@@ -224,7 +224,7 @@ const scheduleEditorPointer = (() => {
       return;
     }
     scheduleEditorModel.select(-1);
-    if (!scheduleEditorView.isZoomedIn()) return render();
+    if (!scheduleEditorView.isZoomedIn()) return redraw();
     startDrag(event, {
       pan: true,
       pressX: pointerPosition(event).x,
@@ -236,7 +236,7 @@ const scheduleEditorPointer = (() => {
   function move(event) {
     if (fingers.has(event.pointerId)) {
       fingers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
-      if (pinch) return fingers.size === 2 && movePinch();
+      if (pinching) return fingers.size === 2 && movePinch();
     }
     if (
       longPress &&
@@ -244,27 +244,27 @@ const scheduleEditorPointer = (() => {
         LONG_PRESS_SLOP
     )
       cancelLongPress();
-    if (!drag) return;
+    if (!dragging) return;
     const p = pointerPosition(event);
-    drag.pointer = p;
+    dragging.pointer = p;
     // a click on the + adds a step as long as the last one; only a real drag sets its length
-    if (drag.added && Math.abs(p.x - drag.pressX) < 4) return;
-    if (drag.ruler) stretchView(p);
-    else if (drag.pan) panView(p);
-    else if (drag.scrollbar) scrollView(p);
-    else if (drag.delayHandle) moveDelay(p);
-    else if (drag.edge !== undefined) moveEdge(p);
+    if (dragging.added && Math.abs(p.x - dragging.pressX) < 4) return;
+    if (dragging.ruler) stretchView(p);
+    else if (dragging.pan) panView(p);
+    else if (dragging.scrollbar) scrollView(p);
+    else if (dragging.delayHandle) moveDelay(p);
+    else if (dragging.edge !== undefined) moveEdge(p);
     else moveStepTop(p);
     scheduleEditorDrawing.draw();
   }
   function stretchView(p) {
     const span = clamp(
-      ((drag.grabbedTime - drag.viewStartAtPress) * scheduleEditorView.plotWidth()) /
+      ((dragging.grabbedTime - dragging.viewStartAtPress) * scheduleEditorView.plotWidth()) /
         Math.max(8, p.x - scheduleEditorView.margin.left),
       0.3,
       50 * scheduleEditorModel.timelineLength()
     );
-    scheduleEditorView.setView({ span, start: drag.viewStartAtPress });
+    scheduleEditorView.setView({ span, start: dragging.viewStartAtPress });
   }
   // keeps the view's span and moves its start, within the timeline
   function moveViewTo(start) {
@@ -275,52 +275,54 @@ const scheduleEditorPointer = (() => {
     });
   }
   function panView(p) {
-    moveViewTo(drag.viewStartAtPress - (p.x - drag.pressX) / scheduleEditorView.pixelsPerSecond());
+    moveViewTo(
+      dragging.viewStartAtPress - (p.x - dragging.pressX) / scheduleEditorView.pixelsPerSecond()
+    );
   }
   function scrollView(p) {
     moveViewTo(
-      drag.viewStartAtPress +
-        ((p.x - drag.pressX) * scheduleEditorModel.timelineLength()) /
+      dragging.viewStartAtPress +
+        ((p.x - dragging.pressX) * scheduleEditorModel.timelineLength()) /
           scheduleEditorView.plotWidth()
     );
   }
   function moveDelay(p) {
     scheduleEditorModel.setDelay(
       clamp(
-        snapToTenth(drag.delayAtPress + (p.x - drag.pressX) / drag.scaleAtPress),
+        snapToTenth(dragging.delayAtPress + (p.x - dragging.pressX) / dragging.scaleAtPress),
         0,
         limits().secondsMax
       )
     );
-    scheduleEditorView.keepWholeTimelineShown(drag.scaleAtPress);
+    scheduleEditorView.keepWholeTimelineShown(dragging.scaleAtPress);
   }
   function moveEdge(p) {
-    drag.added = false;
-    const i = drag.edge,
+    dragging.added = false;
+    const i = dragging.edge,
       t = snapToTenth(
-        (p.x - scheduleEditorView.margin.left) / drag.scaleAtPress +
-          drag.viewStartAtPress -
+        (p.x - scheduleEditorView.margin.left) / dragging.scaleAtPress +
+          dragging.viewStartAtPress -
           scheduleEditorModel.stepStartTimes()[i]
       );
     // dragged back to its start: the step shrinks to nothing and goes when it is let go
-    drag.removing = scheduleEditorModel.steps().length > 1 && t < 0.05;
+    dragging.removing = scheduleEditorModel.steps().length > 1 && t < 0.05;
     scheduleEditorModel.setStepSeconds(
       i,
-      drag.removing ? 0 : clamp(t, limits().stepMin, limits().secondsMax)
+      dragging.removing ? 0 : clamp(t, limits().stepMin, limits().secondsMax)
     );
-    scheduleEditorView.keepWholeTimelineShown(drag.scaleAtPress);
+    scheduleEditorView.keepWholeTimelineShown(dragging.scaleAtPress);
   }
   // the top snaps to the nearest state; dragged out of the timeline, the step goes when it is let go
   function moveStepTop(p) {
     const { y, H } = scheduleEditorView.geometry();
-    drag.out = scheduleEditorModel.steps().length > 1 && (p.y < -24 || p.y > H + 24);
-    if (drag.out) return;
+    dragging.out = scheduleEditorModel.steps().length > 1 && (p.y < -24 || p.y > H + 24);
+    if (dragging.out) return;
     const nearest = scheduleEditorModel
       .stateNames()
       .reduce((a, b) => (Math.abs(y(b) - p.y) < Math.abs(y(a) - p.y) ? b : a));
-    if (nearest !== scheduleEditorModel.steps()[drag.stepTop].state) {
-      scheduleEditorModel.setStepState(drag.stepTop, nearest);
-      drag.moved = true;
+    if (nearest !== scheduleEditorModel.steps()[dragging.stepTop].state) {
+      scheduleEditorModel.setStepState(dragging.stepTop, nearest);
+      dragging.moved = true;
     }
   }
   // a finger or the button let go
@@ -328,31 +330,31 @@ const scheduleEditorPointer = (() => {
     cancelLongPress();
     fingers.delete(event.pointerId);
     // a pinch ends when the fingers are lifted; a finger left down does nothing until it is lifted too
-    if (pinch) {
-      if (!fingers.size) pinch = null;
+    if (pinching) {
+      if (!fingers.size) pinching = null;
       return;
     }
     endDrag();
   }
   function endDrag() {
-    if (!drag) return;
-    if (drag.added) {
-      scheduleEditorModel.setStepSeconds(drag.edge, drag.lastLength);
+    if (!dragging) return;
+    if (dragging.added) {
+      scheduleEditorModel.setStepSeconds(dragging.edge, dragging.lastLength);
       scheduleEditorView.cancelFreeze();
       const view = scheduleEditorView.view();
       if (view && scheduleEditorView.overflows(view.span)) scheduleEditorView.setView(null);
     }
-    if (drag.out) scheduleEditorModel.removeStep(drag.stepTop);
-    else if (drag.removing) scheduleEditorModel.removeStep(drag.edge);
-    else if (drag.moved) scheduleEditorModel.mergeSameStates();
+    if (dragging.out) scheduleEditorModel.removeStep(dragging.stepTop);
+    else if (dragging.removing) scheduleEditorModel.removeStep(dragging.edge);
+    else if (dragging.moved) scheduleEditorModel.mergeSameStates();
     scheduleEditorView.unfreeze();
-    drag = null;
+    dragging = null;
     scheduleEditorActions.commit();
   }
 
   // ---- the wheel: zooms around the pointer; sideways (or with Shift) it moves along the timeline ----
   function wheel(event) {
-    if (drag) return;
+    if (dragging) return;
     event.preventDefault();
     const T = scheduleEditorModel.timelineLength(),
       view = scheduleEditorView.view(),
@@ -387,5 +389,5 @@ const scheduleEditorPointer = (() => {
     scheduleEditorView.timeline().addEventListener('wheel', wheel, { passive: false });
   }
 
-  return { attach, drag: () => drag };
+  return { attach, drag: () => dragging };
 })();

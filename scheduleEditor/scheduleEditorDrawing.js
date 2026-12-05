@@ -308,17 +308,17 @@ const scheduleEditorDrawing = (() => {
   }
   // "Remove" by the pointer while a step is dragged out or shrunk to nothing
   function removeTag(f) {
-    const drag = f.drag;
-    if (!drag || !(drag.out || drag.removing)) return '';
-    if (drag.pointer) return removeLabel(f, drag.pointer.x, drag.pointer.y - 24);
-    if (drag.out) {
-      const a = f.X(f.startTimes[drag.stepTop]),
-        w = f.steps[drag.stepTop].seconds * f.pixelsPerSecond;
+    const dragged = f.drag;
+    if (!dragged || !(dragged.out || dragged.removing)) return '';
+    if (dragged.pointer) return removeLabel(f, dragged.pointer.x, dragged.pointer.y - 24);
+    if (dragged.out) {
+      const a = f.X(f.startTimes[dragged.stepTop]),
+        w = f.steps[dragged.stepTop].seconds * f.pixelsPerSecond;
       return removeLabel(f, a + w / 2, (f.margin.top + f.H - f.margin.bottom) / 2);
     }
     return removeLabel(
       f,
-      f.X(f.startTimes[drag.edge] + f.steps[drag.edge].seconds),
+      f.X(f.startTimes[dragged.edge] + f.steps[dragged.edge].seconds),
       f.H - f.margin.bottom - 20
     );
   }

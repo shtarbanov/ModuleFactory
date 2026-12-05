@@ -67,7 +67,7 @@ function showSampleComponent() {
               ...sampleStateButton('schedule', 'Schedule'),
               icon: SAMPLE_SCHEDULE_ICON,
               iconOnly: true,
-              hint: 'Run on its schedule'
+              hint: 'Run on a schedule'
             }
           ]
         },

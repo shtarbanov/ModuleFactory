@@ -5,8 +5,8 @@
    use (load()); its outputs are each changed schedule (onChange) and whether Fit within view would
    change anything (onViewChange).
    Undo, running the schedule and the window around it belong to the host. Besides its own
-   elements, it listens on the document only to close its menus (Escape, a press outside them).
-   An Escape it uses (closing a menu or the length box) is marked with preventDefault(), so a host
+   elements, it listens on the document only to close its Repeat dropdown (Escape, a press outside
+   it). An Escape it uses (closing the dropdown or the length box) is marked with preventDefault(), so a host
    that closes its window on Escape should skip events with defaultPrevented.
 
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
@@ -28,6 +28,11 @@
      onChange(schedule)    after each edit that changed the schedule, with a copy of it
      onViewChange(canFit)  after each drawing: whether Fit within view would change anything
      runButton             an element (a Start button) the editor places under its Repeat box
+     menu                  the right-click menu the editor opens on its timeline (required): an
+                           object with open(x, y, entries) and close(), such as one made by
+                           rightClickMenu.create() (rightClickMenu/, a module beside this one), with
+                           entries as that takes them (label, onChoose, checked, disabled, or '-').
+                           The host puts it where a press on it counts as inside its window
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
 const scheduleEditor = (() => {
   let created = false;
@@ -62,7 +67,7 @@ const scheduleEditor = (() => {
       scheduleEditorMenus.closeRepeatMenu();
       scheduleEditorMenus.closeContextMenu();
     },
-    // the editor's elements: timeline, wave (the SVG drawing), lengthInput, contextMenu, repeatMenu…
+    // the editor's elements: timeline, wave (the SVG drawing), lengthInput, repeatMenu…
     elements: () => scheduleEditorView.elements(),
     /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
        base the rest state's, margin { left, right, top, bottom } and plotWidth. */
@@ -83,7 +88,7 @@ const scheduleEditor = (() => {
     created = true;
     scheduleEditorView.build(container, options);
     scheduleEditorLengthBox.attach();
-    scheduleEditorMenus.attach();
+    scheduleEditorMenus.attach(options);
     scheduleEditorPointer.attach();
     scheduleEditorActions.setHost(options);
     scheduleEditorDrawing.setHost(options);

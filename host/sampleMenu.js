@@ -20,8 +20,9 @@ let sampleTick = 'Above';
 const chosen = label => () => {
   $('lastChoice').textContent = 'Chose: ' + label;
 };
+// a right-click the schedule editor has used (opening its own menu) is marked defaultPrevented
 document.addEventListener('contextmenu', event => {
-  if (event.target.closest('#scheduleWindow')) return;
+  if (event.defaultPrevented) return;
   event.preventDefault();
   sampleMenu.open(event.clientX, event.clientY, [
     {

@@ -69,6 +69,22 @@ const scheduleWindow = windowBeside.create({
   // the type picker shows another component in the open window
   staysOpenFor: event => !!event.target.closest('#typePicker')
 });
+// the editor's right-click menu, in the window, so pressing it is pressing inside the window
+const scheduleMenu = rightClickMenu.create({
+  id: 'scheduleMenu',
+  parent: scheduleWindow.element,
+  colors: {
+    surface: 'var(--pop)',
+    line: 'var(--popline)',
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    hover: 'var(--panel)',
+    accent: 'var(--accent)',
+    danger: 'var(--stop)',
+    shadow: 'var(--shadow)'
+  },
+  font: '14px Inter, system-ui, sans-serif'
+});
 scheduleWindow.body.innerHTML =
   '<div id="scheduleEditor"></div><button class="startStop" id="startStop"></button>';
 
@@ -89,6 +105,7 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
   height: 172,
   fontFamily: 'Inter, system-ui, sans-serif',
   touchTarget: 44,
+  menu: scheduleMenu,
   onChange(schedule) {
     sampleSchedule.replace(schedule);
     render();

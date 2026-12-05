@@ -23,7 +23,7 @@ const scheduleEditorView = (() => {
     'shadow'
   ];
   const colorVariable = key => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
-  // the host's colors, height, font family and touch target (see scheduleEditor.js)
+  // the host's colors, height, font family, touch target and menu (see scheduleEditor.js)
   function checkInputs(options) {
     const colors = options.colors;
     for (const key of COLOR_KEYS)
@@ -34,6 +34,9 @@ const scheduleEditorView = (() => {
       throw new Error('The schedule editor needs fontFamily');
     if (!(options.touchTarget >= 0))
       throw new Error('The schedule editor needs touchTarget, in pixels');
+    const menu = options.menu;
+    if (!(menu && typeof menu.open === 'function' && typeof menu.close === 'function'))
+      throw new Error('The schedule editor needs menu, with open(x, y, entries) and close()');
   }
   // the timeline's height, in pixels (a ResizeObserver in scheduleEditor.js draws it again)
   function setHeight(height, timelineElement = timeline()) {
@@ -41,7 +44,7 @@ const scheduleEditorView = (() => {
     timelineElement.style.height = height + 'px';
   }
   /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the box for
-     typing a length, the right-click menu and the Repeat dropdown; options as checkInputs() takes. */
+     typing a length and the Repeat dropdown; options as checkInputs() takes. */
   function build(container, options) {
     container.innerHTML = markup(
       'div',
@@ -52,7 +55,6 @@ const scheduleEditorView = (() => {
         markup('svg', 'class="wave" role="img" aria-label="One cycle of the schedule"') +
           '<input class="lengthInput" type="number" min="0" step="0.1"' +
           ' aria-label="Length in seconds" hidden>' +
-          markup('div', 'class="popupMenu contextMenu" role="menu" hidden') +
           markup(
             'div',
             'class="popupMenu repeatMenu" role="listbox" aria-label="Repeat" hidden',
@@ -75,7 +77,6 @@ const scheduleEditorView = (() => {
       timeline: find('.timeline'),
       wave: find('.wave'),
       lengthInput: find('.lengthInput'),
-      contextMenu: find('.contextMenu'),
       repeatMenu: find('.repeatMenu'),
       repeatCustom: find('[data-repeat-custom]'),
       repeatInput: find('.repeatInput')
@@ -240,7 +241,7 @@ const scheduleEditorView = (() => {
     setHeight,
     build,
     checkInputs,
-    // the editor's elements: timeline, wave, lengthInput, contextMenu, repeatMenu, repeatCustom, repeatInput
+    // the editor's elements: timeline, wave, lengthInput, repeatMenu, repeatCustom, repeatInput
     elements: () => elements,
     timeline,
     textWidth,

@@ -1,48 +1,25 @@
-/* Schedule editor's menus: the right-click menu, whose items depend on what is under the pointer (a step,
-   the delay or empty space), and the Repeat dropdown (×10, ×20, a typed count, or ∞ Forever). */
+/* Schedule editor's menus: the right-click menu's entries, which depend on what is under the
+   pointer (a step, the delay or empty space), shown in the host's menu (options.menu), and the
+   Repeat dropdown (×10, ×20, a typed count, or ∞ Forever). */
 const scheduleEditorMenus = (() => {
-  let contextMenu, repeatMenu, repeatCustom, repeatInput;
+  let repeatMenu, repeatCustom, repeatInput;
 
   // ---- the right-click menu ----
-  // items: { label, run, on, disabled }, or '-' for a separator
-  function openContextMenu(event, items) {
-    contextMenu.replaceChildren();
-    for (const item of items) {
-      if (item === '-') {
-        contextMenu.append(document.createElement('hr'));
-        continue;
-      }
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = item.label;
-      if (item.on) b.className = 'on';
-      b.disabled = !!item.disabled;
-      b.addEventListener('click', () => {
-        closeContextMenu();
-        item.run();
-      });
-      contextMenu.append(b);
-    }
-    contextMenu.hidden = false;
-    contextMenu.style.left =
-      Math.min(event.clientX, innerWidth - contextMenu.offsetWidth - 4) + 'px';
-    contextMenu.style.top =
-      Math.min(event.clientY, innerHeight - contextMenu.offsetHeight - 4) + 'px';
-  }
-  function closeContextMenu() {
-    contextMenu.hidden = true;
-  }
+  // the host's right-click menu (options.menu), opened with entries as it takes them
+  let menu;
+  const openContextMenu = (event, entries) => menu.open(event.clientX, event.clientY, entries);
+  const closeContextMenu = () => menu.close();
   const edit = change => scheduleEditorActions.editKeepingScale(change);
   function stepMenu(i) {
     const steps = scheduleEditorModel.steps(),
       here = steps[i].state;
     return [
-      { label: 'Set length…', run: () => scheduleEditorLengthBox.open(i) },
+      { label: 'Set length…', onChoose: () => scheduleEditorLengthBox.open(i) },
       '-',
       ...scheduleEditorModel.stateNames().map(l => ({
         label: scheduleEditorModel.stateTitle(l),
-        on: l === here,
-        run: () => {
+        checked: l === here,
+        onChoose: () => {
           if (l !== here)
             edit(() => {
               scheduleEditorModel.setStepState(i, l);
@@ -53,40 +30,40 @@ const scheduleEditorMenus = (() => {
       '-',
       {
         label: 'Insert step before',
-        run: () => edit(() => scheduleEditorModel.insertStep(i, false))
+        onChoose: () => edit(() => scheduleEditorModel.insertStep(i, false))
       },
       {
         label: 'Insert step after',
-        run: () => edit(() => scheduleEditorModel.insertStep(i, true))
+        onChoose: () => edit(() => scheduleEditorModel.insertStep(i, true))
       },
       '-',
       {
         label: 'Remove',
         disabled: steps.length < 2,
-        run: () => edit(() => scheduleEditorModel.removeStep(i))
+        onChoose: () => edit(() => scheduleEditorModel.removeStep(i))
       }
     ];
   }
   const delayMenu = () => [
-    { label: 'Set delay…', run: () => scheduleEditorLengthBox.open('delay') },
+    { label: 'Set delay…', onChoose: () => scheduleEditorLengthBox.open('delay') },
     {
       label: 'Remove delay',
       disabled: scheduleEditorModel.delay() === 0,
-      run: () => edit(() => scheduleEditorModel.setDelay(0))
+      onChoose: () => edit(() => scheduleEditorModel.setDelay(0))
     }
   ];
   const emptyMenu = () => [
     {
       label: 'Fit within view',
       disabled: !scheduleEditorView.canFit(),
-      run: () => {
+      onChoose: () => {
         scheduleEditorView.setView(null);
         scheduleEditorDrawing.draw();
       }
     },
     {
       label: 'Add a step',
-      run: () =>
+      onChoose: () =>
         edit(() => {
           const steps = scheduleEditorModel.steps(),
             last = steps[steps.length - 1];
@@ -151,9 +128,10 @@ const scheduleEditorMenus = (() => {
     scheduleEditorActions.edit(() => scheduleEditorModel.setRepeat(n));
   }
 
-  // listens to the menus and the drawing that scheduleEditorView.build() made
-  function attach() {
-    ({ contextMenu, repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
+  // listens to the Repeat dropdown and the drawing that scheduleEditorView.build() made
+  function attach(options) {
+    menu = options.menu;
+    ({ repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
     // a finger's long press is handled by scheduleEditorPointer, not by the browser's menu event
     scheduleEditorView.elements().wave.addEventListener('contextmenu', event => {
       if (event.pointerType === 'touch') event.preventDefault();
@@ -176,11 +154,10 @@ const scheduleEditorMenus = (() => {
         else closeRepeatMenu();
       }
     });
-    // a press anywhere outside an open menu closes it
+    // a press anywhere outside the open Repeat dropdown closes it (the host's menu closes itself)
     document.addEventListener(
       'pointerdown',
       event => {
-        if (!contextMenu.contains(event.target)) closeContextMenu();
         if (
           !repeatMenu.hidden &&
           !repeatMenu.contains(event.target) &&
@@ -190,15 +167,14 @@ const scheduleEditorMenus = (() => {
       },
       true
     );
-    /* Escape closes an open menu, first (capture) and marked with preventDefault, so the host can
-       leave its own use of Escape (closing its window) for when no menu was open */
+    /* Escape closes the open Repeat dropdown, first (capture) and marked with preventDefault, so
+       the host can leave its own use of Escape (closing its window) for when it was not open */
     document.addEventListener(
       'keydown',
       event => {
-        if (event.key !== 'Escape' || (repeatMenu.hidden && contextMenu.hidden)) return;
+        if (event.key !== 'Escape' || repeatMenu.hidden) return;
         event.preventDefault();
         closeRepeatMenu();
-        closeContextMenu();
       },
       true
     );
@@ -207,7 +183,8 @@ const scheduleEditorMenus = (() => {
 
   return {
     attach,
-    // the right-click menu for what is under a press: { clientX, clientY, target, pointerType, preventDefault }
+    // the right-click menu for what is under a press:
+    // { clientX, clientY, target, pointerType, preventDefault }
     openMenuAt,
     closeContextMenu,
     closeRepeatMenu,

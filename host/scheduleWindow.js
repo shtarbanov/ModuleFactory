@@ -1,23 +1,16 @@
 /* The schedule window: the schedule editor in it, drawing it again after a change, the component
    it shows, opening and closing it (the Schedule button, ×, Escape, a press outside it), placing
    it beside the Schedule button, its buttons (fit, undo, redo, close, Start/Stop), its keyboard
-   shortcuts, and resizing it from its far side, bottom and the corner between them. */
+   shortcuts, and resizing it from its far side, bottom and the corner between them (each time it
+   opens, it has its original size again). */
 const scheduleWindow = (() => {
   const windowElement = document.querySelector('.scheduleWindow');
   const isOpen = () => !windowElement.hidden;
-  // the window's width and the timeline's height in pixels: as it first opens, and the least
+  // the window's width and the timeline's height in pixels: as it opens, and the least
   const WINDOW_SIZE = { width: 370, editorHeight: 172 },
-    WINDOW_MIN = { width: 300, editorHeight: 150 },
-    SIZE_KEY = 'scheduleModule-window-size';
-  // the size now: the one kept in the browser, if any
-  let size = (() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SIZE_KEY));
-      if (saved && saved.width > 0 && saved.editorHeight > 0)
-        return { width: saved.width, editorHeight: saved.editorHeight };
-    } catch (error) {}
-    return { ...WINDOW_SIZE };
-  })();
+    WINDOW_MIN = { width: 300, editorHeight: 150 };
+  // the size now
+  let size = { ...WINDOW_SIZE };
   windowElement.style.width = size.width + 'px';
   const editor = scheduleEditor.create($('scheduleEditor'), {
     limits: sampleSchedule.LIMITS,
@@ -87,6 +80,7 @@ const scheduleWindow = (() => {
     componentPreview.show();
   }
   function openWindow() {
+    resizeWindow(WINDOW_SIZE.width, WINDOW_SIZE.editorHeight);
     openWindowBeside(windowElement);
     render();
     place();
@@ -153,8 +147,7 @@ const scheduleWindow = (() => {
      Handles on the far side (away from the arrow), the bottom and the corner between them set
      the window's width and the timeline's height. The side with the arrow stays beside the
      Schedule button (place), so the far side follows the pointer, as do the bottom and the
-     corner. While dragging, the window stays on the screen and on its side of the button. The
-     size is kept in the browser. */
+     corner. While dragging, the window stays on the screen and on its side of the button. */
   function resizeWindow(width, editorHeight) {
     size = {
       width: Math.max(WINDOW_MIN.width, Math.floor(width)),
@@ -163,11 +156,6 @@ const scheduleWindow = (() => {
     windowElement.style.width = size.width + 'px';
     editor.setHeight(size.editorHeight);
     place();
-  }
-  function saveSize() {
-    try {
-      localStorage.setItem(SIZE_KEY, JSON.stringify(size));
-    } catch (error) {}
   }
   // pixels the far side can move outward, and the timeline's height can grow, on screen
   function room() {
@@ -205,19 +193,14 @@ const scheduleWindow = (() => {
     });
     for (const type of ['pointerup', 'pointercancel'])
       handle.addEventListener(type, () => {
-        if (!resizing) return;
         resizing = null;
-        saveSize();
       });
   }
   const corner = windowElement.querySelector('[data-resize=corner]');
-  // double-click: the original size, no longer kept in the browser
-  corner.addEventListener('dblclick', () => {
-    resizeWindow(WINDOW_SIZE.width, WINDOW_SIZE.editorHeight);
-    try {
-      localStorage.removeItem(SIZE_KEY);
-    } catch (error) {}
-  });
+  // double-click: the original size
+  corner.addEventListener('dblclick', () =>
+    resizeWindow(WINDOW_SIZE.width, WINDOW_SIZE.editorHeight)
+  );
   // arrow keys on the corner: left and right move the far side, up and down the bottom
   corner.addEventListener('keydown', event => {
     const step = {
@@ -233,7 +216,6 @@ const scheduleWindow = (() => {
       size.width + Math.min(r.width, step[0] * r.farSide),
       size.editorHeight + Math.min(r.height, step[1])
     );
-    saveSize();
   });
 
   return { editor, render, setComponentType, isOpen, place };

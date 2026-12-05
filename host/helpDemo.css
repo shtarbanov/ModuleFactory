@@ -17,7 +17,7 @@ html.demo .stage {
 html.demo .scheduleWindow {
   position: static;
   max-width: none;
-  width: 100% !important; /* over the size kept in the browser */
+  width: 100% !important; /* over the size the script sets */
   box-sizing: border-box;
   margin: 0;
   border: 0;

@@ -8,7 +8,8 @@
    demoPlayer.loop(area, demo) plays demo in area (an element; the pointer is drawn in it, and
    points are pixels from its top left) until the page closes. Each round:
      demo.start()          puts the interface back as it was (optional; may be async)
-     the pointer waits near the bottom middle of area
+     the pointer starts near the bottom middle of area (at once in the first round, after a
+                           moment in the next ones)
      await demo.play(pointer)
    pointer:
      move(point, ms)       glides to point ([x, y]), dragging when pressed (ms 650 by default)
@@ -163,12 +164,13 @@ const demoPlayer = (() => {
   async function loop(area, demo) {
     takeOverPointerCapture();
     const pointer = makePointer(area);
-    for (;;) {
+    for (let round = 0; ; round++) {
       if (demo.start) await demo.start();
       pointer.hand(false);
       pointer.hint('');
       pointer.placeAt([area.clientWidth * 0.5, area.clientHeight - 24]);
-      await sleep(600);
+      // the first round moves at once; later ones show the fresh start for a moment
+      if (round) await sleep(600);
       await demo.play(pointer);
       await sleep(1400);
     }

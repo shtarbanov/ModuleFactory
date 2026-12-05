@@ -1,0 +1,76 @@
+/* Demo player (demoPlayer.js): the drawn pointer, an arrow or a hand, with a ring while it
+   presses and a short hint beside it. Its colors are the page's --text, --pop and --accent. */
+.demoPointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+.demoPointer svg {
+  position: absolute;
+  inset: auto;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 17px;
+  fill: var(--text);
+  stroke: var(--pop);
+  stroke-width: 0.9;
+  overflow: visible;
+}
+.demoPointer svg.hand {
+  display: none;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  fill: var(--pop);
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.demoPointer.hand svg.arrow,
+.demoPointer.hand i {
+  display: none;
+}
+.demoPointer.hand:not(.down) svg.open,
+.demoPointer.hand.down svg.grab {
+  display: block;
+}
+.demoPointer i {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+}
+.demoPointer.down i {
+  opacity: 0.3;
+  transform: scale(1);
+}
+.demoPointer b {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--text);
+  color: var(--pop);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.demoPointer b:empty {
+  display: none;
+}

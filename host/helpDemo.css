@@ -1,4 +1,9 @@
-/* Demo mode (?demo=N, shown in the help): only the timeline, with a drawn pointer playing one action. */
+/* Demo mode (?demo=<key>, shown in the help): only the timeline; the demo player (demoPlayer/)
+   draws the pointer. */
+html.demo,
+html.demo body {
+  overflow: hidden;
+}
 html.demo body {
   background: var(--pop);
 }
@@ -26,79 +31,5 @@ html.demo .scheduleWindow {
   padding: 4px 10px;
 }
 html.demo .scheduleWindow::before {
-  display: none;
-}
-.democursor {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-.timeline .democursor svg {
-  position: absolute;
-  inset: auto;
-  left: 0;
-  top: 0;
-  width: 12px;
-  height: 17px;
-  fill: var(--text);
-  stroke: var(--pop);
-  stroke-width: 0.9;
-  overflow: visible;
-}
-.timeline .democursor svg.hand {
-  display: none;
-  left: -9px;
-  top: -9px;
-  width: 18px;
-  height: 18px;
-  fill: var(--pop);
-  stroke: var(--text);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.democursor.hand svg.arrow,
-.democursor.hand i {
-  display: none;
-}
-.timeline .democursor.hand:not(.down) svg.open,
-.timeline .democursor.hand.down svg.grab {
-  display: block;
-}
-.democursor i {
-  position: absolute;
-  left: -9px;
-  top: -9px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0;
-  transform: scale(0.4);
-  transition:
-    opacity 0.12s,
-    transform 0.12s;
-}
-.democursor.down i {
-  opacity: 0.3;
-  transform: scale(1);
-}
-.democursor b {
-  position: absolute;
-  left: 12px;
-  top: 14px;
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: var(--text);
-  color: var(--pop);
-  font-size: 10px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.democursor b:empty {
   display: none;
 }

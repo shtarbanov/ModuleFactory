@@ -3,7 +3,8 @@
      component and its schedule window. scheduleEditor/ holds the editor, which knows nothing of the page
      (scheduleEditor.js says how a page uses it); host/ holds the page around it. Scripts share one
      global scope and load in the order below (each starts with a comment saying what it holds).
-     ?demo=N plays one help demo (host/helpDemo.js). -->
+     demoPlayer/ holds the demo player, copied from PneumaticStudio.
+     ?demo=<key> plays one help demo (host/helpDemo.js). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -19,6 +20,7 @@
     <link rel="stylesheet" href="host/scheduleWindow.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="host/helpWindow.css" />
+    <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
   </head>
   <body>
@@ -133,7 +135,9 @@
     <script src="scheduleEditor/scheduleEditorMenus.js"></script>
     <script src="scheduleEditor/scheduleEditorPointer.js"></script>
     <script src="scheduleEditor/scheduleEditorActions.js"></script>
+    <script src="scheduleEditor/scheduleEditorDemos.js"></script>
     <script src="scheduleEditor/scheduleEditor.js"></script>
+    <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/pageHelpers.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>

@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- PneumaticStudio_MODULES: where PneumaticStudio's modules are made, each in its own folder
      with its scripts and stylesheet, knowing nothing of the page: scheduleEditor/ (the schedule editor),
-     windowBeside/ (a window beside a button) and demoPlayer/ (the help demos' player). Each
+     windowBeside/ (a window beside a button), rightClickMenu/ (a right-click menu) and demoPlayer/
+     (the help demos' player). Each
      module's main script says how a page uses it. host/ is a bare page that puts them together to
      try them; PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
      Scripts share one global scope and load in the order below. ?demo=<key> plays one help demo
@@ -19,13 +20,18 @@
     <link rel="stylesheet" href="host/theme.css" />
     <link rel="stylesheet" href="host/page.css" />
     <link rel="stylesheet" href="windowBeside/windowBeside.css" />
+    <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
   </head>
   <body>
     <h1>PneumaticStudio_MODULES</h1>
-    <p>PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.</p>
+    <p>
+      PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.
+      Right-click the page for the sample menu.
+    </p>
+    <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
       <button data-type="pump" aria-pressed="true">Pump</button>
       <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
@@ -44,11 +50,13 @@
     <script src="scheduleEditor/scheduleEditorDemos.js"></script>
     <script src="scheduleEditor/scheduleEditor.js"></script>
     <script src="windowBeside/windowBeside.js"></script>
+    <script src="rightClickMenu/rightClickMenu.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
     <script src="host/scheduleRun.js"></script>
     <script src="host/helpDemo.js"></script>
     <script src="host/main.js"></script>
+    <script src="host/sampleMenu.js"></script>
   </body>
 </html>

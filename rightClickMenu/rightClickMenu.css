@@ -1,0 +1,90 @@
+/* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (an icon or
+   tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, and the
+   highlighted, disabled and danger entries. Colors and the font are the host's, set by the script
+   as --rightClickMenu-… variables. */
+.rightClickMenu {
+  position: fixed;
+  z-index: 30;
+  min-width: 210px;
+  box-sizing: border-box;
+  padding: 4px;
+  background: var(--rightClickMenu-surface);
+  color: var(--rightClickMenu-text);
+  border: 1px solid var(--rightClickMenu-line);
+  border-radius: 8px;
+  box-shadow: var(--rightClickMenu-shadow);
+}
+.rightClickMenu.side {
+  min-width: 150px;
+}
+.rightClickMenu[hidden] {
+  display: none;
+}
+.rightClickMenu:focus {
+  outline: none;
+}
+.rightClickMenu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 10px;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  font: var(--rightClickMenu-font);
+  color: var(--rightClickMenu-text);
+  text-align: left;
+  cursor: pointer;
+}
+.rightClickMenu button:hover,
+.rightClickMenu button:focus-visible,
+.rightClickMenu button.sideMenuOpen {
+  background: var(--rightClickMenu-hover);
+  outline: none;
+}
+.rightClickMenu button:disabled {
+  opacity: 0.4;
+  background: none;
+  cursor: default;
+}
+.rightClickMenu button.danger {
+  color: var(--rightClickMenu-danger);
+}
+.rightClickMenu kbd {
+  font-size: 11px;
+  color: var(--rightClickMenu-muted-text);
+}
+.rightClickMenu hr {
+  margin: 4px 2px;
+  border: 0;
+  border-top: 1px solid var(--rightClickMenu-line);
+}
+/* the slot before a label, for a tick or an icon: the same width, so labels line up */
+.rightClickMenuTick {
+  display: inline-block;
+  width: 18px;
+  font-style: normal;
+  color: var(--rightClickMenu-accent);
+}
+.rightClickMenuIcon {
+  display: inline-flex;
+  width: 18px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+.rightClickMenuIcon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rightClickMenuArrow {
+  color: var(--rightClickMenu-muted-text);
+  font-size: 16px;
+  line-height: 1;
+}

@@ -1,0 +1,54 @@
+/* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
+   anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a
+   side menu with ticks and a danger entry; the line under the heading says what was chosen. */
+const sampleMenu = rightClickMenu.create({
+  id: 'sampleMenu',
+  parent: document.body,
+  colors: {
+    surface: 'var(--pop)',
+    line: 'var(--popline)',
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    hover: 'var(--panel)',
+    accent: 'var(--accent)',
+    danger: 'var(--stop)',
+    shadow: 'var(--shadow)'
+  },
+  font: '14px Inter, system-ui, sans-serif'
+});
+let sampleTick = 'Above';
+const chosen = label => () => {
+  $('lastChoice').textContent = 'Chose: ' + label;
+};
+document.addEventListener('contextmenu', event => {
+  if (event.target.closest('#scheduleWindow')) return;
+  event.preventDefault();
+  sampleMenu.open(event.clientX, event.clientY, [
+    {
+      label: 'Copy',
+      shortcut: 'Ctrl+C',
+      icon: icon('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5H4v11h4"/>'),
+      onChoose: chosen('Copy')
+    },
+    {
+      label: 'Paste',
+      shortcut: 'Ctrl+V',
+      icon: icon('<rect x="5" y="5" width="14" height="16" rx="1"/><path d="M9 5V3h6v2"/>'),
+      disabled: true
+    },
+    '-',
+    {
+      label: 'Label position',
+      sideMenu: ['Above', 'Below', 'Hidden'].map(place => ({
+        label: place,
+        checked: place === sampleTick,
+        onChoose: () => {
+          sampleTick = place;
+          chosen('Label position: ' + place)();
+        }
+      }))
+    },
+    '-',
+    { label: 'Delete', shortcut: 'Del', danger: true, onChoose: chosen('Delete') }
+  ]);
+});

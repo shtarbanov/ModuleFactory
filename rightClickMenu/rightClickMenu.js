@@ -1,0 +1,231 @@
+/* Right-click menu: the one thing a host page uses. rightClickMenu.create(options) makes a menu
+   that opens at a point with the entries the host gives each time, with side menus beside
+   entries that have them. The entry under the pointer is the one highlighted, and the arrow keys
+   go on from it (right opens a side menu, left or Escape goes back); a press outside it, Escape,
+   the page losing focus or being resized closes it. On a touch screen the browser's long press
+   gives the host its contextmenu event, as a right-click does. Like every module it is a block:
+   it knows nothing of the page and takes everything as inputs, with no defaults. A page can have
+   any number of them.
+
+   options:
+     id          the menu element's id; its side menu's is id + 'Side'
+     parent      the element it is put in (it is placed with position: fixed)
+     colors      surface, line (border and dividers), text, mutedText (shortcuts and arrows),
+                 hover (the highlighted entry's background), accent (ticks), danger (an entry
+                 that deletes), shadow (a CSS box-shadow); any CSS colors
+     font        the entries' CSS font, for example '14px Inter, sans-serif'
+   open(x, y, entries) opens it at screen point (x, y), kept on the screen. An entry is '-' for a
+   divider, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
+   markup, shortcut its text (Ctrl+C), checked true or false for an entry with a tick, sideMenu a
+   list of entries opening beside it (instead of onChoose). In a menu where any entry has an icon
+   or a tick, every entry keeps room for one, so the labels line up.
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is rightClickMenu/rightClickMenu.css. */
+const rightClickMenu = (() => {
+  // pixels kept clear around the screen's edges, and between a menu and its side menu
+  const EDGE = 4,
+    GAP = 2;
+
+  function checkInputs(options) {
+    const needs = name => {
+      throw new Error('A right-click menu needs ' + name);
+    };
+    for (const key of ['id', 'font']) if (typeof options[key] !== 'string') needs(key + ', a text');
+    if (!(options.parent instanceof Element)) needs('parent, an element');
+    for (const key of [
+      'surface',
+      'line',
+      'text',
+      'mutedText',
+      'hover',
+      'accent',
+      'danger',
+      'shadow'
+    ])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+  }
+
+  const lead = (entry, room) =>
+    entry.checked !== undefined
+      ? '<i class="rightClickMenuTick">' + (entry.checked ? '✓' : '') + '</i>'
+      : room
+        ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>'
+        : '';
+  function entryMarkup(entry, i, room) {
+    if (entry === '-') return '<hr>';
+    return (
+      '<button role="menuitem" data-index="' +
+      i +
+      '"' +
+      (entry.sideMenu ? ' aria-haspopup="menu"' : '') +
+      (entry.disabled ? ' disabled' : '') +
+      (entry.danger ? ' class="danger"' : '') +
+      '><span>' +
+      lead(entry, room) +
+      entry.label +
+      '</span>' +
+      (entry.shortcut ? '<kbd>' + entry.shortcut + '</kbd>' : '') +
+      (entry.sideMenu ? '<span class="rightClickMenuArrow">›</span>' : '') +
+      '</button>'
+    );
+  }
+  function menuMarkup(entries) {
+    const room = entries.some(e => e !== '-' && (e.icon || e.checked !== undefined));
+    return entries.map((entry, i) => entryMarkup(entry, i, room)).join('');
+  }
+
+  function create(options) {
+    checkInputs(options);
+    const makeMenu = id => {
+      const element = document.createElement('div');
+      element.id = id;
+      element.className = 'rightClickMenu';
+      element.setAttribute('role', 'menu');
+      // focusable itself, so the arrow keys still work on a disabled entry or a divider
+      element.tabIndex = -1;
+      element.hidden = true;
+      const colors = options.colors;
+      for (const [name, value] of Object.entries({
+        surface: colors.surface,
+        line: colors.line,
+        text: colors.text,
+        'muted-text': colors.mutedText,
+        hover: colors.hover,
+        accent: colors.accent,
+        danger: colors.danger,
+        shadow: colors.shadow,
+        font: options.font
+      }))
+        element.style.setProperty('--rightClickMenu-' + name, value);
+      options.parent.append(element);
+      return element;
+    };
+    const menu = makeMenu(options.id),
+      side = makeMenu(options.id + 'Side');
+    side.classList.add('side');
+    let entries = [],
+      sideEntries = [],
+      sideIndex = -1;
+    const isOpen = () => !menu.hidden;
+    const buttonsOf = (element, enabledOnly) => [
+      ...element.querySelectorAll(enabledOnly ? 'button:not(:disabled)' : 'button')
+    ];
+    const firstButton = element => element.querySelector('button:not(:disabled)');
+
+    function closeSide() {
+      side.hidden = true;
+      sideIndex = -1;
+      for (const b of menu.querySelectorAll('.sideMenuOpen')) b.classList.remove('sideMenuOpen');
+    }
+    // the side menu of the entry on button b, beside it (on its left when there is no room)
+    function openSide(b) {
+      const i = +b.dataset.index;
+      if (sideIndex === i) return;
+      closeSide();
+      sideIndex = i;
+      b.classList.add('sideMenuOpen'); // stays highlighted while its side menu is used
+      sideEntries = entries[i].sideMenu;
+      side.innerHTML = menuMarkup(sideEntries);
+      side.hidden = false;
+      const r = b.getBoundingClientRect(),
+        w = side.offsetWidth,
+        h = side.offsetHeight;
+      let x = r.right + GAP;
+      if (x + w > innerWidth - EDGE) x = r.left - w - GAP;
+      side.style.left = Math.max(EDGE, x) + 'px';
+      side.style.top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, r.top - 5)) + 'px';
+    }
+    function close() {
+      menu.hidden = true;
+      closeSide();
+    }
+    function open(x, y, newEntries) {
+      entries = newEntries;
+      menu.innerHTML = menuMarkup(entries);
+      closeSide();
+      menu.hidden = false;
+      const w = menu.offsetWidth,
+        h = menu.offsetHeight;
+      menu.style.left = Math.max(EDGE, Math.min(innerWidth - w - EDGE, x)) + 'px';
+      menu.style.top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, y)) + 'px';
+      const b = firstButton(menu);
+      if (b) b.focus({ preventScroll: true });
+    }
+    function choose(entry) {
+      close();
+      if (entry && entry.onChoose) entry.onChoose();
+    }
+    // the entry under the pointer takes the focus, so only one entry is highlighted
+    const focusUnderPointer = (event, element) => {
+      const b = event.target.closest('button');
+      (b && !b.disabled ? b : element).focus({ preventScroll: true });
+    };
+    // up and down move through a menu's entries, round from one end to the other
+    function moveFocus(event, element, enabledOnly) {
+      const bs = buttonsOf(element, enabledOnly),
+        i = bs.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown') (bs[i + 1] || bs[0]).focus();
+      else if (event.key === 'ArrowUp') (bs[i - 1] || bs.at(-1)).focus();
+      else return false;
+      event.preventDefault();
+      return true;
+    }
+    function openSideAndFocus(b) {
+      openSide(b);
+      const f = side.querySelector('button');
+      if (f) f.focus();
+    }
+
+    menu.addEventListener('pointerover', event => {
+      focusUnderPointer(event, menu);
+      const b = event.target.closest('button');
+      if (!b) return;
+      if (entries[+b.dataset.index].sideMenu) openSide(b);
+      else closeSide();
+    });
+    menu.addEventListener('click', event => {
+      const b = event.target.closest('button');
+      if (!b || b.disabled) return;
+      const entry = entries[+b.dataset.index];
+      if (entry.sideMenu) openSideAndFocus(b);
+      else choose(entry);
+    });
+    menu.addEventListener('keydown', event => {
+      if (moveFocus(event, menu, true)) return;
+      const b = document.activeElement;
+      if (event.key === 'ArrowRight' && b.dataset.index && entries[+b.dataset.index].sideMenu) {
+        event.preventDefault();
+        openSideAndFocus(b);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    });
+    side.addEventListener('pointerover', event => focusUnderPointer(event, side));
+    side.addEventListener('click', event => {
+      const b = event.target.closest('button');
+      if (b && !b.disabled) choose(sideEntries[+b.dataset.index]);
+    });
+    side.addEventListener('keydown', event => {
+      if (moveFocus(event, side, false)) return;
+      if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+        event.preventDefault();
+        const entryButton = menu.querySelector(`[data-index="${sideIndex}"]`);
+        closeSide();
+        if (entryButton) entryButton.focus();
+      }
+    });
+    document.addEventListener(
+      'pointerdown',
+      event => {
+        if (isOpen() && !menu.contains(event.target) && !side.contains(event.target)) close();
+      },
+      true
+    );
+    addEventListener('blur', close);
+    addEventListener('resize', close);
+
+    return { open, close, isOpen, element: menu, sideElement: side };
+  }
+  return { create };
+})();

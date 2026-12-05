@@ -1,0 +1,146 @@
+/* Contextual toolbar (contextualToolbar.js): the toolbar, its rows (a labeled group of buttons
+   across the top, labeled sliders with their values, a single button along the bottom), and
+   pressed, hovered and focused buttons. Colors and the font family are the host's, set by the
+   script as --contextualToolbar-… variables. */
+.contextualToolbar {
+  position: fixed;
+  z-index: 19;
+  display: grid;
+  grid-template-columns: auto 120px auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 10px;
+  background: var(--contextualToolbar-surface);
+  color: var(--contextualToolbar-text);
+  border: 1px solid var(--contextualToolbar-line);
+  border-radius: 8px;
+  box-shadow: var(--contextualToolbar-shadow);
+}
+.contextualToolbar[hidden] {
+  display: none;
+}
+.contextualToolbarLabel {
+  font-size: 12px;
+  color: var(--contextualToolbar-muted-text);
+}
+
+/* a group of buttons, the full width, its label above it */
+.contextualToolbarGroup {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+.contextualToolbarGroup:last-child {
+  margin-bottom: 0;
+}
+.contextualToolbarGroup .contextualToolbarLabel {
+  display: block;
+  margin-bottom: 3px;
+}
+.contextualToolbarButtons {
+  display: flex;
+}
+
+/* every button */
+.contextualToolbar button {
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--contextualToolbar-button-line);
+  border-radius: 6px;
+  background: var(--contextualToolbar-button-background);
+  color: var(--contextualToolbar-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.contextualToolbar button:hover {
+  border-color: var(--contextualToolbar-accent);
+}
+.contextualToolbar button:focus-visible,
+.contextualToolbar input:focus-visible {
+  outline: 2px solid var(--contextualToolbar-accent);
+  outline-offset: 2px;
+}
+.contextualToolbar button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the buttons of a group, side by side as one control; the pressed one filled */
+/* (each rule names .contextualToolbar too, to win over the one for every button) */
+.contextualToolbar .contextualToolbarGroupButton {
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 0 7px;
+  border-radius: 0;
+}
+.contextualToolbar .contextualToolbarGroupButton:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.contextualToolbar .contextualToolbarGroupButton:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.contextualToolbar .contextualToolbarGroupButton + .contextualToolbarGroupButton {
+  margin-left: -1px;
+}
+.contextualToolbar .contextualToolbarGroupButton.pressed {
+  position: relative;
+  background: var(--contextualToolbar-accent);
+  border-color: var(--contextualToolbar-accent);
+  color: var(--contextualToolbar-text-on-accent);
+}
+.contextualToolbar .contextualToolbarGroupButton.iconOnly {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 10px;
+}
+.contextualToolbarGroupButton.iconOnly svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* a single button, the full width, along the bottom; pressed, it is outlined in the accent */
+.contextualToolbarSingle {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+.contextualToolbarSingle:first-child {
+  margin-top: 0;
+}
+.contextualToolbarSingleButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+}
+.contextualToolbar .contextualToolbarSingleButton.pressed {
+  border-color: var(--contextualToolbar-accent);
+  color: var(--contextualToolbar-accent);
+  background: var(--contextualToolbar-pressed-background);
+  box-shadow: inset 0 0 0 1px var(--contextualToolbar-accent);
+}
+
+/* a slider between its label and its value */
+.contextualToolbar input[type='range'] {
+  width: 120px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--contextualToolbar-slider);
+  cursor: pointer;
+}
+.contextualToolbar input[type='range'].reversed {
+  direction: rtl;
+}
+/* wide enough for "100%", so the toolbar keeps its width as values change */
+.contextualToolbarValue {
+  min-width: 44px;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

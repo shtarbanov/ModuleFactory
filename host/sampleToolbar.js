@@ -1,0 +1,107 @@
+/* A sample contextual toolbar (contextualToolbar/) on the bare page: a box stands for a selected
+   component. Clicking it selects it (clicking elsewhere unselects it), and the toolbar above it
+   holds its state buttons (Off, On, and the Schedule state as an icon), a Level slider that fills
+   the box, and a Properties button; the line under the heading says what was pressed. */
+const sampleComponent = { state: 'off', level: 40, selected: false, propertiesOpen: false };
+const SAMPLE_SCHEDULE_ICON = icon('<path d="M2 17h3V7h5v10h5V7h5v10h2"/>');
+const SAMPLE_PROPERTIES_ICON = icon(
+  '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/>' +
+    '<circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
+);
+const sampleToolbar = contextualToolbar.create({
+  id: 'sampleToolbar',
+  parent: document.body,
+  colors: {
+    surface: 'var(--pop)',
+    line: 'var(--popline)',
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    buttonBackground: 'var(--bg)',
+    buttonLine: 'var(--line)',
+    accent: 'var(--accent)',
+    textOnAccent: '#fff',
+    pressedBackground: 'var(--panel)',
+    slider: 'var(--reverse)',
+    shadow: 'var(--shadow)'
+  },
+  fontFamily: 'Inter, system-ui, sans-serif',
+  hintAttribute: 'title',
+  onPress(action) {
+    if (action === 'properties') sampleComponent.propertiesOpen = !sampleComponent.propertiesOpen;
+    else sampleComponent.state = action;
+    $('lastChoice').textContent = 'Pressed: ' + action;
+    showSampleComponent();
+  },
+  onSlide(name, value) {
+    sampleComponent.level = value;
+    showSampleComponent();
+  },
+  onSlideEnd(name) {
+    $('lastChoice').textContent = 'Let go of: ' + name;
+  }
+});
+const sampleStateButton = (action, label) => ({
+  action,
+  label,
+  pressed: sampleComponent.state === action
+});
+function showSampleComponent() {
+  const box = $('sampleComponent'),
+    c = sampleComponent;
+  box.classList.toggle('selected', c.selected);
+  box.dataset.state = c.state;
+  box.style.setProperty('--level', c.level + '%');
+  if (!c.selected) return sampleToolbar.hide();
+  const r = box.getBoundingClientRect();
+  sampleToolbar.show(
+    {
+      label: 'Sample component controls',
+      rows: [
+        {
+          kind: 'buttons',
+          label: 'State',
+          buttons: [
+            sampleStateButton('off', 'Off'),
+            sampleStateButton('on', 'On'),
+            {
+              ...sampleStateButton('schedule', 'Schedule'),
+              icon: SAMPLE_SCHEDULE_ICON,
+              iconOnly: true,
+              hint: 'Run on its schedule'
+            }
+          ]
+        },
+        {
+          kind: 'slider',
+          name: 'level',
+          label: 'Level',
+          min: 0,
+          max: 100,
+          step: 1,
+          value: c.level,
+          valueText: c.level + '%',
+          reversed: false
+        },
+        {
+          kind: 'button',
+          action: 'properties',
+          label: 'Properties',
+          icon: SAMPLE_PROPERTIES_ICON,
+          hint: 'Pressed while its window would be open',
+          pressed: c.propertiesOpen
+        }
+      ]
+    },
+    {
+      target: r,
+      area: { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+    }
+  );
+}
+document.addEventListener('pointerdown', event => {
+  if (sampleToolbar.element.contains(event.target)) return;
+  sampleComponent.selected = $('sampleComponent').contains(event.target);
+  showSampleComponent();
+});
+addEventListener('resize', showSampleComponent);
+showSampleComponent();

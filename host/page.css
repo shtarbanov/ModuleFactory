@@ -1,4 +1,5 @@
-/* The bare page around the modules: the type picker and the Schedule button. */
+/* The bare page around the modules: the line saying what was chosen, the type picker, the
+   Schedule button and the sample component the sample toolbar belongs to. */
 body {
   margin: 0;
   padding: 16px 20px;
@@ -36,4 +37,28 @@ p {
 }
 #openWindow {
   margin-top: 24px;
+}
+/* the sample component: a box filled to its level, accented when on or on its schedule */
+.sampleComponent {
+  --level: 0%;
+  width: 90px;
+  height: 90px;
+  margin-top: 120px;
+  margin-left: 520px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(to top, var(--panel) var(--level), transparent var(--level));
+  cursor: pointer;
+}
+.sampleComponent[data-state='on'],
+.sampleComponent[data-state='schedule'] {
+  border-color: var(--go);
+}
+.sampleComponent.selected {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+/* what was last chosen or pressed: room kept for it, so the page does not move when it appears */
+#lastChoice {
+  min-height: 21px;
 }

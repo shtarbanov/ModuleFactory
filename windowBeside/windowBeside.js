@@ -163,13 +163,17 @@ const windowBeside = (() => {
       element.style.setProperty(arrow[0], arrow[1] + 'px');
     }
     /* The body's height: with bodyHeight 'content', as tall as what is in it ('content') until
-       the window is resized, then the height given. */
+       the window is made taller or shorter, then the height given. */
     function setBodyHeight(bodyHeight) {
       if (fitsContent) body.style.height = bodyHeight === 'content' ? '' : bodyHeight + 'px';
     }
+    const isFittingContent = () => fitsContent && !body.style.height;
+    // a body that fits its content, measured in whole pixels rounded up, so that fixing the body
+    // at that height leaves nothing to scroll
+    const contentHeight = () => Math.ceil(body.getBoundingClientRect().height);
     // the size now, with a body that fits its content measured (what is in it may have changed)
     function sizeNow() {
-      if (fitsContent && !body.style.height) size.bodyHeight = body.offsetHeight;
+      if (isFittingContent()) size.bodyHeight = contentHeight();
       return { ...size };
     }
     function resize(width, bodyHeight) {
@@ -177,7 +181,7 @@ const windowBeside = (() => {
       element.style.width = newWidth + 'px';
       if (bodyHeight === 'content') {
         setBodyHeight('content');
-        size = { width: newWidth, bodyHeight: body.offsetHeight };
+        size = { width: newWidth, bodyHeight: contentHeight() };
       } else {
         size = {
           width: newWidth,
@@ -240,7 +244,15 @@ const windowBeside = (() => {
         if (event.button !== 0) return;
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
-        resizing = { handle, x: event.clientX, y: event.clientY, size: sizeNow(), room: room() };
+        resizing = {
+          handle,
+          x: event.clientX,
+          y: event.clientY,
+          size: sizeNow(),
+          room: room(),
+          // only wider or narrower: a body that fits its content goes on fitting it
+          keepsContentHeight: !down && isFittingContent()
+        };
       });
       handle.addEventListener('pointermove', event => {
         const r = resizing;
@@ -249,7 +261,10 @@ const windowBeside = (() => {
             ? Math.min(r.room.width, (event.clientX - r.x) * r.room.farSide)
             : 0,
           downward = down ? Math.min(r.room.height, event.clientY - r.y) : 0;
-        resize(r.size.width + outward, r.size.bodyHeight + downward);
+        resize(
+          r.size.width + outward,
+          r.keepsContentHeight ? 'content' : r.size.bodyHeight + downward
+        );
       });
       for (const type of ['pointerup', 'pointercancel'])
         handle.addEventListener(type, () => {
@@ -269,10 +284,11 @@ const windowBeside = (() => {
       if (!step) return;
       event.preventDefault();
       const r = room(),
+        keepsContentHeight = step[1] === 0 && isFittingContent(),
         now = sizeNow();
       resize(
         now.width + Math.min(r.width, step[0] * r.farSide),
-        now.bodyHeight + Math.min(r.height, step[1])
+        keepsContentHeight ? 'content' : now.bodyHeight + Math.min(r.height, step[1])
       );
     });
 

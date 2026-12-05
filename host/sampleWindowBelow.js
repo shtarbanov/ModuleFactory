@@ -1,0 +1,52 @@
+/* A sample window below a button (windowBeside/ with placement 'below'): the Options button opens
+   it, with a body as tall as its sample text, which More adds to. */
+const windowBelow = windowBeside.create({
+  id: 'windowBelow',
+  parent: document.body,
+  placement: 'below',
+  title: 'Options',
+  buttons: [
+    {
+      name: 'more',
+      label: 'More',
+      hint: 'Add a line',
+      icon: icon('<path d="M12 5v14M5 12h14"/>'),
+      onClick: () => {
+        windowBelow.body.insertAdjacentHTML('beforeend', '<p>Another line of sample text.</p>');
+        windowBelow.place();
+      }
+    },
+    {
+      name: 'close',
+      label: 'Close',
+      hint: 'Close',
+      icon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+      onClick: () => windowBelow.close()
+    }
+  ],
+  hintAttribute: 'title',
+  resizeLabel: 'Resize the window',
+  resizeHint: 'Drag to resize (double-click: original size)',
+  size: { width: 260, bodyHeight: 'content' },
+  minSize: { width: 200, bodyHeight: 60 },
+  colors: {
+    surface: 'var(--pop)',
+    line: 'var(--popline)',
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    hover: 'var(--panel)',
+    accent: 'var(--accent)',
+    shadow: 'var(--shadow)'
+  },
+  titleFont: '600 14px Inter, system-ui, sans-serif',
+  onResize: () => {},
+  onClose: () => $('openWindowBelow').setAttribute('aria-expanded', 'false'),
+  staysOpenFor: () => false
+});
+windowBelow.body.innerHTML =
+  '<p>A window below its button, as tall as what is in it.</p><p>More adds a line.</p>';
+$('openWindowBelow').addEventListener('click', () => {
+  if (windowBelow.isOpen()) return windowBelow.close();
+  windowBelow.open(() => $('openWindowBelow'));
+  $('openWindowBelow').setAttribute('aria-expanded', 'true');
+});

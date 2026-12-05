@@ -1,6 +1,7 @@
 /* Window beside a button: the one thing a host page uses. windowBeside.create(options) makes a
-   window that opens beside a button (to its right, or to its left when there is no room there),
-   with an arrow aiming at the button, a title bar of the host's buttons, a body the host fills,
+   window that opens beside a button (to its right, or to its left when there is no room there)
+   or below it (going right from the button, or left when there is no room), with an arrow aiming
+   at the button, a title bar of the host's buttons, a body the host fills,
    and areas on its far side (away from the arrow), its bottom and the corner between them that
    resize it. A press outside it or Escape closes it; each time it opens, it has its original size
    again. Like every module it is a block: it knows nothing of the page and takes everything as
@@ -9,17 +10,21 @@
    options:
      id            the window element's id
      parent        the element it is put in (it is placed with position: fixed)
+     placement     'side' (beside the button) or 'below' (under it)
      title         its title, at the left of its title bar (setTitle() changes it)
      buttons       the title bar's buttons, left to right: [{ name, label, icon, hint, onClick }],
                    icon SVG markup, hint the text shown on hovering (in hintAttribute)
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
      resizeLabel   the corner's accessible name, and resizeHint its hint
-     size          { width, bodyHeight } in pixels as it opens; minSize the least
+     size          { width, bodyHeight } in pixels as it opens, bodyHeight 'content' for a body
+                   as tall as what is in it (up to the screen, then scrolling) until the window is
+                   resized; minSize the least, in pixels
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
                    (focus outlines), shadow (a CSS box-shadow); any CSS colors
      titleFont     the title's CSS font, for example "600 14px 'Space Grotesk', sans-serif"
      onResize({ width, bodyHeight })  each time its size changes (on opening too): the host sizes
-                   what is in the body to bodyHeight
+                   what is in the body to bodyHeight (with bodyHeight 'content' the window sizes
+                   its body itself)
      onClose()     after it closes
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
@@ -29,7 +34,9 @@
 const windowBeside = (() => {
   // pixels between the window and the button, and kept clear around the screen's edges
   const GAP = 12,
-    EDGE = 8;
+    EDGE = 8,
+    // pixels from the arrow to the near end of the window's side (or top, below a button)
+    ARROW = 28;
   const button = b =>
     '<button class="windowBesideButton" data-name="' +
     b.name +
@@ -49,6 +56,8 @@ const windowBeside = (() => {
     for (const key of ['id', 'title', 'hintAttribute', 'resizeLabel', 'resizeHint', 'titleFont'])
       if (typeof options[key] !== 'string') needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
+    if (options.placement !== 'side' && options.placement !== 'below')
+      needs("placement, 'side' or 'below'");
     if (!Array.isArray(options.buttons)) needs('buttons, a list');
     for (const b of options.buttons)
       for (const key of ['name', 'label', 'icon', 'hint'])
@@ -56,7 +65,11 @@ const windowBeside = (() => {
           needs('buttons with name, label, icon, hint and onClick');
     for (const key of ['size', 'minSize'])
       for (const part of ['width', 'bodyHeight'])
-        if (!(options[key] && options[key][part] > 0)) needs(key + '.' + part + ', in pixels');
+        if (
+          !(options[key] && options[key][part] > 0) &&
+          !(key === 'size' && part === 'bodyHeight' && options.size.bodyHeight === 'content')
+        )
+          needs(key + '.' + part + ", in pixels ('content' for size.bodyHeight)");
     for (const key of ['surface', 'line', 'text', 'mutedText', 'hover', 'accent', 'shadow'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     for (const key of ['onResize', 'onClose', 'staysOpenFor'])
@@ -67,7 +80,11 @@ const windowBeside = (() => {
     checkInputs(options);
     const element = document.createElement('div');
     element.id = options.id;
-    element.className = 'windowBeside';
+    const fitsContent = options.size.bodyHeight === 'content';
+    element.className =
+      'windowBeside' +
+      (options.placement === 'below' ? ' windowBesideBelow' : '') +
+      (fitsContent ? ' windowBesideFitsContent' : '');
     element.hidden = true;
     element.setAttribute('role', 'dialog');
     element.innerHTML =
@@ -108,32 +125,66 @@ const windowBeside = (() => {
       size = { ...options.size };
     const isOpen = () => !element.hidden;
 
-    /* Beside the button, kept on the screen, with its arrow (--windowBeside-arrow-y) aiming at the
-       button's middle. A window on the left stays there while it fits, so resizing it does not
-       make it jump. Closes when there is no button to be beside. */
+    /* Beside the button (or below it), kept on the screen, with its arrow (--windowBeside-arrow-y,
+       or -x below a button) aiming at the button's middle. A window on the left stays there while
+       it fits, so resizing it does not make it jump. Closes when there is no button to be beside. */
     function place() {
       if (!isOpen()) return;
       const b = anchor();
       if (!b) return close();
       const r = b.getBoundingClientRect(),
         w = element.offsetWidth,
-        h = element.offsetHeight;
-      const fitsRight = r.right + GAP + w <= innerWidth - EDGE,
-        fitsLeft = r.left - w - GAP >= EDGE;
-      const flip = element.classList.contains('flip') ? fitsLeft || !fitsRight : !fitsRight;
-      const mid = r.top + r.height / 2,
-        top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, mid - 28));
-      element.style.left = (flip ? Math.max(EDGE, r.left - w - GAP) : r.right + GAP) + 'px';
+        h = element.offsetHeight,
+        wasFlipped = element.classList.contains('flip');
+      let left, top, arrow;
+      if (options.placement === 'below') {
+        // going right from the button's middle, or left from it (flip)
+        const mid = r.left + r.width / 2,
+          fitsRight = mid - ARROW + w <= innerWidth - EDGE,
+          fitsLeft = mid + ARROW - w >= EDGE,
+          flip = wasFlipped ? fitsLeft || !fitsRight : !fitsRight;
+        left = flip ? Math.min(innerWidth - EDGE, mid + ARROW) - w : mid - ARROW;
+        left = Math.max(EDGE, Math.min(innerWidth - w - EDGE, left));
+        top = r.bottom + GAP;
+        arrow = ['--windowBeside-arrow-x', mid - left];
+        element.classList.toggle('flip', flip);
+      } else {
+        const fitsRight = r.right + GAP + w <= innerWidth - EDGE,
+          fitsLeft = r.left - w - GAP >= EDGE,
+          flip = wasFlipped ? fitsLeft || !fitsRight : !fitsRight,
+          mid = r.top + r.height / 2;
+        left = flip ? Math.max(EDGE, r.left - w - GAP) : r.right + GAP;
+        top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, mid - ARROW));
+        arrow = ['--windowBeside-arrow-y', mid - top];
+        element.classList.toggle('flip', flip);
+      }
+      element.style.left = left + 'px';
       element.style.top = top + 'px';
-      element.style.setProperty('--windowBeside-arrow-y', mid - top + 'px');
-      element.classList.toggle('flip', flip);
+      element.style.setProperty(arrow[0], arrow[1] + 'px');
+    }
+    /* The body's height: with bodyHeight 'content', as tall as what is in it ('content') until
+       the window is resized, then the height given. */
+    function setBodyHeight(bodyHeight) {
+      if (fitsContent) body.style.height = bodyHeight === 'content' ? '' : bodyHeight + 'px';
+    }
+    // the size now, with a body that fits its content measured (what is in it may have changed)
+    function sizeNow() {
+      if (fitsContent && !body.style.height) size.bodyHeight = body.offsetHeight;
+      return { ...size };
     }
     function resize(width, bodyHeight) {
-      size = {
-        width: Math.max(options.minSize.width, Math.floor(width)),
-        bodyHeight: Math.max(options.minSize.bodyHeight, Math.floor(bodyHeight))
-      };
-      element.style.width = size.width + 'px';
+      const newWidth = Math.max(options.minSize.width, Math.floor(width));
+      element.style.width = newWidth + 'px';
+      if (bodyHeight === 'content') {
+        setBodyHeight('content');
+        size = { width: newWidth, bodyHeight: body.offsetHeight };
+      } else {
+        size = {
+          width: newWidth,
+          bodyHeight: Math.max(options.minSize.bodyHeight, Math.floor(bodyHeight))
+        };
+        setBodyHeight(size.bodyHeight);
+      }
       options.onResize({ ...size });
       place();
     }
@@ -189,7 +240,7 @@ const windowBeside = (() => {
         if (event.button !== 0) return;
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
-        resizing = { handle, x: event.clientX, y: event.clientY, size: { ...size }, room: room() };
+        resizing = { handle, x: event.clientX, y: event.clientY, size: sizeNow(), room: room() };
       });
       handle.addEventListener('pointermove', event => {
         const r = resizing;
@@ -217,10 +268,11 @@ const windowBeside = (() => {
       }[event.key];
       if (!step) return;
       event.preventDefault();
-      const r = room();
+      const r = room(),
+        now = sizeNow();
       resize(
-        size.width + Math.min(r.width, step[0] * r.farSide),
-        size.bodyHeight + Math.min(r.height, step[1])
+        now.width + Math.min(r.width, step[0] * r.farSide),
+        now.bodyHeight + Math.min(r.height, step[1])
       );
     });
 

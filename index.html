@@ -34,7 +34,7 @@
     <p>
       PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.
       Right-click the page for the sample menu; click the box for its toolbar; the panel on the
-      right holds sample tiles.
+      right holds sample tiles; Options opens a window below its button.
     </p>
     <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
@@ -44,6 +44,7 @@
       <button data-type="syringe" aria-pressed="false">Syringe</button>
     </div>
     <button id="openWindow">Schedule</button>
+    <button id="openWindowBelow">Options</button>
     <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
     <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="Shapes"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
@@ -70,6 +71,7 @@
     <script src="host/sampleMenu.js"></script>
     <script src="host/sampleToolbar.js"></script>
     <script src="host/sampleTilePanel.js"></script>
+    <script src="host/sampleWindowBelow.js"></script>
     <script src="host/pageTooltips.js"></script>
   </body>
 </html>

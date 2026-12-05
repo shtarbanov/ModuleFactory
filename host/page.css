@@ -26,7 +26,8 @@ p {
   color: var(--muted);
 }
 .typePicker button,
-#openWindow {
+#openWindow,
+#openWindowBelow {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -37,7 +38,8 @@ p {
   border-color: var(--accent);
   color: var(--accent);
 }
-#openWindow {
+#openWindow,
+#openWindowBelow {
   margin-top: 24px;
 }
 /* the sample component: a box filled to its level, accented when on or on its schedule */

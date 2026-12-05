@@ -2,7 +2,9 @@
    right edge when the window is on the button's left, class flip), its title bar and buttons, and
    the areas on its far side, its bottom and the corner between them that resize it, which are not
    drawn: the cursor shows them (the corner only when focused, as arrow keys resize it). Colors and
-   the title font are the host's, set by the script as --windowBeside-… variables. */
+   the title font are the host's, set by the script as --windowBeside-… variables. Below a button
+   (class windowBesideBelow) the arrow is on its top edge; a body that fits its content
+   (windowBesideFitsContent) scrolls when the screen is too short for it. */
 .windowBeside {
   position: fixed;
   z-index: 20;
@@ -49,6 +51,27 @@
   right: -8.5px;
   border-width: 9px 0 9px 9px;
   border-color: transparent transparent transparent var(--windowBeside-surface);
+}
+.windowBeside.windowBesideBelow::before,
+.windowBeside.windowBesideBelow::after {
+  top: auto;
+  right: auto;
+  left: var(--windowBeside-arrow-x, 28px);
+  transform: translateX(-50%);
+}
+.windowBeside.windowBesideBelow::before {
+  top: -10px;
+  border-width: 0 10px 10px;
+  border-color: transparent transparent var(--windowBeside-line);
+}
+.windowBeside.windowBesideBelow::after {
+  top: -8.5px;
+  border-width: 0 9px 9px;
+  border-color: transparent transparent var(--windowBeside-surface);
+}
+.windowBesideFitsContent > .windowBesideBody {
+  max-height: calc(100vh - 100px);
+  overflow: auto;
 }
 .windowBesideHead {
   display: flex;

@@ -1,9 +1,9 @@
 /* Demo player: plays a demo of an interface over and over, with a drawn pointer that moves,
    presses, drags, clicks and scrolls by firing the same pointer, mouse and wheel events a person's
    hand would, so the real interface responds. It knows nothing of the page or of what a demo
-   shows: each demo is a script of the pointer's actions. A module of the Schedule Module, made
-   there and copied to PneumaticStudio by its developerScripts/copyModules.mjs. Its stylesheet is
-   demoPlayer.css, beside it.
+   shows: each demo is a script of the pointer's actions. A module of PneumaticStudio_MODULES,
+   made there and copied to PneumaticStudio by its developerScripts/copyModules.mjs. Its
+   stylesheet is demoPlayer.css, beside it.
 
    demoPlayer.loop(area, demo) plays demo in area (an element; the pointer is drawn in it, and
    points are pixels from its top left) until the page closes. Each round:

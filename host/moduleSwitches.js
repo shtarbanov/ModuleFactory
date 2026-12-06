@@ -5,16 +5,18 @@
    use it. Loaded after the modules and the helpers, it loads the samples itself: the files
    starting with _sample, each filling one module (or a few) with sample data. */
 const moduleSwitches = (() => {
+  /* The checklist, top to bottom: a module whose sample needs others is under the one it sits in,
+     indented, with the rest it needs named beside it; it cannot be on while they are off. */
   const SWITCHED = [
-    'scheduleEditor',
-    'windowBeside',
-    'windowModal',
-    'rightClickMenu',
-    'contextualToolbar',
-    'tilePanel',
-    'tooltips',
-    'toastMessage',
-    'panZoomView'
+    { name: 'windowBeside' },
+    { name: 'scheduleEditor', parent: 'windowBeside', alsoNeeds: ['rightClickMenu'] },
+    { name: 'windowModal' },
+    { name: 'rightClickMenu' },
+    { name: 'contextualToolbar' },
+    { name: 'tilePanel' },
+    { name: 'tooltips' },
+    { name: 'toastMessage' },
+    { name: 'panZoomView' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses. */
   const SAMPLES = [
@@ -78,16 +80,21 @@ const moduleSwitches = (() => {
 
   /* The checklist */
   const list = $('moduleSwitches');
+  const needs = item => (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
   list.innerHTML =
     '<legend>Modules on the page</legend>' +
     SWITCHED.map(
-      name =>
-        '<label><input type="checkbox" value="' +
-        name +
+      item =>
+        '<label' +
+        (item.parent ? ' class="moduleSwitchChild"' : '') +
+        '><input type="checkbox" value="' +
+        item.name +
         '"' +
-        (isOn(name) ? ' checked' : '') +
+        (isOn(item.name) ? ' checked' : '') +
+        (needs(item).every(isOn) ? '' : ' disabled') +
         '> ' +
-        name +
+        item.name +
+        (item.alsoNeeds ? ' <small>also needs ' + item.alsoNeeds.join(', ') + '</small>' : '') +
         '</label>'
     ).join('');
   list.addEventListener('change', () => {

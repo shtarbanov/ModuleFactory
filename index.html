@@ -7,7 +7,9 @@
      details), tooltips/ (hints near the pointer), toastMessage/ (a short message near the top),
      panZoomView/ (a drawing to pan and zoom) and demoPlayer/ (the help demos' player). Each
      module's main script says how a page uses it. host/ is a bare page that puts them together to
-     try them, with a panel showing each module's inputs and outputs (host/moduleInspector.js);
+     try them, with a debugging panel (host/debugPanel.js) holding the checklist turning each
+     module on or off (host/moduleSwitches.js) and each module's inputs and outputs
+     (host/moduleInspector.js);
      PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
      Scripts share one global scope and load in the order below; the samples are loaded by
      host/moduleSwitches.js, only for the modules checked in its list. ?demo=<key> plays one help demo
@@ -34,16 +36,18 @@
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
+    <link rel="stylesheet" href="host/debugPanel.css" />
     <link rel="stylesheet" href="host/moduleInspector.css" />
   </head>
   <body>
     <h1>PneumaticStudio_MODULES</h1>
     <p>
       PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.
-      Right-click the page for the sample menu; click the box for its toolbar; the panel on the
-      left holds sample tiles; Options opens a window below its button; Message a modal window; Toast a short message; drag, wheel or pinch the drawing to pan and zoom it; Inputs and outputs shows what each module is given and gives back.
+      Right-click the page for the sample menu; click the box for its toolbar; the panel on the left
+      holds sample tiles; Options opens a window below its button; Message a modal window; Toast a
+      short message; drag, wheel or pinch the drawing to pan and zoom it; Debugging turns modules on
+      or off and shows what each is given and gives back.
     </p>
-    <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
       <button data-type="pump" aria-pressed="true">Pump</button>
@@ -56,10 +60,17 @@
       <button id="openWindowBelow">Options</button>
       <button id="openWindowModal">Message</button>
       <button id="showToast">Toast</button>
-      <button id="showModuleInspector" aria-pressed="false">Inputs and outputs</button>
+      <button id="showDebugPanel" aria-pressed="false">Debugging</button>
     </div>
     <div class="samplePanZoom" id="samplePanZoom" aria-label="Sample drawing to pan and zoom"></div>
     <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+    <aside class="debugPanel" id="debugPanel" aria-label="Debugging" hidden>
+      <div class="debugPanelBar">
+        <h2>Debugging</h2>
+        <button id="closeDebugPanel" aria-label="Close">×</button>
+      </div>
+      <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
+    </aside>
     <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="Shapes"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
     <script src="scheduleEditor/scheduleEditorModel.js"></script>
@@ -85,6 +96,7 @@
     <script src="host/sampleSchedule.js"></script>
     <script src="host/scheduleRun.js"></script>
     <script src="host/main.js"></script>
+    <script src="host/debugPanel.js"></script>
     <script src="host/moduleSwitches.js"></script>
   </body>
 </html>

@@ -1,9 +1,9 @@
-/* Module switches: the checklist at the top of the bare page turns each module on or off, kept in
-   this browser (localStorage). A change reloads the page, which then runs only the samples whose
-   modules are all on, in the order below, and hides the buttons and areas of the others. A help
-   demo page (?demo=) runs everything. The demo player is not in the list: only the help demos
-   use it. Loaded after the modules and the helpers, it loads the samples itself: the files
-   starting with _sample, each filling one module (or a few) with sample data. */
+/* Module switches: the checklist in the debugging panel (debugPanel.js) turns each module on or
+   off, kept in this browser (localStorage). A change reloads the page, which then runs only the
+   samples whose modules are all on, in the order below, and hides the buttons and areas of the
+   others. A help demo page (?demo=) runs everything. The demo player is not in the list: only the
+   help demos use it. Loaded after the modules and the helpers, it loads the samples itself: the
+   files starting with _sample, each filling one module (or a few) with sample data. */
 const moduleSwitches = (() => {
   /* The checklist, top to bottom: a module whose sample needs others is under the one it sits in,
      indented, with the rest it needs named beside it; it cannot be on while they are off. */

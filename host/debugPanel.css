@@ -1,0 +1,74 @@
+/* Debugging panel (debugPanel.js): the panel down the right of the bare page, its title bar, and
+   the module checklist (moduleSwitches.js) above the inputs and outputs (moduleInspector.css). The
+   page leaves room beside its content while it is open. */
+.debugPanel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(460px, 45vw);
+  padding: 8px 12px 10px;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.debugPanel[hidden] {
+  display: none;
+}
+body.debugPanelOpen {
+  padding-right: calc(min(460px, 45vw) + 20px);
+}
+.debugPanelBar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.debugPanelBar h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.debugPanelBar button {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: pointer;
+}
+/* the module switches: a column of checkboxes, a module that needs another indented under it */
+.moduleSwitches {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.moduleSwitches legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.moduleSwitches label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.moduleSwitches label.moduleSwitchChild {
+  margin-left: 22px;
+}
+.moduleSwitches label:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.moduleSwitches small {
+  color: var(--muted);
+}

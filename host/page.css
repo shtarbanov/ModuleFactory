@@ -1,6 +1,7 @@
 /* The bare page around the modules: the line saying what was chosen, the type picker, the
-   sample buttons (Schedule, Options, Message, Toast) in a column, the sample component the sample toolbar belongs to, and the sample tile
-   panel with the shapes dragged out of it. */
+   sample buttons (Schedule, Options, Message, Toast, Debugging) in a column, the sample drawing to
+   pan and zoom, the sample component the sample toolbar belongs to, and the sample tile panel with
+   the shapes dragged out of it. */
 body {
   margin: 0;
   /* the left side is kept for the sample tile panel */
@@ -23,38 +24,6 @@ h1 {
 }
 p {
   margin: 0 0 12px;
-  color: var(--muted);
-}
-/* the module switches: a column of checkboxes, a module that needs another indented under it */
-.moduleSwitches {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  margin: 0 0 12px;
-  padding: 6px 10px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.moduleSwitches legend {
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.moduleSwitches label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-.moduleSwitches label.moduleSwitchChild {
-  margin-left: 22px;
-}
-.moduleSwitches label:has(input:disabled) {
-  color: var(--muted);
-  cursor: default;
-}
-.moduleSwitches small {
   color: var(--muted);
 }
 /* with the tile panel off, its side is not kept */

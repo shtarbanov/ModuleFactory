@@ -1,9 +1,9 @@
-/* Module inspector: a panel down the right of the bare page (the "Inputs and outputs" button)
-   showing, for the module picked, what its main script documents (the comment at its top: its
-   inputs and what it returns), the inputs the page's samples gave it each time it was made, and a
-   log of what passed between them while the page is used: calls the page made on what the
-   module returned, and the module calling back the page's functions. It is loaded after the
-   modules and before the samples, so it sees every module made. It watches by wrapping each
+/* Module inspector: the inputs and outputs part of the debugging panel (debugPanel.js), under the
+   module checklist, showing, for the module picked, what its main script documents (the comment
+   at its top: its inputs and what it returns), the inputs the page's samples gave it each time it
+   was made, and a log of what passed between them while the page is used: calls the page made on
+   what the module returned, and the module calling back the page's functions. It is loaded after
+   the modules and before the samples, so it sees every module made. It watches by wrapping each
    module's entry function, the functions given to it and the functions it returns; the modules
    themselves are not changed. */
 const moduleInspector = (() => {
@@ -142,24 +142,23 @@ const moduleInspector = (() => {
     };
   }
 
-  /* The panel */
-  const panel = document.createElement('section');
-  panel.className = 'moduleInspector';
-  panel.setAttribute('aria-label', 'Inputs and outputs of the modules');
-  panel.hidden = true;
-  panel.innerHTML =
+  /* Its part of the debugging panel */
+  const part = document.createElement('section');
+  part.className = 'moduleInspector';
+  part.setAttribute('aria-label', 'Inputs and outputs of the modules');
+  part.innerHTML =
     '<div class="moduleInspectorBar"><label>Module <select></select></label>' +
-    '<button type="button" data-clear>Clear log</button>' +
-    '<button type="button" data-close aria-label="Close">×</button></div>' +
+    '<button type="button" data-clear>Clear log</button></div>' +
     '<div class="moduleInspectorParts">' +
     '<div><h2>Documented (inputs and outputs)</h2><pre data-documented></pre></div>' +
     '<div><h2>Inputs the sample gave</h2><pre data-made></pre></div>' +
     '<div><h2>Log: calls and callbacks</h2><ol data-log></ol></div></div>';
-  document.body.append(panel);
-  const picker = panel.querySelector('select'),
-    documented = panel.querySelector('[data-documented]'),
-    madeText = panel.querySelector('[data-made]'),
-    logList = panel.querySelector('[data-log]');
+  const panel = document.getElementById('debugPanel');
+  panel.append(part);
+  const picker = part.querySelector('select'),
+    documented = part.querySelector('[data-documented]'),
+    madeText = part.querySelector('[data-made]'),
+    logList = part.querySelector('[data-log]');
   picker.innerHTML = MODULES.map(m => '<option>' + m.name + '</option>').join('');
 
   const documentation = {};
@@ -201,30 +200,15 @@ const moduleInspector = (() => {
     showDocumentation(name);
   }
 
+  // shown while the debugging panel is open; debugPanel.js calls show() when it opens
   onChange = name => {
     if (!panel.hidden && name === picker.value) show();
   };
   picker.addEventListener('change', show);
-  panel.querySelector('[data-clear]').addEventListener('click', () => {
+  part.querySelector('[data-clear]').addEventListener('click', () => {
     seen[picker.value].log = [];
     show();
   });
-  panel.querySelector('[data-close]').addEventListener('click', () => toggle(false));
 
-  function toggle(open = panel.hidden) {
-    panel.hidden = !open;
-    document.body.classList.toggle('moduleInspectorOpen', open);
-    if (open) show();
-    return open;
-  }
-
-  // the page's button for the panel, above this script
-  const button = document.getElementById('showModuleInspector');
-  if (button)
-    button.addEventListener('click', () => button.setAttribute('aria-pressed', String(toggle())));
-  panel
-    .querySelector('[data-close]')
-    .addEventListener('click', () => button && button.setAttribute('aria-pressed', 'false'));
-
-  return { toggle, pick: name => ((picker.value = name), show()) };
+  return { show, pick: name => ((picker.value = name), show()) };
 })();

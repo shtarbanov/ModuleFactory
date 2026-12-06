@@ -1,26 +1,11 @@
-/* Module inspector (moduleInspector.js): the panel down the right of the bare page, with the
-   documented inputs and outputs, the inputs the sample gave, and the log one above the other. The
-   page leaves room beside its content while it is open. */
+/* Module inspector (moduleInspector.js): the inputs and outputs part of the debugging panel
+   (debugPanel.css), filling it under the module checklist: the documented inputs and outputs, the
+   inputs the sample gave, and the log one above the other. */
 .moduleInspector {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
-  width: min(460px, 45vw);
-  padding: 8px 12px 10px;
-  border-left: 1px solid var(--line);
-  background: var(--bg);
-  box-shadow: var(--shadow);
-}
-.moduleInspector[hidden] {
-  display: none;
-}
-body.moduleInspectorOpen {
-  padding-right: calc(min(460px, 45vw) + 20px);
+  flex: 1;
+  min-height: 0;
 }
 .moduleInspectorBar {
   display: flex;
@@ -37,9 +22,6 @@ body.moduleInspectorOpen {
   color: var(--text);
   font: inherit;
   cursor: pointer;
-}
-.moduleInspectorBar [data-close] {
-  margin-left: auto;
 }
 .moduleInspectorParts {
   display: grid;

@@ -9,7 +9,8 @@
      module's main script says how a page uses it. host/ is a bare page that puts them together to
      try them, with a panel showing each module's inputs and outputs (host/moduleInspector.js);
      PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
-     Scripts share one global scope and load in the order below. ?demo=<key> plays one help demo
+     Scripts share one global scope and load in the order below; the samples are loaded by
+     host/moduleSwitches.js, only for the modules checked in its list. ?demo=<key> plays one help demo
      (host/helpDemo.js). -->
 <html lang="en">
   <head>
@@ -42,6 +43,7 @@
       Right-click the page for the sample menu; click the box for its toolbar; the panel on the
       left holds sample tiles; Options opens a window below its button; Message a modal window; Toast a short message; drag, wheel or pinch the drawing to pan and zoom it; Inputs and outputs shows what each module is given and gives back.
     </p>
+    <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
       <button data-type="pump" aria-pressed="true">Pump</button>
@@ -82,15 +84,7 @@
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
     <script src="host/scheduleRun.js"></script>
-    <script src="host/helpDemo.js"></script>
     <script src="host/main.js"></script>
-    <script src="host/sampleMenu.js"></script>
-    <script src="host/sampleToolbar.js"></script>
-    <script src="host/sampleTilePanel.js"></script>
-    <script src="host/sampleWindowBelow.js"></script>
-    <script src="host/sampleWindowModal.js"></script>
-    <script src="host/sampleToastMessage.js"></script>
-    <script src="host/samplePanZoomView.js"></script>
-    <script src="host/pageTooltips.js"></script>
+    <script src="host/moduleSwitches.js"></script>
   </body>
 </html>

@@ -25,6 +25,31 @@ p {
   margin: 0 0 12px;
   color: var(--muted);
 }
+/* the module switches: a row of checkboxes */
+.moduleSwitches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.moduleSwitches legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.moduleSwitches label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+/* with the tile panel off, its side is not kept */
+body.withoutTilePanel {
+  padding-left: 20px;
+}
 .typePicker button,
 .sampleButtons button {
   padding: 4px 10px;

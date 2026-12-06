@@ -1,9 +1,11 @@
 /* Module inspector: the inputs and outputs part of the debugging panel (debugPanel.js), under the
    module checklist. For the module picked there (pick(name)) it shows its inputs and its outputs
    (what it returned) as small tiles; on a tile, a box shows what it is and its value, the value
-   being the one the page's sample gave. They are read
-   when the sample makes the module, by wrapping each module's entry function (the modules
-   themselves are not changed), so it is loaded after the modules and before the samples. */
+   being the one the page's sample gave. A press on a tile shows its code in place of the tiles,
+   its line marked: for an input, where the sample gave it; for an output, where the module makes
+   it. They are read when the sample makes the module, by wrapping each module's entry function
+   (the modules themselves are not changed), so it is loaded after the modules and before the
+   samples. */
 const moduleInspector = (() => {
   /* Each module: its global and the function a page calls. */
   const MODULES = [
@@ -70,13 +72,30 @@ const moduleInspector = (() => {
   const isOptions = value =>
     !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 
-  /* The inputs of one call: an options object key by key, any other argument by its name. */
+  /* The inputs of one call: an options object key by key, any other argument by its name (the
+     third item says which). */
   const inputsOf = (names, args) =>
     args.flatMap((arg, i) =>
       isOptions(arg) && i === args.length - 1
-        ? Object.entries(arg)
-        : [[names[i] || 'argument ' + (i + 1), arg]]
+        ? Object.entries(arg).map(([key, value]) => [key, value, true])
+        : [[names[i] || 'argument ' + (i + 1), arg, false]]
     );
+
+  /* Where the page made a module: the first script in the call's stack that is not this one,
+     as { file, line }, the file relative to the page. */
+  const pageFolder = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  function callSite(stack) {
+    for (const text of String(stack).split('\n').slice(1)) {
+      const found = text.match(/((?:https?|file):\/\/[^\s()]+):(\d+):\d+\)?\s*$/);
+      if (!found || /moduleInspector\.js$/.test(found[1])) continue;
+      const url = found[1];
+      return {
+        file: url.startsWith(pageFolder) ? url.slice(pageFolder.length) : url,
+        line: Number(found[2])
+      };
+    }
+    return null;
+  }
   /* The outputs: what the returned object holds, or the value returned. */
   const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
 
@@ -87,15 +106,17 @@ const moduleInspector = (() => {
     const original = module[entry],
       names = parameterNames(original);
     module[entry] = (...args) => {
-      const result = original(...args);
-      made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result) });
+      const calledFrom = callSite(new Error().stack),
+        result = original(...args);
+      made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result), calledFrom });
       onMade(name);
       return result;
     };
   }
 
   /* Its part of the debugging panel: the inputs and the outputs as small tiles, the details of
-     each shown in a box while the pointer is on it (or it has the keyboard's focus) */
+     each shown in a box while the pointer is on it (or it has the keyboard's focus), its code
+     on a press (or Enter) */
   const part = document.createElement('section');
   part.className = 'moduleInspector';
   part.setAttribute('aria-label', 'Inputs and outputs of the modules');
@@ -139,14 +160,114 @@ const moduleInspector = (() => {
     return shown(value);
   }
 
-  /* The tiles of one list; each keeps its details for the hover box. */
+  /* The code: each file read once from the served page */
+  const fileTexts = {};
+  const fileText = file =>
+    (fileTexts[file] ??= fetch(file)
+      .then(response => (response.ok ? response.text() : ''))
+      .catch(() => ''));
+  /* The line (counted from 1) of the first of `lines` from `from` matching `pattern`, or 0. */
+  function lineMatching(lines, pattern, from = 0, to = lines.length) {
+    for (let i = from; i < Math.min(to, lines.length); i++)
+      if (pattern.test(lines[i])) return i + 1;
+    return 0;
+  }
+  // lines after the call where the options given are looked for
+  const OPTIONS_LINES = 120;
+  /* Where an input was given: its key in the options of the call, or the call itself. */
+  async function inputCode(calledFrom, key, fromOptions) {
+    const { file, line } = calledFrom;
+    if (!fromOptions) return { file, line };
+    const lines = (await fileText(file)).split('\n'),
+      // key: value, a method key(…) {, or the shorthand { key }
+      patterns = [
+        '^\\s*' + key + '\\s*:',
+        '^\\s*(async\\s+)?' + key + '\\s*\\(',
+        '[{,\\s]' + key + '\\s*[,}]'
+      ];
+    for (const pattern of patterns) {
+      const found = lineMatching(lines, new RegExp(pattern), line - 1, line + OPTIONS_LINES);
+      if (found) return { file, line: found };
+    }
+    return { file, line };
+  }
+  // lines after the module's return where its outputs are looked for
+  const RETURN_LINES = 80;
+  /* Where an output is made. Its key is found in the object the module returns (the last
+     `return {` of its main script but the one giving create); if that names a function or a
+     variable (`open,` or `element: menu`), its definition in the module's scripts, else the key's
+     line there. */
+  async function outputCode(name, key) {
+    const main = name + '/' + name + '.js',
+      scripts = [
+        ...new Set([
+          main,
+          ...[...document.scripts]
+            .map(script => script.getAttribute('src'))
+            .filter(src => src && src.startsWith(name + '/'))
+        ])
+      ],
+      lines = (await fileText(main)).split('\n');
+    /* create's own return, the least indented but the one giving create: `return {`, or
+       `return controls;` and then where `controls = {` is */
+    let returnLine = 0,
+      returnedName = null,
+      returnIndent = Infinity;
+    lines.forEach((text, i) => {
+      if (/return\s*\{\s*(create|loop)\s*\}/.test(text)) return;
+      const object = /^\s*return\s*\{/.test(text),
+        named = text.match(/^\s*return\s+([\w$]+)\s*;/),
+        indent = text.search(/\S/);
+      if ((object || named) && indent <= returnIndent)
+        [returnLine, returnedName, returnIndent] = [i + 1, named ? named[1] : null, indent];
+    });
+    if (returnedName)
+      returnLine = lineMatching(
+        lines,
+        new RegExp('\\b(const|let|var)\\s+' + returnedName + '\\s*=\\s*\\{')
+      );
+    const keyLine = returnLine
+      ? lineMatching(
+          lines,
+          // not in a comment line
+          new RegExp('^(?!\\s*(//|/\\*|\\*))(.*[{,\\s])?' + key + '\\s*(:|,|\\}|\\(|$)'),
+          returnLine - 1,
+          returnLine + RETURN_LINES
+        )
+      : 0;
+    if (!keyLine) return { file: main, line: returnLine || 1 };
+    const keyText = lines[keyLine - 1],
+      named = keyText.match(
+        new RegExp('(?:^|[{,\\s])' + key + '\\s*:\\s*([\\w$]+)\\s*(?:,|\\}|$)')
+      ),
+      shorthand = new RegExp('(?:^|[{,\\s])' + key + '\\s*(?:,|\\}|$)').test(keyText),
+      target = named ? named[1] : shorthand ? key : null;
+    if (target)
+      for (const pattern of [
+        new RegExp('function\\s+' + target + '\\b'),
+        new RegExp('^\\s*(?:(?:const|let|var)\\s+)?' + target + '\\s*=(?!=)')
+      ])
+        for (const file of scripts) {
+          const line = lineMatching((await fileText(file)).split('\n'), pattern);
+          if (line) return { file, line };
+        }
+    return { file: main, line: keyLine };
+  }
+
+  /* The tiles of one list; each keeps its details for the hover box and where its code is. */
   let tileDetails = [];
-  const tiles = entries =>
+  const tiles = (entries, codeOf) =>
     entries.length
       ? '<div class="moduleInspectorTiles">' +
         entries
-          .map(([key, value]) => {
-            tileDetails.push({ name: key, kind: kindOf(value), details: detailsOf(value) });
+          .map(entry => {
+            const [key, value] = entry;
+            tileDetails.push({
+              name: key,
+              kind: kindOf(value),
+              details: detailsOf(value),
+              code: () => codeOf(entry)
+            });
             return (
               '<span class="moduleInspectorTile" tabindex="0" data-tile="' +
               (tileDetails.length - 1) +
@@ -162,17 +283,21 @@ const moduleInspector = (() => {
   function show() {
     const records = made[picked],
       first = records[0];
+    const name = picked;
     tileDetails = [];
+    viewingCode = false;
     hideDetails();
     part.innerHTML = first
       ? '<h2>Inputs of ' +
-        picked +
+        name +
         '</h2>' +
-        tiles(first.inputs) +
+        tiles(first.inputs, ([key, , fromOptions]) =>
+          first.calledFrom ? inputCode(first.calledFrom, key, fromOptions) : outputCode(name, key)
+        ) +
         '<h2>Outputs of ' +
-        picked +
+        name +
         '</h2>' +
-        tiles(first.outputs) +
+        tiles(first.outputs, ([key]) => outputCode(name, key)) +
         (records.length > 1
           ? '<p>Made ' + records.length + ' times on this page; the values are from the first.</p>'
           : '')
@@ -206,15 +331,58 @@ const moduleInspector = (() => {
   function hideDetails() {
     detailBox.hidden = true;
   }
+  /* A tile's code: its file in place of the tiles, scrolled to its line, which is marked; the
+     button above goes back to the tiles */
+  let viewingCode = false;
+  async function openCode(tile) {
+    const { code } = tileDetails[tile.dataset.tile];
+    hideDetails();
+    const { file, line } = await code(),
+      text = await fileText(file);
+    viewingCode = true;
+    part.innerHTML =
+      '<div class="moduleInspectorCodeBar"><button type="button" data-back>← ' +
+      escaped(picked) +
+      '</button><span>' +
+      escaped(file + ':' + line) +
+      '</span></div>' +
+      (text
+        ? '<pre class="moduleInspectorCode">' +
+          text
+            .split('\n')
+            .map(
+              (lineText, i) =>
+                '<span' +
+                (i + 1 === line ? ' class="here"' : '') +
+                '><i>' +
+                (i + 1) +
+                '</i>' +
+                (escaped(lineText) || ' ') +
+                '</span>'
+            )
+            .join('') +
+          '</pre>'
+        : '<p>Could not read ' + escaped(file) + ': serve the folder.</p>');
+    const here = part.querySelector('.here');
+    if (here) here.scrollIntoView({ block: 'center' });
+  }
+
   const tileAt = event => event.target.closest && event.target.closest('.moduleInspectorTile');
   part.addEventListener('pointerover', event => tileAt(event) && showDetails(tileAt(event)));
   part.addEventListener('pointerout', event => tileAt(event) && hideDetails());
   part.addEventListener('focusin', event => tileAt(event) && showDetails(tileAt(event)));
   part.addEventListener('focusout', hideDetails);
+  part.addEventListener('click', event => {
+    if (event.target.closest('[data-back]')) show();
+    else if (tileAt(event)) openCode(tileAt(event));
+  });
+  part.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && tileAt(event)) openCode(tileAt(event));
+  });
 
-  // shown while the debugging panel is open; debugPanel.js calls show() when it opens
+  // shown while the debugging panel is open and no code is; debugPanel.js calls show() when it opens
   onMade = name => {
-    if (!panel.hidden && name === picked) show();
+    if (!panel.hidden && !viewingCode && name === picked) show();
   };
 
   /* Shows module `name` (one of MODULES). */

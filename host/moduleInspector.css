@@ -1,6 +1,6 @@
 /* Module inspector (moduleInspector.js): the inputs and outputs part of the debugging panel
-   (debugPanel.css), under the module checklist: the inputs and the outputs as small tiles, and
-   the box with a tile's details. */
+   (debugPanel.css), under the module checklist: the inputs and the outputs as small tiles, the
+   box with a tile's details, and a tile's code with its line marked. */
 .moduleInspector {
   flex: 1;
   min-height: 0;
@@ -22,6 +22,7 @@
 }
 .moduleInspectorTile {
   padding: 1px 6px;
+  cursor: pointer;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--panel);
@@ -29,7 +30,6 @@
     11.5px/1.5 ui-monospace,
     Consolas,
     monospace;
-  cursor: default;
 }
 .moduleInspectorTile:hover,
 .moduleInspectorTile:focus-visible {
@@ -68,4 +68,57 @@
 .moduleInspector p {
   margin: 4px 0;
   font-size: 12px;
+}
+/* a tile's code: the bar going back, then the file with line numbers, its line marked */
+.moduleInspectorCodeBar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  background: var(--bg);
+  font-size: 12px;
+}
+.moduleInspectorCodeBar button {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.moduleInspectorCodeBar span {
+  color: var(--muted);
+  font-family: ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.moduleInspectorCode {
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow-x: auto;
+  font:
+    11.5px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.moduleInspectorCode span {
+  display: block;
+  padding-right: 8px;
+  white-space: pre;
+}
+.moduleInspectorCode i {
+  display: inline-block;
+  width: 3.5em;
+  margin-right: 8px;
+  padding-right: 6px;
+  color: var(--muted);
+  font-style: normal;
+  text-align: right;
+  user-select: none;
+}
+.moduleInspectorCode span.here {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }

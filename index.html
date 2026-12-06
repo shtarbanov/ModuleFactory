@@ -4,7 +4,8 @@
      editor), windowBeside/ (a window beside a button), windowModal/ (a window in the middle
      of the page, blocking it), rightClickMenu/ (a right-click menu),
      contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a panel of tiles with
-     details), tooltips/ (hints near the pointer) and demoPlayer/ (the help demos' player). Each
+     details), tooltips/ (hints near the pointer), toastMessage/ (a short message near the top)
+     and demoPlayer/ (the help demos' player). Each
      module's main script says how a page uses it. host/ is a bare page that puts them together to
      try them; PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
      Scripts share one global scope and load in the order below. ?demo=<key> plays one help demo
@@ -27,6 +28,7 @@
     <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css" />
     <link rel="stylesheet" href="tilePanel/tilePanel.css" />
     <link rel="stylesheet" href="tooltips/tooltips.css" />
+    <link rel="stylesheet" href="toastMessage/toastMessage.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
@@ -36,7 +38,7 @@
     <p>
       PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.
       Right-click the page for the sample menu; click the box for its toolbar; the panel on the
-      right holds sample tiles; Options opens a window below its button; Message a modal window.
+      right holds sample tiles; Options opens a window below its button; Message a modal window; Toast a short message.
     </p>
     <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
@@ -48,6 +50,7 @@
     <button id="openWindow">Schedule</button>
     <button id="openWindowBelow">Options</button>
     <button id="openWindowModal">Message</button>
+    <button id="showToast">Toast</button>
     <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
     <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="Shapes"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
@@ -66,6 +69,7 @@
     <script src="contextualToolbar/contextualToolbar.js"></script>
     <script src="tilePanel/tilePanel.js"></script>
     <script src="tooltips/tooltips.js"></script>
+    <script src="toastMessage/toastMessage.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
@@ -77,6 +81,7 @@
     <script src="host/sampleTilePanel.js"></script>
     <script src="host/sampleWindowBelow.js"></script>
     <script src="host/sampleWindowModal.js"></script>
+    <script src="host/sampleToastMessage.js"></script>
     <script src="host/pageTooltips.js"></script>
   </body>
 </html>

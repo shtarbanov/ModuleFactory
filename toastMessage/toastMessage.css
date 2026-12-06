@@ -1,0 +1,26 @@
+/* Toast message (toastMessage.js): the short message near the top of the page, centered, never
+   wider than the screen, fading out. Its colors, font, place and fade time are the host's, set by
+   the script. */
+.toastMessage {
+  position: fixed;
+  left: 50%;
+  top: var(--toastMessage-top);
+  transform: translateX(-50%);
+  z-index: 30;
+  box-sizing: border-box;
+  max-width: min(460px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--toastMessage-background);
+  color: var(--toastMessage-text);
+  box-shadow: 0 6px 20px var(--toastMessage-shadow);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--toastMessage-fade-time);
+}
+.toastMessage.fading {
+  opacity: 0;
+}
+.toastMessage[hidden] {
+  display: none;
+}

@@ -1,6 +1,7 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
-   anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a
-   side menu with ticks and a danger entry; the line under the heading says what was chosen. */
+   anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a side
+   menu with ticks and a danger entry; the line in the contextualToolbar section (under its heading,
+   which names rightClickMenu too) says what was chosen. */
 const sampleMenu = rightClickMenu.create({
   id: 'sampleMenu',
   parent: document.body,
@@ -18,7 +19,7 @@ const sampleMenu = rightClickMenu.create({
 });
 let sampleTick = 'Above';
 const chosen = label => () => {
-  $('lastChoice').textContent = 'Chose: ' + label;
+  $('contextualToolbarOutput').textContent = 'Chose: ' + label;
 };
 // a right-click the schedule editor has used (opening its own menu) is marked defaultPrevented
 document.addEventListener('contextmenu', event => {

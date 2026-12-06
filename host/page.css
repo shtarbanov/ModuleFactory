@@ -165,11 +165,20 @@ body.withoutTilePanel {
   outline: 2px dashed var(--accent);
   outline-offset: 4px;
 }
-/* what was last chosen or pressed: room kept for it, so the page does not move when it appears */
-.lastChoice {
+/* what was last chosen or pressed in a sample, in its section: room kept for it, so the page does
+   not move when it appears */
+.sampleOutput {
   min-height: 21px;
-  margin: 0 0 12px;
+  margin: 6px 0 0;
   color: var(--muted);
+  font-size: 13px;
+}
+/* the tile panel's, at its bottom */
+#tilePanelOutput {
+  flex: none;
+  margin: 0;
+  padding: 4px 10px;
+  border-top: 1px solid var(--line);
 }
 /* the sample tile panel down the left, its details, and a shape dragged out of it */
 .sampleTilePanel {

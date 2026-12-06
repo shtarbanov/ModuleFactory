@@ -26,7 +26,7 @@ const sampleModal = windowModal.create({
   buttonFont: '500 14px Inter, system-ui, sans-serif',
   noteFont: '12px Inter, system-ui, sans-serif',
   onClose: () => {
-    $('lastChoice').textContent = 'The modal window closed.';
+    $('windowModalOutput').textContent = 'The modal window closed.';
   }
 });
 sampleModal.body.innerHTML =

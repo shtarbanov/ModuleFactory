@@ -1,7 +1,7 @@
-/* A sample tile panel (tilePanel/) down the left of the bare page, with shapes for tiles:
-   click one for its details (a large drawing that can be dragged out too), Enter or Space adds
-   it, drag it among its section to rearrange, or past the panel's edge onto the page, where it
-   is put down; the line under the heading says what happened. */
+/* A sample tile panel (tilePanel/) down the left of the bare page, with shapes for tiles: click one
+   for its details (a large drawing that can be dragged out too), Enter or Space adds it, drag it
+   among its section to rearrange, or past the panel's edge onto the page, where it is put down; a
+   line at the bottom of the panel says what happened. */
 const sampleShape = (key, title, drawing) => ({
   key,
   title,
@@ -28,8 +28,9 @@ const SAMPLE_SECTIONS = [
   }
 ];
 const sampleTiles = Object.fromEntries(SAMPLE_SECTIONS.flatMap(s => s.tiles).map(t => [t.key, t]));
+// what was last done, in a line at the bottom of the panel (made once the panel is)
 const said = text => {
-  $('lastChoice').textContent = text;
+  $('tilePanelOutput').textContent = text;
 };
 // a shape following the pointer while a tile is dragged out, put down where it is let go
 let draggedShape = null;
@@ -101,3 +102,7 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   },
   onDetailsResize: height => said('Details: ' + height + ' px high')
 });
+const tilePanelOutput = document.createElement('p');
+tilePanelOutput.className = 'sampleOutput';
+tilePanelOutput.id = 'tilePanelOutput';
+sampleTilePanel.element.append(tilePanelOutput);

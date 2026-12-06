@@ -19,7 +19,7 @@ const samplePanZoom = panZoomView.create({
   fitMaxZoom: 2,
   panningClass: 'panning',
   onChange: view =>
-    ($('lastChoice').textContent =
+    ($('panZoomViewOutput').textContent =
       'View: x ' +
       Math.round(view.x) +
       ', y ' +
@@ -27,7 +27,8 @@ const samplePanZoom = panZoomView.create({
       ', zoom ' +
       view.zoom.toFixed(2)),
   onPinchStart: () => {},
-  onPanEnd: moved => moved || ($('lastChoice').textContent = 'A press on the drawing, not moved')
+  onPanEnd: moved =>
+    moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved')
 });
 $('samplePanZoom')
   .querySelector('svg')

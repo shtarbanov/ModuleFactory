@@ -81,15 +81,18 @@ const moduleRecorder = (() => {
   /* The modules engaged with: on a press, click, key, wheel or right-click on the page (not on the
      Module Inspector), every module the action involves: the one with the innermost element
      around the event's target, and those the page made, or changed with one of their inputs,
-     while it answered the event (but closing or hiding one, which a press elsewhere does). The
-     window's Undo button engages the window and the editor in it. A module's elements are those
+     while it answered the event (but closing or hiding one, which a press elsewhere does). A
+     press on the page's own control (in no module) engages only the modules it makes or shows
+     (none of their elements seen before, one after): the Message button the modal window, but a
+     component type the schedule window loads none, open or not. The window's Undo button engages
+     the window and the editor in it. A module's elements are those
      it was given (but its parent, the element it is put in, which is another's or the page's),
      those it returns, and those added to the page while its own functions ran; an element keeps
      the first module that had it. */
   const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
   const elementOwners = new Map(); // element → module name
-  let changed = null; // the modules made or changed while the page answers an event, in order
+  let changed = null; // the modules changed while the page answers an event: { name, shows }
   // true only while the event is being answered (not while a timer, an animation, runs meanwhile)
   let answering = false;
   const addedNodes = new MutationObserver(() => {});
@@ -103,17 +106,23 @@ const moduleRecorder = (() => {
     )
       elementOwners.set(element, name);
   };
+  const seen = element => element.isConnected && element.checkVisibility();
+  const isSeen = name =>
+    [...elementOwners].some(([element, owner]) => owner === name && seen(element));
   /* A module's function, wrapped: what it adds to the page is the module's, and when it changes
-     the module (`changes`), the module is noted as changed. */
-  function watched(name, func, changes) {
+     the module (`changes`), the module is noted as changed, and whether that showed it: making
+     it (`makes`), or none of its elements seen before and one after. */
+  function watched(name, func, changes, makes = false) {
     return function (...args) {
-      if (changes && answering && !changed.includes(name)) changed.push(name);
+      const noted = changes && answering,
+        seenBefore = noted && !makes && isSeen(name);
       addedNodes.takeRecords();
       try {
         return func.apply(this, args);
       } finally {
         for (const record of addedNodes.takeRecords())
           for (const node of record.addedNodes) own(name, node);
+        if (noted) changed.push({ name, shows: makes || (!seenBefore && isSeen(name)) });
       }
     };
   }
@@ -137,7 +146,10 @@ const moduleRecorder = (() => {
         answering = true;
         setTimeout(() => {
           answering = false;
-          const engaged = [...new Set([ownerAround(target), ...changed].filter(Boolean))];
+          const owner = ownerAround(target),
+            // on the page's own control, only the modules it made or showed
+            counted = changed.filter(change => owner || change.shows).map(change => change.name),
+            engaged = [...new Set([owner, ...counted].filter(Boolean))];
           changed = null;
           if (engaged.length) onEngaged(engaged);
         });
@@ -188,6 +200,7 @@ const moduleRecorder = (() => {
         onMade(name);
         return result;
       },
+      true,
       true
     );
   }

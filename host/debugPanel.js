@@ -1,10 +1,11 @@
-/* Debugging panel: the panel down the right of the bare page (the Debugging button), holding the
-   tools for trying the modules, one above the other: the checklist turning each module on or off
-   (moduleSwitches.js) and each module's inputs and outputs (moduleInspector.js). Whether it is
-   open is kept in this browser (localStorage), so it stays open when a change in the checklist
-   reloads the page; a help demo page (?demo=) never opens it. */
+/* Debugging panel: the panel down the right of the bare page, opened by the small button in the
+   top right corner, holding the tools for trying the modules, one above the other: the checklist
+   turning each module on or off (moduleSwitches.js) and each module's inputs and outputs
+   (moduleInspector.js). It opens again after the reload a change in the checklist makes
+   (sessionStorage, read and then forgotten); refreshing the page leaves it closed. */
 const debugPanel = (() => {
-  const STORAGE_KEY = 'pneumaticStudioModules.debugPanelOpen';
+  // set just before the checklist reloads the page
+  const STORAGE_KEY = 'pneumaticStudioModules.reopenDebugPanel';
   const panel = $('debugPanel'),
     button = $('showDebugPanel');
 
@@ -12,18 +13,14 @@ const debugPanel = (() => {
     panel.hidden = !open;
     document.body.classList.toggle('debugPanelOpen', open);
     button.setAttribute('aria-pressed', String(open));
-    localStorage.setItem(STORAGE_KEY, String(open));
     if (open) moduleInspector.show();
     return open;
   }
 
   button.addEventListener('click', () => toggle());
   $('closeDebugPanel').addEventListener('click', () => toggle(false));
-  if (
-    !new URLSearchParams(location.search).has('demo') &&
-    localStorage.getItem(STORAGE_KEY) === 'true'
-  )
-    toggle(true);
+  if (sessionStorage.getItem(STORAGE_KEY)) toggle(true);
+  sessionStorage.removeItem(STORAGE_KEY);
 
-  return { toggle };
+  return { toggle, reopenAfterReload: () => sessionStorage.setItem(STORAGE_KEY, 'true') };
 })();

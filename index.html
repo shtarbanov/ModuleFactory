@@ -53,10 +53,21 @@
       <button id="openWindowBelow">Options</button>
       <button id="openWindowModal">Message</button>
       <button id="showToast">Toast</button>
-      <button id="showDebugPanel" aria-pressed="false">Debugging</button>
     </div>
     <div class="samplePanZoom" id="samplePanZoom" aria-label="Sample drawing to pan and zoom"></div>
     <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+    <button
+      class="showDebugPanel"
+      id="showDebugPanel"
+      aria-label="Debugging"
+      title="Debugging"
+      aria-pressed="false"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="8" y="6" width="8" height="14" rx="4" />
+        <path d="M12 10v10M8 12H4M16 12h4M8 17H5M16 17h3M9.5 6.5L7.5 4M14.5 6.5l2-2.5" />
+      </svg>
+    </button>
     <aside class="debugPanel" id="debugPanel" aria-label="Debugging" hidden>
       <div class="debugPanelBar">
         <h2>Debugging</h2>

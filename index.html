@@ -41,8 +41,9 @@
   <body class="debugPanelOpen loading">
     <h1>Module Factory</h1>
     <div class="lastChoice" id="lastChoice"></div>
-    <div class="sampleButtons">
-      <div class="scheduleSample">
+    <div class="samples">
+      <section class="sample" id="scheduleSection">
+        <h2>scheduleEditor <small>in a windowBeside</small></h2>
         <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
           <button data-type="pump" aria-pressed="true">Pump</button>
           <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
@@ -50,13 +51,32 @@
           <button data-type="syringe" aria-pressed="false">Syringe</button>
         </div>
         <button id="openWindow">Schedule</button>
-      </div>
-      <button id="openWindowBelow">Options</button>
-      <button id="openWindowModal">Message</button>
-      <button id="showToast">Toast</button>
+      </section>
+      <section class="sample" id="optionsSection">
+        <h2>windowBeside</h2>
+        <button id="openWindowBelow">Options</button>
+      </section>
+      <section class="sample" id="messageSection">
+        <h2>windowModal</h2>
+        <button id="openWindowModal">Message</button>
+      </section>
+      <section class="sample" id="toastSection">
+        <h2>toastMessage</h2>
+        <button id="showToast">Toast</button>
+      </section>
+      <section class="sample" id="panZoomSection">
+        <h2>panZoomView</h2>
+        <div
+          class="samplePanZoom"
+          id="samplePanZoom"
+          aria-label="Sample drawing to pan and zoom"
+        ></div>
+      </section>
+      <section class="sample" id="componentSection">
+        <h2>contextualToolbar <small>and rightClickMenu</small></h2>
+        <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+      </section>
     </div>
-    <div class="samplePanZoom" id="samplePanZoom" aria-label="Sample drawing to pan and zoom"></div>
-    <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
     <button
       class="showDebugPanel"
       id="showDebugPanel"

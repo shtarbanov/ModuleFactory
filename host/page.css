@@ -1,7 +1,7 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
-   sample buttons (Schedule with the kind of component above it, Options, Message, Toast) in a
-   column, the sample drawing to pan and zoom, the sample component the sample toolbar belongs
-   to, and the sample tile panel with the shapes dragged out of it. */
+   samples in sections, each under a subheading naming its module (Schedule with the kind of
+   component above it, Options, Message, Toast, the drawing to pan and zoom, the component the
+   sample toolbar belongs to), and the sample tile panel with the shapes dragged out of it. */
 body {
   margin: 0;
   /* the left side is kept for the sample tile panel */
@@ -35,28 +35,52 @@ body.loading {
 body.withoutTilePanel {
   padding-left: 20px;
 }
-.sampleButtons button {
+/* the samples: sections one under another (the windows opening beside their buttons do not
+   cover another sample), each under its module's name */
+.samples {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 420px;
+  margin-top: 16px;
+}
+.sample {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sample h2 {
+  margin: 0;
+  padding-bottom: 4px;
+  align-self: stretch;
+  border-bottom: 1px solid var(--line);
+  font:
+    600 13px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.sample h2 small {
+  color: var(--muted);
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 400;
+}
+.sample > button {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--bg);
   cursor: pointer;
 }
-/* the Schedule button, with the kind of component its schedule is for above it (where the
-   schedule window does not cover it): a small segmented choice, not buttons like the samples' */
-.scheduleSample {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
+/* the kind of component the schedule is for, above the Schedule button (where the schedule
+   window does not cover it): a small segmented choice, not buttons like the samples' */
 .typePicker {
   display: flex;
   padding: 2px;
   border-radius: 6px;
   background: var(--panel);
 }
-.sampleButtons .typePicker button {
+.typePicker button {
   padding: 1px 8px;
   border: 0;
   border-radius: 4px;
@@ -64,24 +88,16 @@ body.withoutTilePanel {
   color: var(--muted);
   font-size: 12px;
 }
-.sampleButtons .typePicker button[aria-pressed='true'] {
+.typePicker button[aria-pressed='true'] {
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 0 0 1px var(--line);
-}
-.sampleButtons {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 24px;
 }
 /* the sample pan and zoom view: a drawing in a box, with its Fit button in a corner */
 .samplePanZoom {
   position: relative;
   width: 300px;
   height: 180px;
-  margin-top: 24px;
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
@@ -116,8 +132,8 @@ body.withoutTilePanel {
   --level: 0%;
   width: 90px;
   height: 90px;
-  margin-top: 120px;
-  margin-left: 520px;
+  /* room above for its toolbar */
+  margin: 132px 0 0 40px;
   border: 2px solid var(--line);
   border-radius: 8px;
   background: linear-gradient(to top, var(--panel) var(--level), transparent var(--level));

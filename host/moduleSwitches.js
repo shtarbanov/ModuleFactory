@@ -25,7 +25,8 @@ const moduleSwitches = (() => {
     { name: 'panZoomView' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
-  /* Each sample: its script, the modules it needs, and the page elements it uses. */
+  /* Each sample: its script, the modules it needs, and the page elements it uses (its section
+     under a subheading, hidden with it). */
   const SAMPLES = [
     {
       script: 'host/helpDemo.js',
@@ -35,7 +36,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleContentForScheduleWindowBeside.js',
       modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu'],
-      elements: ['typePicker', 'openWindow']
+      elements: ['scheduleSection']
     },
     {
       script: 'host/_sampleEntriesForRightClickMenu.js',
@@ -45,7 +46,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleToolbarForComponent.js',
       modules: ['contextualToolbar'],
-      elements: ['sampleComponent']
+      elements: ['componentSection']
     },
     {
       script: 'host/_sampleTilesForShapesPanel.js',
@@ -55,22 +56,22 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleContentForOptionsWindowBeside.js',
       modules: ['windowBeside'],
-      elements: ['openWindowBelow']
+      elements: ['optionsSection']
     },
     {
       script: 'host/_sampleContentForMessageWindowModal.js',
       modules: ['windowModal'],
-      elements: ['openWindowModal']
+      elements: ['messageSection']
     },
     {
       script: 'host/_sampleOptionsForToastMessage.js',
       modules: ['toastMessage'],
-      elements: ['showToast']
+      elements: ['toastSection']
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',
       modules: ['panZoomView'],
-      elements: ['samplePanZoom']
+      elements: ['panZoomSection']
     },
     { script: 'host/_sampleOptionsForTooltips.js', modules: ['tooltips'], elements: [] }
   ];

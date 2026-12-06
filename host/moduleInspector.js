@@ -104,9 +104,11 @@ const moduleInspector = (() => {
   const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
 
   /* The module engaged with: on a press, click, key, wheel or right-click on the page (not on the
-     debugging panel), the module with the innermost element around the event's target; else the
-     first module the page made, or changed with one of its inputs, while it answered the event
-     (but closing or hiding one, which a press elsewhere does). A module's elements are those it
+     debugging panel), the module with the innermost element around the event's target, unless the
+     page changed, with one of its inputs, a module inside that one (the window's Undo button
+     changes the editor in it): then that inner module; else the first module the page made, or
+     changed with one of its inputs, while it answered the event (but closing or hiding one, which
+     a press elsewhere does). A module's elements are those it
      was given (but its parent, the element it is put in, which is another's or the page's), those
      it returns, and those added to the page while its own functions ran; an element keeps the
      first module that had it. */
@@ -145,6 +147,14 @@ const moduleInspector = (() => {
       if (elementOwners.has(element)) return elementOwners.get(element);
     return null;
   };
+  // whether module `inner` has an element inside one of module `outer`'s
+  const isInside = (inner, outer) =>
+    [...elementOwners].some(([element, owner]) => {
+      if (owner !== inner) return false;
+      for (let around = element.parentElement; around; around = around.parentElement)
+        if (elementOwners.get(around) === outer) return true;
+      return false;
+    });
   for (const type of ENGAGING_EVENTS)
     window.addEventListener(
       type,
@@ -158,7 +168,9 @@ const moduleInspector = (() => {
           return;
         changed = [];
         setTimeout(() => {
-          const engaged = ownerAround(target) || changed[0];
+          const owner = ownerAround(target),
+            inner = owner && changed.find(name => name !== owner && isInside(name, owner)),
+            engaged = inner || owner || changed[0];
           changed = null;
           if (engaged) onEngaged(engaged);
         });

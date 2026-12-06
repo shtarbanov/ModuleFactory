@@ -1,6 +1,6 @@
-/* Module inspector (moduleInspector.js): the inputs and outputs part of the debugging panel
-   (debugPanel.css), under the module checklist: the inputs and the outputs as small tiles, the
-   box with a tile's details, and a tile's code with its line marked. */
+/* Module inspector (moduleInspector.js): the lower part of the debugging panel (debugPanel.css),
+   under the module checklist: the settings, inputs and outputs as small tiles, the box with a
+   tile's details, and a tile's code with its line marked. */
 .moduleInspector {
   flex: 1;
   min-height: 0;
@@ -11,6 +11,9 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+.moduleInspector h2 small {
+  font-weight: 400;
 }
 .moduleInspector h2:first-child {
   margin-top: 0;

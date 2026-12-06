@@ -1,11 +1,13 @@
-/* Module inspector: the inputs and outputs part of the debugging panel (debugPanel.js), under the
-   module checklist. For the module picked there (pick(name)) it shows its inputs and its outputs
-   (what it returned) as small tiles; on a tile, a box shows what it is and its value, the value
-   being the one the page's sample gave. A press on a tile shows its code in place of the tiles,
-   its line marked: for an input, where the sample gave it; for an output, where the module makes
-   it. They are read when the sample makes the module, by wrapping each module's entry function
-   (the modules themselves are not changed), so it is loaded after the modules and before the
-   samples. */
+/* Module inspector: the lower part of the debugging panel (debugPanel.js), under the module
+   checklist. It shows the module picked there (pick(name)) as a block in a diagram, its
+   connections as small tiles in three groups: settings (what it is made with but functions),
+   inputs (the functions it returns, which the page calls) and outputs (the functions it is made
+   with, which it calls on the page, and the rest it returns, such as its element). On a tile, a
+   box shows what it is and its value, the one the page's sample gave; a press on it shows its
+   code in place of the tiles, its line marked: where the sample gives it, or where the module
+   makes it. They are read when the sample makes the module, by wrapping each module's entry
+   function (the modules themselves are not changed), so it is loaded after the modules and
+   before the samples. */
 const moduleInspector = (() => {
   /* Each module: its global and the function a page calls. */
   const MODULES = [
@@ -119,7 +121,7 @@ const moduleInspector = (() => {
      on a press (or Enter) */
   const part = document.createElement('section');
   part.className = 'moduleInspector';
-  part.setAttribute('aria-label', 'Inputs and outputs of the modules');
+  part.setAttribute('aria-label', 'Settings, inputs and outputs of the module');
   const panel = document.getElementById('debugPanel');
   panel.append(part);
 
@@ -254,20 +256,15 @@ const moduleInspector = (() => {
     return { file: main, line: keyLine };
   }
 
-  /* The tiles of one list; each keeps its details for the hover box and where its code is. */
+  /* The tiles of one group, each { key, value, code }; each keeps its details for the hover box
+     and where its code is. */
   let tileDetails = [];
-  const tiles = (entries, codeOf) =>
-    entries.length
+  const tiles = items =>
+    items.length
       ? '<div class="moduleInspectorTiles">' +
-        entries
-          .map(entry => {
-            const [key, value] = entry;
-            tileDetails.push({
-              name: key,
-              kind: kindOf(value),
-              details: detailsOf(value),
-              code: () => codeOf(entry)
-            });
+        items
+          .map(({ key, value, code }) => {
+            tileDetails.push({ name: key, kind: kindOf(value), details: detailsOf(value), code });
             return (
               '<span class="moduleInspectorTile" tabindex="0" data-tile="' +
               (tileDetails.length - 1) +
@@ -280,30 +277,51 @@ const moduleInspector = (() => {
         '</div>'
       : '<p>None</p>';
 
+  /* A module seen as a block in a diagram: its settings (what it is made with but functions),
+     its inputs (the functions it returns, which the page calls) and its outputs (the functions
+     it is made with, which it calls on the page, and the rest it returns, such as its element). */
+  function groupsOf(name, record) {
+    const given = ([key, value, fromOptions]) => ({
+        key,
+        value,
+        code: () =>
+          record.calledFrom ? inputCode(record.calledFrom, key, fromOptions) : outputCode(name, key)
+      }),
+      returned = ([key, value]) => ({ key, value, code: () => outputCode(name, key) }),
+      isFunction = ([, value]) => typeof value === 'function';
+    return [
+      ['Settings', 'set when it is made', record.inputs.filter(e => !isFunction(e)).map(given)],
+      ['Inputs', 'the page calls them', record.outputs.filter(isFunction).map(returned)],
+      [
+        'Outputs',
+        'it calls them on the page, or hands them back',
+        [
+          ...record.inputs.filter(isFunction).map(given),
+          ...record.outputs.filter(e => !isFunction(e)).map(returned)
+        ]
+      ]
+    ];
+  }
+
   function show() {
     const records = made[picked],
       first = records[0];
-    const name = picked;
     tileDetails = [];
     viewingCode = false;
     hideDetails();
     part.innerHTML = first
-      ? '<h2>Inputs of ' +
-        name +
-        '</h2>' +
-        tiles(first.inputs, ([key, , fromOptions]) =>
-          first.calledFrom ? inputCode(first.calledFrom, key, fromOptions) : outputCode(name, key)
-        ) +
-        '<h2>Outputs of ' +
-        name +
-        '</h2>' +
-        tiles(first.outputs, ([key]) => outputCode(name, key)) +
+      ? groupsOf(picked, first)
+          .map(
+            ([title, meaning, items]) =>
+              '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(items)
+          )
+          .join('') +
         (records.length > 1
           ? '<p>Made ' + records.length + ' times on this page; the values are from the first.</p>'
           : '')
       : '<h2>' +
         picked +
-        '</h2><p>Not made on this page: its inputs and outputs show once its sample makes it.</p>';
+        '</h2><p>Not made on this page: its settings, inputs and outputs show once its sample makes it.</p>';
   }
 
   /* The hover box: a tile's name, what it is and its value, beside the tile */

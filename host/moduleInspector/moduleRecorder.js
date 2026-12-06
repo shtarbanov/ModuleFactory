@@ -24,6 +24,7 @@ const moduleRecorder = (() => {
     'tooltips',
     'toastMessage',
     'panZoomView',
+    'sidePanel',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
 

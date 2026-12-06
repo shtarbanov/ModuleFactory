@@ -1,0 +1,50 @@
+/* Side panel (sidePanel.js): the container as a grid of the panel, the splitter and the area, the
+   panel on the left or (sidePanelRight) on the right, and the splitter's look. The widths and
+   colors are the host's, set by the script. */
+.sidePanel {
+  display: grid;
+  grid-template-columns: var(--sidePanel-width) var(--sidePanel-splitter-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sidePanel > .sidePanelPanel {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.sidePanel > .sidePanelSplitter {
+  grid-column: 2;
+  grid-row: 1;
+}
+.sidePanel > .sidePanelArea {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+}
+.sidePanel.sidePanelRight {
+  grid-template-columns: minmax(0, 1fr) var(--sidePanel-splitter-width) var(--sidePanel-width);
+}
+.sidePanel.sidePanelRight > .sidePanelPanel {
+  grid-column: 3;
+}
+.sidePanel.sidePanelRight > .sidePanelArea {
+  grid-column: 1;
+}
+.sidePanelSplitter {
+  position: relative;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--sidePanel-line);
+}
+/* presses a little beyond the thin line still reach it */
+.sidePanelSplitter::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
+.sidePanelSplitter:hover,
+.sidePanelSplitter.active,
+.sidePanelSplitter:focus-visible {
+  background: var(--sidePanel-active);
+  outline: none;
+}

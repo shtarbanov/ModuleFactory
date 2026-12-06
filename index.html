@@ -5,7 +5,8 @@
      windowModal/ (a window in the middle of the page, blocking it), rightClickMenu/ (a
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
-     message near the top), panZoomView/ (a drawing to pan and zoom) and demoPlayer/ (the help
+     message near the top), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
+     area, with a splitter to resize and collapse it) and demoPlayer/ (the help
      demos' player). Each module's main script says how a page uses it. host/ is a bare page that
      puts them together to try them, with the Module Inspector (host/moduleInspector/) holding
      the checklist turning each module on or off (moduleSwitches.js) and the picked modules as
@@ -33,6 +34,7 @@
     <link rel="stylesheet" href="tilePanel/tilePanel.css" />
     <link rel="stylesheet" href="tooltips/tooltips.css" />
     <link rel="stylesheet" href="toastMessage/toastMessage.css" />
+    <link rel="stylesheet" href="sidePanel/sidePanel.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
@@ -85,6 +87,27 @@
         ></div>
         <p class="sampleOutput" id="panZoomViewOutput"></p>
       </section>
+      <section class="sample" id="sidePanelSample">
+        <h2>sidePanel</h2>
+        <div class="sampleSidePanelBox" id="sampleSidePanelBox">
+          <div
+            class="sampleSidePanelPanel"
+            id="sampleSidePanelPanel"
+            aria-label="Sample panel"
+          ></div>
+          <div class="sampleSidePanelArea" id="sampleSidePanelArea">The area beside the panel</div>
+        </div>
+        <div
+          class="typePicker sidePanelSidePicker"
+          id="sidePanelSidePicker"
+          role="group"
+          aria-label="Panel side"
+        >
+          <button data-side="left" aria-pressed="true">Left</button>
+          <button data-side="right" aria-pressed="false">Right</button>
+        </div>
+        <p class="sampleOutput" id="sidePanelOutput"></p>
+      </section>
     </div>
     <button
       class="showModuleInspector"
@@ -124,6 +147,7 @@
     <script src="tooltips/tooltips.js"></script>
     <script src="toastMessage/toastMessage.js"></script>
     <script src="panZoomView/panZoomView.js"></script>
+    <script src="sidePanel/sidePanel.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/moduleInspector/moduleRecorder.js"></script>
     <script src="host/sampleComponentTypes.js"></script>

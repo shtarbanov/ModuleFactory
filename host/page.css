@@ -107,6 +107,38 @@ body.withoutTilePanel {
   color: var(--text);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* the sample side panel: a panel of squares beside an area, in a box; its side picker in a row */
+.sampleSidePanelBox {
+  width: 420px;
+  height: 140px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sampleSidePanelPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  padding: 6px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.sampleSquare {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--dot);
+}
+.sampleSidePanelArea {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sidePanelSidePicker {
+  flex-direction: row;
+}
 /* the sample pan and zoom view: a drawing in a box, with its Fit button in a corner */
 .samplePanZoom {
   position: relative;

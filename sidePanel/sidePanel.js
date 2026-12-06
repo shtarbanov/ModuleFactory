@@ -1,0 +1,179 @@
+/* Side panel: the one thing a host page uses. sidePanel.create(options) puts a panel beside an
+   area, on its left or right, with a splitter between them that sets the panel's width: dragging
+   it snaps the width to whole columns (of tiles, say), dragging it nearly shut collapses the panel
+   to a strip, and a double-click opens or collapses it. With the keyboard on the splitter, the
+   arrow pointing away from the panel widens it by a column and the other narrows it (past one
+   column it collapses); Enter or Space opens or collapses it. The panel keeps its width while
+   collapsed, and opens at it again. Like every module it is a block: it knows nothing of the page
+   and takes everything as inputs, with no defaults.
+
+   options:
+     container       the element holding the panel and the area, laid out as a grid by the module
+                     (the host gives it its height)
+     panel           the panel, a child of container
+     area            the area beside the panel, a child of container
+     splitterId      the splitter's id (the module makes the splitter, between panel and area)
+     splitterLabel   the splitter's name for screen readers
+     splitterHint    the splitter's hint
+     hintAttribute   the attribute the hint goes in, for example 'title'
+     side            the panel's side at first: 'left' or 'right'
+     width           the panel's width at first, in pixels (snapped to whole columns)
+     collapsed       whether the panel is collapsed at first
+     minWidth        the narrowest the panel opens, in pixels
+     maxWidth        the widest the panel opens, in pixels
+     collapsedWidth  the panel's width while collapsed, in pixels
+     collapseBelow   a drag to a width under this many pixels collapses the panel
+     splitterWidth   the splitter's width, in pixels (it takes presses a little beyond)
+     columnWidth()   the pixels one more column adds to the panel, read at each change
+     edgeWidth()     the pixels of the panel beyond its columns (padding, a scroll bar), read at
+                     each change: a panel of n columns is n × columnWidth() + edgeWidth() wide
+     colors          line (the splitter), active (the splitter hovered, dragged or focused); any
+                     CSS colors
+     onResize(width, collapsed)  called after each change of width or collapsing (the person's or
+                     the host's; not at first), with the open width in pixels
+   returns:
+     element         the splitter
+     setWidth(pixels)       opens the panel at this width (kept between minWidth and maxWidth)
+     setColumns(count)      opens the panel at the width of this many columns
+     setCollapsed(collapsed)  collapses or opens the panel
+     setSide(side)          puts the panel on 'left' or 'right'; returns the pixels the area moved
+                            sideways on the screen (so the host can keep its content in place)
+     width()          the panel's open width, in pixels (kept while collapsed)
+     columns()        the columns of the open width
+     isCollapsed()    whether the panel is collapsed
+     side()           'left' or 'right'
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is sidePanel/sidePanel.css. */
+const sidePanel = (() => {
+  const SIDES = ['left', 'right'];
+
+  function checkInputs(options) {
+    const needs = name => {
+      throw new Error('A side panel needs ' + name);
+    };
+    if (!(options.container instanceof Element)) needs('container, an element');
+    for (const key of ['panel', 'area'])
+      if (!(options[key] instanceof Element && options[key].parentElement === options.container))
+        needs(key + ', an element in container');
+    for (const key of ['splitterId', 'splitterLabel', 'splitterHint', 'hintAttribute'])
+      if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
+    if (!SIDES.includes(options.side)) needs("side, 'left' or 'right'");
+    if (typeof options.collapsed !== 'boolean') needs('collapsed, true or false');
+    for (const key of [
+      'width',
+      'minWidth',
+      'maxWidth',
+      'collapsedWidth',
+      'collapseBelow',
+      'splitterWidth'
+    ])
+      if (!(options[key] >= 0)) needs(key + ', in pixels');
+    for (const key of ['columnWidth', 'edgeWidth', 'onResize'])
+      if (typeof options[key] !== 'function') needs(key + ', a function');
+    for (const key of ['line', 'active'])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+  }
+
+  function create(options) {
+    checkInputs(options);
+    const { container, panel, area } = options;
+    const splitter = document.createElement('div');
+    splitter.id = options.splitterId;
+    splitter.className = 'sidePanelSplitter';
+    splitter.setAttribute('role', 'separator');
+    splitter.setAttribute('aria-orientation', 'vertical');
+    splitter.setAttribute('aria-label', options.splitterLabel);
+    splitter.setAttribute(options.hintAttribute, options.splitterHint);
+    splitter.tabIndex = 0;
+    panel.after(splitter);
+    container.classList.add('sidePanel');
+    panel.classList.add('sidePanelPanel');
+    area.classList.add('sidePanelArea');
+    container.style.setProperty('--sidePanel-splitter-width', options.splitterWidth + 'px');
+    container.style.setProperty('--sidePanel-line', options.colors.line);
+    container.style.setProperty('--sidePanel-active', options.colors.active);
+
+    const clamp = width => Math.min(options.maxWidth, Math.max(options.minWidth, width));
+    const columnsIn = width =>
+      Math.max(1, Math.round((width - options.edgeWidth()) / options.columnWidth()));
+    const widthFor = count => clamp(count * options.columnWidth() + options.edgeWidth());
+    let side = options.side,
+      openWidth = widthFor(columnsIn(clamp(options.width))),
+      collapsed = options.collapsed;
+
+    function show() {
+      container.style.setProperty(
+        '--sidePanel-width',
+        (collapsed ? options.collapsedWidth : openWidth) + 'px'
+      );
+      container.classList.toggle('sidePanelCollapsed', collapsed);
+      container.classList.toggle('sidePanelRight', side === 'right');
+    }
+    /* Opens at `width` (or collapses), telling the host when anything changed. */
+    function change(width, collapse) {
+      if (width === openWidth && collapse === collapsed) return;
+      openWidth = width;
+      collapsed = collapse;
+      show();
+      options.onResize(openWidth, collapsed);
+    }
+    show();
+
+    let drag = null;
+    splitter.addEventListener('pointerdown', event => {
+      const box = container.getBoundingClientRect();
+      drag = { left: box.left, right: box.right };
+      splitter.classList.add('active');
+      splitter.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    splitter.addEventListener('pointermove', event => {
+      if (!drag) return;
+      // measured from the edge of the container the panel is on
+      const width = side === 'right' ? drag.right - event.clientX : event.clientX - drag.left;
+      if (width < options.collapseBelow) change(openWidth, true);
+      else change(widthFor(columnsIn(clamp(width))), false);
+    });
+    const endDrag = () => {
+      drag = null;
+      splitter.classList.remove('active');
+    };
+    splitter.addEventListener('pointerup', endDrag);
+    splitter.addEventListener('pointercancel', endDrag);
+    splitter.addEventListener('dblclick', () => change(openWidth, !collapsed));
+    splitter.addEventListener('keydown', event => {
+      const wider = side === 'right' ? 'ArrowLeft' : 'ArrowRight',
+        narrower = side === 'right' ? 'ArrowRight' : 'ArrowLeft';
+      if (event.key === wider)
+        change(collapsed ? openWidth : widthFor(columnsIn(openWidth) + 1), false);
+      else if (event.key === narrower) {
+        if (collapsed) return;
+        const count = columnsIn(openWidth);
+        if (count <= 1) change(openWidth, true);
+        else change(widthFor(count - 1), false);
+      } else if (event.key === 'Enter' || event.key === ' ') change(openWidth, !collapsed);
+      else return;
+      event.preventDefault();
+    });
+
+    return {
+      element: splitter,
+      setWidth: pixels => change(clamp(pixels), false),
+      setColumns: count => change(widthFor(Math.max(1, count)), false),
+      setCollapsed: collapse => change(openWidth, !!collapse),
+      setSide(newSide) {
+        if (!SIDES.includes(newSide)) throw new Error("A side panel's side is 'left' or 'right'");
+        const before = area.getBoundingClientRect().left;
+        side = newSide;
+        show();
+        return area.getBoundingClientRect().left - before;
+      },
+      width: () => openWidth,
+      columns: () => columnsIn(openWidth),
+      isCollapsed: () => collapsed,
+      side: () => side
+    };
+  }
+
+  return { create };
+})();

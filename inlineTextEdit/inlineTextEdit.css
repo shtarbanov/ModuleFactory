@@ -11,6 +11,10 @@
   appearance: textfield;
   -moz-appearance: textfield;
 }
+/* its border shows it has the keys: no page's focus ring (input:focus-visible) around it */
+.inlineTextEdit:focus-visible {
+  outline: none;
+}
 .inlineTextEdit[hidden] {
   display: none;
 }

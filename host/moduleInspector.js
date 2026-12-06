@@ -1,13 +1,13 @@
 /* Module inspector: the lower part of the debugging panel (debugPanel.js), under the module
    checklist. It shows the module picked there (pick(name)) as a block in a diagram, its
-   connections as small tiles in three groups: settings (what it is made with but functions),
-   inputs (the functions it returns, which the page calls) and outputs (the functions it is made
-   with, which it calls on the page, and the rest it returns, such as its element). On a tile, a
-   box shows what it is and its value, the one the page's sample gave; a press on it shows its
-   code in place of the tiles, its line marked: where the sample gives it, or where the module
-   makes it. They are read when the sample makes the module, by wrapping each module's entry
-   function (the modules themselves are not changed), so it is loaded after the modules and
-   before the samples. */
+   connections as small tiles in four groups: settings (what it is made with but functions),
+   inputs (the functions it returns that change it), readings (the functions it returns that
+   answer the page) and outputs (the functions it is made with, which it calls on the page, and
+   the rest it returns, such as its element). On a tile, a box shows what it is and its value, the
+   one the page's sample gave; a press on it shows its code in place of the tiles, its line
+   marked: where the sample gives it, or where the module makes it. They are read when the sample
+   makes the module, by wrapping each module's entry function (the modules themselves are not
+   changed), so it is loaded after the modules and before the samples. */
 const moduleInspector = (() => {
   /* Each module: its global and the function a page calls. */
   const MODULES = [
@@ -121,7 +121,7 @@ const moduleInspector = (() => {
      on a press (or Enter) */
   const part = document.createElement('section');
   part.className = 'moduleInspector';
-  part.setAttribute('aria-label', 'Settings, inputs and outputs of the module');
+  part.setAttribute('aria-label', 'Settings, inputs, readings and outputs of the module');
   const panel = document.getElementById('debugPanel');
   panel.append(part);
 
@@ -277,9 +277,16 @@ const moduleInspector = (() => {
         '</div>'
       : '<p>None</p>';
 
+  /* A returned function named by an action (open, setView, showDetails) changes the module: an
+     input. Any other (isOpen, view, pointerToContent, button) is a question it answers: a
+     reading. */
+  const ACTION =
+    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|layout|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus)([A-Z]|$)/;
+
   /* A module seen as a block in a diagram: its settings (what it is made with but functions),
-     its inputs (the functions it returns, which the page calls) and its outputs (the functions
-     it is made with, which it calls on the page, and the rest it returns, such as its element). */
+     its inputs (the returned functions that change it, which the page calls), its readings (the
+     returned functions that answer the page) and its outputs (the functions it is made with,
+     which it calls on the page, and the rest it returns, such as its element). */
   function groupsOf(name, record) {
     const given = ([key, value, fromOptions]) => ({
         key,
@@ -288,10 +295,21 @@ const moduleInspector = (() => {
           record.calledFrom ? inputCode(record.calledFrom, key, fromOptions) : outputCode(name, key)
       }),
       returned = ([key, value]) => ({ key, value, code: () => outputCode(name, key) }),
-      isFunction = ([, value]) => typeof value === 'function';
+      isFunction = ([, value]) => typeof value === 'function',
+      isAction = ([key]) => ACTION.test(key),
+      returnedFunctions = record.outputs.filter(isFunction);
     return [
       ['Settings', 'set when it is made', record.inputs.filter(e => !isFunction(e)).map(given)],
-      ['Inputs', 'the page calls them', record.outputs.filter(isFunction).map(returned)],
+      [
+        'Inputs',
+        'the page calls them to change it',
+        returnedFunctions.filter(isAction).map(returned)
+      ],
+      [
+        'Readings',
+        'the page asks, it answers',
+        returnedFunctions.filter(e => !isAction(e)).map(returned)
+      ],
       [
         'Outputs',
         'it calls them on the page, or hands them back',
@@ -321,7 +339,7 @@ const moduleInspector = (() => {
           : '')
       : '<h2>' +
         picked +
-        '</h2><p>Not made on this page: its settings, inputs and outputs show once its sample makes it.</p>';
+        '</h2><p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>';
   }
 
   /* The hover box: a tile's name, what it is and its value, beside the tile */

@@ -1,6 +1,6 @@
 /* Help demos: with ?demo=<key> (one of scheduleEditorDemos, in scheduleEditor/) the page shows
    only the schedule window's timeline and plays that demo over and over with the demo player
-   (demoPlayer/). ?type= picks the component (pump by default). help.html shows each demo in a
+   (demoPlayer/). ?type= picks the component (pump by default). scheduleEditorHelp.html shows each demo in a
    frame. */
 function playHelpDemo(key) {
   const demo = scheduleEditorDemos.find(d => d.key === key);

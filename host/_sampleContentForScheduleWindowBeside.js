@@ -2,7 +2,7 @@
    (windowBeside/), with its own right-click menu (rightClickMenu/), the sample schedule
    (sampleSchedule.js) and its run (sampleScheduleRun.js); the kinds of component under the button
    pick the component. The window is closed when the page loads. ?demo=<key> plays one of the
-   editor's help demos instead (helpDemo.js). */
+   editor's help demos instead (scheduleEditorHelpDemos.js). */
 const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
   parent: document.body,
@@ -16,7 +16,7 @@ const scheduleWindow = windowBeside.create({
       icon: icon(
         '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.3v.2"/>'
       ),
-      onClick: () => open('help.html?type=' + sampleSchedule.typeKey())
+      onClick: () => open('scheduleEditorHelp.html?type=' + sampleSchedule.typeKey())
     },
     {
       name: 'fit',

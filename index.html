@@ -14,7 +14,7 @@
      moduleRecorder.js). PneumaticStudio copies the
      module folders (developerScripts/copyModules.mjs there). Scripts share one global scope and
      load in the order below; the samples are loaded by moduleSwitches.js, only for the
-     modules checked in its list. ?demo=<key> plays one help demo (host/helpDemo.js). -->
+     modules checked in its list. ?demo=<key> plays one help demo (host/scheduleEditorHelpDemos.js). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="sidePanel/sidePanel.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
-    <link rel="stylesheet" href="host/helpDemo.css" />
+    <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css" />
     <link rel="stylesheet" href="host/moduleInspector/moduleInspector.css" />
     <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css" />
   </head>
@@ -150,7 +150,7 @@
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
     <script src="host/sampleScheduleRun.js"></script>
-    <script src="host/main.js"></script>
+    <script src="host/pageHelpers.js"></script>
     <script src="host/moduleInspector/moduleSources.js"></script>
     <script src="host/moduleInspector/moduleBlocks.js"></script>
     <script src="host/moduleInspector/moduleInspector.js"></script>

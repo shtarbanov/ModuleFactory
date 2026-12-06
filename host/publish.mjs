@@ -1,11 +1,11 @@
 /* Publish: what to send, and what to remove, when the Module Factory is republished to its
    claude.ai artifact.
-     node host/publish.mjs              writes host/sources.js, then lists the files
+     node host/publish.mjs              writes host/pageSources.js, then lists the files
      node host/publish.mjs --published  after publishing: remembers the last commit as published
-   host/sources.js holds the text of every script of the page (each module's and host's, any
+   host/pageSources.js holds the text of every script of the page (each module's and host's, any
    folder down), for the Module Inspector's descriptions and code: it reads a file with fetch(),
    and where a page cannot fetch its own files (the published artifact's frame) it loads
-   host/sources.js with a script tag instead. The files listed are those changed since the last
+   host/pageSources.js with a script tag instead. The files listed are those changed since the last
    published commit (committed or not), kept in .lastPublishedCommit (not in git: it is about this
    machine's publishing). Every file of the page counts, but these developer scripts (.mjs) and
    dotfiles. */
@@ -15,7 +15,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
-const SOURCES = 'host/sources.js';
+const SOURCES = 'host/pageSources.js';
 const RECORD = join(root, '.lastPublishedCommit');
 // (git's warnings, such as about line endings, are left out of the output.)
 const git = (...args) =>

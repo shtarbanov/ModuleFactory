@@ -32,7 +32,7 @@ const moduleSwitches = (() => {
      under a subheading, hidden with it). */
   const SAMPLES = [
     {
-      script: 'host/helpDemo.js',
+      script: 'host/scheduleEditorHelpDemos.js',
       modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'demoPlayer'],
       elements: []
     },

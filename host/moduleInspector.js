@@ -17,6 +17,7 @@ const moduleInspector = (() => {
     'tilePanel',
     'tooltips',
     'toastMessage',
+    'panZoomView',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
   // log entries kept for each module, oldest dropped first

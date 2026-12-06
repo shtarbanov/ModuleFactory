@@ -1,0 +1,37 @@
+/* A sample pan and zoom view (panZoomView/): a box with a drawing that a press drags around, the
+   wheel or a pinch zooms, and Fit shows whole; what changed is said above. */
+const samplePanZoomBox = { x1: -120, y1: -70, x2: 120, y2: 70 };
+$('samplePanZoom').innerHTML =
+  '<svg aria-hidden="true"><g id="samplePanZoomContent">' +
+  '<rect x="-120" y="-70" width="240" height="140" rx="10"/>' +
+  '<circle cx="-60" cy="0" r="30"/><rect x="20" y="-30" width="60" height="60"/>' +
+  '<path d="M-120 0H120M0 -70V70"/></g></svg>' +
+  '<button id="samplePanZoomFit" type="button">Fit</button>';
+const samplePanZoom = panZoomView.create({
+  surface: $('samplePanZoom').querySelector('svg'),
+  content: $('samplePanZoomContent'),
+  start: { x: 150, y: 90, zoom: 1 },
+  minZoom: 0.25,
+  maxZoom: 4,
+  wheelSpeed: 0.0015,
+  pinchWheelSpeed: 0.01,
+  fitMargin: 16,
+  fitMaxZoom: 2,
+  panningClass: 'panning',
+  onChange: view =>
+    ($('lastChoice').textContent =
+      'View: x ' +
+      Math.round(view.x) +
+      ', y ' +
+      Math.round(view.y) +
+      ', zoom ' +
+      view.zoom.toFixed(2)),
+  onPinchStart: () => {},
+  onPanEnd: moved => moved || ($('lastChoice').textContent = 'A press on the drawing, not moved')
+});
+$('samplePanZoom')
+  .querySelector('svg')
+  .addEventListener('pointerdown', event => {
+    if (event.button === 0 || event.button === 1) samplePanZoom.startPan(event);
+  });
+$('samplePanZoomFit').addEventListener('click', () => samplePanZoom.fit(samplePanZoomBox));

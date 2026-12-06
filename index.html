@@ -4,8 +4,8 @@
      editor), windowBeside/ (a window beside a button), windowModal/ (a window in the middle
      of the page, blocking it), rightClickMenu/ (a right-click menu),
      contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a panel of tiles with
-     details), tooltips/ (hints near the pointer), toastMessage/ (a short message near the top)
-     and demoPlayer/ (the help demos' player). Each
+     details), tooltips/ (hints near the pointer), toastMessage/ (a short message near the top),
+     panZoomView/ (a drawing to pan and zoom) and demoPlayer/ (the help demos' player). Each
      module's main script says how a page uses it. host/ is a bare page that puts them together to
      try them, with a panel showing each module's inputs and outputs (host/moduleInspector.js);
      PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
@@ -40,7 +40,7 @@
     <p>
       PneumaticStudio's modules on a bare page, with sample data. Nothing here changes the app.
       Right-click the page for the sample menu; click the box for its toolbar; the panel on the
-      left holds sample tiles; Options opens a window below its button; Message a modal window; Toast a short message; Inputs and outputs shows what each module is given and gives back.
+      left holds sample tiles; Options opens a window below its button; Message a modal window; Toast a short message; drag, wheel or pinch the drawing to pan and zoom it; Inputs and outputs shows what each module is given and gives back.
     </p>
     <p id="lastChoice"></p>
     <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
@@ -56,6 +56,7 @@
       <button id="showToast">Toast</button>
       <button id="showModuleInspector" aria-pressed="false">Inputs and outputs</button>
     </div>
+    <div class="samplePanZoom" id="samplePanZoom" aria-label="Sample drawing to pan and zoom"></div>
     <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
     <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="Shapes"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
@@ -75,6 +76,7 @@
     <script src="tilePanel/tilePanel.js"></script>
     <script src="tooltips/tooltips.js"></script>
     <script src="toastMessage/toastMessage.js"></script>
+    <script src="panZoomView/panZoomView.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/moduleInspector.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
@@ -88,6 +90,7 @@
     <script src="host/sampleWindowBelow.js"></script>
     <script src="host/sampleWindowModal.js"></script>
     <script src="host/sampleToastMessage.js"></script>
+    <script src="host/samplePanZoomView.js"></script>
     <script src="host/pageTooltips.js"></script>
   </body>
 </html>

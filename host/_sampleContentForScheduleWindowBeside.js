@@ -1,7 +1,8 @@
 /* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
    (windowBeside/), with its own right-click menu (rightClickMenu/), the sample schedule
-   (sampleSchedule.js) and its run (scheduleRun.js); the type picker beside the button picks the component.
-   ?demo=<key> plays one of the editor's help demos instead (helpDemo.js). */
+   (sampleSchedule.js) and its run (scheduleRun.js); the kinds of component under the button pick
+   the component. The window is closed when the page loads. ?demo=<key> plays one of the editor's
+   help demos instead (helpDemo.js). */
 const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
   parent: document.body,
@@ -161,5 +162,5 @@ $('openWindow').addEventListener('click', () => {
 
 setComponentType('pump');
 const demoKey = new URLSearchParams(location.search).get('demo');
+// closed until the ScheduleEditor button is pressed (but on a help demo page)
 if (demoKey) playHelpDemo(demoKey);
-else scheduleWindow.open(() => $('openWindow'));

@@ -1,6 +1,6 @@
 /* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
    on or off, and a press on a module's name picks it for the blocks below (moduleBlocks.js);
-   engaging with the page (pressing, a key, the wheel) picks every module the action involves
+   engaging with the page (pressing, double-clicking, a key, the wheel) picks every module the action involves
    (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
    which then runs only the samples whose modules are all on, in the order below, and hides the
    buttons and areas of the others. What is off, and the modules picked, are carried through that

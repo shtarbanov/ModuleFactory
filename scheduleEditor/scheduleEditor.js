@@ -6,8 +6,9 @@
    change anything (onViewChange).
    Undo, running the schedule and the window around it belong to the host. Besides its own
    elements, it listens on the document only to close its Repeat dropdown (Escape, a press outside
-   it). An Escape it uses (closing the dropdown or the length box) is marked with preventDefault(), so a host
-   that closes its window on Escape should skip events with defaultPrevented.
+   it). An Escape it uses (closing the dropdown) is marked with preventDefault(), as the textBox
+   marks its own, so a host that closes its window on Escape should skip events with
+   defaultPrevented.
 
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.
@@ -54,7 +55,7 @@
                            one cycle), or null for none
      redraw()              draws it again
      setHeight(height)     another timeline height in pixels; it draws again by itself
-     closePopups()         closes the length box (keeping what was typed) and the menus
+     closePopups()         closes the textBox (keeping what was typed) and the menus
      elements()            the editor's elements: timeline, wave (the SVG drawing), runButton…
      layout()              where things are drawn, in pixels from the timeline's top left:
                            { y(state), base, margin { left, right, top, bottom }, plotWidth }
@@ -95,7 +96,7 @@ const scheduleEditor = (() => {
     redraw: draw,
     // another timeline height in pixels (the host's window was resized); it draws again by itself
     setHeight: height => scheduleEditorView.setHeight(height),
-    // closes the length box (keeping what was typed) and the menus
+    // closes the textBox (keeping what was typed) and the menus
     closePopups() {
       scheduleEditorLengthBox.close(true);
       scheduleEditorMenus.closeRepeatMenu();

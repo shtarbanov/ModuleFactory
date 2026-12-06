@@ -1,8 +1,8 @@
 /* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
-   (windowBeside/), with its own right-click menu (rightClickMenu/), the sample schedule
-   (sampleSchedule.js) and its run (sampleScheduleRun.js); the kinds of component under the button
-   pick the component. The window is closed when the page loads. ?demo=<key> plays one of the
-   editor's help demos instead (scheduleEditorHelpDemos.js). */
+   (windowBeside/), with its own right-click menu (rightClickMenu/) and box for typing a length
+   (inlineTextEdit/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
+   the kinds of component under the button pick the component. The window is closed when the page
+   loads. ?demo=<key> plays one of the editor's help demos instead (scheduleEditorHelpDemos.js). */
 const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
   parent: document.body,

@@ -115,6 +115,8 @@ const moduleInspector = (() => {
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
   const elementOwners = new Map(); // element → module name
   let changed = null; // the modules made or changed while the page answers an event, in order
+  // true only while the event is being answered (not while a timer, an animation, runs meanwhile)
+  let answering = false;
   let onEngaged = () => {};
   const addedNodes = new MutationObserver(() => {});
   addedNodes.observe(document.documentElement, { childList: true, subtree: true });
@@ -131,7 +133,7 @@ const moduleInspector = (() => {
      the module (`changes`), the module is noted as changed. */
   function watched(name, func, changes) {
     return function (...args) {
-      if (changes && changed && !changed.includes(name)) changed.push(name);
+      if (changes && answering && !changed.includes(name)) changed.push(name);
       addedNodes.takeRecords();
       try {
         return func.apply(this, args);
@@ -146,7 +148,7 @@ const moduleInspector = (() => {
       if (elementOwners.has(element)) return elementOwners.get(element);
     return null;
   };
-  for (const type of ENGAGING_EVENTS)
+  for (const type of ENGAGING_EVENTS) {
     window.addEventListener(
       type,
       event => {
@@ -158,7 +160,9 @@ const moduleInspector = (() => {
         )
           return;
         changed = [];
+        answering = true;
         setTimeout(() => {
+          answering = false;
           const engaged = [...new Set([ownerAround(target), ...changed].filter(Boolean))];
           changed = null;
           if (engaged.length) onEngaged(engaged);
@@ -166,6 +170,9 @@ const moduleInspector = (() => {
       },
       true
     );
+    // the event has reached the window again: answered (the timeout above ends it otherwise)
+    window.addEventListener(type, () => (answering = false));
+  }
 
   /* The errors on the page (a sample that stopped, say), shown with a module that was not made */
   const pageErrors = [];

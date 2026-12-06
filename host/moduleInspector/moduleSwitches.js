@@ -16,9 +16,23 @@ const moduleSwitches = (() => {
      rows are one switch. The demo player has no box: it is listed only to be picked. */
   const SWITCHED = [
     { name: 'windowBeside' },
-    { name: 'scheduleEditor', parent: 'windowBeside', alsoNeeds: ['rightClickMenu'] },
+    {
+      name: 'scheduleEditor',
+      parent: 'windowBeside',
+      alsoNeeds: ['rightClickMenu', 'inlineTextEdit']
+    },
     { name: 'rightClickMenu' },
-    { name: 'scheduleEditor', parent: 'rightClickMenu', alsoNeeds: ['windowBeside'] },
+    {
+      name: 'scheduleEditor',
+      parent: 'rightClickMenu',
+      alsoNeeds: ['windowBeside', 'inlineTextEdit']
+    },
+    { name: 'inlineTextEdit' },
+    {
+      name: 'scheduleEditor',
+      parent: 'inlineTextEdit',
+      alsoNeeds: ['windowBeside', 'rightClickMenu']
+    },
     { name: 'windowModal' },
     { name: 'contextualToolbar' },
     { name: 'sidePanel' },
@@ -34,12 +48,12 @@ const moduleSwitches = (() => {
   const SAMPLES = [
     {
       script: 'host/scheduleEditorHelpDemos.js',
-      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'demoPlayer'],
+      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'inlineTextEdit', 'demoPlayer'],
       elements: []
     },
     {
       script: 'host/_sampleContentForScheduleWindowBeside.js',
-      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu'],
+      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'inlineTextEdit'],
       elements: ['scheduleEditorSample']
     },
     {
@@ -81,6 +95,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForBoxSelection.js',
       modules: ['boxSelection'],
       elements: ['boxSelectionSample']
+    },
+    {
+      script: 'host/_sampleOptionsForInlineTextEdit.js',
+      modules: ['inlineTextEdit'],
+      elements: ['inlineTextEditSample']
     },
     {
       script: 'host/_sampleOptionsForSidePanel.js',

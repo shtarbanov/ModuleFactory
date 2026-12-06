@@ -26,6 +26,7 @@ const moduleRecorder = (() => {
     'panZoomView',
     'sidePanel',
     'boxSelection',
+    'inlineTextEdit',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
 

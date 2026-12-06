@@ -141,6 +141,25 @@ body.loading {
   stroke: var(--accent);
   stroke-width: 2.4;
 }
+/* the sample text editing in place: a label and a length to double-click */
+.sampleInlineTextEditDrawing {
+  display: block;
+  width: 300px;
+  height: 110px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  user-select: none;
+}
+.sampleInlineTextEditDrawing text {
+  fill: var(--text);
+  font: 500 16px Inter, system-ui, sans-serif;
+  cursor: text;
+}
+.sampleInlineTextEditDrawing .sampleLength {
+  fill: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+}
 /* the sample side panel's side picker, in a row */
 .sidePanelSidePicker {
   flex-direction: row;

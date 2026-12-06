@@ -1,4 +1,4 @@
-/* Schedule editor: the timeline and everything drawn on it, the length box, the Repeat dropdown
+/* Schedule editor: the timeline and everything drawn on it, the Repeat dropdown
    and the right-click menu. Its colors, height and font family are the host's inputs, set on the
    editor's elements when it is built (see scheduleEditor.js). */
 .timeline {
@@ -32,38 +32,6 @@
 .stepTop:hover line,
 .stepTop.on line {
   stroke: var(--scheduleEditorAccent);
-}
-.lengthInput {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 22px;
-  height: 16px;
-  box-sizing: border-box;
-  padding: 0 3px;
-  border: 0;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--scheduleEditorAccent);
-  background: var(--scheduleEditorSurface);
-  color: var(--scheduleEditorText);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 15px;
-  text-align: center;
-  z-index: 3;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-.lengthInput[hidden] {
-  display: none;
-}
-.lengthInput:focus-visible {
-  outline: none;
-}
-.lengthInput::-webkit-inner-spin-button,
-.lengthInput::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 .repeat text {
   fill: var(--scheduleEditorText);

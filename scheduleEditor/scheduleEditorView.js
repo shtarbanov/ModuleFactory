@@ -42,6 +42,9 @@ const scheduleEditorView = (() => {
         throw new Error('The schedule editor needs runButton.' + key + ', a text');
     if (typeof options.onRunPress !== 'function')
       throw new Error('The schedule editor needs onRunPress, a function');
+    const textBox = options.textBox;
+    if (!(textBox && typeof textBox.open === 'function' && typeof textBox.close === 'function'))
+      throw new Error('The schedule editor needs textBox, with open(place) and close(keep)');
     const menu = options.menu;
     if (!(menu && typeof menu.open === 'function' && typeof menu.close === 'function'))
       throw new Error('The schedule editor needs menu, with open(x, y, entries) and close()');
@@ -51,8 +54,8 @@ const scheduleEditorView = (() => {
     if (!(height > 0)) throw new Error('The schedule editor needs height, in pixels');
     timelineElement.style.height = height + 'px';
   }
-  /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the box for
-     typing a length, the Repeat dropdown and the Start button; options as checkInputs() takes. */
+  /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the Repeat
+     dropdown and the Start button; options as checkInputs() takes. */
   function build(container, options) {
     container.innerHTML = markup(
       'div',
@@ -61,8 +64,6 @@ const scheduleEditorView = (() => {
         'div',
         'class="timeline"',
         markup('svg', 'class="wave" role="img" aria-label="One cycle of the schedule"') +
-          '<input class="lengthInput" type="number" min="0" step="0.1"' +
-          ' aria-label="Length in seconds" hidden>' +
           markup(
             'div',
             'class="popupMenu repeatMenu" role="listbox" aria-label="Repeat" hidden',
@@ -85,7 +86,6 @@ const scheduleEditorView = (() => {
     elements = {
       timeline: find('.timeline'),
       wave: find('.wave'),
-      lengthInput: find('.lengthInput'),
       repeatMenu: find('.repeatMenu'),
       repeatCustom: find('[data-repeat-custom]'),
       repeatInput: find('.repeatInput'),
@@ -252,7 +252,7 @@ const scheduleEditorView = (() => {
     setHeight,
     build,
     checkInputs,
-    // the editor's elements: timeline, wave, lengthInput, repeatMenu, repeatCustom, repeatInput,
+    // the editor's elements: timeline, wave, repeatMenu, repeatCustom, repeatInput,
     // runButton
     elements: () => elements,
     timeline,

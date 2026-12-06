@@ -1,0 +1,158 @@
+/* Text editing in place: the one thing a host page uses. inlineTextEdit.create(options) makes a
+   box for typing a new value over text on the screen, a label or a number, in that text's place
+   and size: the box grows with what is typed, from where the text is anchored (its start, middle
+   or end). Enter or a press elsewhere keeps what was typed, Escape drops it; the keys typed in it
+   go no further (the page's shortcuts don't see them), and an Escape it used is marked with
+   preventDefault(), so a host that closes a window on Escape should skip events with
+   defaultPrevented. The page opens it with open(place), saying where, what text and what to do
+   with the result; the text's own elements can be hidden while the box is over them. Like every
+   module it is a block: it knows nothing of the page and takes everything as inputs, with no
+   defaults.
+
+   options:
+     parent          the element the box is put in; it is placed on the screen (position fixed),
+                     so put it where a press on it counts as inside the page's window
+     id              the box's id
+     type            'text', or 'number' (no spin buttons)
+     ariaLabel       what the box is for, read by screen readers ('Label', 'Length in seconds')
+     fontFamily      the font family of the text, for example 'Inter, sans-serif'
+     fontWeight      its weight, for example 500
+     lineHeight      the box's height as a multiple of the font size, without its border
+     padding         pixels between the text and the box's border, on its left and right
+     borderWidth     the border's width in pixels
+     colors          background, border; any CSS colors
+     zIndex          the box's z-index, above what it covers
+   returns:
+     element         the box, an <input> (hidden while closed)
+     open(place)     opens the box (closing one already open, keeping what was typed): place is
+                     { x, y, anchor, text, fontSize, color, minWidth, hide, onDone(text) }: x and
+                     y are where the text is on the screen (client pixels), x at its anchor
+                     ('start', 'middle' or 'end') and y at its middle; text is the text to change;
+                     fontSize in pixels; color the text's color; minWidth the narrowest the box
+                     gets, in pixels; hide the elements to hide while it is open (the text, its
+                     outline; [] for none); onDone(text) is called once when it closes, with what
+                     was typed, or null when it was dropped (Escape)
+     close(keep)     closes it, keeping what was typed when keep is true
+     isOpen()        whether it is open
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is inlineTextEdit/inlineTextEdit.css. */
+const inlineTextEdit = (() => {
+  function checkInputs(options) {
+    const needs = name => {
+      throw new Error('An inline text edit needs ' + name);
+    };
+    if (!(options.parent instanceof Element)) needs('parent, an element');
+    for (const key of ['id', 'ariaLabel', 'fontFamily'])
+      if (typeof options[key] !== 'string' || !options[key]) needs(key + ', a string');
+    if (options.type !== 'text' && options.type !== 'number') needs("type, 'text' or 'number'");
+    for (const key of ['fontWeight', 'lineHeight', 'padding', 'borderWidth', 'zIndex'])
+      if (!(typeof options[key] === 'number' && options[key] >= 0)) needs(key + ', a number');
+    for (const key of ['background', 'border'])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+  }
+  function checkPlace(place) {
+    const needs = name => {
+      throw new Error('inlineTextEdit.open() needs ' + name);
+    };
+    for (const key of ['x', 'y', 'fontSize', 'minWidth'])
+      if (!(typeof place[key] === 'number' && isFinite(place[key]))) needs(key + ', a number');
+    if (!['start', 'middle', 'end'].includes(place.anchor))
+      needs("anchor, 'start', 'middle' or 'end'");
+    if (typeof place.text !== 'string') needs('text, a string');
+    if (typeof place.color !== 'string') needs('color, a CSS color');
+    if (!Array.isArray(place.hide)) needs('hide, a list of elements');
+    if (typeof place.onDone !== 'function') needs('onDone, a function');
+  }
+
+  function create(options) {
+    checkInputs(options);
+    const { padding, borderWidth } = options;
+    const element = document.createElement('input');
+    element.className = 'inlineTextEdit';
+    element.id = options.id;
+    element.type = options.type;
+    if (options.type === 'number') element.step = 'any';
+    element.setAttribute('aria-label', options.ariaLabel);
+    element.autocomplete = 'off';
+    element.spellcheck = false;
+    element.hidden = true;
+    Object.assign(element.style, {
+      fontFamily: options.fontFamily,
+      fontWeight: options.fontWeight,
+      padding: '0 ' + padding + 'px',
+      borderWidth: borderWidth + 'px',
+      background: options.colors.background,
+      borderColor: options.colors.border,
+      zIndex: options.zIndex
+    });
+    options.parent.append(element);
+    const measure = document.createElement('canvas').getContext('2d');
+
+    // the box open: where it is anchored, its place, and what was hidden under it
+    let open = null;
+
+    function fitWidth() {
+      const textWidth = Math.ceil(measure.measureText(element.value || '0').width) + 2,
+        width = Math.max(textWidth + 2 * (padding + borderWidth), open.minWidth),
+        { x, anchor } = open;
+      element.style.width = width + 'px';
+      element.style.left =
+        (anchor === 'start'
+          ? x - padding - borderWidth
+          : anchor === 'end'
+            ? x - width + padding + borderWidth
+            : x - width / 2) + 'px';
+    }
+    function close(keep) {
+      if (!open) return;
+      const closing = open;
+      open = null;
+      const text = element.value;
+      element.hidden = true;
+      for (const hidden of closing.hide) hidden.style.visibility = '';
+      closing.onDone(keep ? text : null);
+    }
+
+    element.addEventListener('input', () => open && fitWidth());
+    element.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        close(true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        close(false);
+      }
+      event.stopPropagation();
+    });
+    element.addEventListener('blur', () => close(true));
+
+    return {
+      element,
+      open(place) {
+        checkPlace(place);
+        close(true);
+        open = { ...place };
+        const height = Math.round(place.fontSize * options.lineHeight) + 2 * borderWidth;
+        measure.font = options.fontWeight + ' ' + place.fontSize + 'px ' + options.fontFamily;
+        Object.assign(element.style, {
+          fontSize: place.fontSize + 'px',
+          height: height + 'px',
+          lineHeight: height - 2 * borderWidth + 'px',
+          top: place.y - height / 2 + 'px',
+          color: place.color,
+          textAlign: { start: 'left', middle: 'center', end: 'right' }[place.anchor]
+        });
+        element.value = place.text;
+        fitWidth();
+        for (const hidden of place.hide) hidden.style.visibility = 'hidden';
+        element.hidden = false;
+        element.focus();
+        element.select();
+      },
+      close,
+      isOpen: () => !!open
+    };
+  }
+
+  return { create };
+})();

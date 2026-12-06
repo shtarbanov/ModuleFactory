@@ -33,6 +33,11 @@
                            (the attribute that holds a hint: 'title', or the page's own); it shows
                            start or stop as showRunning() says
      onRunPress()          when the Start (or Stop) button is pressed: running belongs to the host
+     textBox               the box for typing a length in place (required): an object with
+                           open(place) and close(keep), such as one made by inlineTextEdit.create()
+                           (inlineTextEdit/, a module beside this one) with type 'number', with place
+                           as that takes it. The host puts it where a press on it counts as inside
+                           its window
      menu                  the right-click menu the editor opens on its timeline (required): an
                            object with open(x, y, entries) and close(), such as one made by
                            rightClickMenu.create() (rightClickMenu/, a module beside this one), with
@@ -50,8 +55,7 @@
      redraw()              draws it again
      setHeight(height)     another timeline height in pixels; it draws again by itself
      closePopups()         closes the length box (keeping what was typed) and the menus
-     elements()            the editor's elements: timeline, wave (the SVG drawing), lengthInput,
-                           runButton…
+     elements()            the editor's elements: timeline, wave (the SVG drawing), runButton…
      layout()              where things are drawn, in pixels from the timeline's top left:
                            { y(state), base, margin { left, right, top, bottom }, plotWidth }
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
@@ -97,7 +101,7 @@ const scheduleEditor = (() => {
       scheduleEditorMenus.closeRepeatMenu();
       scheduleEditorMenus.closeContextMenu();
     },
-    // the editor's elements: timeline, wave (the SVG drawing), lengthInput, runButton…
+    // the editor's elements: timeline, wave (the SVG drawing), runButton…
     elements: () => scheduleEditorView.elements(),
     /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
        base the rest state's, margin { left, right, top, bottom } and plotWidth. */
@@ -119,7 +123,7 @@ const scheduleEditor = (() => {
     scheduleEditorView.build(container, options);
     runButtonTexts = options.runButton;
     controls.showRunning(false);
-    scheduleEditorLengthBox.attach();
+    scheduleEditorLengthBox.attach(options);
     scheduleEditorMenus.attach(options);
     scheduleEditorPointer.attach();
     scheduleEditorActions.setHost(options);

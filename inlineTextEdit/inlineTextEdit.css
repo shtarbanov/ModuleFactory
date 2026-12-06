@@ -1,0 +1,21 @@
+/* Text editing in place (inlineTextEdit.js): the box typed in, placed on the screen over the text
+   it changes, with no outline but its border, and a number box without spin buttons. Its font,
+   size, place and colors are the host's, set by the script. */
+.inlineTextEdit {
+  position: fixed;
+  box-sizing: border-box;
+  margin: 0;
+  border-style: solid;
+  border-radius: 3px;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.inlineTextEdit[hidden] {
+  display: none;
+}
+.inlineTextEdit::-webkit-inner-spin-button,
+.inlineTextEdit::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

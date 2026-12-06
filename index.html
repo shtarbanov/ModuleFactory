@@ -6,7 +6,8 @@
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
      message near the top), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
-     area, with a splitter to resize and collapse it) and demoPlayer/ (the help
+     area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select)
+     and demoPlayer/ (the help
      demos' player). Each module's main script says how a page uses it. host/ is a bare page that
      puts them together to try them, with the Module Inspector (host/moduleInspector/) holding
      the checklist turning each module on or off (moduleSwitches.js) and the picked modules as
@@ -35,6 +36,7 @@
     <link rel="stylesheet" href="tooltips/tooltips.css" />
     <link rel="stylesheet" href="toastMessage/toastMessage.css" />
     <link rel="stylesheet" href="sidePanel/sidePanel.css" />
+    <link rel="stylesheet" href="boxSelection/boxSelection.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css" />
@@ -89,6 +91,15 @@
               aria-label="Sample drawing to pan and zoom"
             ></div>
             <p class="sampleOutput" id="panZoomViewOutput"></p>
+          </section>
+          <section class="sample" id="boxSelectionSample">
+            <h2>boxSelection</h2>
+            <svg
+              class="sampleBoxSelectionDrawing"
+              id="sampleBoxSelectionDrawing"
+              aria-label="Sample drawing to select in"
+            ></svg>
+            <p class="sampleOutput" id="boxSelectionOutput"></p>
           </section>
           <section class="sample" id="sidePanelSample">
             <h2>sidePanel</h2>
@@ -145,6 +156,7 @@
     <script src="toastMessage/toastMessage.js"></script>
     <script src="panZoomView/panZoomView.js"></script>
     <script src="sidePanel/sidePanel.js"></script>
+    <script src="boxSelection/boxSelection.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/moduleInspector/moduleRecorder.js"></script>
     <script src="host/sampleComponentTypes.js"></script>

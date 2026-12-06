@@ -1,0 +1,17 @@
+/* Box selection (boxSelection.js): the box dragged out to select, solid and faintly filled when
+   it encloses (dragged rightwards), dashed when it crosses (dragged leftwards), a thin line at
+   any zoom, never taking the pointer. Its two colors are the host's, set by the script. */
+.boxSelection {
+  fill: var(--boxSelection-enclosing);
+  fill-opacity: 0.08;
+  stroke: var(--boxSelection-enclosing);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.boxSelection.crossing {
+  fill: var(--boxSelection-crossing);
+  fill-opacity: 0.1;
+  stroke: var(--boxSelection-crossing);
+  stroke-dasharray: 5 4;
+}

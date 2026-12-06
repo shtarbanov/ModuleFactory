@@ -26,6 +26,7 @@ const moduleSwitches = (() => {
     { name: 'tooltips' },
     { name: 'toastMessage' },
     { name: 'panZoomView' },
+    { name: 'boxSelection' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -75,6 +76,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForPanZoomView.js',
       modules: ['panZoomView'],
       elements: ['panZoomViewSample']
+    },
+    {
+      script: 'host/_sampleOptionsForBoxSelection.js',
+      modules: ['boxSelection'],
+      elements: ['boxSelectionSample']
     },
     {
       script: 'host/_sampleOptionsForSidePanel.js',

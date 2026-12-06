@@ -121,6 +121,26 @@ body.loading {
   color: var(--text);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* the sample box selection: shapes in a box to drag a box over, the selected ones marked */
+.sampleBoxSelectionDrawing {
+  display: block;
+  width: 300px;
+  height: 180px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  touch-action: none;
+  user-select: none;
+}
+.sampleSelectable {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+}
+.sampleSelectable.selected {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
 /* the sample side panel's side picker, in a row */
 .sidePanelSidePicker {
   flex-direction: row;

@@ -1,28 +1,36 @@
 /* Debugging panel (debugPanel.js): the small button in the top right corner opening it, the
-   panel down the right of the bare page, its title bar, and the module checklist (moduleSwitches.js) above the inputs and outputs (moduleInspector.css). The
-   page leaves room beside its content while it is open. */
+   panel down the right of the bare page, its title bar, and the module checklist
+   (moduleSwitches.js) above the inputs and outputs (moduleInspector.css). The page leaves room
+   beside its content while it is open. */
+/* the button opening the panel sits where the panel's close button then appears, the same size */
 .showDebugPanel {
   position: fixed;
-  top: 10px;
+  top: 8px;
   right: 12px;
   z-index: 19;
+}
+.showDebugPanel,
+.debugPanelBar button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--bg);
   color: var(--muted);
+  line-height: 1;
   cursor: pointer;
 }
-.showDebugPanel:hover {
+.showDebugPanel:hover,
+.debugPanelBar button:hover {
   color: var(--text);
 }
 .showDebugPanel svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -61,11 +69,7 @@ body.debugPanelOpen {
 }
 .debugPanelBar button {
   margin-left: auto;
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  cursor: pointer;
+  font-size: 16px;
 }
 /* the module switches: a column of checkboxes, a module that needs another indented under it */
 .moduleSwitches {

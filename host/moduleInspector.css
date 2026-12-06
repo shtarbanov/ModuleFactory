@@ -1,18 +1,18 @@
-/* Module inspector (moduleInspector.js): the panel along the bottom of the bare page, right of the
-   sample tile panel, with the documented inputs and outputs, the inputs the sample gave, and the
-   log side by side. The page leaves room under its content while it is open. */
+/* Module inspector (moduleInspector.js): the panel down the right of the bare page, with the
+   documented inputs and outputs, the inputs the sample gave, and the log one above the other. The
+   page leaves room beside its content while it is open. */
 .moduleInspector {
   position: fixed;
-  left: 190px;
+  top: 0;
   right: 0;
   bottom: 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  height: 45vh;
+  width: min(460px, 45vw);
   padding: 8px 12px 10px;
-  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
   background: var(--bg);
   box-shadow: var(--shadow);
 }
@@ -20,7 +20,7 @@
   display: none;
 }
 body.moduleInspectorOpen {
-  padding-bottom: calc(45vh + 16px);
+  padding-right: calc(min(460px, 45vw) + 20px);
 }
 .moduleInspectorBar {
   display: flex;
@@ -43,7 +43,7 @@ body.moduleInspectorOpen {
 }
 .moduleInspectorParts {
   display: grid;
-  grid-template-columns: 1.1fr 1fr 1.2fr;
+  grid-template-rows: 1.1fr 1fr 1.2fr;
   gap: 12px;
   min-height: 0;
   flex: 1;

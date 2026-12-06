@@ -1,4 +1,4 @@
-/* Module inspector: a panel at the bottom of the bare page (the "Inputs and outputs" button)
+/* Module inspector: a panel down the right of the bare page (the "Inputs and outputs" button)
    showing, for the module picked, what its main script documents (the comment at its top: its
    inputs and what it returns), the inputs the page's samples gave it each time it was made, and a
    log of what passed between them while the page is used: calls the page made on what the

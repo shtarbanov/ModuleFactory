@@ -81,7 +81,7 @@ const moduleRecorder = (() => {
     return null;
   }
 
-  /* The modules engaged with: on a press, click, key, wheel or right-click on the page (not on the
+  /* The modules engaged with: on a press, click, double-click, key, wheel or right-click on the page (not on the
      Module Inspector), every module the action involves: the one with the innermost element
      around the event's target, and those the page made, or changed with one of their inputs,
      while it answered the event (but closing or hiding one, which a press elsewhere does). A
@@ -93,7 +93,7 @@ const moduleRecorder = (() => {
      are those it was given (but the page's own it is put in or only lays out, which hold others'
      elements: a parent, the side panel's container and area), those it returns, and those added to the page while its own functions ran; an element
      keeps the first module that had it. */
-  const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
+  const ENGAGING_EVENTS = ['pointerdown', 'click', 'dblclick', 'keydown', 'wheel', 'contextmenu'];
   // the options naming elements of the page's that a module is put in or lays out, not its own
   const PAGE_ELEMENTS = ['parent', 'container', 'area'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;

@@ -36,7 +36,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleContentForScheduleWindowBeside.js',
       modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu'],
-      elements: ['scheduleSection']
+      elements: ['scheduleSection', 'openWindow']
     },
     {
       script: 'host/_sampleEntriesForRightClickMenu.js',

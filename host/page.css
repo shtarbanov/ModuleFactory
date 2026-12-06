@@ -1,6 +1,6 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
-   samples in sections, each under a subheading naming its module (Schedule with the kind of
-   component above it, Options, Message, Toast, the component the sample toolbar belongs to, the
+   samples in sections, each under a subheading naming its module (the kind of component for the
+   schedule, Options and Schedule, Message, Toast, the component the sample toolbar belongs to, the
    drawing to pan and zoom), and the sample tile panel with the shapes dragged out of it. */
 body {
   margin: 0;
@@ -72,8 +72,9 @@ body.withoutTilePanel {
   background: var(--bg);
   cursor: pointer;
 }
-/* the kind of component the schedule is for, above the Schedule button (where the schedule
-   window does not cover it): a small segmented choice, not buttons like the samples' */
+/* the kind of component the schedule is for (the schedule editor's section, left of the
+   Schedule button, so the schedule window opening to its right does not cover it): a small
+   segmented choice, not buttons like the samples' */
 .typePicker {
   display: flex;
   padding: 2px;

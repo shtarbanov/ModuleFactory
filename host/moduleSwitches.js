@@ -1,23 +1,24 @@
 /* Module switches: the checklist in the debugging panel (debugPanel.js). A box turns a module on
    or off, and a press on a module's name picks it for the inputs and outputs below
    (moduleInspector.js); so does engaging with a module on the page (pressing it, a key, the
-   wheel). A change reloads the page, which then runs only the samples whose modules
-   are all on, in the order below, and hides the buttons and areas of the others. What is off, and
-   the module picked, are carried through that one reload only (sessionStorage, read and then
-   forgotten), so refreshing the page shows every module again. The page stays hidden until the
-   samples have run (class loading), so the reload shows no half-built page. A help demo page (?demo=) runs everything. The demo player
-   is listed without a box: only the help demos use it. Loaded after the modules and the helpers,
-   it loads the samples itself: the files starting with _sample, each filling one module (or a
-   few) with sample data. */
+   wheel). A change reloads the page, which then runs only the samples whose modules are all on, in
+   the order below, and hides the buttons and areas of the others. What is off, and the module
+   picked, are carried through that one reload only (sessionStorage, read and then forgotten), so
+   refreshing the page shows every module again. The page stays hidden until the samples have run
+   (class loading), so the reload shows no half-built page. A help demo page (?demo=) runs
+   everything. The demo player is listed without a box: only the help demos use it. Loaded after
+   the modules and the helpers, it loads the samples itself: the files starting with _sample, each
+   filling one module (or a few) with sample data. */
 const moduleSwitches = (() => {
-  /* The checklist, top to bottom: a module whose sample needs others is under the one it sits in,
-     indented, with the rest it needs named beside it; it cannot be on while they are off. The
-     demo player has no box: it is listed only to be picked. */
+  /* The checklist, top to bottom: a module whose sample needs others is under each of them,
+     indented, with the rest it needs named beside it; it cannot be on while they are off, and its
+     rows are one switch. The demo player has no box: it is listed only to be picked. */
   const SWITCHED = [
     { name: 'windowBeside' },
     { name: 'scheduleEditor', parent: 'windowBeside', alsoNeeds: ['rightClickMenu'] },
     { name: 'windowModal' },
     { name: 'rightClickMenu' },
+    { name: 'scheduleEditor', parent: 'rightClickMenu', alsoNeeds: ['windowBeside'] },
     { name: 'contextualToolbar' },
     { name: 'tilePanel' },
     { name: 'tooltips' },
@@ -149,8 +150,13 @@ const moduleSwitches = (() => {
   moduleInspector.whenEngaged(name => {
     if (name !== picked && SWITCHED.some(item => item.name === name)) pick(name);
   });
-  list.addEventListener('change', () => {
-    const nowOff = [...list.querySelectorAll('input:not(:checked)')].map(box => box.value);
+  list.addEventListener('change', event => {
+    // a module listed twice: its other box follows
+    for (const other of list.querySelectorAll('input[value="' + event.target.value + '"]'))
+      other.checked = event.target.checked;
+    const nowOff = [
+      ...new Set([...list.querySelectorAll('input:not(:checked)')].map(box => box.value))
+    ];
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
     location.reload();
   });

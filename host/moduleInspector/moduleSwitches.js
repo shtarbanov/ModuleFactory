@@ -51,7 +51,7 @@ const moduleSwitches = (() => {
       elements: ['contextualToolbarSample']
     },
     {
-      script: 'host/_sampleTilesForShapesPanel.js',
+      script: 'host/_sampleTilesForTilePanel.js',
       modules: ['tilePanel'],
       elements: ['sampleTilePanel']
     },

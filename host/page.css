@@ -27,6 +27,10 @@ p {
   margin: 0 0 12px;
   color: var(--muted);
 }
+/* hidden until the samples have run (moduleSwitches.js), so a reload shows no half-built page */
+body.loading {
+  visibility: hidden;
+}
 /* with the tile panel off, its side is not kept */
 body.withoutTilePanel {
   padding-left: 20px;

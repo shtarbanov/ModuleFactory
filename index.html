@@ -38,7 +38,7 @@
     <link rel="stylesheet" href="host/debugPanel.css" />
     <link rel="stylesheet" href="host/moduleInspector.css" />
   </head>
-  <body>
+  <body class="debugPanelOpen loading">
     <h1>Module Factory</h1>
     <div class="lastChoice" id="lastChoice"></div>
     <div class="sampleButtons">
@@ -62,14 +62,14 @@
       id="showDebugPanel"
       aria-label="Debugging"
       title="Debugging"
-      aria-pressed="false"
+      aria-pressed="true"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <rect x="8" y="6" width="8" height="14" rx="4" />
         <path d="M12 10v10M8 12H4M16 12h4M8 17H5M16 17h3M9.5 6.5L7.5 4M14.5 6.5l2-2.5" />
       </svg>
     </button>
-    <aside class="debugPanel" id="debugPanel" aria-label="Debugging" hidden>
+    <aside class="debugPanel" id="debugPanel" aria-label="Debugging">
       <div class="debugPanelBar">
         <h2>Debugging</h2>
         <button id="closeDebugPanel" aria-label="Close">×</button>

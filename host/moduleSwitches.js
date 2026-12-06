@@ -1,9 +1,10 @@
 /* Module switches: the checklist in the debugging panel (debugPanel.js). A box turns a module on
    or off, and a press on a module's name picks it for the inputs and outputs below
    (moduleInspector.js). A change reloads the page, which then runs only the samples whose modules
-   are all on, in the order below, and hides the buttons and areas of the others. What is off is
-   carried through that one reload only (sessionStorage, read and then forgotten), so refreshing
-   the page shows every module again. A help demo page (?demo=) runs everything. The demo player
+   are all on, in the order below, and hides the buttons and areas of the others. What is off, and
+   the module picked, are carried through that one reload only (sessionStorage, read and then
+   forgotten), so refreshing the page shows every module again. The page stays hidden until the
+   samples have run (class loading), so the reload shows no half-built page. A help demo page (?demo=) runs everything. The demo player
    is listed without a box: only the help demos use it. Loaded after the modules and the helpers,
    it loads the samples itself: the files starting with _sample, each filling one module (or a
    few) with sample data. */
@@ -72,17 +73,18 @@ const moduleSwitches = (() => {
     },
     { script: 'host/_sampleOptionsForTooltips.js', modules: ['tooltips'], elements: [] }
   ];
-  // what is off, kept only until the reload the checklist makes
-  const STORAGE_KEY = 'pneumaticStudioModules.off';
+  // what is off and the module picked, kept only until the reload the checklist makes
+  const STORAGE_KEY = 'pneumaticStudioModules.beforeReload';
 
   const demoPage = new URLSearchParams(location.search).has('demo');
-  let off = [];
+  let beforeReload = {};
   try {
-    off = JSON.parse(sessionStorage.getItem(STORAGE_KEY)) || [];
+    beforeReload = JSON.parse(sessionStorage.getItem(STORAGE_KEY)) || {};
   } catch {
-    off = [];
+    beforeReload = {};
   }
   sessionStorage.removeItem(STORAGE_KEY);
+  const off = beforeReload.off || [];
   const isOn = name => demoPage || !off.includes(name);
 
   /* The checklist: a box turns a module on or off, a press on its name picks it for the inputs
@@ -122,7 +124,9 @@ const moduleSwitches = (() => {
         note(item) +
         '</div>'
     ).join('');
+  let picked = null;
   function pick(name) {
+    picked = name;
     for (const row of list.querySelectorAll('.moduleSwitch')) {
       const isPicked = row.dataset.module === name;
       row.classList.toggle('picked', isPicked);
@@ -134,23 +138,32 @@ const moduleSwitches = (() => {
     const button = event.target.closest('button');
     if (button) pick(button.closest('.moduleSwitch').dataset.module);
   });
-  pick(SWITCHED[0].name);
+  pick(
+    SWITCHED.some(item => item.name === beforeReload.picked)
+      ? beforeReload.picked
+      : SWITCHED[0].name
+  );
   list.addEventListener('change', () => {
     const nowOff = [...list.querySelectorAll('input:not(:checked)')].map(box => box.value);
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nowOff));
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
     location.reload();
   });
 
-  /* The samples: loaded one after another, in order (async false keeps the order) */
+  /* The samples: loaded one after another, in order (async false keeps the order); the page is
+     shown once the last has run, or failed */
+  let lastScript = null;
   for (const sample of SAMPLES) {
     if (sample.modules.every(isOn)) {
-      const script = document.createElement('script');
-      script.src = sample.script;
-      script.async = false;
-      document.body.append(script);
+      lastScript = document.createElement('script');
+      lastScript.src = sample.script;
+      lastScript.async = false;
+      document.body.append(lastScript);
     } else for (const id of sample.elements) $(id).hidden = true;
   }
   document.body.classList.toggle('withoutTilePanel', !isOn('tilePanel'));
+  const showPage = () => document.body.classList.remove('loading');
+  if (lastScript) lastScript.onload = lastScript.onerror = showPage;
+  else showPage();
 
   return { isOn };
 })();

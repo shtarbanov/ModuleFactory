@@ -1,10 +1,10 @@
-/* Module inspector (moduleInspector.js): the panel along the bottom of the bare page, left of the
+/* Module inspector (moduleInspector.js): the panel along the bottom of the bare page, right of the
    sample tile panel, with the documented inputs and outputs, the inputs the sample gave, and the
    log side by side. The page leaves room under its content while it is open. */
 .moduleInspector {
   position: fixed;
-  left: 0;
-  right: 190px;
+  left: 190px;
+  right: 0;
   bottom: 0;
   z-index: 20;
   display: flex;

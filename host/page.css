@@ -3,8 +3,8 @@
    panel with the shapes dragged out of it. */
 body {
   margin: 0;
-  /* the right side is kept for the sample tile panel */
-  padding: 16px 210px 16px 20px;
+  /* the left side is kept for the sample tile panel */
+  padding: 16px 20px 16px 210px;
   background: var(--bg);
   color: var(--text);
   font:
@@ -68,14 +68,14 @@ p {
 #lastChoice {
   min-height: 21px;
 }
-/* the sample tile panel down the right, its details, and a shape dragged out of it */
+/* the sample tile panel down the left, its details, and a shape dragged out of it */
 .sampleTilePanel {
   position: fixed;
   top: 0;
-  right: 0;
+  left: 0;
   bottom: 0;
   width: 190px;
-  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
 }
 .sampleShape {
   fill: none;

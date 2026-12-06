@@ -1,4 +1,4 @@
-/* A sample tile panel (tilePanel/) down the right of the bare page, with shapes for tiles:
+/* A sample tile panel (tilePanel/) down the left of the bare page, with shapes for tiles:
    click one for its details (a large drawing that can be dragged out too), Enter or Space adds
    it, drag it among its section to rearrange, or past the panel's edge onto the page, where it
    is put down; the line under the heading says what happened. */
@@ -94,7 +94,7 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   },
   onDragOutMove: event => placeShape(draggedShape, event),
   onDragOutEnd(event) {
-    const outside = event.clientX < sampleTilePanel.element.getBoundingClientRect().left;
+    const outside = event.clientX > sampleTilePanel.element.getBoundingClientRect().right;
     if (event.type === 'pointercancel' || !outside) draggedShape.remove();
     said(outside ? 'Put down on the page' : 'Let go over the panel: nothing put down');
     draggedShape = null;

@@ -3,8 +3,11 @@
    it snaps the width to whole columns (of tiles, say), dragging it nearly shut collapses the panel
    to a strip, and a double-click opens or collapses it. With the keyboard on the splitter, the
    arrow pointing away from the panel widens it by a column and the other narrows it (past one
-   column it collapses); Enter or Space opens or collapses it. The panel keeps its width while
-   collapsed, and opens at it again. Like every module it is a block: it knows nothing of the page
+   column it collapses); Enter or Space opens or collapses it. The panel keeps its columns while
+   collapsed, and opens with them again. Its width is worked out again whenever the window is
+   resized (zooming the page resizes it too) and whenever it opens, as edgeWidth() may have
+   changed meanwhile (a scroll bar is narrower or wider in the page's pixels when zoomed), so the
+   columns always fit. Like every module it is a block: it knows nothing of the page
    and takes everything as inputs, with no defaults.
 
    options:
@@ -26,14 +29,16 @@
      splitterWidth   the splitter's width, in pixels (it takes presses a little beyond)
      columnWidth()   the pixels one more column adds to the panel, read at each change
      edgeWidth()     the pixels of the panel beyond its columns (padding, a scroll bar), read at
-                     each change: a panel of n columns is n × columnWidth() + edgeWidth() wide
+                     each change and each window resize: a panel of n columns is
+                     n × columnWidth() + edgeWidth() wide
      colors          line (the splitter), active (the splitter hovered, dragged or focused); any
                      CSS colors
      onResize(width, collapsed)  called after each change of width or collapsing (the person's or
                      the host's; not at first), with the open width in pixels
    returns:
      element         the splitter
-     setWidth(pixels)       opens the panel at this width (kept between minWidth and maxWidth)
+     setWidth(pixels)       opens the panel at the whole columns nearest this width (kept between
+                            minWidth and maxWidth)
      setColumns(count)      opens the panel at the width of this many columns
      setCollapsed(collapsed)  collapses or opens the panel
      setSide(side)          puts the panel on 'left' or 'right'; returns the pixels the area moved
@@ -109,15 +114,28 @@ const sidePanel = (() => {
       container.classList.toggle('sidePanelCollapsed', collapsed);
       container.classList.toggle('sidePanelRight', side === 'right');
     }
-    /* Opens at `width` (or collapses), telling the host when anything changed. */
+    /* Opens at `width` (or collapses), telling the host when anything changed. Once open, the
+       width is fitted to its columns again with the panel as it now is (a scroll bar it shows only
+       when open, or one zooming made wider or narrower). */
     function change(width, collapse) {
       if (width === openWidth && collapse === collapsed) return;
       openWidth = width;
       collapsed = collapse;
       show();
+      if (!collapsed) {
+        const fitted = widthFor(columnsIn(openWidth));
+        if (fitted !== openWidth) {
+          openWidth = fitted;
+          show();
+        }
+      }
       options.onResize(openWidth, collapsed);
     }
     show();
+    // zooming the page resizes the window: the columns are fitted again
+    window.addEventListener('resize', () => {
+      if (!collapsed) change(widthFor(columnsIn(openWidth)), false);
+    });
 
     let drag = null;
     splitter.addEventListener('pointerdown', event => {
@@ -158,7 +176,7 @@ const sidePanel = (() => {
 
     return {
       element: splitter,
-      setWidth: pixels => change(clamp(pixels), false),
+      setWidth: pixels => change(widthFor(columnsIn(clamp(pixels))), false),
       setColumns: count => change(widthFor(Math.max(1, count)), false),
       setCollapsed: collapse => change(openWidth, !!collapse),
       setSide(newSide) {

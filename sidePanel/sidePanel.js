@@ -30,7 +30,8 @@
      columnWidth()   the pixels one more column adds to the panel, read at each change
      edgeWidth()     the pixels of the panel beyond its columns (padding, a scroll bar), read at
                      each change and each window resize: a panel of n columns is
-                     n × columnWidth() + edgeWidth() wide
+                     n × columnWidth() + edgeWidth() wide, and a pixel more to spare (a scroll
+                     bar's width, read in whole pixels, can be a fraction more when zoomed)
      colors          line (the splitter), active (the splitter hovered, dragged or focused); any
                      CSS colors
      onResize(width, collapsed)  called after each change of width or collapsing (the person's or
@@ -101,7 +102,8 @@ const sidePanel = (() => {
     const clamp = width => Math.min(options.maxWidth, Math.max(options.minWidth, width));
     const columnsIn = width =>
       Math.max(1, Math.round((width - options.edgeWidth()) / options.columnWidth()));
-    const widthFor = count => clamp(count * options.columnWidth() + options.edgeWidth());
+    // a pixel to spare: a panel short by a fraction of a pixel would fit a column less
+    const widthFor = count => clamp(count * options.columnWidth() + options.edgeWidth() + 1);
     let side = options.side,
       openWidth = widthFor(columnsIn(clamp(options.width))),
       collapsed = options.collapsed;

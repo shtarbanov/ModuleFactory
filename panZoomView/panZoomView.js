@@ -19,17 +19,22 @@
      fitMargin      pixels left around the content by fit()
      fitMaxZoom     the largest zoom fit() uses
      panningClass   a class the surface has while a drag pans
-     onChange(view)         called after every change of the view
-     onPinchStart()         called when a second finger starts a pinch: the page drops what the
-                            first finger began
-     onPanEnd(moved, event) called when a pan started by startPan() ends; moved is false for a
-                            press that did not move
-   Returns { view(), setView(view), zoomAt(x, y, factor), fit(box), startPan(event),
-     isMoving(), pointerToContent(event), contentToScreen(x, y), surfaceCenter() }:
-     view() is a copy; setView() keeps the zoom within its limits; zoomAt() zooms about the
-     surface point (x, y), which stays put; fit(box) shows box { x1, y1, x2, y2 } of the content in
-     the middle (null: the origin in the middle at zoom 1); isMoving() is whether a pan has moved
-     or a pinch is on; the rest turn points between the screen and the content.
+     onChange(view)          called after every change of the view
+     onPinchStart()          called when a second finger starts a pinch: the page drops what the
+                             first finger began
+     onPanEnd(moved, event)  called when a pan started by startPan() ends; moved is false for a
+                             press that did not move
+   returns:
+     view()         the view now, a copy: { x, y, zoom }
+     setView(view)  moves to view { x, y, zoom }, the zoom kept within its limits
+     zoomAt(x, y, factor)  zooms by factor about the surface point (x, y), which stays put
+     fit(box)       shows box { x1, y1, x2, y2 } of the content in the middle (null: the origin
+                    in the middle at zoom 1)
+     startPan(event)  starts a pan from the page's pointerdown event
+     isMoving()     whether a pan has moved or a pinch is on
+     pointerToContent(event)  where a pointer event is in the content
+     contentToScreen(x, y)  where content point (x, y) is on the screen
+     surfaceCenter()  the content point in the middle of the surface
    Every input is required: a missing one is an error naming it. It has no stylesheet. */
 const panZoomView = (() => {
   // pixels a pan's pointer moves before the press counts as moved

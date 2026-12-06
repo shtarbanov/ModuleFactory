@@ -38,6 +38,22 @@
                            rightClickMenu.create() (rightClickMenu/, a module beside this one), with
                            entries as that takes them (label, onChoose, checked, disabled, or '-').
                            The host puts it where a press on it counts as inside its window
+   returns (its controls):
+     load(schedule, states)  another schedule with its states (another component): nothing
+                           selected, the whole timeline in view
+     setSchedule(schedule)  the same component's schedule, changed by the host (undo, redo)
+     schedule()            a copy of the schedule as it is now
+     fit()                 the whole timeline in view again
+     showRunning(running)  the Start button as Stop (running true) or as Start
+     showRunTime(timelineTime)  a line where a run is: a time on the timeline (the delay, then
+                           one cycle), or null for none
+     redraw()              draws it again
+     setHeight(height)     another timeline height in pixels; it draws again by itself
+     closePopups()         closes the length box (keeping what was typed) and the menus
+     elements()            the editor's elements: timeline, wave (the SVG drawing), lengthInput,
+                           runButton…
+     layout()              where things are drawn, in pixels from the timeline's top left:
+                           { y(state), base, margin { left, right, top, bottom }, plotWidth }
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
 const scheduleEditor = (() => {
   let created = false,

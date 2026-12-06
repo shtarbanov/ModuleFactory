@@ -20,7 +20,9 @@
      againWithin    milliseconds after a hint closes during which the next shows at once
      colors         background, text; any CSS colors
      font           the hint's CSS font, for example '500 12px/1.3 Inter, sans-serif'
-   Returns { element, hide() }.
+   returns:
+     element        the tooltip element
+     hide()         hides the hint shown, if any
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tooltips/tooltips.css. */
 const tooltips = (() => {

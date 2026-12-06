@@ -14,7 +14,13 @@
                  hover (the highlighted entry's background), accent (ticks), danger (an entry
                  that deletes), shadow (a CSS box-shadow); any CSS colors
      font        the entries' CSS font, for example '14px Inter, sans-serif'
-   open(x, y, entries) opens it at screen point (x, y), kept on the screen. An entry is '-' for a
+   returns:
+     open(x, y, entries)  opens it at screen point (x, y), kept on the screen, with these entries
+     close()     closes it and its side menu
+     isOpen()    whether it is open
+     element     the menu element
+     sideElement  the side menu's element
+   An entry is '-' for a
    divider, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
    markup, shortcut its text (Ctrl+C), checked true or false for an entry with a tick, sideMenu a
    list of entries opening beside it (instead of onChoose). In a menu where any entry has an icon

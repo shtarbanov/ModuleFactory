@@ -28,6 +28,16 @@
      onClose()     after it closes
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
+   returns:
+     element       the window element
+     body          its body, which the host fills
+     open(buttonNow)  opens it, at its original size, beside the element buttonNow() returns
+                   (asked again each time it is placed: null closes it)
+     close()       closes it (then onClose is called)
+     isOpen()      whether it is open
+     place()       places it again beside its button, after the page around it moved
+     setTitle(text)  changes its title
+     button(name)  one of its title bar buttons, by name (to disable it)
    Every input is required: a missing one is an error naming it. An Escape something in the
    window has used (calling preventDefault) leaves it open.
    Its stylesheet is windowBeside/windowBeside.css. */

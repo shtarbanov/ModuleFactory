@@ -24,7 +24,7 @@
      detailsHeight  the details area's height in pixels (setDetailsHeight() changes it and returns
                     the height it took); it keeps
                     at least detailsMinHeight, and leaves 80 pixels of the panel for the tiles
-     detailsMinHeight
+     detailsMinHeight  the least height of the details area, in pixels
      splitterLabel, splitterHint  what a screen reader says for the splitter, and its hint
      onPick(key)            a tile was clicked (pressed and let go without moving away)
      onAdd(key)             Enter or Space on a tile
@@ -33,12 +33,16 @@
                     of the panel: where the pointer is (clientX, clientY); at the end,
                     event.type is 'pointercancel' when the drag was cancelled
      onDetailsResize(height)  the splitter was moved (by pointer or arrow keys)
-   Returns { element, details, tilesElement, setPicked(key), showDetails(shown),
-   setCollapsed(collapsed), setTileSize(pixels), setDetailsHeight(pixels), scrollToTile(key) }:
-   details is the area the host fills; setPicked marks one tile (null for none); showDetails
-   shows or hides the details area and its splitter; setCollapsed shows only the heading's place
-   (for a panel collapsed to a thin strip); scrollToTile scrolls just enough to show the section
-   holding the tile, with its title.
+   returns:
+     element        the panel (container)
+     details        the details area, which the host fills
+     tilesElement   the element holding the sections of tiles
+     setPicked(key)  marks one tile as picked (null for none)
+     showDetails(shown)  shows or hides the details area and its splitter
+     setCollapsed(collapsed)  shows only the heading's place (a panel collapsed to a thin strip)
+     setTileSize(pixels)  changes a tile's width and height
+     setDetailsHeight(pixels)  changes the details area's height; returns the height it took
+     scrollToTile(key)  scrolls just enough to show the section holding the tile, with its title
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
 const tilePanel = (() => {

@@ -3,11 +3,12 @@
    connections as small tiles in four groups: settings (what it is made with but functions),
    inputs (the functions it returns that change it), readings (the functions it returns that
    answer the page) and outputs (the functions it is made with, which it calls on the page, and
-   the rest it returns, such as its element). On a tile, a box shows what it is and its value, the
-   one the page's sample gave; a press on it shows its code in place of the tiles, its line
-   marked: where the sample gives it, or where the module makes it. They are read when the sample
-   makes the module, by wrapping each module's entry function (the modules themselves are not
-   changed), so it is loaded after the modules and before the samples. */
+   the rest it returns, such as its element). On a tile, a box shows what it is, its description
+   (from the module's comment) and its value, the one the page's sample gave; a press on it shows
+   its code in place of the tiles, its line marked: where the sample gives it, or where the
+   module makes it. They are read when the sample makes the module, by wrapping each module's
+   entry function (the modules themselves are not changed), so it is loaded after the modules
+   and before the samples. */
 const moduleInspector = (() => {
   /* Each module: its global and the function a page calls. */
   const MODULES = [
@@ -256,15 +257,21 @@ const moduleInspector = (() => {
     return { file: main, line: keyLine };
   }
 
-  /* The tiles of one group, each { key, value, code }; each keeps its details for the hover box
+  /* The tiles of one group, each { key, value, code, where }; each keeps its details for the hover box
      and where its code is. */
   let tileDetails = [];
   const tiles = items =>
     items.length
       ? '<div class="moduleInspectorTiles">' +
         items
-          .map(({ key, value, code }) => {
-            tileDetails.push({ name: key, kind: kindOf(value), details: detailsOf(value), code });
+          .map(({ key, value, code, where }) => {
+            tileDetails.push({
+              name: key,
+              kind: kindOf(value),
+              details: detailsOf(value),
+              code,
+              where
+            });
             return (
               '<span class="moduleInspectorTile" tabindex="0" data-tile="' +
               (tileDetails.length - 1) +
@@ -281,7 +288,7 @@ const moduleInspector = (() => {
      input. Any other (isOpen, view, pointerToContent, button) is a question it answers: a
      reading. */
   const ACTION =
-    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|layout|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus)([A-Z]|$)/;
+    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus)([A-Z]|$)/;
 
   /* A module seen as a block in a diagram: its settings (what it is made with but functions),
      its inputs (the returned functions that change it, which the page calls), its readings (the
@@ -291,10 +298,16 @@ const moduleInspector = (() => {
     const given = ([key, value, fromOptions]) => ({
         key,
         value,
+        where: fromOptions ? 'option' : 'argument',
         code: () =>
           record.calledFrom ? inputCode(record.calledFrom, key, fromOptions) : outputCode(name, key)
       }),
-      returned = ([key, value]) => ({ key, value, code: () => outputCode(name, key) }),
+      returned = ([key, value]) => ({
+        key,
+        value,
+        where: 'returned',
+        code: () => outputCode(name, key)
+      }),
       isFunction = ([, value]) => typeof value === 'function',
       isAction = ([key]) => ACTION.test(key),
       returnedFunctions = record.outputs.filter(isFunction);
@@ -321,6 +334,63 @@ const moduleInspector = (() => {
     ];
   }
 
+  /* Descriptions, from the comment at the top of a module's main script, which lists its options
+     after "options:" and what it returns after "returns:", one to a line (`key   what it is`, or
+     `a, b   what they are`, longer ones going on in lines indented further). An option named
+     inside another's line ('…, and resizeHint its hint') is what follows its name there; an
+     argument of create (container) is the sentence calling create. Each module's are read once,
+     as describe(key, where), where being 'option', 'argument' or 'returned'. */
+  const descriptionTexts = {};
+  function descriptionsOf(name) {
+    return (descriptionTexts[name] ??= fileText(name + '/' + name + '.js').then(text => {
+      const lines = (text.match(/^\/\*([\s\S]*?)\*\//) || ['', ''])[1].split('\n');
+      /* One list: { entries: { key: text }, lines } */
+      function list(title) {
+        const start = lines.findIndex(line =>
+            new RegExp('^\\s*' + title + '\\b.*:\\s*$').test(line)
+          ),
+          entries = {},
+          listLines = [];
+        if (start < 0) return { entries, lines: listLines };
+        const entryIndent = (lines[start + 1] || '').search(/\S/);
+        let keys = [];
+        for (const line of lines.slice(start + 1)) {
+          const indent = line.search(/\S/);
+          if (indent < entryIndent) break;
+          listLines.push(line);
+          if (indent === entryIndent) {
+            const [, head, rest = ''] = line.trim().match(/^(.*?)(?:\s{2,}(.*))?$/);
+            keys = head
+              .split(/,\s*/)
+              .map(part => (part.match(/^[\w$]+/) || [''])[0])
+              .filter(Boolean);
+            for (const key of keys) entries[key] = rest;
+          } else for (const key of keys) entries[key] = (entries[key] + ' ' + line.trim()).trim();
+        }
+        return { entries, lines: listLines };
+      }
+      const options = list('options'),
+        returns = list('returns'),
+        sentences = lines
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .split(/(?<=\.)\s+/);
+      function inOptionLine(key) {
+        for (const line of options.lines) {
+          const after = line.match(new RegExp('\\b' + key + '\\b\\s+(.*)'));
+          if (after) return after[1].split(/;|,\s+(?=[a-z]+[A-Z]\w*\s)|\s{2,}/)[0].trim();
+        }
+        return '';
+      }
+      return (key, where) =>
+        where === 'returned'
+          ? returns.entries[key] || ''
+          : where === 'argument'
+            ? (sentences.find(sentence => /\.(create|loop)\(/.test(sentence)) || '').trim()
+            : options.entries[key] || inOptionLine(key);
+    }));
+  }
+
   function show() {
     const records = made[picked],
       first = records[0];
@@ -340,21 +410,30 @@ const moduleInspector = (() => {
       : '<h2>' +
         picked +
         '</h2><p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>';
+    // the descriptions, once the module's comment is read (if this is still what is shown)
+    const shownDetails = tileDetails;
+    descriptionsOf(picked).then(describe => {
+      for (const tile of shownDetails) tile.description = describe(tile.name, tile.where);
+    });
   }
 
-  /* The hover box: a tile's name, what it is and its value, beside the tile */
+  /* The hover box: a tile's name, what it is, its description and its value, beside the tile */
   const detailBox = document.createElement('div');
   detailBox.className = 'moduleInspectorDetails';
   detailBox.hidden = true;
   document.body.append(detailBox);
   function showDetails(tile) {
-    const { name, kind, details } = tileDetails[tile.dataset.tile];
+    const { name, kind, details, description } = tileDetails[tile.dataset.tile];
     detailBox.innerHTML =
       '<strong>' +
       escaped(name) +
       '</strong> <small>' +
       escaped(kind) +
-      '</small><pre>' +
+      '</small><p>' +
+      (description === undefined
+        ? 'Reading its description…'
+        : escaped(description) || "Not described in the module's comment.") +
+      '</p><pre>' +
       escaped(details) +
       '</pre>';
     detailBox.hidden = false;

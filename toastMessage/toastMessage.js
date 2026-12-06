@@ -13,7 +13,10 @@
      fadeTime   milliseconds the fade takes
      colors     background, text, shadow; any CSS colors
      font       the message's CSS font, for example '13.5px/1.45 Inter, sans-serif'
-   Returns { element, show(text), hide() }.
+   returns:
+     element    the message element
+     show(text)  shows text for duration, then fades it out; another replaces it
+     hide()     fades out the message shown
    Every input is required: a missing one is an error naming it.
    Its stylesheet is toastMessage/toastMessage.css. */
 const toastMessage = (() => {

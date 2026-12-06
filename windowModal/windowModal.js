@@ -20,10 +20,18 @@
      titleFont     the title's CSS font, for example "600 18px 'Space Grotesk', sans-serif";
                    buttonFont the buttons', noteFont the note's
      onClose()     after it closes, however it was closed
-   Returns { element, body, open(), close(), isOpen(), setTitle(text), setWidth(pixels),
-   setNote(text), setButtons(buttons), button(name) }. The footer's buttons, left to right, are
-   setButtons([{ name, label, kind, onClick }]), kind 'primary', 'danger' or 'plain'; button(name)
-   is one of them (to change its label, disable or hide it).
+   returns:
+     element       the window element (a dialog)
+     body          its scrolling body, which the host fills
+     open()        opens it, dimming and blocking the page
+     close()       closes it (then onClose is called)
+     isOpen()      whether it is open
+     setTitle(text)  changes its title
+     setWidth(pixels)  changes its width (never wider than the screen)
+     setNote(text)  the note in its footer
+     setButtons(buttons)  the footer's buttons, left to right: [{ name, label, kind, onClick }],
+                   kind 'primary', 'danger' or 'plain'
+     button(name)  one of the footer's buttons, by name (to change its label, disable or hide it)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is windowModal/windowModal.css. */
 const windowModal = (() => {

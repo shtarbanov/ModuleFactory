@@ -32,7 +32,13 @@
    Showing it again with rows of the same buttons and sliders only updates what is pressed, the
    hints and the values, so a button being pressed is not replaced (its click would be lost), and
    a slider being dragged keeps its place.
-   Also: hide(), isShown(), button(action) (a button's element, or null), element.
+   returns:
+     show(content, place)  fills it with content and places it by place (see above); returns
+                    whether it is shown
+     hide()         hides it
+     isShown()      whether it is shown
+     button(action)  one of its buttons' elements, by action (null while it is hidden)
+     element        the toolbar element
    Every input is required: a missing one is an error naming it.
    Its stylesheet is contextualToolbar/contextualToolbar.css. */
 const contextualToolbar = (() => {

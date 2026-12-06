@@ -35,13 +35,13 @@ body.loading {
 body.withoutTilePanel {
   padding-left: 20px;
 }
-/* the samples: sections one under another (the windows opening beside their buttons do not
-   cover another sample), each under its module's name */
+/* the samples: sections side by side as wide as they need, wrapping to the next row, each under
+   its module's name */
 .samples {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  max-width: 420px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px 40px;
   margin-top: 16px;
 }
 .sample {

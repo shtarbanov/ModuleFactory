@@ -46,7 +46,7 @@ const moduleSwitches = (() => {
       elements: []
     },
     {
-      script: 'host/_sampleToolbarForComponent.js',
+      script: 'host/_sampleContextualToolbarForSelectedComponent.js',
       modules: ['contextualToolbar'],
       elements: ['contextualToolbarSample']
     },

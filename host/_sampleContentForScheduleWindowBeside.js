@@ -1,8 +1,8 @@
 /* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
    (windowBeside/), with its own right-click menu (rightClickMenu/), the sample schedule
-   (sampleSchedule.js) and its run (scheduleRun.js); the kinds of component under the button pick
-   the component. The window is closed when the page loads. ?demo=<key> plays one of the editor's
-   help demos instead (helpDemo.js). */
+   (sampleSchedule.js) and its run (sampleScheduleRun.js); the kinds of component under the button
+   pick the component. The window is closed when the page loads. ?demo=<key> plays one of the
+   editor's help demos instead (helpDemo.js). */
 const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
   parent: document.body,
@@ -120,8 +120,8 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
     hintAttribute: 'title'
   },
   onRunPress() {
-    if (scheduleRun.isRunning()) scheduleRun.stop();
-    else scheduleRun.start(render);
+    if (sampleScheduleRun.isRunning()) sampleScheduleRun.stop();
+    else sampleScheduleRun.start(render);
     render();
   }
 });
@@ -134,8 +134,10 @@ function changeHistory(step) {
 }
 // where a run is, the history buttons and Start or Stop
 function render() {
-  const running = scheduleRun.isRunning();
-  editor.showRunTime(running ? sampleSchedule.runPosition(scheduleRun.time()).timelineTime : null);
+  const running = sampleScheduleRun.isRunning();
+  editor.showRunTime(
+    running ? sampleSchedule.runPosition(sampleScheduleRun.time()).timelineTime : null
+  );
   scheduleWindow.button('undo').disabled = !sampleSchedule.canUndo();
   scheduleWindow.button('redo').disabled = !sampleSchedule.canRedo();
   editor.showRunning(running);
@@ -143,7 +145,7 @@ function render() {
 // another component type: its starting schedule, the whole timeline in view, no run
 function setComponentType(key) {
   sampleSchedule.setComponentType(key);
-  scheduleRun.stop();
+  sampleScheduleRun.stop();
   editor.load(sampleSchedule.schedule(), sampleSchedule.componentType().states);
   for (const b of $('typePicker').children) b.setAttribute('aria-pressed', b.dataset.type === key);
   scheduleWindow.setTitle(sampleSchedule.componentType().title + ' schedule');

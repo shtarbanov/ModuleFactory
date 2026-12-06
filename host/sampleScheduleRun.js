@@ -1,6 +1,6 @@
 /* Playing the schedule: the run's clock, from Start until Stop or the end of the last cycle.
    onFrame is called on every frame of the run, and once more when it ends by itself. */
-const scheduleRun = (() => {
+const sampleScheduleRun = (() => {
   let run = null;
   function start(onFrame) {
     run = { time: 0, last: performance.now(), onFrame };

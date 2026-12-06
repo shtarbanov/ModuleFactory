@@ -1,6 +1,6 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
    samples in sections, each under a subheading naming its module (Message with Toast under it;
-   ScheduleEditor right above the kinds of component for the schedule, in a column, and Options
+   ScheduleEditor right above the kinds of component for the schedule, in a column, and Settings
    under them; the component the sample toolbar belongs to; the drawing to pan and zoom), and the
    sample side panel holding them beside the sample tile panel, with the shapes dragged out of it. */
 body {

@@ -43,7 +43,7 @@ const moduleSwitches = (() => {
       elements: ['scheduleEditorSample']
     },
     {
-      script: 'host/_sampleEntriesForRightClickMenu.js',
+      script: 'host/_sampleEntriesForRightClickMenus.js',
       modules: ['rightClickMenu'],
       elements: ['rightClickMenuSample']
     },
@@ -58,7 +58,7 @@ const moduleSwitches = (() => {
       elements: []
     },
     {
-      script: 'host/_sampleContentForOptionsWindowBeside.js',
+      script: 'host/_sampleContentForSettingsWindowBeside.js',
       modules: ['windowBeside'],
       elements: ['windowBesideSample']
     },

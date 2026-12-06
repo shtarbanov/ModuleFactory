@@ -1,10 +1,10 @@
-/* A sample window below a button (windowBeside/ with placement 'below'): the Options button opens
+/* A sample window below a button (windowBeside/ with placement 'below'): the Settings button opens
    it, with a body as tall as its sample text, which More adds to. */
 const windowBelow = windowBeside.create({
   id: 'windowBelow',
   parent: document.body,
   placement: 'below',
-  title: 'Options',
+  title: 'Settings',
   buttons: [
     {
       name: 'more',

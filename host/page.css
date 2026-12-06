@@ -1,6 +1,6 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
    samples in sections, each under a subheading naming its module (Message with Toast under it;
-   the kinds of component for the schedule in a column, ScheduleEditor beside them and Options
+   ScheduleEditor right above the kinds of component for the schedule, in a column, and Options
    under them; the component the sample toolbar belongs to; the drawing to pan and zoom), and the
    sample tile panel with the shapes dragged out of it. */
 body {
@@ -72,15 +72,15 @@ body.withoutTilePanel {
   flex-direction: column;
   gap: 28px;
 }
-/* side by side in a section (the kinds of component, then ScheduleEditor: the schedule window
-   opens to its right, covering neither) */
-.sampleRow {
+/* one under another in a section (ScheduleEditor right above the kinds of component) */
+.sampleColumn {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 .sample > button,
-.sampleRow > button {
+.sampleColumn > button {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;

@@ -1,16 +1,16 @@
-/* Debugging panel (debugPanel.js): the small button in the top right corner opening it, the
+/* Module Inspector (moduleInspector.js): the small button in the top right corner opening it, the
    panel down the right of the bare page, its title bar, and the module checklist
-   (moduleSwitches.js) above the inputs and outputs (moduleInspector.css). The page leaves room
-   beside its content while it is open. The debugging tools are above every module's layer. */
+   (moduleSwitches.js) above the module blocks (moduleBlocks.css). The page leaves room beside its
+   content while it is open. The Module Inspector is above every module's layer. */
 /* the button opening the panel sits where the panel's close button then appears, the same size */
-.showDebugPanel {
+.showModuleInspector {
   position: fixed;
   top: 8px;
   right: 12px;
   z-index: 60;
 }
-.showDebugPanel,
-.debugPanelBar button {
+.showModuleInspector,
+.moduleInspectorBar button {
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -24,11 +24,11 @@
   line-height: 1;
   cursor: pointer;
 }
-.showDebugPanel:hover,
-.debugPanelBar button:hover {
+.showModuleInspector:hover,
+.moduleInspectorBar button:hover {
   color: var(--text);
 }
-.showDebugPanel svg {
+.showModuleInspector svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -36,7 +36,7 @@
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-.debugPanel {
+.moduleInspector {
   position: fixed;
   top: 0;
   right: 0;
@@ -51,23 +51,23 @@
   background: var(--bg);
   box-shadow: var(--shadow);
 }
-.debugPanel[hidden] {
+.moduleInspector[hidden] {
   display: none;
 }
-body.debugPanelOpen {
+body.moduleInspectorOpen {
   padding-right: calc(min(460px, 45vw) + 20px);
 }
-.debugPanelBar {
+.moduleInspectorBar {
   display: flex;
   align-items: center;
   margin-bottom: 6px;
 }
-.debugPanelBar h2 {
+.moduleInspectorBar h2 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
 }
-.debugPanelBar button {
+.moduleInspectorBar button {
   margin-left: auto;
   font-size: 16px;
 }

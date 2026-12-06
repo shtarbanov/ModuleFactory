@@ -11,14 +11,16 @@
      parent        the element it is put in
      title         its title (setTitle() changes it)
      width         its width in pixels (never wider than the screen; setWidth() changes it)
-     closeLabel    the close button's accessible name and hint; closeIcon its SVG markup
+     closeLabel    the close button's accessible name and hint
+     closeIcon     the close button's SVG markup
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
      colors        surface, line, text, mutedText, hover (the close button's hovered background),
                    accent (a primary button, hovered buttons' borders), textOnAccent, danger (a
                    danger button's text), buttonBackground, footerBackground, backdrop (over the
                    page), shadow (a CSS box-shadow); any CSS colors
-     titleFont     the title's CSS font, for example "600 18px 'Space Grotesk', sans-serif";
-                   buttonFont the buttons', noteFont the note's
+     titleFont     the title's CSS font, for example "600 18px 'Space Grotesk', sans-serif"
+     buttonFont    the buttons' CSS font
+     noteFont      the footer note's CSS font
      onClose()     after it closes, however it was closed
    returns:
      element       the window element (a dialog)

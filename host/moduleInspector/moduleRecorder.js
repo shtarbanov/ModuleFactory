@@ -1,0 +1,205 @@
+/* Module recorder: the part of the Module Inspector (moduleInspector.js) that watches the modules,
+   without changing them. It wraps each module's entry function (create, the demo player's loop),
+   so it is loaded after the modules and before the samples, and records each time a module is
+   made: what it was given, what it returned, and where the page made it. It tells which modules
+   an action on the page engages, and keeps the errors on the page (a sample that stopped).
+   returns:
+     MODULES                the modules watched, each { name, entry }
+     recordsOf(name)        each time module `name` was made: { inputs: [[key, value, fromOptions]],
+                            outputs: [[key, value]], calledFrom: { file, line }, error }
+     pageErrors()           the errors on the page, as texts ('file:line message')
+     isInput(key)           whether a function a module returns, named key, changes it
+     parameterNames(func)   the names of a function's parameters
+     isOptions(value)       whether a value is a plain object (an options object)
+     whenMade(callback)     callback(name) once module `name` is made, or (null) on an error
+     whenEngaged(callback)  callback(names) with the modules an action on the page engages */
+const moduleRecorder = (() => {
+  const MODULES = [
+    'scheduleEditor',
+    'windowBeside',
+    'windowModal',
+    'rightClickMenu',
+    'contextualToolbar',
+    'tilePanel',
+    'tooltips',
+    'toastMessage',
+    'panZoomView',
+    'demoPlayer'
+  ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
+
+  const made = Object.fromEntries(MODULES.map(m => [m.name, []]));
+  let onMade = () => {},
+    onEngaged = () => {};
+
+  /* The names of a function's parameters, from its source: create(container, options), or the
+     one name of an arrow without brackets (view => …) */
+  function parameterNames(func) {
+    const source = func.toString(),
+      single = source.match(/^(?:async\s+)?([\w$]+)\s*=>/);
+    if (single) return [single[1]];
+    return (source.match(/\(([^)]*)\)/) || ['', ''])[1]
+      .split(',')
+      .map(part => part.split('=')[0].trim())
+      .filter(Boolean);
+  }
+  const isOptions = value =>
+    !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
+
+  /* A returned function named by an action (open, setView, showDetails) changes the module: an
+     input. Any other (isOpen, view, pointerToContent, button) is a question it answers. */
+  const ACTION =
+    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus)([A-Z]|$)/;
+  const isInput = key => ACTION.test(key);
+
+  /* The inputs of one call: an options object key by key, any other argument by its name (the
+     third item says which). */
+  const inputsOf = (names, args) =>
+    args.flatMap((arg, i) =>
+      isOptions(arg) && i === args.length - 1
+        ? Object.entries(arg).map(([key, value]) => [key, value, true])
+        : [[names[i] || 'argument ' + (i + 1), arg, false]]
+    );
+  /* The outputs: what the returned object holds, or the value returned. */
+  const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
+
+  /* Where the page made a module: the first script in the call's stack that is not this one,
+     as { file, line }, the file relative to the page. */
+  const pageFolder = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  function callSite(stack) {
+    for (const text of String(stack).split('\n').slice(1)) {
+      const found = text.match(/((?:https?|file):\/\/[^\s()]+):(\d+):\d+\)?\s*$/);
+      if (!found || /moduleRecorder\.js$/.test(found[1])) continue;
+      const url = found[1];
+      return {
+        file: url.startsWith(pageFolder) ? url.slice(pageFolder.length) : url,
+        line: Number(found[2])
+      };
+    }
+    return null;
+  }
+
+  /* The modules engaged with: on a press, click, key, wheel or right-click on the page (not on the
+     Module Inspector), every module the action involves: the one with the innermost element
+     around the event's target, and those the page made, or changed with one of their inputs,
+     while it answered the event (but closing or hiding one, which a press elsewhere does). The
+     window's Undo button engages the window and the editor in it. A module's elements are those
+     it was given (but its parent, the element it is put in, which is another's or the page's),
+     those it returns, and those added to the page while its own functions ran; an element keeps
+     the first module that had it. */
+  const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
+  const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
+  const elementOwners = new Map(); // element → module name
+  let changed = null; // the modules made or changed while the page answers an event, in order
+  // true only while the event is being answered (not while a timer, an animation, runs meanwhile)
+  let answering = false;
+  const addedNodes = new MutationObserver(() => {});
+  addedNodes.observe(document.documentElement, { childList: true, subtree: true });
+  const own = (name, element) => {
+    if (
+      element instanceof Element &&
+      element !== document.body &&
+      element !== document.documentElement &&
+      !elementOwners.has(element)
+    )
+      elementOwners.set(element, name);
+  };
+  /* A module's function, wrapped: what it adds to the page is the module's, and when it changes
+     the module (`changes`), the module is noted as changed. */
+  function watched(name, func, changes) {
+    return function (...args) {
+      if (changes && answering && !changed.includes(name)) changed.push(name);
+      addedNodes.takeRecords();
+      try {
+        return func.apply(this, args);
+      } finally {
+        for (const record of addedNodes.takeRecords())
+          for (const node of record.addedNodes) own(name, node);
+      }
+    };
+  }
+  const ownerAround = target => {
+    for (let element = target; element; element = element.parentElement)
+      if (elementOwners.has(element)) return elementOwners.get(element);
+    return null;
+  };
+  for (const type of ENGAGING_EVENTS) {
+    window.addEventListener(
+      type,
+      event => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (
+          changed ||
+          !target ||
+          target.closest('#moduleInspector, #showModuleInspector, .moduleBlocksDetails')
+        )
+          return;
+        changed = [];
+        answering = true;
+        setTimeout(() => {
+          answering = false;
+          const engaged = [...new Set([ownerAround(target), ...changed].filter(Boolean))];
+          changed = null;
+          if (engaged.length) onEngaged(engaged);
+        });
+      },
+      true
+    );
+    // the event has reached the window again: answered (the timeout above ends it otherwise)
+    window.addEventListener(type, () => (answering = false));
+  }
+
+  const errors = [];
+  window.addEventListener('error', event => {
+    const where = callSite('\n(' + event.filename + ':' + event.lineno + ':' + event.colno + ')');
+    errors.push((where ? where.file + ':' + where.line + ' ' : '') + event.message);
+    onMade(null);
+  });
+
+  for (const { name, entry } of MODULES) {
+    // a module is a const of the page, not a property of window: found by its name
+    const module = new Function('return typeof ' + name + " === 'undefined' ? null : " + name)();
+    if (!module || typeof module[entry] !== 'function') continue;
+    const original = module[entry],
+      names = parameterNames(original);
+    module[entry] = watched(
+      name,
+      (...args) => {
+        const calledFrom = callSite(new Error().stack);
+        for (const arg of args)
+          for (const [key, value] of isOptions(arg) ? Object.entries(arg) : [['', arg]])
+            if (key !== 'parent') own(name, value);
+        let result;
+        try {
+          result = original(...args);
+        } catch (error) {
+          // made with an error: what it was given, and the error, still recorded
+          made[name].push({ inputs: inputsOf(names, args), outputs: [], calledFrom, error });
+          onMade(name);
+          throw error;
+        }
+        made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result), calledFrom });
+        if (isOptions(result))
+          for (const [key, value] of Object.entries(result)) {
+            own(name, value);
+            if (typeof value === 'function')
+              result[key] = watched(name, value, isInput(key) && !NOT_ENGAGING.test(key));
+          }
+        else own(name, result);
+        onMade(name);
+        return result;
+      },
+      true
+    );
+  }
+
+  return {
+    MODULES,
+    recordsOf: name => made[name],
+    pageErrors: () => errors,
+    isInput,
+    parameterNames,
+    isOptions,
+    whenMade: callback => (onMade = callback),
+    whenEngaged: callback => (onEngaged = callback)
+  };
+})();

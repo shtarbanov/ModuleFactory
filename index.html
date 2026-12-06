@@ -7,11 +7,12 @@
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
      message near the top), panZoomView/ (a drawing to pan and zoom) and demoPlayer/ (the help
      demos' player). Each module's main script says how a page uses it. host/ is a bare page that
-     puts them together to try them, with a debugging panel (host/debugPanel.js) holding the
-     checklist turning each module on or off (host/moduleSwitches.js) and the picked module's
-     settings, inputs, readings and outputs (host/moduleInspector.js). PneumaticStudio copies the
+     puts them together to try them, with the Module Inspector (host/moduleInspector/) holding
+     the checklist turning each module on or off (moduleSwitches.js) and the picked modules as
+     blocks with their settings, inputs, readings and outputs (moduleBlocks.js, moduleSources.js,
+     moduleRecorder.js). PneumaticStudio copies the
      module folders (developerScripts/copyModules.mjs there). Scripts share one global scope and
-     load in the order below; the samples are loaded by host/moduleSwitches.js, only for the
+     load in the order below; the samples are loaded by moduleSwitches.js, only for the
      modules checked in its list. ?demo=<key> plays one help demo (host/helpDemo.js). -->
 <html lang="en">
   <head>
@@ -35,26 +36,26 @@
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/helpDemo.css" />
-    <link rel="stylesheet" href="host/debugPanel.css" />
-    <link rel="stylesheet" href="host/moduleInspector.css" />
+    <link rel="stylesheet" href="host/moduleInspector/moduleInspector.css" />
+    <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css" />
   </head>
-  <body class="debugPanelOpen loading">
+  <body class="moduleInspectorOpen loading">
     <h1>Module Factory</h1>
     <div class="lastChoice" id="lastChoice"></div>
     <div class="samples">
       <div class="sampleStack">
-        <section class="sample" id="messageSection">
+        <section class="sample" id="windowModalSample">
           <h2>windowModal</h2>
           <button id="openWindowModal">Message</button>
         </section>
-        <section class="sample" id="toastSection">
+        <section class="sample" id="toastMessageSample">
           <h2>toastMessage</h2>
           <button id="showToast">Toast</button>
         </section>
       </div>
-      <section class="sample" id="optionsSection">
+      <section class="sample" id="windowBesideSample">
         <h2>windowBeside</h2>
-        <div class="sampleColumn" id="scheduleSection">
+        <div class="sampleColumn" id="scheduleEditorSample">
           <button id="openWindow">ScheduleEditor</button>
           <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
             <button data-type="pump" aria-pressed="true">Pump</button>
@@ -65,11 +66,11 @@
         </div>
         <button id="openWindowBelow">Options</button>
       </section>
-      <section class="sample" id="componentSection">
+      <section class="sample" id="contextualToolbarSample">
         <h2>contextualToolbar <small>and rightClickMenu</small></h2>
         <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
       </section>
-      <section class="sample" id="panZoomSection">
+      <section class="sample" id="panZoomViewSample">
         <h2>panZoomView</h2>
         <div
           class="samplePanZoom"
@@ -79,21 +80,21 @@
       </section>
     </div>
     <button
-      class="showDebugPanel"
-      id="showDebugPanel"
-      aria-label="Debugging"
-      title="Debugging"
+      class="showModuleInspector"
+      id="showModuleInspector"
+      aria-label="Module Inspector"
+      title="Module Inspector"
       aria-pressed="true"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="8" y="6" width="8" height="14" rx="4" />
-        <path d="M12 10v10M8 12H4M16 12h4M8 17H5M16 17h3M9.5 6.5L7.5 4M14.5 6.5l2-2.5" />
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="M14.8 14.8L20.5 20.5" />
       </svg>
     </button>
-    <aside class="debugPanel" id="debugPanel" aria-label="Debugging">
-      <div class="debugPanelBar">
-        <h2>Debugging</h2>
-        <button id="closeDebugPanel" aria-label="Close">×</button>
+    <aside class="moduleInspector" id="moduleInspector" aria-label="Module Inspector">
+      <div class="moduleInspectorBar">
+        <h2>Module Inspector</h2>
+        <button id="closeModuleInspector" aria-label="Close">×</button>
       </div>
       <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     </aside>
@@ -117,12 +118,14 @@
     <script src="toastMessage/toastMessage.js"></script>
     <script src="panZoomView/panZoomView.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
-    <script src="host/moduleInspector.js"></script>
+    <script src="host/moduleInspector/moduleRecorder.js"></script>
     <script src="host/sampleComponentTypes.js"></script>
     <script src="host/sampleSchedule.js"></script>
     <script src="host/scheduleRun.js"></script>
     <script src="host/main.js"></script>
-    <script src="host/debugPanel.js"></script>
-    <script src="host/moduleSwitches.js"></script>
+    <script src="host/moduleInspector/moduleSources.js"></script>
+    <script src="host/moduleInspector/moduleBlocks.js"></script>
+    <script src="host/moduleInspector/moduleInspector.js"></script>
+    <script src="host/moduleInspector/moduleSwitches.js"></script>
   </body>
 </html>

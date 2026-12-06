@@ -1,23 +1,23 @@
-/* Module inspector (moduleInspector.js): the lower part of the debugging panel (debugPanel.css),
-   under the module checklist: each module picked, with its settings, inputs, readings and outputs
-   as small tiles, the box with a tile's details, a tile's code with its line marked, and the
-   errors that left a module with nothing to show. */
-.moduleInspector {
+/* Module blocks (moduleBlocks.js): the lower part of the Module Inspector (moduleInspector.css),
+   under the module checklist: each module picked, as a block with its settings, inputs, readings
+   and outputs as small tiles, the box with a tile's details, a tile's code with its line marked,
+   and the errors that left a module with nothing to show. */
+.moduleBlocks {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
-.moduleInspector h2 {
+.moduleBlocks h2 {
   margin: 10px 0 4px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
-.moduleInspector h2 small {
+.moduleBlocks h2 small {
   font-weight: 400;
 }
 /* each module picked: its name above its groups, the next one under a line */
-.moduleInspector .moduleInspectorName {
+.moduleBlocks .moduleBlockName {
   margin: 0 0 6px;
   color: var(--text);
   font:
@@ -25,20 +25,20 @@
     Consolas,
     monospace;
 }
-.moduleInspectorModule + .moduleInspectorModule {
+.moduleBlock + .moduleBlock {
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.moduleInspector h2:first-child {
+.moduleBlocks h2:first-child {
   margin-top: 0;
 }
-.moduleInspectorTiles {
+.moduleBlocksTiles {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.moduleInspectorTile {
+.moduleBlocksTile {
   padding: 1px 6px;
   cursor: pointer;
   border: 1px solid var(--line);
@@ -49,14 +49,14 @@
     Consolas,
     monospace;
 }
-.moduleInspectorTile:hover,
-.moduleInspectorTile:focus-visible {
+.moduleBlocksTile:hover,
+.moduleBlocksTile:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
   outline: none;
 }
 /* the box with a tile's details, beside it */
-.moduleInspectorDetails {
+.moduleBlocksDetails {
   position: fixed;
   z-index: 62;
   max-width: 340px;
@@ -68,18 +68,18 @@
   font-size: 12px;
   pointer-events: none;
 }
-.moduleInspectorDetails[hidden] {
+.moduleBlocksDetails[hidden] {
   display: none;
 }
-.moduleInspectorDetails small {
+.moduleBlocksDetails small {
   color: var(--muted);
 }
-.moduleInspectorDetails p {
+.moduleBlocksDetails p {
   margin: 4px 0 0;
   color: var(--text);
   line-height: 1.4;
 }
-.moduleInspectorDetails pre {
+.moduleBlocksDetails pre {
   margin: 4px 0 0;
   font:
     11.5px/1.45 ui-monospace,
@@ -88,12 +88,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.moduleInspector p {
+.moduleBlocks p {
   margin: 4px 0;
   font-size: 12px;
 }
 /* a tile's code: the bar going back, then the file with line numbers, its line marked */
-.moduleInspectorCodeBar {
+.moduleBlocksCodeBar {
   position: sticky;
   top: 0;
   display: flex;
@@ -103,19 +103,19 @@
   background: var(--bg);
   font-size: 12px;
 }
-.moduleInspectorCodeBar button {
+.moduleBlocksCodeBar button {
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--bg);
   cursor: pointer;
 }
-.moduleInspectorCodeBar span {
+.moduleBlocksCodeBar span {
   color: var(--muted);
   font-family: ui-monospace, Consolas, monospace;
   overflow-wrap: anywhere;
 }
-.moduleInspectorCode {
+.moduleBlocksCode {
   margin: 0;
   padding: 4px 0;
   border: 1px solid var(--line);
@@ -127,12 +127,12 @@
     Consolas,
     monospace;
 }
-.moduleInspectorCode span {
+.moduleBlocksCode span {
   display: block;
   padding-right: 8px;
   white-space: pre;
 }
-.moduleInspectorCode i {
+.moduleBlocksCode i {
   display: inline-block;
   width: 3.5em;
   margin-right: 8px;
@@ -142,14 +142,14 @@
   text-align: right;
   user-select: none;
 }
-.moduleInspectorCode span.here {
+.moduleBlocksCode span.here {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* why a module shows nothing: the error making it, or the errors on the page */
-.moduleInspector .moduleInspectorError {
+.moduleBlocks .moduleBlocksError {
   color: var(--stop);
 }
-pre.moduleInspectorError {
+pre.moduleBlocksError {
   margin: 4px 0;
   font:
     11.5px/1.45 ui-monospace,

@@ -1,14 +1,15 @@
-/* Module switches: the checklist in the debugging panel (debugPanel.js). A box turns a module on
-   or off, and a press on a module's name picks it for the inputs and outputs below
-   (moduleInspector.js); engaging with the page (pressing, a key, the wheel) picks every module
-   the action involves. None is picked when the page loads. A change reloads the page, which then
-   runs only the samples whose modules are all on, in the order below, and hides the buttons and
-   areas of the others. What is off, and the modules picked, are carried through that one reload
-   only (sessionStorage, read and then forgotten), so refreshing the page shows every module again.
-   The page stays hidden until the samples have run (class loading), so the reload shows no
-   half-built page. A help demo page (?demo=) runs everything. The demo player is listed without a
-   box: only the help demos use it. Loaded after the modules and the helpers, it loads the samples
-   itself: the files starting with _sample, each filling one module (or a few) with sample data. */
+/* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
+   on or off, and a press on a module's name picks it for the blocks below (moduleBlocks.js);
+   engaging with the page (pressing, a key, the wheel) picks every module the action involves
+   (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
+   which then runs only the samples whose modules are all on, in the order below, and hides the
+   buttons and areas of the others. What is off, and the modules picked, are carried through that
+   one reload only (sessionStorage, read and then forgotten), so refreshing the page shows every
+   module again. The page stays hidden until the samples have run (class loading), so the reload
+   shows no half-built page. A help demo page (?demo=) runs everything. The demo player is listed
+   without a box: only the help demos use it. Loaded after the modules and the helpers, it loads the
+   samples itself: the files starting with _sample, each filling one module (or a few) with sample
+   data. */
 const moduleSwitches = (() => {
   /* The checklist, top to bottom: a module whose sample needs others is under each of them,
      indented, with the rest it needs named beside it; it cannot be on while they are off, and its
@@ -37,7 +38,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleContentForScheduleWindowBeside.js',
       modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu'],
-      elements: ['scheduleSection']
+      elements: ['scheduleEditorSample']
     },
     {
       script: 'host/_sampleEntriesForRightClickMenu.js',
@@ -47,7 +48,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleToolbarForComponent.js',
       modules: ['contextualToolbar'],
-      elements: ['componentSection']
+      elements: ['contextualToolbarSample']
     },
     {
       script: 'host/_sampleTilesForShapesPanel.js',
@@ -57,22 +58,22 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleContentForOptionsWindowBeside.js',
       modules: ['windowBeside'],
-      elements: ['optionsSection']
+      elements: ['windowBesideSample']
     },
     {
       script: 'host/_sampleContentForMessageWindowModal.js',
       modules: ['windowModal'],
-      elements: ['messageSection']
+      elements: ['windowModalSample']
     },
     {
       script: 'host/_sampleOptionsForToastMessage.js',
       modules: ['toastMessage'],
-      elements: ['toastSection']
+      elements: ['toastMessageSample']
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',
       modules: ['panZoomView'],
-      elements: ['panZoomSection']
+      elements: ['panZoomViewSample']
     },
     { script: 'host/_sampleOptionsForTooltips.js', modules: ['tooltips'], elements: [] }
   ];
@@ -91,7 +92,7 @@ const moduleSwitches = (() => {
   const isOn = name => demoPage || !off.includes(name);
 
   /* The checklist: a box turns a module on or off, a press on its name picks it for the inputs
-     and outputs below (moduleInspector.js) */
+     and outputs below (moduleBlocks.js) */
   const list = $('moduleSwitches');
   const needs = item => (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
   const box = item =>
@@ -137,7 +138,7 @@ const moduleSwitches = (() => {
       row.classList.toggle('picked', isPicked);
       row.querySelector('button').setAttribute('aria-pressed', String(isPicked));
     }
-    moduleInspector.pick(names);
+    moduleBlocks.pick(names);
   }
   list.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -145,8 +146,8 @@ const moduleSwitches = (() => {
   });
   // none picked when the page loads, but those picked before the checklist's reload
   pick((beforeReload.picked || []).filter(listed));
-  // the modules engaged with on the page are picked (moduleInspector.js tells which)
-  moduleInspector.whenEngaged(names => {
+  // the modules engaged with on the page are picked (moduleRecorder.js tells which)
+  moduleRecorder.whenEngaged(names => {
     const engaged = names.filter(listed);
     if (engaged.length && engaged.join() !== picked.join()) pick(engaged);
   });

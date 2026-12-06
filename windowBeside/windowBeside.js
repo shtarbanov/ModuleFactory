@@ -15,10 +15,12 @@
      buttons       the title bar's buttons, left to right: [{ name, label, icon, hint, onClick }],
                    icon SVG markup, hint the text shown on hovering (in hintAttribute)
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
-     resizeLabel   the corner's accessible name, and resizeHint its hint
+     resizeLabel   the corner's accessible name
+     resizeHint    the corner's hint
      size          { width, bodyHeight } in pixels as it opens, bodyHeight 'content' for a body
                    as tall as what is in it (up to the screen, then scrolling) until the window is
-                   resized; minSize the least, in pixels
+                   resized
+     minSize       { width, bodyHeight }, the least the window is resized to, in pixels
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
                    (focus outlines), shadow (a CSS box-shadow); any CSS colors
      titleFont     the title's CSS font, for example "600 14px 'Space Grotesk', sans-serif"

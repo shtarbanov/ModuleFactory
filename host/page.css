@@ -1,7 +1,7 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
    samples in sections, each under a subheading naming its module (Schedule with the kind of
-   component above it, Options, Message, Toast, the drawing to pan and zoom, the component the
-   sample toolbar belongs to), and the sample tile panel with the shapes dragged out of it. */
+   component above it, Options, Message, Toast, the component the sample toolbar belongs to, the
+   drawing to pan and zoom), and the sample tile panel with the shapes dragged out of it. */
 body {
   margin: 0;
   /* the left side is kept for the sample tile panel */

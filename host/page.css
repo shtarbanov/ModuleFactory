@@ -1,7 +1,7 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
-   samples in sections, each under a subheading naming its module (Message, Toast, then Options
-   with the schedule editor's part under it: the kinds of component in a column, ScheduleEditor
-   beside them, the component the sample toolbar belongs to, the drawing to pan and zoom), and the
+   samples in sections, each under a subheading naming its module (Message with Toast under it;
+   the kinds of component for the schedule in a column, ScheduleEditor beside them and Options
+   under them; the component the sample toolbar belongs to; the drawing to pan and zoom), and the
    sample tile panel with the shapes dragged out of it. */
 body {
   margin: 0;
@@ -65,6 +65,12 @@ body.withoutTilePanel {
   color: var(--muted);
   font-family: Inter, system-ui, sans-serif;
   font-weight: 400;
+}
+/* sections one under another in a single place of the row (windowModal, then toastMessage) */
+.sampleStack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
 /* side by side in a section (the kinds of component, then ScheduleEditor: the schedule window
    opens to its right, covering neither) */

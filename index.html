@@ -42,17 +42,18 @@
     <h1>Module Factory</h1>
     <div class="lastChoice" id="lastChoice"></div>
     <div class="samples">
-      <section class="sample" id="messageSection">
-        <h2>windowModal</h2>
-        <button id="openWindowModal">Message</button>
-      </section>
-      <section class="sample" id="toastSection">
-        <h2>toastMessage</h2>
-        <button id="showToast">Toast</button>
-      </section>
+      <div class="sampleStack">
+        <section class="sample" id="messageSection">
+          <h2>windowModal</h2>
+          <button id="openWindowModal">Message</button>
+        </section>
+        <section class="sample" id="toastSection">
+          <h2>toastMessage</h2>
+          <button id="showToast">Toast</button>
+        </section>
+      </div>
       <section class="sample" id="optionsSection">
         <h2>windowBeside</h2>
-        <button id="openWindowBelow">Options</button>
         <div class="sampleRow" id="scheduleSection">
           <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
             <button data-type="pump" aria-pressed="true">Pump</button>
@@ -62,6 +63,7 @@
           </div>
           <button id="openWindow">ScheduleEditor</button>
         </div>
+        <button id="openWindowBelow">Options</button>
       </section>
       <section class="sample" id="componentSection">
         <h2>contextualToolbar <small>and rightClickMenu</small></h2>

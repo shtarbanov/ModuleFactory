@@ -2,7 +2,8 @@
    this browser (localStorage). A change reloads the page, which then runs only the samples whose
    modules are all on, in the order below, and hides the buttons and areas of the others. A help
    demo page (?demo=) runs everything. The demo player is not in the list: only the help demos
-   use it. Loaded after the modules and the helpers, it loads the samples itself. */
+   use it. Loaded after the modules and the helpers, it loads the samples itself: the files
+   starting with _sample, each filling one module (or a few) with sample data. */
 const moduleSwitches = (() => {
   const SWITCHED = [
     'scheduleEditor',
@@ -23,30 +24,46 @@ const moduleSwitches = (() => {
       elements: []
     },
     {
-      script: 'host/sampleScheduleEditor.js',
+      script: 'host/_sampleContentForScheduleWindowBeside.js',
       modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu'],
       elements: ['typePicker', 'openWindow']
     },
-    { script: 'host/sampleMenu.js', modules: ['rightClickMenu'], elements: [] },
     {
-      script: 'host/sampleToolbar.js',
+      script: 'host/_sampleEntriesForRightClickMenu.js',
+      modules: ['rightClickMenu'],
+      elements: []
+    },
+    {
+      script: 'host/_sampleToolbarForComponent.js',
       modules: ['contextualToolbar'],
       elements: ['sampleComponent']
     },
-    { script: 'host/sampleTilePanel.js', modules: ['tilePanel'], elements: ['sampleTilePanel'] },
     {
-      script: 'host/sampleWindowBelow.js',
+      script: 'host/_sampleTilesForShapesPanel.js',
+      modules: ['tilePanel'],
+      elements: ['sampleTilePanel']
+    },
+    {
+      script: 'host/_sampleContentForOptionsWindowBeside.js',
       modules: ['windowBeside'],
       elements: ['openWindowBelow']
     },
     {
-      script: 'host/sampleWindowModal.js',
+      script: 'host/_sampleContentForMessageWindowModal.js',
       modules: ['windowModal'],
       elements: ['openWindowModal']
     },
-    { script: 'host/sampleToastMessage.js', modules: ['toastMessage'], elements: ['showToast'] },
-    { script: 'host/samplePanZoomView.js', modules: ['panZoomView'], elements: ['samplePanZoom'] },
-    { script: 'host/pageTooltips.js', modules: ['tooltips'], elements: [] }
+    {
+      script: 'host/_sampleOptionsForToastMessage.js',
+      modules: ['toastMessage'],
+      elements: ['showToast']
+    },
+    {
+      script: 'host/_sampleOptionsForPanZoomView.js',
+      modules: ['panZoomView'],
+      elements: ['samplePanZoom']
+    },
+    { script: 'host/_sampleOptionsForTooltips.js', modules: ['tooltips'], elements: [] }
   ];
   const STORAGE_KEY = 'pneumaticStudioModules.off';
 

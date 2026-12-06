@@ -1,11 +1,11 @@
 /* Module inspector: the inputs and outputs part of the debugging panel (debugPanel.js), under the
-   module checklist, showing, for the module picked, what its main script documents (the comment
-   at its top: its inputs and what it returns), the inputs the page's samples gave it each time it
-   was made, and a log of what passed between them while the page is used: calls the page made on
-   what the module returned, and the module calling back the page's functions. It is loaded after
-   the modules and before the samples, so it sees every module made. It watches by wrapping each
-   module's entry function, the functions given to it and the functions it returns; the modules
-   themselves are not changed. */
+   module checklist, showing, for the module picked there (pick(name)), what its main script
+   documents (the comment at its top: its inputs and what it returns), the inputs the page's
+   samples gave it each time it was made, and a log of what passed between them while the page is
+   used: calls the page made on what the module returned, and the module calling back the page's
+   functions. It is loaded after the modules and before the samples, so it sees every module made.
+   It watches by wrapping each module's entry function, the functions given to it and the
+   functions it returns; the modules themselves are not changed. */
 const moduleInspector = (() => {
   /* Each module: its global, the function a page calls, and its main script. */
   const MODULES = [
@@ -147,7 +147,7 @@ const moduleInspector = (() => {
   part.className = 'moduleInspector';
   part.setAttribute('aria-label', 'Inputs and outputs of the modules');
   part.innerHTML =
-    '<div class="moduleInspectorBar"><label>Module <select></select></label>' +
+    '<div class="moduleInspectorBar"><h2 data-picked></h2>' +
     '<button type="button" data-clear>Clear log</button></div>' +
     '<div class="moduleInspectorParts">' +
     '<div><h2>Documented (inputs and outputs)</h2><pre data-documented></pre></div>' +
@@ -155,11 +155,12 @@ const moduleInspector = (() => {
     '<div><h2>Log: calls and callbacks</h2><ol data-log></ol></div></div>';
   const panel = document.getElementById('debugPanel');
   panel.append(part);
-  const picker = part.querySelector('select'),
+  const pickedTitle = part.querySelector('[data-picked]'),
     documented = part.querySelector('[data-documented]'),
     madeText = part.querySelector('[data-made]'),
     logList = part.querySelector('[data-log]');
-  picker.innerHTML = MODULES.map(m => '<option>' + m.name + '</option>').join('');
+  // the module shown, picked in the checklist above (moduleSwitches.js)
+  let picked = MODULES[0].name;
 
   const documentation = {};
   /* The comment at the top of the module's main script (read once, from the served page). */
@@ -174,12 +175,13 @@ const moduleInspector = (() => {
         documentation[name] = 'Could not read ' + name + '/' + name + '.js: serve the folder.';
       }
     }
-    if (picker.value === name) documented.textContent = documentation[name];
+    if (picked === name) documented.textContent = documentation[name];
   }
 
   function show() {
-    const name = picker.value,
+    const name = picked,
       record = seen[name];
+    pickedTitle.textContent = 'Inputs and outputs of ' + name;
     madeText.textContent = record.made.length
       ? record.made.join('\n\n')
       : 'Not made yet: use its sample on the page.';
@@ -202,13 +204,18 @@ const moduleInspector = (() => {
 
   // shown while the debugging panel is open; debugPanel.js calls show() when it opens
   onChange = name => {
-    if (!panel.hidden && name === picker.value) show();
+    if (!panel.hidden && name === picked) show();
   };
-  picker.addEventListener('change', show);
   part.querySelector('[data-clear]').addEventListener('click', () => {
-    seen[picker.value].log = [];
+    seen[picked].log = [];
     show();
   });
 
-  return { show, pick: name => ((picker.value = name), show()) };
+  /* Shows module `name` (one of MODULES). */
+  function pick(name) {
+    picked = name;
+    show();
+  }
+
+  return { show, pick };
 })();

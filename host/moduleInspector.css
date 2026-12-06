@@ -13,8 +13,11 @@
   gap: 8px;
   margin-bottom: 6px;
 }
-.moduleInspectorBar button,
-.moduleInspectorBar select {
+.moduleInspectorBar h2 {
+  margin: 0;
+}
+.moduleInspectorBar button {
+  margin-left: auto;
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;

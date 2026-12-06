@@ -1,14 +1,16 @@
-/* Module switches: the checklist in the debugging panel (debugPanel.js) turns each module on or
-   off. A change reloads the page, which then runs only the samples whose modules are all on, in
-   the order below, and hides the buttons and areas of the others. What is off is carried through
-   that one reload only (sessionStorage, read and then forgotten), so refreshing the page shows
-   every module again. A help demo page (?demo=) runs everything. The demo player is not in the
-   list: only the help demos use it. Loaded after the modules and the helpers, it loads the
-   samples itself: the files starting with _sample, each filling one module (or a few) with sample
-   data. */
+/* Module switches: the checklist in the debugging panel (debugPanel.js). A box turns a module on
+   or off, and a press on a module's name picks it for the inputs and outputs below
+   (moduleInspector.js). A change reloads the page, which then runs only the samples whose modules
+   are all on, in the order below, and hides the buttons and areas of the others. What is off is
+   carried through that one reload only (sessionStorage, read and then forgotten), so refreshing
+   the page shows every module again. A help demo page (?demo=) runs everything. The demo player
+   is listed without a box: only the help demos use it. Loaded after the modules and the helpers,
+   it loads the samples itself: the files starting with _sample, each filling one module (or a
+   few) with sample data. */
 const moduleSwitches = (() => {
   /* The checklist, top to bottom: a module whose sample needs others is under the one it sits in,
-     indented, with the rest it needs named beside it; it cannot be on while they are off. */
+     indented, with the rest it needs named beside it; it cannot be on while they are off. The
+     demo player has no box: it is listed only to be picked. */
   const SWITCHED = [
     { name: 'windowBeside' },
     { name: 'scheduleEditor', parent: 'windowBeside', alsoNeeds: ['rightClickMenu'] },
@@ -18,7 +20,8 @@ const moduleSwitches = (() => {
     { name: 'tilePanel' },
     { name: 'tooltips' },
     { name: 'toastMessage' },
-    { name: 'panZoomView' }
+    { name: 'panZoomView' },
+    { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses. */
   const SAMPLES = [
@@ -82,25 +85,56 @@ const moduleSwitches = (() => {
   sessionStorage.removeItem(STORAGE_KEY);
   const isOn = name => demoPage || !off.includes(name);
 
-  /* The checklist */
+  /* The checklist: a box turns a module on or off, a press on its name picks it for the inputs
+     and outputs below (moduleInspector.js) */
   const list = $('moduleSwitches');
   const needs = item => (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
+  const box = item =>
+    item.withoutSwitch
+      ? '<span class="moduleSwitchNoBox"></span>'
+      : '<input type="checkbox" value="' +
+        item.name +
+        '" aria-label="' +
+        item.name +
+        ' on the page"' +
+        (isOn(item.name) ? ' checked' : '') +
+        (needs(item).every(isOn) ? '' : ' disabled') +
+        '>';
+  const note = item =>
+    item.alsoNeeds
+      ? '<small>also needs ' + item.alsoNeeds.join(', ') + '</small>'
+      : item.note
+        ? '<small>' + item.note + '</small>'
+        : '';
   list.innerHTML =
     '<legend>Modules on the page</legend>' +
     SWITCHED.map(
       item =>
-        '<label' +
-        (item.parent ? ' class="moduleSwitchChild"' : '') +
-        '><input type="checkbox" value="' +
+        '<div class="moduleSwitch' +
+        (item.parent ? ' moduleSwitchChild' : '') +
+        '" data-module="' +
         item.name +
-        '"' +
-        (isOn(item.name) ? ' checked' : '') +
-        (needs(item).every(isOn) ? '' : ' disabled') +
-        '> ' +
+        '">' +
+        box(item) +
+        '<button type="button" aria-pressed="false">' +
         item.name +
-        (item.alsoNeeds ? ' <small>also needs ' + item.alsoNeeds.join(', ') + '</small>' : '') +
-        '</label>'
+        '</button>' +
+        note(item) +
+        '</div>'
     ).join('');
+  function pick(name) {
+    for (const row of list.querySelectorAll('.moduleSwitch')) {
+      const isPicked = row.dataset.module === name;
+      row.classList.toggle('picked', isPicked);
+      row.querySelector('button').setAttribute('aria-pressed', String(isPicked));
+    }
+    moduleInspector.pick(name);
+  }
+  list.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) pick(button.closest('.moduleSwitch').dataset.module);
+  });
+  pick(SWITCHED[0].name);
   list.addEventListener('change', () => {
     const nowOff = [...list.querySelectorAll('input:not(:checked)')].map(box => box.value);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nowOff));

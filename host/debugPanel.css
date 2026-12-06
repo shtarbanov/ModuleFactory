@@ -87,18 +87,41 @@ body.debugPanelOpen {
   color: var(--muted);
   font-size: 12px;
 }
-.moduleSwitches label {
+/* a row: its box, its name (a press picks it, the picked one marked) and a note */
+.moduleSwitch {
   display: flex;
   align-items: center;
   gap: 4px;
-  cursor: pointer;
+  align-self: stretch;
+  padding: 0 4px;
+  border-radius: 4px;
 }
-.moduleSwitches label.moduleSwitchChild {
+.moduleSwitch.moduleSwitchChild {
   margin-left: 22px;
 }
-.moduleSwitches label:has(input:disabled) {
+.moduleSwitch.picked {
+  background: var(--panel);
+}
+.moduleSwitch input {
+  margin: 3px;
+  cursor: pointer;
+}
+.moduleSwitchNoBox {
+  width: 19px;
+}
+.moduleSwitch button {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.moduleSwitch.picked button {
+  color: var(--accent);
+  font-weight: 600;
+}
+.moduleSwitch:has(input:disabled) button {
   color: var(--muted);
-  cursor: default;
 }
 .moduleSwitches small {
   color: var(--muted);

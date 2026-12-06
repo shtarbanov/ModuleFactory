@@ -1,8 +1,8 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
    samples in sections, each under a subheading naming its module (Message, Toast, then Options
-   with the schedule editor's part under it: the kind of component, Schedule beside it, the
-   component the sample toolbar belongs to, the drawing to pan and zoom), and the sample tile
-   panel with the shapes dragged out of it. */
+   with the schedule editor's part under it: the kinds of component in a column, Schedule beside
+   them, the component the sample toolbar belongs to, the drawing to pan and zoom), and the sample
+   tile panel with the shapes dragged out of it. */
 body {
   margin: 0;
   /* the left side is kept for the sample tile panel */
@@ -97,14 +97,17 @@ body.withoutTilePanel {
   cursor: pointer;
 }
 /* the kind of component the schedule is for (the schedule editor's section): a small segmented
-   choice, not buttons like the samples' */
+   choice in a column, not buttons like the samples' */
 .typePicker {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
   padding: 2px;
   border-radius: 6px;
   background: var(--panel);
 }
 .typePicker button {
+  text-align: left;
   padding: 1px 8px;
   border: 0;
   border-radius: 4px;

@@ -1,7 +1,8 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
-   samples in sections, each under a subheading naming its module (Options and Schedule side by
-   side, the kind of component for the schedule, Message, Toast, the component the sample toolbar belongs to, the
-   drawing to pan and zoom), and the sample tile panel with the shapes dragged out of it. */
+   samples in sections, each under a subheading naming its module (Message, Toast, then Options
+   with the schedule editor's part under it: the kind of component, Schedule beside it, the
+   component the sample toolbar belongs to, the drawing to pan and zoom), and the sample tile
+   panel with the shapes dragged out of it. */
 body {
   margin: 0;
   /* the left side is kept for the sample tile panel */
@@ -60,14 +61,31 @@ body.withoutTilePanel {
     Consolas,
     monospace;
 }
-.sample h2 small {
+/* a module's sample inside another's section (the schedule editor in the windowBeside one) */
+.sampleInside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sampleInside h3 {
+  margin: 0;
+  font:
+    600 12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.sample h2 small,
+.sampleInside h3 small {
   color: var(--muted);
   font-family: Inter, system-ui, sans-serif;
   font-weight: 400;
 }
-/* buttons side by side in a section */
+/* side by side in a section (the kind of component, then Schedule: the schedule window opens to
+   its right, covering neither) */
 .sampleRow {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 .sample > button,

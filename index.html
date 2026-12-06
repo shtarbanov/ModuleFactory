@@ -42,22 +42,6 @@
     <h1>Module Factory</h1>
     <div class="lastChoice" id="lastChoice"></div>
     <div class="samples">
-      <section class="sample" id="optionsSection">
-        <h2>windowBeside</h2>
-        <div class="sampleRow">
-          <button id="openWindowBelow">Options</button>
-          <button id="openWindow">Schedule</button>
-        </div>
-      </section>
-      <section class="sample" id="scheduleSection">
-        <h2>scheduleEditor <small>in a windowBeside</small></h2>
-        <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
-          <button data-type="pump" aria-pressed="true">Pump</button>
-          <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
-          <button data-type="valve" aria-pressed="false">Valve</button>
-          <button data-type="syringe" aria-pressed="false">Syringe</button>
-        </div>
-      </section>
       <section class="sample" id="messageSection">
         <h2>windowModal</h2>
         <button id="openWindowModal">Message</button>
@@ -65,6 +49,22 @@
       <section class="sample" id="toastSection">
         <h2>toastMessage</h2>
         <button id="showToast">Toast</button>
+      </section>
+      <section class="sample" id="optionsSection">
+        <h2>windowBeside</h2>
+        <button id="openWindowBelow">Options</button>
+        <section class="sampleInside" id="scheduleSection">
+          <h3>scheduleEditor <small>in the Schedule window</small></h3>
+          <div class="sampleRow">
+            <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
+              <button data-type="pump" aria-pressed="true">Pump</button>
+              <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+              <button data-type="valve" aria-pressed="false">Valve</button>
+              <button data-type="syringe" aria-pressed="false">Syringe</button>
+            </div>
+            <button id="openWindow">Schedule</button>
+          </div>
+        </section>
       </section>
       <section class="sample" id="componentSection">
         <h2>contextualToolbar <small>and rightClickMenu</small></h2>
@@ -98,7 +98,7 @@
       </div>
       <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     </aside>
-    <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="Shapes"></aside>
+    <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="tilePanel"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
     <script src="scheduleEditor/scheduleEditorModel.js"></script>
     <script src="scheduleEditor/scheduleEditorView.js"></script>

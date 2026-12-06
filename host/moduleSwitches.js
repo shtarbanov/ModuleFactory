@@ -1,6 +1,7 @@
 /* Module switches: the checklist in the debugging panel (debugPanel.js). A box turns a module on
    or off, and a press on a module's name picks it for the inputs and outputs below
-   (moduleInspector.js). A change reloads the page, which then runs only the samples whose modules
+   (moduleInspector.js); so does engaging with a module on the page (pressing it, a key, the
+   wheel). A change reloads the page, which then runs only the samples whose modules
    are all on, in the order below, and hides the buttons and areas of the others. What is off, and
    the module picked, are carried through that one reload only (sessionStorage, read and then
    forgotten), so refreshing the page shows every module again. The page stays hidden until the
@@ -143,6 +144,10 @@ const moduleSwitches = (() => {
       ? beforeReload.picked
       : SWITCHED[0].name
   );
+  // the module engaged with on the page is picked (moduleInspector.js tells which)
+  moduleInspector.whenEngaged(name => {
+    if (name !== picked && SWITCHED.some(item => item.name === name)) pick(name);
+  });
   list.addEventListener('change', () => {
     const nowOff = [...list.querySelectorAll('input:not(:checked)')].map(box => box.value);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));

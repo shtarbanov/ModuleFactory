@@ -102,19 +102,93 @@ const moduleInspector = (() => {
   /* The outputs: what the returned object holds, or the value returned. */
   const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
 
+  /* The module engaged with: on a press, click, key, wheel or right-click on the page (not on the
+     debugging panel), the module with the innermost element around the event's target; else the
+     first module the page made, or changed with one of its inputs, while it answered the event
+     (but closing or hiding one, which a press elsewhere does). A module's elements are those it
+     was given (but the page's body), those it returns, and those added to the page while its own
+     functions ran. */
+  const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
+  const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
+  const elementOwners = new Map(); // element → module name
+  let changed = null; // the modules made or changed while the page answers an event, in order
+  let onEngaged = () => {};
+  const addedNodes = new MutationObserver(() => {});
+  addedNodes.observe(document.documentElement, { childList: true, subtree: true });
+  const own = (name, element) => {
+    if (
+      element instanceof Element &&
+      element !== document.body &&
+      element !== document.documentElement
+    )
+      elementOwners.set(element, name);
+  };
+  /* A module's function, wrapped: what it adds to the page is the module's, and when it changes
+     the module (`changes`), the module is noted as changed. */
+  function watched(name, func, changes) {
+    return function (...args) {
+      if (changes && changed && !changed.includes(name)) changed.push(name);
+      addedNodes.takeRecords();
+      try {
+        return func.apply(this, args);
+      } finally {
+        for (const record of addedNodes.takeRecords())
+          for (const node of record.addedNodes) own(name, node);
+      }
+    };
+  }
+  const ownerAround = target => {
+    for (let element = target; element; element = element.parentElement)
+      if (elementOwners.has(element)) return elementOwners.get(element);
+    return null;
+  };
+  for (const type of ENGAGING_EVENTS)
+    window.addEventListener(
+      type,
+      event => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (
+          changed ||
+          !target ||
+          target.closest('#debugPanel, #showDebugPanel, .moduleInspectorDetails')
+        )
+          return;
+        changed = [];
+        setTimeout(() => {
+          const engaged = ownerAround(target) || changed[0];
+          changed = null;
+          if (engaged) onEngaged(engaged);
+        });
+      },
+      true
+    );
+
   for (const { name, entry } of MODULES) {
     // a module is a const of the page, not a property of window: found by its name
     const module = new Function('return typeof ' + name + " === 'undefined' ? null : " + name)();
     if (!module || typeof module[entry] !== 'function') continue;
     const original = module[entry],
       names = parameterNames(original);
-    module[entry] = (...args) => {
-      const calledFrom = callSite(new Error().stack),
-        result = original(...args);
-      made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result), calledFrom });
-      onMade(name);
-      return result;
-    };
+    module[entry] = watched(
+      name,
+      (...args) => {
+        const calledFrom = callSite(new Error().stack);
+        for (const arg of args)
+          for (const value of isOptions(arg) ? Object.values(arg) : [arg]) own(name, value);
+        const result = original(...args);
+        made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result), calledFrom });
+        if (isOptions(result))
+          for (const [key, value] of Object.entries(result)) {
+            own(name, value);
+            if (typeof value === 'function')
+              result[key] = watched(name, value, ACTION.test(key) && !NOT_ENGAGING.test(key));
+          }
+        else own(name, result);
+        onMade(name);
+        return result;
+      },
+      true
+    );
   }
 
   /* Its part of the debugging panel: the inputs and the outputs as small tiles, the details of
@@ -517,5 +591,10 @@ const moduleInspector = (() => {
     show();
   }
 
-  return { show, pick };
+  /* Calls callback(name) with the module engaged with on the page (see ENGAGING_EVENTS). */
+  function whenEngaged(callback) {
+    onEngaged = callback;
+  }
+
+  return { show, pick, whenEngaged };
 })();

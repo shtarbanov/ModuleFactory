@@ -1,15 +1,15 @@
 /* Module inspector: the lower part of the debugging panel (debugPanel.js), under the module
-   checklist. It shows the module picked there (pick(name)) as a block in a diagram, its
-   connections as small tiles in four groups: settings (what it is made with but functions),
-   inputs (the functions it returns that change it), readings (the functions it returns that
-   answer the page) and outputs (the functions it is made with, which it calls on the page, and
-   the rest it returns, such as its element). On a tile, a box shows what it is, its description
-   (from the module's comment) and its value, the one the page's sample gave; a press on it shows
-   its code in place of the tiles, its line marked: where the sample gives it, or where the
-   module makes it. They are read when the sample makes the module, by wrapping each module's
-   entry function (the modules themselves are not changed), so it is loaded after the modules
-   and before the samples. A module made with an error shows the error above its tiles; one not
-   made shows the errors on the page (a sample that stopped). */
+   checklist. It shows the modules picked there (pick(names)), one under another, each as a block
+   in a diagram under its name: its connections as small tiles in four groups: settings (what it
+   is made with but functions), inputs (the functions it returns that change it), readings (the
+   functions it returns that answer the page) and outputs (the functions it is made with, which it
+   calls on the page, and the rest it returns, such as its element). On a tile, a box shows what
+   it is, its description (from the module's comment) and its value, the one the page's sample
+   gave; a press on it shows its code in place of the tiles, its line marked: where the sample
+   gives it, or where the module makes it. They are read when the sample makes the module, by
+   wrapping each module's entry function (the modules themselves are not changed), so it is
+   loaded after the modules and before the samples. A module made with an error shows the error
+   above its tiles; one not made shows the errors on the page (a sample that stopped). */
 const moduleInspector = (() => {
   /* Each module: its global and the function a page calls. */
   const MODULES = [
@@ -103,12 +103,11 @@ const moduleInspector = (() => {
   /* The outputs: what the returned object holds, or the value returned. */
   const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
 
-  /* The module engaged with: on a press, click, key, wheel or right-click on the page (not on the
-     debugging panel), the module with the innermost element around the event's target, unless the
-     page changed, with one of its inputs, a module inside that one (the window's Undo button
-     changes the editor in it): then that inner module; else the first module the page made, or
-     changed with one of its inputs, while it answered the event (but closing or hiding one, which
-     a press elsewhere does). A module's elements are those it
+  /* The modules engaged with: on a press, click, key, wheel or right-click on the page (not on the
+     debugging panel), every module the action involves: the one with the innermost element around
+     the event's target, and those the page made, or changed with one of their inputs, while it
+     answered the event (but closing or hiding one, which a press elsewhere does). The window's
+     Undo button engages the window and the editor in it. A module's elements are those it
      was given (but its parent, the element it is put in, which is another's or the page's), those
      it returns, and those added to the page while its own functions ran; an element keeps the
      first module that had it. */
@@ -147,14 +146,6 @@ const moduleInspector = (() => {
       if (elementOwners.has(element)) return elementOwners.get(element);
     return null;
   };
-  // whether module `inner` has an element inside one of module `outer`'s
-  const isInside = (inner, outer) =>
-    [...elementOwners].some(([element, owner]) => {
-      if (owner !== inner) return false;
-      for (let around = element.parentElement; around; around = around.parentElement)
-        if (elementOwners.get(around) === outer) return true;
-      return false;
-    });
   for (const type of ENGAGING_EVENTS)
     window.addEventListener(
       type,
@@ -168,11 +159,9 @@ const moduleInspector = (() => {
           return;
         changed = [];
         setTimeout(() => {
-          const owner = ownerAround(target),
-            inner = owner && changed.find(name => name !== owner && isInside(name, owner)),
-            engaged = inner || owner || changed[0];
+          const engaged = [...new Set([ownerAround(target), ...changed].filter(Boolean))];
           changed = null;
-          if (engaged) onEngaged(engaged);
+          if (engaged.length) onEngaged(engaged);
         });
       },
       true
@@ -232,8 +221,8 @@ const moduleInspector = (() => {
   const panel = document.getElementById('debugPanel');
   panel.append(part);
 
-  // the module shown, picked in the checklist above (moduleSwitches.js)
-  let picked = MODULES[0].name;
+  // the modules shown, picked in the checklist above (moduleSwitches.js); none when the page loads
+  let picked = [];
 
   const escaped = text =>
     String(text).replace(
@@ -508,40 +497,60 @@ const moduleInspector = (() => {
     }));
   }
 
+  /* One module's block: its name, then its groups of tiles (each tile noting its module), or why
+     it has none */
+  function moduleBlock(name) {
+    const records = made[name],
+      first = records[0],
+      start = tileDetails.length;
+    const html =
+      '<section class="moduleInspectorModule"><h2 class="moduleInspectorName">' +
+      escaped(name) +
+      '</h2>' +
+      (first
+        ? (first.error
+            ? '<p class="moduleInspectorError">Making it stopped with an error: ' +
+              escaped(first.error.message || first.error) +
+              '</p>'
+            : '') +
+          groupsOf(name, first)
+            .map(
+              ([title, meaning, items]) =>
+                '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(items)
+            )
+            .join('') +
+          (records.length > 1
+            ? '<p>Made ' +
+              records.length +
+              ' times on this page; the values are from the first.</p>'
+            : '')
+        : '<p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>' +
+          (pageErrors.length
+            ? '<p class="moduleInspectorError">Errors on the page:</p><pre class="moduleInspectorError">' +
+              escaped(pageErrors.join('\n')) +
+              '</pre>'
+            : '')) +
+      '</section>';
+    for (const tile of tileDetails.slice(start)) tile.module = name;
+    return html;
+  }
+
   function show() {
-    const records = made[picked],
-      first = records[0];
     tileDetails = [];
     viewingCode = false;
     hideDetails();
-    part.innerHTML = first
-      ? (first.error
-          ? '<p class="moduleInspectorError">Making it stopped with an error: ' +
-            escaped(first.error.message || first.error) +
-            '</p>'
-          : '') +
-        groupsOf(picked, first)
-          .map(
-            ([title, meaning, items]) =>
-              '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(items)
-          )
-          .join('') +
-        (records.length > 1
-          ? '<p>Made ' + records.length + ' times on this page; the values are from the first.</p>'
-          : '')
-      : '<h2>' +
-        picked +
-        '</h2><p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>' +
-        (pageErrors.length
-          ? '<p class="moduleInspectorError">Errors on the page:</p><pre class="moduleInspectorError">' +
-            escaped(pageErrors.join('\n')) +
-            '</pre>'
-          : '');
-    // the descriptions, once the module's comment is read (if this is still what is shown)
+    if (!picked.length) {
+      part.innerHTML = '<p>Press a module, on the page or in the list above, to see it here.</p>';
+      return;
+    }
+    part.innerHTML = picked.map(moduleBlock).join('');
+    // the descriptions, once each module's comment is read (if this is still what is shown)
     const shownDetails = tileDetails;
-    descriptionsOf(picked).then(describe => {
-      for (const tile of shownDetails) tile.description = describe(tile.name, tile.where);
-    });
+    for (const name of picked)
+      descriptionsOf(name).then(describe => {
+        for (const tile of shownDetails)
+          if (tile.module === name) tile.description = describe(tile.name, tile.where);
+      });
   }
 
   /* The hover box: a tile's name, what it is, its description and its value, beside the tile */
@@ -577,14 +586,14 @@ const moduleInspector = (() => {
      button above goes back to the tiles */
   let viewingCode = false;
   async function openCode(tile) {
-    const { code } = tileDetails[tile.dataset.tile];
+    const { code, module } = tileDetails[tile.dataset.tile];
     hideDetails();
     const { file, line } = await code(),
       text = await fileText(file);
     viewingCode = true;
     part.innerHTML =
       '<div class="moduleInspectorCodeBar"><button type="button" data-back>← ' +
-      escaped(picked) +
+      escaped(picked.length > 1 ? 'modules' : module) +
       '</button><span>' +
       escaped(file + ':' + line) +
       '</span></div>' +
@@ -626,16 +635,16 @@ const moduleInspector = (() => {
   onMade = name => {
     if (panel.hidden || viewingCode) return;
     // a module made, or an error on the page (null) while the one shown is not made
-    if (name === picked || (name === null && !made[picked].length)) show();
+    if (picked.includes(name) || (name === null && picked.some(m => !made[m].length))) show();
   };
 
-  /* Shows module `name` (one of MODULES). */
-  function pick(name) {
-    picked = name;
+  /* Shows the modules named (of MODULES), one under another; none for an empty list. */
+  function pick(names) {
+    picked = names;
     show();
   }
 
-  /* Calls callback(name) with the module engaged with on the page (see ENGAGING_EVENTS). */
+  /* Calls callback(names) with the modules engaged with on the page (see ENGAGING_EVENTS). */
   function whenEngaged(callback) {
     onEngaged = callback;
   }

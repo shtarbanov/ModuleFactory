@@ -1,14 +1,14 @@
 /* Module switches: the checklist in the debugging panel (debugPanel.js). A box turns a module on
    or off, and a press on a module's name picks it for the inputs and outputs below
-   (moduleInspector.js); so does engaging with a module on the page (pressing it, a key, the
-   wheel). A change reloads the page, which then runs only the samples whose modules are all on, in
-   the order below, and hides the buttons and areas of the others. What is off, and the module
-   picked, are carried through that one reload only (sessionStorage, read and then forgotten), so
-   refreshing the page shows every module again. The page stays hidden until the samples have run
-   (class loading), so the reload shows no half-built page. A help demo page (?demo=) runs
-   everything. The demo player is listed without a box: only the help demos use it. Loaded after
-   the modules and the helpers, it loads the samples itself: the files starting with _sample, each
-   filling one module (or a few) with sample data. */
+   (moduleInspector.js); engaging with the page (pressing, a key, the wheel) picks every module
+   the action involves. None is picked when the page loads. A change reloads the page, which then
+   runs only the samples whose modules are all on, in the order below, and hides the buttons and
+   areas of the others. What is off, and the modules picked, are carried through that one reload
+   only (sessionStorage, read and then forgotten), so refreshing the page shows every module again.
+   The page stays hidden until the samples have run (class loading), so the reload shows no
+   half-built page. A help demo page (?demo=) runs everything. The demo player is listed without a
+   box: only the help demos use it. Loaded after the modules and the helpers, it loads the samples
+   itself: the files starting with _sample, each filling one module (or a few) with sample data. */
 const moduleSwitches = (() => {
   /* The checklist, top to bottom: a module whose sample needs others is under each of them,
      indented, with the rest it needs named beside it; it cannot be on while they are off, and its
@@ -76,7 +76,7 @@ const moduleSwitches = (() => {
     },
     { script: 'host/_sampleOptionsForTooltips.js', modules: ['tooltips'], elements: [] }
   ];
-  // what is off and the module picked, kept only until the reload the checklist makes
+  // what is off and the modules picked, kept only until the reload the checklist makes
   const STORAGE_KEY = 'pneumaticStudioModules.beforeReload';
 
   const demoPage = new URLSearchParams(location.search).has('demo');
@@ -127,28 +127,28 @@ const moduleSwitches = (() => {
         note(item) +
         '</div>'
     ).join('');
-  let picked = null;
-  function pick(name) {
-    picked = name;
+  // the modules picked: one pressed in the list, or all those an action on the page involves
+  let picked = [];
+  const listed = name => SWITCHED.some(item => item.name === name);
+  function pick(names) {
+    picked = names;
     for (const row of list.querySelectorAll('.moduleSwitch')) {
-      const isPicked = row.dataset.module === name;
+      const isPicked = names.includes(row.dataset.module);
       row.classList.toggle('picked', isPicked);
       row.querySelector('button').setAttribute('aria-pressed', String(isPicked));
     }
-    moduleInspector.pick(name);
+    moduleInspector.pick(names);
   }
   list.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (button) pick(button.closest('.moduleSwitch').dataset.module);
+    if (button) pick([button.closest('.moduleSwitch').dataset.module]);
   });
-  pick(
-    SWITCHED.some(item => item.name === beforeReload.picked)
-      ? beforeReload.picked
-      : SWITCHED[0].name
-  );
-  // the module engaged with on the page is picked (moduleInspector.js tells which)
-  moduleInspector.whenEngaged(name => {
-    if (name !== picked && SWITCHED.some(item => item.name === name)) pick(name);
+  // none picked when the page loads, but those picked before the checklist's reload
+  pick((beforeReload.picked || []).filter(listed));
+  // the modules engaged with on the page are picked (moduleInspector.js tells which)
+  moduleInspector.whenEngaged(names => {
+    const engaged = names.filter(listed);
+    if (engaged.length && engaged.join() !== picked.join()) pick(engaged);
   });
   list.addEventListener('change', event => {
     // a module listed twice: its other box follows

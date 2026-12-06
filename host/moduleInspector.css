@@ -1,7 +1,7 @@
 /* Module inspector (moduleInspector.js): the lower part of the debugging panel (debugPanel.css),
-   under the module checklist: the settings, inputs, readings and outputs as small tiles, the box
-   with a tile's details, a tile's code with its line marked, and the errors that left a module
-   with nothing to show. */
+   under the module checklist: each module picked, with its settings, inputs, readings and outputs
+   as small tiles, the box with a tile's details, a tile's code with its line marked, and the
+   errors that left a module with nothing to show. */
 .moduleInspector {
   flex: 1;
   min-height: 0;
@@ -15,6 +15,20 @@
 }
 .moduleInspector h2 small {
   font-weight: 400;
+}
+/* each module picked: its name above its groups, the next one under a line */
+.moduleInspector .moduleInspectorName {
+  margin: 0 0 6px;
+  color: var(--text);
+  font:
+    600 13px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.moduleInspectorModule + .moduleInspectorModule {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 .moduleInspector h2:first-child {
   margin-top: 0;

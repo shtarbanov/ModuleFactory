@@ -61,22 +61,7 @@ body.withoutTilePanel {
     Consolas,
     monospace;
 }
-/* a module's sample inside another's section (the schedule editor in the windowBeside one) */
-.sampleInside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-.sampleInside h3 {
-  margin: 0;
-  font:
-    600 12px/1.5 ui-monospace,
-    Consolas,
-    monospace;
-}
-.sample h2 small,
-.sampleInside h3 small {
+.sample h2 small {
   color: var(--muted);
   font-family: Inter, system-ui, sans-serif;
   font-weight: 400;

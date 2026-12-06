@@ -16,9 +16,9 @@ const moduleSwitches = (() => {
   const SWITCHED = [
     { name: 'windowBeside' },
     { name: 'scheduleEditor', parent: 'windowBeside', alsoNeeds: ['rightClickMenu'] },
-    { name: 'windowModal' },
     { name: 'rightClickMenu' },
     { name: 'scheduleEditor', parent: 'rightClickMenu', alsoNeeds: ['windowBeside'] },
+    { name: 'windowModal' },
     { name: 'contextualToolbar' },
     { name: 'tilePanel' },
     { name: 'tooltips' },

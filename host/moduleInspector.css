@@ -1,73 +1,43 @@
 /* Module inspector (moduleInspector.js): the inputs and outputs part of the debugging panel
-   (debugPanel.css), filling it under the module checklist: the documented inputs and outputs, the
-   inputs the sample gave, and the log one above the other. */
+   (debugPanel.css), under the module checklist: two tables, each row a name and its value. */
 .moduleInspector {
-  display: flex;
-  flex-direction: column;
   flex: 1;
   min-height: 0;
-}
-.moduleInspectorBar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.moduleInspectorBar h2 {
-  margin: 0;
-}
-.moduleInspectorBar button {
-  margin-left: auto;
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-.moduleInspectorParts {
-  display: grid;
-  grid-template-rows: 1.1fr 1fr 1.2fr;
-  gap: 12px;
-  min-height: 0;
-  flex: 1;
-}
-.moduleInspectorParts > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+  overflow: auto;
 }
 .moduleInspector h2 {
-  margin: 0 0 4px;
+  margin: 10px 0 4px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
-.moduleInspector pre,
-.moduleInspector ol {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  margin: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
+.moduleInspector h2:first-child {
+  margin-top: 0;
+}
+.moduleInspector table {
+  width: 100%;
+  border-collapse: collapse;
   font:
     11.5px/1.45 ui-monospace,
     Consolas,
     monospace;
-  white-space: pre-wrap;
+}
+.moduleInspector th,
+.moduleInspector td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
   overflow-wrap: anywhere;
 }
-.moduleInspector ol {
-  list-style: none;
+.moduleInspector th {
+  width: 35%;
+  font-weight: 600;
 }
-.moduleInspector li.made {
-  color: var(--accent);
+.moduleInspector td {
+  color: var(--muted);
 }
-.moduleInspector li.callback {
-  color: var(--go);
+.moduleInspector p {
+  margin: 4px 0;
+  font-size: 12px;
 }

@@ -1,13 +1,10 @@
 /* Module inspector: the inputs and outputs part of the debugging panel (debugPanel.js), under the
-   module checklist, showing, for the module picked there (pick(name)), what its main script
-   documents (the comment at its top: its inputs and what it returns), the inputs the page's
-   samples gave it each time it was made, and a log of what passed between them while the page is
-   used: calls the page made on what the module returned, and the module calling back the page's
-   functions. It is loaded after the modules and before the samples, so it sees every module made.
-   It watches by wrapping each module's entry function, the functions given to it and the
-   functions it returns; the modules themselves are not changed. */
+   module checklist. For the module picked there (pick(name)) it shows two tables: its inputs, each
+   with the value the page's sample gave it, and its outputs, what it returned. They are read
+   when the sample makes the module, by wrapping each module's entry function (the modules
+   themselves are not changed), so it is loaded after the modules and before the samples. */
 const moduleInspector = (() => {
-  /* Each module: its global, the function a page calls, and its main script. */
+  /* Each module: its global and the function a page calls. */
   const MODULES = [
     'scheduleEditor',
     'windowBeside',
@@ -20,124 +17,73 @@ const moduleInspector = (() => {
     'panZoomView',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
-  // log entries kept for each module, oldest dropped first
-  const LOG_LENGTH = 300;
 
-  /* What each module was given and what passed since: { made: [text], log: [{ time, kind, text, count }] } */
-  const seen = Object.fromEntries(MODULES.map(m => [m.name, { made: [], log: [] }]));
-  let onChange = () => {};
+  /* Each time a module was made: { inputs: [[name, value]], outputs: [[name, value]] } */
+  const made = Object.fromEntries(MODULES.map(m => [m.name, []]));
+  // called when a module is made; set below, once the panel is there
+  let onMade = () => {};
 
-  /* A value as one short line of text: functions, elements and long texts or lists shortened. */
+  /* A value as a short text: functions, elements and long texts or lists shortened. */
   function shown(value, depth = 0) {
-    if (typeof value === 'function') return 'ƒ';
+    if (typeof value === 'function') return 'function';
     if (typeof value === 'string')
       return JSON.stringify(value.length > 60 ? value.slice(0, 57) + '…' : value);
     if (value === null || typeof value !== 'object') return String(value);
     if (value instanceof Element)
-      return (
-        '<' +
-        value.tagName.toLowerCase() +
-        (value.id ? '#' + value.id : '') +
-        (typeof value.className === 'string' && value.className
-          ? '.' + value.className.trim().split(/\s+/)[0]
-          : '') +
-        '>'
-      );
-    if (value instanceof Event) return value.type + ' event';
-    if (depth >= 2) return Array.isArray(value) ? '[…' + value.length + ']' : '{…}';
-    if (Array.isArray(value)) {
-      const items = value.slice(0, 4).map(item => shown(item, depth + 1));
-      if (value.length > 4) items.push('… ' + value.length + ' in all');
-      return '[' + items.join(', ') + ']';
-    }
-    const entries = Object.entries(value);
-    const parts = entries.slice(0, 8).map(([key, item]) => key + ': ' + shown(item, depth + 1));
-    if (entries.length > 8) parts.push('… ' + entries.length + ' in all');
-    return '{ ' + parts.join(', ') + ' }';
-  }
-  const argumentsShown = args => [...args].map(arg => shown(arg)).join(', ');
-  /* The inputs a module was made with, one per line: an options object key by key. */
-  const inputsShown = args =>
-    args
-      .map(arg =>
-        arg && Object.getPrototypeOf(arg) === Object.prototype
-          ? '{\n' +
-            Object.entries(arg)
-              .map(([key, value]) => '    ' + key + ': ' + shown(value, 1))
-              .join('\n') +
-            '\n  }'
-          : shown(arg)
-      )
-      .join(',\n  ');
-
-  /* Notes one call in a module's log; the same call again at once only counts up. */
-  function note(name, kind, text) {
-    const log = seen[name].log,
-      last = log[log.length - 1];
-    if (last && last.kind === kind && last.text === text) last.count++;
-    else {
-      log.push({ time: new Date().toLocaleTimeString(), kind, text, count: 1 });
-      if (log.length > LOG_LENGTH) log.shift();
-    }
-    onChange(name);
-  }
-
-  /* The inputs with the page's functions wrapped, so each call back from the module is noted
-     (also inside objects and lists given, such as menu entries, one level down). */
-  function watchedInputs(name, value, path, depth = 0) {
-    if (typeof value === 'function') {
-      const callback = value;
-      return function (...args) {
-        note(name, 'callback', path + '(' + argumentsShown(args) + ')');
-        return callback.apply(this, args);
-      };
-    }
-    if (depth >= 2 || value === null || typeof value !== 'object' || value instanceof Node)
-      return value;
+      return '<' + value.tagName.toLowerCase() + (value.id ? '#' + value.id : '') + '>';
+    if (typeof value.then === 'function') return 'a promise';
+    if (depth >= 1) return Array.isArray(value) ? 'a list of ' + value.length : '{…}';
     if (Array.isArray(value))
-      return value.map((item, i) => watchedInputs(name, item, path + '[' + i + ']', depth + 1));
-    if (Object.getPrototypeOf(value) !== Object.prototype) return value;
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        watchedInputs(name, item, path ? path + '.' + key : key, depth + 1)
-      ])
+      return (
+        '[' +
+        value
+          .slice(0, 3)
+          .map(item => shown(item, depth + 1))
+          .join(', ') +
+        (value.length > 3 ? ', …' : '') +
+        ']'
+      );
+    const entries = Object.entries(value);
+    return (
+      '{ ' +
+      entries
+        .slice(0, 6)
+        .map(([key, item]) => key + ': ' + shown(item, depth + 1))
+        .join(', ') +
+      (entries.length > 6 ? ', …' : '') +
+      ' }'
     );
   }
 
-  /* What the module returned, its functions wrapped so each call the page makes is noted. */
-  function watchOutputs(name, label, result) {
-    if (!result || typeof result !== 'object') return;
-    for (const [key, value] of Object.entries(result))
-      if (typeof value === 'function')
-        try {
-          result[key] = function (...args) {
-            note(name, 'call', label + '.' + key + '(' + argumentsShown(args) + ')');
-            return value.apply(this, args);
-          };
-        } catch {
-          // a returned object that cannot be changed is shown, not watched
-        }
-  }
+  /* The names of a function's parameters, from its source: create(container, options) */
+  const parameterNames = func =>
+    (func.toString().match(/\(([^)]*)\)/) || ['', ''])[1]
+      .split(',')
+      .map(part => part.split('=')[0].trim())
+      .filter(Boolean);
+  const isOptions = value =>
+    !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
+
+  /* The inputs of one call: an options object key by key, any other argument by its name. */
+  const inputsOf = (names, args) =>
+    args.flatMap((arg, i) =>
+      isOptions(arg) && i === args.length - 1
+        ? Object.entries(arg)
+        : [[names[i] || 'argument ' + (i + 1), arg]]
+    );
+  /* The outputs: what the returned object holds, or the value returned. */
+  const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
 
   for (const { name, entry } of MODULES) {
     // a module is a const of the page, not a property of window: found by its name
     const module = new Function('return typeof ' + name + " === 'undefined' ? null : " + name)();
     if (!module || typeof module[entry] !== 'function') continue;
-    const original = module[entry];
+    const original = module[entry],
+      names = parameterNames(original);
     module[entry] = (...args) => {
-      const made = seen[name].made,
-        options = args.find(arg => arg && typeof arg === 'object' && !(arg instanceof Node)),
-        label = name + (options && options.id ? '#' + options.id : made.length ? made.length : '');
-      made.push(name + '.' + entry + '(\n  ' + inputsShown(args) + '\n)');
-      note(name, 'made', label + ' made');
-      const result = original(
-        ...args.map(arg => (arg === options ? watchedInputs(name, arg, '') : arg))
-      );
-      if (result && typeof result.then === 'function') return result;
-      watchOutputs(name, label, result);
-      if (result && typeof result === 'object')
-        made[made.length - 1] += '\n→ returns ' + shown(result, 1);
+      const result = original(...args);
+      made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result) });
+      onMade(name);
       return result;
     };
   }
@@ -146,70 +92,46 @@ const moduleInspector = (() => {
   const part = document.createElement('section');
   part.className = 'moduleInspector';
   part.setAttribute('aria-label', 'Inputs and outputs of the modules');
-  part.innerHTML =
-    '<div class="moduleInspectorBar"><h2 data-picked></h2>' +
-    '<button type="button" data-clear>Clear log</button></div>' +
-    '<div class="moduleInspectorParts">' +
-    '<div><h2>Documented (inputs and outputs)</h2><pre data-documented></pre></div>' +
-    '<div><h2>Inputs the sample gave</h2><pre data-made></pre></div>' +
-    '<div><h2>Log: calls and callbacks</h2><ol data-log></ol></div></div>';
   const panel = document.getElementById('debugPanel');
   panel.append(part);
-  const pickedTitle = part.querySelector('[data-picked]'),
-    documented = part.querySelector('[data-documented]'),
-    madeText = part.querySelector('[data-made]'),
-    logList = part.querySelector('[data-log]');
+
   // the module shown, picked in the checklist above (moduleSwitches.js)
   let picked = MODULES[0].name;
 
-  const documentation = {};
-  /* The comment at the top of the module's main script (read once, from the served page). */
-  async function showDocumentation(name) {
-    if (!(name in documentation)) {
-      documentation[name] = 'Reading ' + name + '/' + name + '.js…';
-      try {
-        const text = await (await fetch(name + '/' + name + '.js')).text();
-        const comment = text.match(/^\/\*([\s\S]*?)\*\//);
-        documentation[name] = comment ? comment[1].replace(/^ {3}/gm, '').trim() : 'No comment.';
-      } catch {
-        documentation[name] = 'Could not read ' + name + '/' + name + '.js: serve the folder.';
-      }
-    }
-    if (picked === name) documented.textContent = documentation[name];
-  }
+  const escaped = text =>
+    String(text).replace(
+      /[&<>"]/g,
+      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+    );
+  const row = ([key, value]) =>
+    '<tr><th>' + escaped(key) + '</th><td>' + escaped(shown(value)) + '</td></tr>';
+  const table = rows =>
+    rows.length ? '<table>' + rows.map(row).join('') + '</table>' : '<p>None</p>';
 
   function show() {
-    const name = picked,
-      record = seen[name];
-    pickedTitle.textContent = 'Inputs and outputs of ' + name;
-    madeText.textContent = record.made.length
-      ? record.made.join('\n\n')
-      : 'Not made yet: use its sample on the page.';
-    logList.innerHTML = '';
-    for (const entry of record.log) {
-      const item = document.createElement('li');
-      item.className = entry.kind;
-      item.textContent =
-        entry.time +
-        '  ' +
-        { made: 'made', call: 'page →', callback: '→ page' }[entry.kind] +
-        '  ' +
-        entry.text +
-        (entry.count > 1 ? '  ×' + entry.count : '');
-      logList.append(item);
-    }
-    logList.scrollTop = logList.scrollHeight;
-    showDocumentation(name);
+    const records = made[picked],
+      first = records[0];
+    part.innerHTML = first
+      ? '<h2>Inputs of ' +
+        picked +
+        '</h2>' +
+        table(first.inputs) +
+        '<h2>Outputs of ' +
+        picked +
+        '</h2>' +
+        table(first.outputs) +
+        (records.length > 1
+          ? '<p>Made ' + records.length + ' times on this page; the values are from the first.</p>'
+          : '')
+      : '<h2>' +
+        picked +
+        '</h2><p>Not made on this page: its inputs and outputs show once its sample makes it.</p>';
   }
 
   // shown while the debugging panel is open; debugPanel.js calls show() when it opens
-  onChange = name => {
+  onMade = name => {
     if (!panel.hidden && name === picked) show();
   };
-  part.querySelector('[data-clear]').addEventListener('click', () => {
-    seen[picked].log = [];
-    show();
-  });
 
   /* Shows module `name` (one of MODULES). */
   function pick(name) {

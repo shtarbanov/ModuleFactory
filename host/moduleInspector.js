@@ -106,8 +106,9 @@ const moduleInspector = (() => {
      debugging panel), the module with the innermost element around the event's target; else the
      first module the page made, or changed with one of its inputs, while it answered the event
      (but closing or hiding one, which a press elsewhere does). A module's elements are those it
-     was given (but the page's body), those it returns, and those added to the page while its own
-     functions ran. */
+     was given (but its parent, the element it is put in, which is another's or the page's), those
+     it returns, and those added to the page while its own functions ran; an element keeps the
+     first module that had it. */
   const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
   const elementOwners = new Map(); // element → module name
@@ -119,7 +120,8 @@ const moduleInspector = (() => {
     if (
       element instanceof Element &&
       element !== document.body &&
-      element !== document.documentElement
+      element !== document.documentElement &&
+      !elementOwners.has(element)
     )
       elementOwners.set(element, name);
   };
@@ -174,7 +176,8 @@ const moduleInspector = (() => {
       (...args) => {
         const calledFrom = callSite(new Error().stack);
         for (const arg of args)
-          for (const value of isOptions(arg) ? Object.values(arg) : [arg]) own(name, value);
+          for (const [key, value] of isOptions(arg) ? Object.entries(arg) : [['', arg]])
+            if (key !== 'parent') own(name, value);
         const result = original(...args);
         made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result), calledFrom });
         if (isOptions(result))

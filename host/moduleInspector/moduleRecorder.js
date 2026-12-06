@@ -85,10 +85,11 @@ const moduleRecorder = (() => {
      press on the page's own control (in no module) engages only the modules it makes or shows
      (none of their elements seen before, one after): the Message button the modal window, but a
      component type the schedule window loads none, open or not. The window's Undo button engages
-     the window and the editor in it. A module's elements are those
-     it was given (but its parent, the element it is put in, which is another's or the page's),
-     those it returns, and those added to the page while its own functions ran; an element keeps
-     the first module that had it. */
+     the window and the editor in it. The events of one action that come before it is told (a
+     quick click's press and click) are one action, at the first one's target. A module's elements
+     are those it was given (but its parent, the element it is put in, which is another's or the
+     page's), those it returns, and those added to the page while its own functions ran; an element
+     keeps the first module that had it. */
   const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
   const elementOwners = new Map(); // element → module name
@@ -137,13 +138,14 @@ const moduleRecorder = (() => {
       event => {
         const target = event.target instanceof Element ? event.target : null;
         if (
-          changed ||
           !target ||
           target.closest('#moduleInspector, #showModuleInspector, .moduleBlocksDetails')
         )
           return;
-        changed = [];
         answering = true;
+        // the events of one action (a press, then its click) arriving before it is told, one action
+        if (changed) return;
+        changed = [];
         setTimeout(() => {
           answering = false;
           const owner = ownerAround(target),

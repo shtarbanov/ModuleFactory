@@ -61,12 +61,8 @@ body.withoutTilePanel {
     Consolas,
     monospace;
 }
-.sample h2 small {
-  color: var(--muted);
-  font-family: Inter, system-ui, sans-serif;
-  font-weight: 400;
-}
-/* sections one under another in a single place of the row (windowModal, then toastMessage) */
+/* sections one under another in a single place of the row (windowModal, toastMessage, then
+   rightClickMenu) */
 .sampleStack {
   display: flex;
   flex-direction: column;
@@ -171,6 +167,11 @@ body.withoutTilePanel {
   min-height: 21px;
   margin: 6px 0 0;
   color: var(--muted);
+  font-size: 13px;
+}
+/* what to do in a sample with no controls of its own (the right-click menu) */
+.sampleHint {
+  margin: 0;
   font-size: 13px;
 }
 /* the tile panel's, at its bottom */

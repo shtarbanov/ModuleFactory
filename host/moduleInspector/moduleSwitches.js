@@ -43,7 +43,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleEntriesForRightClickMenu.js',
       modules: ['rightClickMenu'],
-      elements: []
+      elements: ['rightClickMenuSample']
     },
     {
       script: 'host/_sampleContextualToolbarForSelectedComponent.js',

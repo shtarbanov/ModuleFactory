@@ -1,6 +1,6 @@
-/* A sample schedule editor (scheduleEditor/) in a window beside the Schedule button
+/* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
    (windowBeside/), with its own right-click menu (rightClickMenu/), the sample schedule
-   (sampleSchedule.js) and its run (scheduleRun.js); the type picker above picks the component.
+   (sampleSchedule.js) and its run (scheduleRun.js); the type picker beside the button picks the component.
    ?demo=<key> plays one of the editor's help demos instead (helpDemo.js). */
 const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
@@ -153,7 +153,7 @@ $('typePicker').addEventListener('click', event => {
   const b = event.target.closest('[data-type]');
   if (b) setComponentType(b.dataset.type);
 });
-// the Schedule button opens the window beside it, or closes it
+// the ScheduleEditor button opens the window beside it, or closes it
 $('openWindow').addEventListener('click', () => {
   if (scheduleWindow.isOpen()) scheduleWindow.close();
   else scheduleWindow.open(() => $('openWindow'));

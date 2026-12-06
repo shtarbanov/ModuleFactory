@@ -1,5 +1,6 @@
 /* Module inspector (moduleInspector.js): the inputs and outputs part of the debugging panel
-   (debugPanel.css), under the module checklist: two tables, each row a name and its value. */
+   (debugPanel.css), under the module checklist: the inputs and the outputs as small tiles, and
+   the box with a tile's details. */
 .moduleInspector {
   flex: 1;
   min-height: 0;
@@ -14,28 +15,55 @@
 .moduleInspector h2:first-child {
   margin-top: 0;
 }
-.moduleInspector table {
-  width: 100%;
-  border-collapse: collapse;
+.moduleInspectorTiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.moduleInspectorTile {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  font:
+    11.5px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  cursor: default;
+}
+.moduleInspectorTile:hover,
+.moduleInspectorTile:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+/* the box with a tile's details, beside it */
+.moduleInspectorDetails {
+  position: fixed;
+  z-index: 62;
+  max-width: 340px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  pointer-events: none;
+}
+.moduleInspectorDetails[hidden] {
+  display: none;
+}
+.moduleInspectorDetails small {
+  color: var(--muted);
+}
+.moduleInspectorDetails pre {
+  margin: 4px 0 0;
   font:
     11.5px/1.45 ui-monospace,
     Consolas,
     monospace;
-}
-.moduleInspector th,
-.moduleInspector td {
-  padding: 2px 6px;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.moduleInspector th {
-  width: 35%;
-  font-weight: 600;
-}
-.moduleInspector td {
-  color: var(--muted);
 }
 .moduleInspector p {
   margin: 4px 0;

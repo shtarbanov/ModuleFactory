@@ -2,11 +2,13 @@
    samples in sections, each under a subheading naming its module (Message with Toast under it;
    ScheduleEditor right above the kinds of component for the schedule, in a column, and Options
    under them; the component the sample toolbar belongs to; the drawing to pan and zoom), and the
-   sample tile panel with the shapes dragged out of it. */
+   sample side panel holding them beside the sample tile panel, with the shapes dragged out of it. */
 body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
   margin: 0;
-  /* the left side is kept for the sample tile panel */
-  padding: 16px 20px 16px 210px;
   background: var(--bg);
   color: var(--text);
   font:
@@ -32,9 +34,21 @@ p {
 body.loading {
   visibility: hidden;
 }
-/* with the tile panel off, its side is not kept */
-body.withoutTilePanel {
-  padding-left: 20px;
+/* the sample side panel: the tile panel beside the page, filling the window (but the Module
+   Inspector's side); the page scrolls in its area */
+.sampleSidePanel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.samplePage {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 20px;
+}
+/* a sample whose modules are off (moduleSwitches.js), hidden over its own display */
+.samplePage [hidden] {
+  display: none;
 }
 /* the samples: sections side by side as wide as they need, wrapping to the next row, each under
    its module's name */
@@ -107,35 +121,7 @@ body.withoutTilePanel {
   color: var(--text);
   box-shadow: 0 0 0 1px var(--line);
 }
-/* the sample side panel: a panel of squares beside an area, in a box; its side picker in a row */
-.sampleSidePanelBox {
-  width: 420px;
-  height: 140px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.sampleSidePanelPanel {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 6px;
-  padding: 6px;
-  overflow: hidden;
-  background: var(--panel);
-}
-.sampleSquare {
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  background: var(--dot);
-}
-.sampleSidePanelArea {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 12px;
-}
+/* the sample side panel's side picker, in a row */
 .sidePanelSidePicker {
   flex-direction: row;
 }
@@ -213,14 +199,10 @@ body.withoutTilePanel {
   padding: 4px 10px;
   border-top: 1px solid var(--line);
 }
-/* the sample tile panel down the left, its details, and a shape dragged out of it */
+/* the sample tile panel (in the side panel, empty with the tile panel off), its details, and a
+   shape dragged out of it */
 .sampleTilePanel {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 190px;
-  border-right: 1px solid var(--line);
+  background: var(--panel);
 }
 .sampleShape {
   fill: none;

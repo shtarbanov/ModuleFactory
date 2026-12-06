@@ -21,11 +21,11 @@ const moduleSwitches = (() => {
     { name: 'scheduleEditor', parent: 'rightClickMenu', alsoNeeds: ['windowBeside'] },
     { name: 'windowModal' },
     { name: 'contextualToolbar' },
-    { name: 'tilePanel' },
+    { name: 'sidePanel' },
+    { name: 'tilePanel', parent: 'sidePanel' },
     { name: 'tooltips' },
     { name: 'toastMessage' },
     { name: 'panZoomView' },
-    { name: 'sidePanel' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -53,8 +53,8 @@ const moduleSwitches = (() => {
     },
     {
       script: 'host/_sampleTilesForTilePanel.js',
-      modules: ['tilePanel'],
-      elements: ['sampleTilePanel']
+      modules: ['tilePanel', 'sidePanel'],
+      elements: []
     },
     {
       script: 'host/_sampleContentForOptionsWindowBeside.js',
@@ -79,7 +79,7 @@ const moduleSwitches = (() => {
     {
       script: 'host/_sampleOptionsForSidePanel.js',
       modules: ['sidePanel'],
-      elements: ['sidePanelSample']
+      elements: ['sidePanelSample', 'sampleTilePanel']
     },
     { script: 'host/_sampleOptionsForTooltips.js', modules: ['tooltips'], elements: [] }
   ];
@@ -179,7 +179,6 @@ const moduleSwitches = (() => {
       document.body.append(lastScript);
     } else for (const id of sample.elements) $(id).hidden = true;
   }
-  document.body.classList.toggle('withoutTilePanel', !isOn('tilePanel'));
   const showPage = () => document.body.classList.remove('loading');
   if (lastScript) lastScript.onload = lastScript.onerror = showPage;
   else showPage();

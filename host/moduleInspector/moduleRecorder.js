@@ -88,10 +88,12 @@ const moduleRecorder = (() => {
      component type the schedule window loads none, open or not. The window's Undo button engages
      the window and the editor in it. The events of one action that come before it is told (a
      quick click's press and click) are one action, at the first one's target. A module's elements
-     are those it was given (but its parent, the element it is put in, which is another's or the
-     page's), those it returns, and those added to the page while its own functions ran; an element
+     are those it was given (but the page's own it is put in or only lays out, which hold others'
+     elements: a parent, the side panel's container and area), those it returns, and those added to the page while its own functions ran; an element
      keeps the first module that had it. */
   const ENGAGING_EVENTS = ['pointerdown', 'click', 'keydown', 'wheel', 'contextmenu'];
+  // the options naming elements of the page's that a module is put in or lays out, not its own
+  const PAGE_ELEMENTS = ['parent', 'container', 'area'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
   const elementOwners = new Map(); // element → module name
   let changed = null; // the modules changed while the page answers an event: { name, shows }
@@ -182,7 +184,7 @@ const moduleRecorder = (() => {
         const calledFrom = callSite(new Error().stack);
         for (const arg of args)
           for (const [key, value] of isOptions(arg) ? Object.entries(arg) : [['', arg]])
-            if (key !== 'parent') own(name, value);
+            if (!PAGE_ELEMENTS.includes(key)) own(name, value);
         let result;
         try {
           result = original(...args);

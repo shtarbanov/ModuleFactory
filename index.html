@@ -42,72 +42,70 @@
     <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css" />
   </head>
   <body class="moduleInspectorOpen loading">
-    <h1>Module Factory</h1>
-    <div class="samples">
-      <div class="sampleStack">
-        <section class="sample" id="windowModalSample">
-          <h2>windowModal</h2>
-          <button id="openWindowModal">Message</button>
-          <p class="sampleOutput" id="windowModalOutput"></p>
-        </section>
-        <section class="sample" id="toastMessageSample">
-          <h2>toastMessage</h2>
-          <button id="showToast">Toast</button>
-        </section>
-        <section class="sample" id="rightClickMenuSample">
-          <h2>rightClickMenu</h2>
-          <p class="sampleHint">Right-click anywhere on the page.</p>
-          <p class="sampleOutput" id="rightClickMenuOutput"></p>
-        </section>
-      </div>
-      <section class="sample" id="windowBesideSample">
-        <h2>windowBeside</h2>
-        <div class="sampleColumn" id="scheduleEditorSample">
-          <button id="openWindow">ScheduleEditor</button>
-          <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
-            <button data-type="pump" aria-pressed="true">Pump</button>
-            <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
-            <button data-type="valve" aria-pressed="false">Valve</button>
-            <button data-type="syringe" aria-pressed="false">Syringe</button>
+    <div class="sampleSidePanel" id="sampleSidePanel">
+      <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="tilePanel"></aside>
+      <div class="samplePage" id="samplePage">
+        <h1>Module Factory</h1>
+        <div class="samples">
+          <div class="sampleStack">
+            <section class="sample" id="windowModalSample">
+              <h2>windowModal</h2>
+              <button id="openWindowModal">Message</button>
+              <p class="sampleOutput" id="windowModalOutput"></p>
+            </section>
+            <section class="sample" id="toastMessageSample">
+              <h2>toastMessage</h2>
+              <button id="showToast">Toast</button>
+            </section>
+            <section class="sample" id="rightClickMenuSample">
+              <h2>rightClickMenu</h2>
+              <p class="sampleHint">Right-click anywhere on the page.</p>
+              <p class="sampleOutput" id="rightClickMenuOutput"></p>
+            </section>
           </div>
+          <section class="sample" id="windowBesideSample">
+            <h2>windowBeside</h2>
+            <div class="sampleColumn" id="scheduleEditorSample">
+              <button id="openWindow">ScheduleEditor</button>
+              <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
+                <button data-type="pump" aria-pressed="true">Pump</button>
+                <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+                <button data-type="valve" aria-pressed="false">Valve</button>
+                <button data-type="syringe" aria-pressed="false">Syringe</button>
+              </div>
+            </div>
+            <button id="openWindowBelow">Options</button>
+          </section>
+          <section class="sample" id="contextualToolbarSample">
+            <h2>contextualToolbar</h2>
+            <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+            <p class="sampleOutput" id="contextualToolbarOutput"></p>
+          </section>
+          <section class="sample" id="panZoomViewSample">
+            <h2>panZoomView</h2>
+            <div
+              class="samplePanZoom"
+              id="samplePanZoom"
+              aria-label="Sample drawing to pan and zoom"
+            ></div>
+            <p class="sampleOutput" id="panZoomViewOutput"></p>
+          </section>
+          <section class="sample" id="sidePanelSample">
+            <h2>sidePanel</h2>
+            <p class="sampleHint">Drag the line beside the tile panel.</p>
+            <div
+              class="typePicker sidePanelSidePicker"
+              id="sidePanelSidePicker"
+              role="group"
+              aria-label="Panel side"
+            >
+              <button data-side="left" aria-pressed="true">Left</button>
+              <button data-side="right" aria-pressed="false">Right</button>
+            </div>
+            <p class="sampleOutput" id="sidePanelOutput"></p>
+          </section>
         </div>
-        <button id="openWindowBelow">Options</button>
-      </section>
-      <section class="sample" id="contextualToolbarSample">
-        <h2>contextualToolbar</h2>
-        <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
-        <p class="sampleOutput" id="contextualToolbarOutput"></p>
-      </section>
-      <section class="sample" id="panZoomViewSample">
-        <h2>panZoomView</h2>
-        <div
-          class="samplePanZoom"
-          id="samplePanZoom"
-          aria-label="Sample drawing to pan and zoom"
-        ></div>
-        <p class="sampleOutput" id="panZoomViewOutput"></p>
-      </section>
-      <section class="sample" id="sidePanelSample">
-        <h2>sidePanel</h2>
-        <div class="sampleSidePanelBox" id="sampleSidePanelBox">
-          <div
-            class="sampleSidePanelPanel"
-            id="sampleSidePanelPanel"
-            aria-label="Sample panel"
-          ></div>
-          <div class="sampleSidePanelArea" id="sampleSidePanelArea">The area beside the panel</div>
-        </div>
-        <div
-          class="typePicker sidePanelSidePicker"
-          id="sidePanelSidePicker"
-          role="group"
-          aria-label="Panel side"
-        >
-          <button data-side="left" aria-pressed="true">Left</button>
-          <button data-side="right" aria-pressed="false">Right</button>
-        </div>
-        <p class="sampleOutput" id="sidePanelOutput"></p>
-      </section>
+      </div>
     </div>
     <button
       class="showModuleInspector"
@@ -128,7 +126,6 @@
       </div>
       <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     </aside>
-    <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="tilePanel"></aside>
     <script src="scheduleEditor/scheduleEditorHelpers.js"></script>
     <script src="scheduleEditor/scheduleEditorModel.js"></script>
     <script src="scheduleEditor/scheduleEditorView.js"></script>

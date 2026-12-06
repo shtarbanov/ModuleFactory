@@ -8,7 +8,8 @@
    its code in place of the tiles, its line marked: where the sample gives it, or where the
    module makes it. They are read when the sample makes the module, by wrapping each module's
    entry function (the modules themselves are not changed), so it is loaded after the modules
-   and before the samples. */
+   and before the samples. A module made with an error shows the error above its tiles; one not
+   made shows the errors on the page (a sample that stopped). */
 const moduleInspector = (() => {
   /* Each module: its global and the function a page calls. */
   const MODULES = [
@@ -165,6 +166,14 @@ const moduleInspector = (() => {
       true
     );
 
+  /* The errors on the page (a sample that stopped, say), shown with a module that was not made */
+  const pageErrors = [];
+  window.addEventListener('error', event => {
+    const where = callSite('\n(' + event.filename + ':' + event.lineno + ':' + event.colno + ')');
+    pageErrors.push((where ? where.file + ':' + where.line + ' ' : '') + event.message);
+    onMade(null);
+  });
+
   for (const { name, entry } of MODULES) {
     // a module is a const of the page, not a property of window: found by its name
     const module = new Function('return typeof ' + name + " === 'undefined' ? null : " + name)();
@@ -178,7 +187,15 @@ const moduleInspector = (() => {
         for (const arg of args)
           for (const [key, value] of isOptions(arg) ? Object.entries(arg) : [['', arg]])
             if (key !== 'parent') own(name, value);
-        const result = original(...args);
+        let result;
+        try {
+          result = original(...args);
+        } catch (error) {
+          // made with an error: what it was given, and the error, still shown
+          made[name].push({ inputs: inputsOf(names, args), outputs: [], calledFrom, error });
+          onMade(name);
+          throw error;
+        }
         made[name].push({ inputs: inputsOf(names, args), outputs: outputsOf(result), calledFrom });
         if (isOptions(result))
           for (const [key, value] of Object.entries(result)) {
@@ -486,7 +503,12 @@ const moduleInspector = (() => {
     viewingCode = false;
     hideDetails();
     part.innerHTML = first
-      ? groupsOf(picked, first)
+      ? (first.error
+          ? '<p class="moduleInspectorError">Making it stopped with an error: ' +
+            escaped(first.error.message || first.error) +
+            '</p>'
+          : '') +
+        groupsOf(picked, first)
           .map(
             ([title, meaning, items]) =>
               '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(items)
@@ -497,7 +519,12 @@ const moduleInspector = (() => {
           : '')
       : '<h2>' +
         picked +
-        '</h2><p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>';
+        '</h2><p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>' +
+        (pageErrors.length
+          ? '<p class="moduleInspectorError">Errors on the page:</p><pre class="moduleInspectorError">' +
+            escaped(pageErrors.join('\n')) +
+            '</pre>'
+          : '');
     // the descriptions, once the module's comment is read (if this is still what is shown)
     const shownDetails = tileDetails;
     descriptionsOf(picked).then(describe => {
@@ -585,7 +612,9 @@ const moduleInspector = (() => {
 
   // shown while the debugging panel is open and no code is; debugPanel.js calls show() when it opens
   onMade = name => {
-    if (!panel.hidden && !viewingCode && name === picked) show();
+    if (panel.hidden || viewingCode) return;
+    // a module made, or an error on the page (null) while the one shown is not made
+    if (name === picked || (name === null && !made[picked].length)) show();
   };
 
   /* Shows module `name` (one of MODULES). */

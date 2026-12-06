@@ -1,5 +1,5 @@
 /* The bare page around the modules: the line saying what was chosen, the type picker, the
-   Schedule button, the sample component the sample toolbar belongs to, and the sample tile
+   sample buttons (Schedule, Options, Message, Toast) in a column, the sample component the sample toolbar belongs to, and the sample tile
    panel with the shapes dragged out of it. */
 body {
   margin: 0;
@@ -26,9 +26,7 @@ p {
   color: var(--muted);
 }
 .typePicker button,
-#openWindow,
-#openWindowBelow,
-#openWindowModal {
+.sampleButtons button {
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -39,9 +37,11 @@ p {
   border-color: var(--accent);
   color: var(--accent);
 }
-#openWindow,
-#openWindowBelow,
-#openWindowModal {
+.sampleButtons {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin-top: 24px;
 }
 /* the sample component: a box filled to its level, accented when on or on its schedule */

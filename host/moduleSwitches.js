@@ -138,7 +138,6 @@ const moduleSwitches = (() => {
   list.addEventListener('change', () => {
     const nowOff = [...list.querySelectorAll('input:not(:checked)')].map(box => box.value);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nowOff));
-    debugPanel.reopenAfterReload();
     location.reload();
   });
 

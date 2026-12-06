@@ -1,24 +1,23 @@
 <!doctype html>
-<!-- PneumaticStudio_MODULES: where PneumaticStudio's modules are made, each in its own folder
-     with its scripts and stylesheet, knowing nothing of the page: scheduleEditor/ (the schedule
-     editor), windowBeside/ (a window beside a button), windowModal/ (a window in the middle
-     of the page, blocking it), rightClickMenu/ (a right-click menu),
-     contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a panel of tiles with
-     details), tooltips/ (hints near the pointer), toastMessage/ (a short message near the top),
-     panZoomView/ (a drawing to pan and zoom) and demoPlayer/ (the help demos' player). Each
-     module's main script says how a page uses it. host/ is a bare page that puts them together to
-     try them, with a debugging panel (host/debugPanel.js) holding the checklist turning each
-     module on or off (host/moduleSwitches.js) and each module's inputs and outputs
-     (host/moduleInspector.js);
-     PneumaticStudio copies the module folders (developerScripts/copyModules.mjs there).
-     Scripts share one global scope and load in the order below; the samples are loaded by
-     host/moduleSwitches.js, only for the modules checked in its list. ?demo=<key> plays one help demo
-     (host/helpDemo.js). -->
+<!-- Module Factory (the PneumaticStudio_MODULES repository): where PneumaticStudio's modules
+     are made, each in its own folder with its scripts and stylesheet, knowing nothing of the
+     page: scheduleEditor/ (the schedule editor), windowBeside/ (a window beside a button),
+     windowModal/ (a window in the middle of the page, blocking it), rightClickMenu/ (a
+     right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
+     panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
+     message near the top), panZoomView/ (a drawing to pan and zoom) and demoPlayer/ (the help
+     demos' player). Each module's main script says how a page uses it. host/ is a bare page that
+     puts them together to try them, with a debugging panel (host/debugPanel.js) holding the
+     checklist turning each module on or off (host/moduleSwitches.js) and the picked module's
+     settings, inputs, readings and outputs (host/moduleInspector.js). PneumaticStudio copies the
+     module folders (developerScripts/copyModules.mjs there). Scripts share one global scope and
+     load in the order below; the samples are loaded by host/moduleSwitches.js, only for the
+     modules checked in its list. ?demo=<key> plays one help demo (host/helpDemo.js). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PneumaticStudio_MODULES</title>
+    <title>Module Factory</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
@@ -40,16 +39,18 @@
     <link rel="stylesheet" href="host/moduleInspector.css" />
   </head>
   <body>
-    <h1>PneumaticStudio_MODULES</h1>
+    <h1>Module Factory</h1>
     <div class="lastChoice" id="lastChoice"></div>
-    <div class="typePicker" id="typePicker" role="group" aria-label="Component type">
-      <button data-type="pump" aria-pressed="true">Pump</button>
-      <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
-      <button data-type="valve" aria-pressed="false">Valve</button>
-      <button data-type="syringe" aria-pressed="false">Syringe</button>
-    </div>
     <div class="sampleButtons">
-      <button id="openWindow">Schedule</button>
+      <div class="scheduleSample">
+        <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
+          <button data-type="pump" aria-pressed="true">Pump</button>
+          <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+          <button data-type="valve" aria-pressed="false">Valve</button>
+          <button data-type="syringe" aria-pressed="false">Syringe</button>
+        </div>
+        <button id="openWindow">Schedule</button>
+      </div>
       <button id="openWindowBelow">Options</button>
       <button id="openWindowModal">Message</button>
       <button id="showToast">Toast</button>

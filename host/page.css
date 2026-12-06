@@ -1,7 +1,7 @@
-/* The bare page around the modules: the line saying what was chosen, the type picker, the
-   sample buttons (Schedule, Options, Message, Toast) in a column, the sample drawing to
-   pan and zoom, the sample component the sample toolbar belongs to, and the sample tile panel with
-   the shapes dragged out of it. */
+/* The bare page around the modules (the Module Factory): the line saying what was chosen, the
+   sample buttons (Schedule with the kind of component above it, Options, Message, Toast) in a
+   column, the sample drawing to pan and zoom, the sample component the sample toolbar belongs
+   to, and the sample tile panel with the shapes dragged out of it. */
 body {
   margin: 0;
   /* the left side is kept for the sample tile panel */
@@ -31,7 +31,6 @@ p {
 body.withoutTilePanel {
   padding-left: 20px;
 }
-.typePicker button,
 .sampleButtons button {
   padding: 4px 10px;
   border: 1px solid var(--line);
@@ -39,9 +38,32 @@ body.withoutTilePanel {
   background: var(--bg);
   cursor: pointer;
 }
-.typePicker button[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+/* the Schedule button, with the kind of component its schedule is for above it (where the
+   schedule window does not cover it): a small segmented choice, not buttons like the samples' */
+.scheduleSample {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.typePicker {
+  display: flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+.sampleButtons .typePicker button {
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sampleButtons .typePicker button[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .sampleButtons {
   display: flex;

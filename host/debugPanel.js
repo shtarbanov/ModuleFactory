@@ -1,11 +1,9 @@
-/* Debugging panel: the panel down the right of the bare page, opened by the small button in the
-   top right corner, holding the tools for trying the modules, one above the other: the checklist
-   turning each module on or off (moduleSwitches.js) and each module's inputs and outputs
-   (moduleInspector.js). It opens again after the reload a change in the checklist makes
-   (sessionStorage, read and then forgotten); refreshing the page leaves it closed. */
+/* Debugging panel: the panel down the right of the bare page, holding the tools for trying the
+   modules, one above the other: the checklist turning each module on or off (moduleSwitches.js)
+   and the picked module's settings, inputs, readings and outputs (moduleInspector.js). It is open
+   when the page loads (but on a help demo page, ?demo=); its close button and the small button in
+   the top right corner close and open it. */
 const debugPanel = (() => {
-  // set just before the checklist reloads the page
-  const STORAGE_KEY = 'pneumaticStudioModules.reopenDebugPanel';
   const panel = $('debugPanel'),
     button = $('showDebugPanel');
 
@@ -19,8 +17,7 @@ const debugPanel = (() => {
 
   button.addEventListener('click', () => toggle());
   $('closeDebugPanel').addEventListener('click', () => toggle(false));
-  if (sessionStorage.getItem(STORAGE_KEY)) toggle(true);
-  sessionStorage.removeItem(STORAGE_KEY);
+  if (!new URLSearchParams(location.search).has('demo')) toggle(true);
 
-  return { toggle, reopenAfterReload: () => sessionStorage.setItem(STORAGE_KEY, 'true') };
+  return { toggle };
 })();

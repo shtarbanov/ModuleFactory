@@ -22,6 +22,7 @@ h1 {
   font-size: 20px;
   font-weight: 600;
 }
+/* text in the sample windows */
 p {
   margin: 0 0 12px;
   color: var(--muted);
@@ -105,8 +106,10 @@ body.withoutTilePanel {
   outline-offset: 4px;
 }
 /* what was last chosen or pressed: room kept for it, so the page does not move when it appears */
-#lastChoice {
+.lastChoice {
   min-height: 21px;
+  margin: 0 0 12px;
+  color: var(--muted);
 }
 /* the sample tile panel down the left, its details, and a shape dragged out of it */
 .sampleTilePanel {

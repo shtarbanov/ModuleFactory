@@ -14,7 +14,7 @@ const scheduleEditorMenus = (() => {
     const steps = scheduleEditorModel.steps(),
       here = steps[i].state;
     return [
-      { label: 'Set length…', onChoose: () => scheduleEditorLengthBox.open(i) },
+      { label: 'Set length…', onChoose: () => scheduleEditorLengthTyping.open(i) },
       '-',
       ...scheduleEditorModel.stateNames().map(l => ({
         label: scheduleEditorModel.stateTitle(l),
@@ -45,7 +45,7 @@ const scheduleEditorMenus = (() => {
     ];
   }
   const delayMenu = () => [
-    { label: 'Set delay…', onChoose: () => scheduleEditorLengthBox.open('delay') },
+    { label: 'Set delay…', onChoose: () => scheduleEditorLengthTyping.open('delay') },
     {
       label: 'Remove delay',
       disabled: scheduleEditorModel.delay() === 0,

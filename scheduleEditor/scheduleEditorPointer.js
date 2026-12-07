@@ -135,7 +135,7 @@ const scheduleEditorPointer = (() => {
   function pressDelayArea(event) {
     if (!isDoubleClick('delay')) return;
     event.preventDefault();
-    scheduleEditorLengthBox.open('delay');
+    scheduleEditorLengthTyping.open('delay');
   }
   function goToEnd() {
     const view = scheduleEditorView.view();
@@ -198,7 +198,7 @@ const scheduleEditorPointer = (() => {
     scheduleEditorModel.select(i);
     if (isDoubleClick('step ' + i)) {
       event.preventDefault();
-      scheduleEditorLengthBox.open(i);
+      scheduleEditorLengthTyping.open(i);
       return;
     }
     scheduleEditorModel.beginEdit();
@@ -220,7 +220,7 @@ const scheduleEditorPointer = (() => {
     if (isDoubleClick(i >= 0 ? 'step ' + i : null)) {
       event.preventDefault();
       scheduleEditorModel.select(i);
-      scheduleEditorLengthBox.open(i);
+      scheduleEditorLengthTyping.open(i);
       return;
     }
     scheduleEditorModel.select(-1);

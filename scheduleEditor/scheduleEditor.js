@@ -98,7 +98,7 @@ const scheduleEditor = (() => {
     setHeight: height => scheduleEditorView.setHeight(height),
     // closes the textBox (keeping what was typed) and the menus
     closePopups() {
-      scheduleEditorLengthBox.close(true);
+      scheduleEditorLengthTyping.close(true);
       scheduleEditorMenus.closeRepeatMenu();
       scheduleEditorMenus.closeContextMenu();
     },
@@ -124,7 +124,7 @@ const scheduleEditor = (() => {
     scheduleEditorView.build(container, options);
     runButtonTexts = options.runButton;
     controls.showRunning(false);
-    scheduleEditorLengthBox.attach(options);
+    scheduleEditorLengthTyping.attach(options);
     scheduleEditorMenus.attach(options);
     scheduleEditorPointer.attach();
     scheduleEditorActions.setHost(options);

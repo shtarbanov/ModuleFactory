@@ -84,7 +84,7 @@ const scheduleMenu = rightClickMenu.create({
   font: '14px Inter, system-ui, sans-serif'
 });
 // the box for typing a length in place, in the window, so pressing it is pressing inside the window
-const scheduleTextBox = inlineTextEdit.create({
+const scheduleLengthBox = inlineTextEdit.create({
   parent: scheduleWindow.element,
   id: 'scheduleLengthBox',
   type: 'number',
@@ -118,7 +118,7 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
   height: 172,
   fontFamily: 'Inter, system-ui, sans-serif',
   touchTarget: 44,
-  textBox: scheduleTextBox,
+  textBox: scheduleLengthBox,
   menu: scheduleMenu,
   onChange(schedule) {
     sampleSchedule.replace(schedule);

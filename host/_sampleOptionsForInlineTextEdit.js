@@ -6,10 +6,10 @@ const sampleTextDrawing = $('sampleInlineTextEditDrawing');
 sampleTextDrawing.innerHTML =
   '<text id="sampleLabel" x="40" y="45" text-anchor="start">P1</text>' +
   '<text id="sampleLength" class="sampleLength" x="200" y="80" text-anchor="middle">2.5</text>';
-const sampleTextBox = (type, ariaLabel, fontWeight) =>
+const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
   inlineTextEdit.create({
     parent: document.body,
-    id: 'sample' + type + 'Box',
+    id,
     type,
     ariaLabel,
     fontFamily: 'Inter, system-ui, sans-serif',
@@ -20,8 +20,8 @@ const sampleTextBox = (type, ariaLabel, fontWeight) =>
     colors: { background: 'var(--bg)', border: 'var(--accent)' },
     zIndex: 25
   });
-const sampleLabelBox = sampleTextBox('text', 'Label', 500),
-  sampleLengthBox = sampleTextBox('number', 'Length in seconds', 600);
+const sampleLabelBox = sampleTextBox('sampleLabelBox', 'text', 'Label', 500),
+  sampleLengthBox = sampleTextBox('sampleLengthBox', 'number', 'Length in seconds', 600);
 const inlineTextEditSaid = text => {
   $('inlineTextEditOutput').textContent = text;
 };

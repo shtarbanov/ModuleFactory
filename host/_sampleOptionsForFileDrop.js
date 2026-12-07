@@ -3,7 +3,6 @@
    line. */
 const sampleFileDrop = fileDrop.create({
   area: $('sampleFileDropArea'),
-  openButton: $('sampleOpenFile'),
   accept: '.txt,.json,.csv,.md,text/plain,application/json',
   label: 'Drop the file to open it',
   colors: {
@@ -19,3 +18,4 @@ const sampleFileDrop = fileDrop.create({
       'Opened ' + file.name + ' (' + file.size + ' bytes): ' + (firstLine || '(empty)');
   }
 });
+$('sampleOpenFile').addEventListener('click', () => sampleFileDrop.open());

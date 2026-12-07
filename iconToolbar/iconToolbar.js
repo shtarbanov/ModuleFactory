@@ -102,7 +102,7 @@ const iconToolbar = (() => {
       /[&<>"']/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
-  const svgIcon = inside => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inside + '</svg>';
+  const iconMarkup = inside => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inside + '</svg>';
 
   function create(options) {
     checkInputs(options);
@@ -115,7 +115,7 @@ const iconToolbar = (() => {
       '"' +
       hint(look.hint) +
       '>' +
-      svgIcon(look.icon) +
+      iconMarkup(look.icon) +
       '</button>';
     const itemMarkup = item => {
       if (item.kind === 'separator') return '<span class="iconToolbarSeparator"></span>';
@@ -196,7 +196,7 @@ const iconToolbar = (() => {
       b.setAttribute('aria-pressed', String(on));
       b.setAttribute('aria-label', look.label);
       b.setAttribute(options.hintAttribute, look.hint);
-      b.innerHTML = svgIcon(look.icon);
+      b.innerHTML = iconMarkup(look.icon);
     }
     function isOn(id) {
       return button(id).getAttribute('aria-pressed') === 'true';

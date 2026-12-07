@@ -1,6 +1,6 @@
 /* A sample field form (fieldForm/): a few settings and a valve's properties, one row of each kind:
-   icon choices apart (the theme), text choices joined in a bar (the valve).
-   The theme buttons change the page's theme; the valve's choice changes the note under it; a
+   icon choices apart (the theme, with a switch after them), text choices joined in a bar (the
+   valve). The theme buttons change the page's theme, and the switch makes it follow the system; the valve's choice changes the note under it; a
    flow outside 0.1 to 20 is refused and put back; every change and press is told below it. */
 const sampleFieldFormSaid = text => ($('fieldFormOutput').textContent = text);
 const SAMPLE_VALVE_NOTES = {
@@ -30,8 +30,12 @@ const sampleFieldForm = fieldForm.create({
   rowGap: 8,
   onChange(name, value) {
     if (name === 'theme') {
-      if (value === 'system') delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = value;
+      document.documentElement.dataset.theme = value;
+      sampleFieldForm.setValue('systemTheme', false);
+    }
+    if (name === 'systemTheme') {
+      if (value) delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = sampleFieldForm.shownValue('theme');
     }
     if (name === 'valve') sampleFieldForm.setNote('valve', SAMPLE_VALVE_NOTES[value]);
     if (name === 'flow' && !(value >= 0.1 && value <= 20)) {
@@ -53,7 +57,7 @@ sampleFieldForm.show([
         kind: 'choice',
         title: 'Theme',
         place: 'below',
-        value: 'system',
+        value: 'light',
         choices: [
           {
             value: 'light',
@@ -66,16 +70,15 @@ sampleFieldForm.show([
             title: 'Dark',
             icon: icon('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
             hint: 'Dark'
-          },
-          {
-            value: 'system',
-            title: 'Same as the system',
-            icon: icon(
-              '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>'
-            ),
-            hint: 'Same as the system'
           }
         ]
+      },
+      {
+        name: 'systemTheme',
+        kind: 'toggle',
+        title: 'Use system theme',
+        place: 'after',
+        value: true
       },
       {
         name: 'size',

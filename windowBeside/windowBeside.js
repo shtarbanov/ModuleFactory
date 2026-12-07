@@ -17,9 +17,10 @@
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
      resizeLabel   the corner's accessible name
      resizeHint    the corner's hint
-     size          { width, bodyHeight } in pixels as it opens, bodyHeight 'content' for a body
-                   as tall as what is in it (up to the screen, then scrolling) until the window is
-                   resized
+     size          { width, bodyHeight } in pixels as it opens; width 'content' for a window just
+                   as wide as what is in it needs (measured each time it opens), bodyHeight
+                   'content' for a body as tall as what is in it (up to the screen, then scrolling)
+                   until the window is resized
      minSize       { width, bodyHeight }, the least the window is resized to, in pixels
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
                    (focus outlines), shadow (a CSS box-shadow); any CSS colors
@@ -79,9 +80,9 @@ const windowBeside = (() => {
       for (const part of ['width', 'bodyHeight'])
         if (
           !(options[key] && options[key][part] > 0) &&
-          !(key === 'size' && part === 'bodyHeight' && options.size.bodyHeight === 'content')
+          !(key === 'size' && options.size[part] === 'content')
         )
-          needs(key + '.' + part + ", in pixels ('content' for size.bodyHeight)");
+          needs(key + '.' + part + ", in pixels ('content' for size.width or size.bodyHeight)");
     for (const key of ['surface', 'line', 'text', 'mutedText', 'hover', 'accent', 'shadow'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     for (const key of ['onResize', 'onClose', 'staysOpenFor'])
@@ -188,8 +189,16 @@ const windowBeside = (() => {
       if (isFittingContent()) size.bodyHeight = contentHeight();
       return { ...size };
     }
+    // the width what is in it needs, in whole pixels rounded up
+    function contentWidth() {
+      element.style.width = 'max-content';
+      return Math.ceil(element.getBoundingClientRect().width);
+    }
     function resize(width, bodyHeight) {
-      const newWidth = Math.max(options.minSize.width, Math.floor(width));
+      const newWidth = Math.max(
+        options.minSize.width,
+        width === 'content' ? contentWidth() : Math.floor(width)
+      );
       element.style.width = newWidth + 'px';
       if (bodyHeight === 'content') {
         setBodyHeight('content');

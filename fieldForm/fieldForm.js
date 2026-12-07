@@ -45,7 +45,9 @@
                are { value, title }, smallest first; − or + is disabled at either end
      toggle    value (true or false), place: an on/off switch
      button    look ('plain' or 'danger'): a button as wide as the form, its title its text
-   place is 'beside' (the control on the title's right) or 'below' (under it). Any row may have
+   place is 'beside' (the control on the title's right), 'below' (under it) or 'after' (the row,
+   its title then its control, on the line of the row before's control, to its right; that row
+   is not a button, and a section's first row is not 'after'). Any row may have
    hint (a hint on its title), help (a help button after its title, with this hint, calling
    onHelp) and note (HTML under the control, which the host trusts).
    Every input is required: a missing one is an error naming it.
@@ -100,7 +102,8 @@ const fieldForm = (() => {
       if (!['plain', 'danger'].includes(row.look)) lacks("look, 'plain' or 'danger'");
       return;
     }
-    if (!['beside', 'below'].includes(row.place)) lacks("place, 'beside' or 'below'");
+    if (!['beside', 'below', 'after'].includes(row.place))
+      lacks("place, 'beside', 'below' or 'after'");
     if (row.kind === 'choice' || row.kind === 'radio') {
       if (!(Array.isArray(row.choices) && row.choices.length)) lacks('choices');
       for (const choice of row.choices) {
@@ -256,7 +259,15 @@ const fieldForm = (() => {
         '>'
     };
     const noteMarkup = row => '<div class="fieldFormNote">' + (row.note || '') + '</div>';
-    const rowMarkup = row =>
+    // the row's control, with the rows placed after it on its line
+    const controlLine = (row, afterRows) =>
+      afterRows.length
+        ? '<div class="fieldFormLine">' +
+          CONTROLS[row.kind](row) +
+          afterRows.map(each => rowMarkup(each, [])).join('') +
+          '</div>'
+        : CONTROLS[row.kind](row);
+    const rowMarkup = (row, afterRows) =>
       row.kind === 'button'
         ? '<div class="fieldFormRow" data-name="' +
           escapeText(row.name) +
@@ -275,7 +286,7 @@ const fieldForm = (() => {
           escapeText(row.name) +
           '">' +
           titleMarkup(row) +
-          CONTROLS[row.kind](row) +
+          controlLine(row, afterRows) +
           noteMarkup(row) +
           '</div>';
     const sectionMarkup = section =>
@@ -285,7 +296,14 @@ const fieldForm = (() => {
       (section.heading === null
         ? ''
         : '<h3 class="fieldFormHeading">' + escapeText(section.heading) + '</h3>') +
-      section.rows.map(rowMarkup).join('') +
+      section.rows
+        .map((row, i) => {
+          if (row.place === 'after') return '';
+          const next = section.rows.slice(i + 1),
+            end = next.findIndex(each => each.place !== 'after');
+          return rowMarkup(row, end < 0 ? next : next.slice(0, end));
+        })
+        .join('') +
       '</section>';
 
     function show(sections) {
@@ -297,7 +315,13 @@ const fieldForm = (() => {
         if (typeof section.line !== 'boolean')
           throw new Error('A field form section needs line, true or false');
         if (!Array.isArray(section.rows)) throw new Error('A field form section needs rows');
-        section.rows.forEach(row => checkRow(row, names));
+        section.rows.forEach((row, i) => {
+          checkRow(row, names);
+          if (row.place === 'after' && (i === 0 || section.rows[i - 1].kind === 'button'))
+            throw new Error(
+              'Field form row ' + row.name + ' (after) needs a row before it, not a button'
+            );
+        });
       }
       rows = new Map(sections.flatMap(section => section.rows.map(row => [row.name, row])));
       values.clear();
@@ -307,6 +331,9 @@ const fieldForm = (() => {
 
     const rowElement = name =>
       [...element.querySelectorAll('.fieldFormRow')].find(each => each.dataset.name === name);
+    // what matches `selector` in row element `place`, not in a row placed after it
+    const inRow = (place, selector) =>
+      [...place.querySelectorAll(selector)].filter(each => each.closest('.fieldFormRow') === place);
     function shownRow(name) {
       const row = rows.get(name);
       if (!row) throw new Error('The field form has no row ' + name);
@@ -321,7 +348,7 @@ const fieldForm = (() => {
       if (row.kind === 'choice' || row.kind === 'radio') {
         const i = row.choices.findIndex(choice => choice.value === newValue);
         if (i < 0) throw new Error('Field form row ' + name + ' has no choice ' + newValue);
-        place.querySelectorAll('[data-index]').forEach(each => {
+        inRow(place, '[data-index]').forEach(each => {
           const on = +each.dataset.index === i;
           if (row.kind === 'choice') each.setAttribute('aria-pressed', String(on));
           else each.checked = on;
@@ -329,23 +356,23 @@ const fieldForm = (() => {
       } else if (row.kind === 'stepper') {
         const i = stepIndex(row, newValue);
         if (i < 0) throw new Error('Field form row ' + name + ' has no step ' + newValue);
-        place.querySelector('output').textContent = row.steps[i].title;
-        place.querySelector('[data-step="-1"]').disabled = i === 0;
-        place.querySelector('[data-step="1"]').disabled = i === row.steps.length - 1;
+        inRow(place, 'output')[0].textContent = row.steps[i].title;
+        inRow(place, '[data-step="-1"]')[0].disabled = i === 0;
+        inRow(place, '[data-step="1"]')[0].disabled = i === row.steps.length - 1;
       } else if (row.kind === 'number') {
         if (!Number.isFinite(newValue))
           throw new Error('Field form row ' + name + ' takes a number');
-        place.querySelector('input').value = String(newValue);
+        inRow(place, 'input')[0].value = String(newValue);
       } else {
         if (typeof newValue !== 'boolean')
           throw new Error('Field form row ' + name + ' takes true or false');
-        place.querySelector('input').checked = newValue;
+        inRow(place, 'input')[0].checked = newValue;
       }
       values.set(name, newValue);
     }
     function setNote(name, html) {
       shownRow(name);
-      rowElement(name).querySelector('.fieldFormNote').innerHTML = html;
+      inRow(rowElement(name), '.fieldFormNote')[0].innerHTML = html;
     }
     function shownValue(name) {
       shownRow(name);

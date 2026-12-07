@@ -1,6 +1,6 @@
 /* Field form (fieldForm.js): sections, under a heading and a line where the host asks; rows with
-   their title beside or above their control, rowGap apart; icon choice buttons apart and text ones
-   joined in a bar, radio buttons, a number box with its unit, a stepper, an on/off switch and a
+   their title beside or above their control, rowGap apart, or after another row's control; icon
+   choice buttons apart and text ones joined in a bar, radio buttons, a number box with its unit, a stepper, an on/off switch and a
    full-width button. Its colors, fonts and row gap are the host's, set by the script. */
 .fieldForm {
   color: var(--fieldForm-text);
@@ -27,6 +27,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+/* a row placed after another's control, on its line */
+.fieldFormLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.fieldFormRow.after {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
 }
 .fieldFormRow.below > .fieldFormTitle {
   margin-bottom: 4px;

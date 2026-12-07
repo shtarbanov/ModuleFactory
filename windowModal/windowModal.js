@@ -33,7 +33,8 @@
      isOpen()      whether it is open
      setTitle(text)  changes its title
      setWidth(pixels)  changes its width (never wider than the screen)
-     setNote(text)  the note in its footer
+     setNote(note)  the note on the left of its footer: a text, or an element (a control, such
+                   as a form the host fills)
      setButtons(buttons)  the footer's buttons, left to right: [{ name, label, kind, onClick }],
                    kind 'primary', 'danger' or 'plain'
      button(name)  one of the footer's buttons, by name (to change its label, disable or hide it)
@@ -103,7 +104,7 @@ const windowModal = (() => {
       '<button class="windowModalClose">' +
       options.closeIcon +
       '</button></div><div class="windowModalBody"></div><div class="windowModalBelowBody"></div>' +
-      '<div class="windowModalFooter"><span class="windowModalNote"></span>' +
+      '<div class="windowModalFooter"><div class="windowModalNote"></div>' +
       '<span class="windowModalButtons"></span></div>';
     const colors = options.colors;
     for (const [name, value] of Object.entries({
@@ -178,8 +179,9 @@ const windowModal = (() => {
         titleElement.textContent = text;
       },
       setWidth,
-      setNote: text => {
-        note.textContent = text;
+      setNote: content => {
+        if (content instanceof Element) note.replaceChildren(content);
+        else note.textContent = content;
       },
       setButtons: buttons => {
         checkButtons(buttons);

@@ -9,17 +9,19 @@
      descriptionsOf(name)    a promise of describe(key, where), a tile's description */
 const moduleSources = (() => {
   /* Each file read once from the served page; where the page cannot fetch its own files (the
-     published artifact's frame), from host/pageSources.js, made by host/publish.mjs and loaded once by
-     a script tag; it holds pageSources. */
+     published artifact's frame), from host/generatedPageSources.js, made by
+     developerScripts/publish.mjs and loaded once by a script tag; it holds generatedPageSources. */
   const fileTexts = {};
   let sourcesLoaded = null;
   const bundledText = file =>
     (sourcesLoaded ??= new Promise(resolve => {
       const script = document.createElement('script');
-      script.src = 'host/pageSources.js';
+      script.src = 'host/generatedPageSources.js';
       script.onload = script.onerror = resolve;
       document.head.append(script);
-    })).then(() => (typeof pageSources === 'undefined' ? '' : pageSources[file] || ''));
+    })).then(() =>
+      typeof generatedPageSources === 'undefined' ? '' : generatedPageSources[file] || ''
+    );
   const fileText = file =>
     (fileTexts[file] ??= fetch(file)
       .then(response => (response.ok ? response.text() : ''))

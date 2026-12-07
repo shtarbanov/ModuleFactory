@@ -1,21 +1,23 @@
 /* Publish: what to send, and what to remove, when the Module Factory is republished to its
    claude.ai artifact.
-     node host/publish.mjs              writes host/pageSources.js, then lists the files
-     node host/publish.mjs --published  after publishing: remembers the last commit as published
-   host/pageSources.js holds the text of every script of the page (each module's and host's, any
-   folder down), for the Module Inspector's descriptions and code: it reads a file with fetch(),
-   and where a page cannot fetch its own files (the published artifact's frame) it loads
-   host/pageSources.js with a script tag instead. The files listed are those changed since the last
-   published commit (committed or not), kept in .lastPublishedCommit (not in git: it is about this
-   machine's publishing). Every file of the page counts, but these developer scripts (.mjs) and
-   dotfiles. */
+     node developerScripts/publish.mjs              writes host/generatedPageSources.js, then
+                                                    lists the files
+     node developerScripts/publish.mjs --published  after publishing: remembers the last commit
+                                                    as published
+   host/generatedPageSources.js holds the text of every script of the page (each module's and
+   host's, any folder down), for the Module Inspector's descriptions and code: it reads a file with
+   fetch(), and where a page cannot fetch its own files (the published artifact's frame) it loads
+   host/generatedPageSources.js with a script tag instead. The files listed are those changed since
+   the last published commit (committed or not), kept in .lastPublishedCommit (not in git: it is
+   about this machine's publishing). Every file of the page counts, but these developer scripts
+   (.mjs) and dotfiles. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
-const SOURCES = 'host/pageSources.js';
+const SOURCES = 'host/generatedPageSources.js';
 const RECORD = join(root, '.lastPublishedCommit');
 // (git's warnings, such as about line endings, are left out of the output.)
 const git = (...args) =>
@@ -53,9 +55,9 @@ function writeSources() {
   );
   writeFileSync(
     join(root, SOURCES),
-    '/* Made by host/publish.mjs (do not edit): the text of every script of the page, for the\n' +
-      '   Module Inspector where it cannot fetch the files themselves. */\n' +
-      'const pageSources = ' +
+    '/* Made by developerScripts/publish.mjs (do not edit): the text of every script of the\n' +
+      '   page, for the Module Inspector where it cannot fetch the files themselves. */\n' +
+      'const generatedPageSources = ' +
       JSON.stringify(texts, null, 1) +
       ';\n'
   );
@@ -73,7 +75,7 @@ if (process.argv.includes('--published')) {
   if (!existsSync(RECORD)) {
     console.log(
       'No published commit recorded yet. After the next publish, run:\n' +
-        '  node host/publish.mjs --published'
+        '  node developerScripts/publish.mjs --published'
     );
     process.exit(1);
   }

@@ -26,7 +26,8 @@ const moduleSources = (() => {
     (fileTexts[file] ??= fetch(file)
       .then(response => (response.ok ? response.text() : ''))
       .catch(() => '')
-      .then(text => (text || bundledText(file)).replace(/\r\n/g, '\n')));
+      .then(text => text || bundledText(file))
+      .then(text => text.replace(/\r\n/g, '\n')));
 
   const pageScripts = () =>
     [...document.scripts].map(script => script.getAttribute('src')).filter(Boolean);

@@ -5,7 +5,7 @@
      windowModal/ (a window in the middle of the page, blocking it), rightClickMenu/ (a
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
-     message near the top), idleTimeout/ (a countdown notice after a time with no input), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
+     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
      inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
      from keys, from one table), fieldForm/ (a form of rows: settings and properties) and
@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="tooltips/tooltips.css" />
     <link rel="stylesheet" href="toastMessage/toastMessage.css" />
     <link rel="stylesheet" href="idleTimeout/idleTimeout.css" />
+    <link rel="stylesheet" href="cardGallery/cardGallery.css" />
     <link rel="stylesheet" href="sidePanel/sidePanel.css" />
     <link rel="stylesheet" href="boxSelection/boxSelection.css" />
     <link rel="stylesheet" href="inlineTextEdit/inlineTextEdit.css" />
@@ -148,6 +149,14 @@
             </div>
             <p class="sampleOutput" id="sidePanelOutput"></p>
           </section>
+          <section class="sample sampleCardGallery" id="cardGallerySample">
+            <h2>cardGallery</h2>
+            <p class="sampleHint">
+              Press a card to pick it, double-click or Enter to open it; the arrow keys move.
+            </p>
+            <div class="sampleCardGalleryArea" id="sampleCardGalleryArea"></div>
+            <p class="sampleOutput" id="cardGalleryOutput"></p>
+          </section>
         </div>
       </div>
     </div>
@@ -188,6 +197,7 @@
     <script src="tooltips/tooltips.js"></script>
     <script src="toastMessage/toastMessage.js"></script>
     <script src="idleTimeout/idleTimeout.js"></script>
+    <script src="cardGallery/cardGallery.js"></script>
     <script src="panZoomView/panZoomView.js"></script>
     <script src="sidePanel/sidePanel.js"></script>
     <script src="boxSelection/boxSelection.js"></script>

@@ -1,0 +1,58 @@
+/* Card gallery (cardGallery.js): the grid of cards, each a preview over a title and a line of
+   text, the hovered and picked ones marked. Its colors, fonts, columns and sizes are the host's,
+   set by the script. */
+.cardGallery {
+  display: grid;
+  grid-template-columns: repeat(var(--cardGallery-columns), 1fr);
+  gap: var(--cardGallery-gap);
+}
+.cardGalleryCard {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid var(--cardGallery-line);
+  border-radius: 8px;
+  background: var(--cardGallery-surface);
+  color: var(--cardGallery-text);
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  font: inherit;
+}
+.cardGalleryCard:hover,
+.cardGalleryCard:focus-visible {
+  border-color: var(--cardGallery-accent);
+  outline: none;
+}
+.cardGalleryCard[aria-pressed='true'] {
+  border-color: var(--cardGallery-accent);
+  box-shadow: 0 0 0 2px var(--cardGallery-accent);
+}
+.cardGalleryPreview {
+  background: var(--cardGallery-preview-background);
+  height: var(--cardGallery-preview-height);
+  padding: 10px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--cardGallery-line);
+}
+.cardGalleryCard[aria-pressed='true'] .cardGalleryPreview {
+  background: var(--cardGallery-picked-preview-background);
+}
+.cardGalleryPreview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cardGalleryText {
+  padding: 9px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cardGalleryText b {
+  font: var(--cardGallery-title-font);
+}
+.cardGalleryText span {
+  font: var(--cardGallery-text-font);
+  color: var(--cardGallery-muted-text);
+}

@@ -40,6 +40,7 @@ const moduleSwitches = (() => {
     { name: 'tooltips' },
     { name: 'toastMessage' },
     { name: 'idleTimeout' },
+    { name: 'cardGallery' },
     { name: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'keyboardShortcuts' },
@@ -93,6 +94,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForIdleTimeout.js',
       modules: ['idleTimeout'],
       elements: ['idleTimeoutSample']
+    },
+    {
+      script: 'host/_sampleCardsForCardGallery.js',
+      modules: ['cardGallery'],
+      elements: ['cardGallerySample']
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',

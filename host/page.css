@@ -292,3 +292,10 @@ body.loading {
 .sampleFieldForm .sampleOutput {
   order: 2;
 }
+/* the card gallery sample: wide enough for three columns of cards */
+.sampleCardGallery {
+  width: min(520px, 100%);
+}
+.sampleCardGalleryArea {
+  align-self: stretch;
+}

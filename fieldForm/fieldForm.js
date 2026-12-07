@@ -49,7 +49,8 @@
    its title then its control, on the line of the row before's control, to its right; that row
    is not a button, and a section's first row is not 'after'). Any row may have
    hint (a hint on its title), help (a help button after its title, with this hint, calling
-   onHelp) and note (HTML under the control, which the host trusts).
+   onHelp; before the title when helpBefore is true) and note (HTML under the control, which the
+   host trusts). A colon ending a title is left out of its controls' accessible names.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is fieldForm/fieldForm.css. */
 const fieldForm = (() => {
@@ -158,22 +159,26 @@ const fieldForm = (() => {
     const pressed = on => ' aria-pressed="' + on + '"';
     const disabled = on => (on ? ' disabled' : '');
 
+    // a control's accessible name: its row's title, without a colon after it
+    const controlName = row => row.title.replace(/:$/, '');
     const helpButton = row =>
       row.help
         ? '<button type="button" class="fieldFormHelp" aria-label="' +
-          escapeText('About ' + row.title) +
+          escapeText('About ' + controlName(row)) +
           '"' +
           hint(row.help) +
           '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' +
           '<path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.3v.2"/></svg></button>'
         : '';
     const titleMarkup = row =>
-      '<div class="fieldFormTitle"><span' +
+      '<div class="fieldFormTitle">' +
+      (row.helpBefore ? helpButton(row) : '') +
+      '<span' +
       hint(row.hint) +
       '>' +
       escapeText(row.title) +
       '</span>' +
-      helpButton(row) +
+      (row.helpBefore ? '' : helpButton(row)) +
       '</div>';
 
     const choiceButton = (row, choice, i) =>
@@ -229,7 +234,7 @@ const fieldForm = (() => {
       ' step="' +
       row.step +
       '" aria-label="' +
-      escapeText(row.title) +
+      escapeText(controlName(row)) +
       '">' +
       (row.unit ? '<span class="fieldFormUnit">' + escapeText(row.unit) + '</span>' : '') +
       '</span>';
@@ -239,13 +244,13 @@ const fieldForm = (() => {
         '<div class="fieldFormChoices ' +
         (row.choices[0].icon ? 'apart' : 'joined') +
         '" role="group" aria-label="' +
-        escapeText(row.title) +
+        escapeText(controlName(row)) +
         '">' +
         row.choices.map((choice, i) => choiceButton(row, choice, i)).join('') +
         '</div>',
       radio: row =>
         '<div class="fieldFormRadios" role="radiogroup" aria-label="' +
-        escapeText(row.title) +
+        escapeText(controlName(row)) +
         '">' +
         row.choices.map((choice, i) => radioButton(row, choice, i)).join('') +
         '</div>',
@@ -253,7 +258,7 @@ const fieldForm = (() => {
       stepper: stepperMarkup,
       toggle: row =>
         '<input type="checkbox" role="switch" class="fieldFormToggle" aria-label="' +
-        escapeText(row.title) +
+        escapeText(controlName(row)) +
         '"' +
         (row.value ? ' checked' : '') +
         '>'

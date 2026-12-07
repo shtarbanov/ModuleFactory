@@ -72,7 +72,7 @@
   outline-offset: 1px;
 }
 
-/* the help button after a title */
+/* the help button after a title (or before it) */
 .fieldForm .fieldFormHelp {
   width: 20px;
   height: 20px;

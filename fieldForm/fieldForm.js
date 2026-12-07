@@ -29,7 +29,7 @@
      show(sections)  fills the form with these sections, in order
      setValue(name, value)  shows this value in row `name` (not told to onChange)
      setNote(name, html)  replaces the note under row `name`
-     value(name)    the value row `name` shows
+     shownValue(name)  the value row `name` shows
    A section is { heading, line, rows }: heading a text, or null for none; line true for a line
    above it. A row is { name, kind, title } and, by kind:
      choice    choices, value, place: buttons, one pressed; each choice is
@@ -129,7 +129,7 @@ const fieldForm = (() => {
     if (row.kind === 'toggle' && typeof row.value !== 'boolean') lacks('value, true or false');
   }
 
-  const esc = text =>
+  const escapeText = text =>
     String(text).replace(
       /[&<>"']/g,
       ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
@@ -151,14 +151,14 @@ const fieldForm = (() => {
     let rows = new Map();
     const values = new Map();
 
-    const hint = text => (text ? ' ' + options.hintAttribute + '="' + esc(text) + '"' : '');
+    const hint = text => (text ? ' ' + options.hintAttribute + '="' + escapeText(text) + '"' : '');
     const pressed = on => ' aria-pressed="' + on + '"';
     const disabled = on => (on ? ' disabled' : '');
 
     const helpButton = row =>
       row.help
         ? '<button type="button" class="fieldFormHelp" aria-label="' +
-          esc('About ' + row.title) +
+          escapeText('About ' + row.title) +
           '"' +
           hint(row.help) +
           '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' +
@@ -168,7 +168,7 @@ const fieldForm = (() => {
       '<div class="fieldFormTitle"><span' +
       hint(row.hint) +
       '>' +
-      esc(row.title) +
+      escapeText(row.title) +
       '</span>' +
       helpButton(row) +
       '</div>';
@@ -178,11 +178,11 @@ const fieldForm = (() => {
       i +
       '"' +
       pressed(choice.value === row.value) +
-      (choice.icon ? ' aria-label="' + esc(choice.title) + '"' : '') +
+      (choice.icon ? ' aria-label="' + escapeText(choice.title) + '"' : '') +
       hint(choice.hint) +
       disabled(choice.disabled) +
       '>' +
-      (choice.icon || esc(choice.title)) +
+      (choice.icon || escapeText(choice.title)) +
       '</button>';
     const radioButton = (row, choice, i) =>
       '<label class="fieldFormRadio' +
@@ -190,28 +190,28 @@ const fieldForm = (() => {
       '"' +
       hint(choice.hint) +
       '><input type="radio" name="' +
-      esc(options.id + '-' + row.name) +
+      escapeText(options.id + '-' + row.name) +
       '" data-index="' +
       i +
       '"' +
       (choice.value === row.value ? ' checked' : '') +
       disabled(choice.disabled) +
       '>' +
-      esc(choice.title) +
+      escapeText(choice.title) +
       '</label>';
-    const stepIndex = (row, value) => row.steps.findIndex(step => step.value === value);
+    const stepIndex = (row, stepValue) => row.steps.findIndex(step => step.value === stepValue);
     const stepperMarkup = row => {
       const i = stepIndex(row, row.value);
       return (
         '<div class="fieldFormStepper">' +
         '<button type="button" data-step="-1" aria-label="' +
-        esc(row.downLabel) +
+        escapeText(row.downLabel) +
         '"' +
         disabled(i === 0) +
         '>−</button><output>' +
-        esc(row.steps[i].title) +
+        escapeText(row.steps[i].title) +
         '</output><button type="button" data-step="1" aria-label="' +
-        esc(row.upLabel) +
+        escapeText(row.upLabel) +
         '"' +
         disabled(i === row.steps.length - 1) +
         '>+</button></div>'
@@ -226,9 +226,9 @@ const fieldForm = (() => {
       ' step="' +
       row.step +
       '" aria-label="' +
-      esc(row.title) +
+      escapeText(row.title) +
       '">' +
-      (row.unit ? '<span class="fieldFormUnit">' + esc(row.unit) + '</span>' : '') +
+      (row.unit ? '<span class="fieldFormUnit">' + escapeText(row.unit) + '</span>' : '') +
       '</span>';
 
     const CONTROLS = {
@@ -236,13 +236,13 @@ const fieldForm = (() => {
         '<div class="fieldFormChoices ' +
         (row.choices[0].icon ? 'apart' : 'joined') +
         '" role="group" aria-label="' +
-        esc(row.title) +
+        escapeText(row.title) +
         '">' +
         row.choices.map((choice, i) => choiceButton(row, choice, i)).join('') +
         '</div>',
       radio: row =>
         '<div class="fieldFormRadios" role="radiogroup" aria-label="' +
-        esc(row.title) +
+        escapeText(row.title) +
         '">' +
         row.choices.map((choice, i) => radioButton(row, choice, i)).join('') +
         '</div>',
@@ -250,7 +250,7 @@ const fieldForm = (() => {
       stepper: stepperMarkup,
       toggle: row =>
         '<input type="checkbox" role="switch" class="fieldFormToggle" aria-label="' +
-        esc(row.title) +
+        escapeText(row.title) +
         '"' +
         (row.value ? ' checked' : '') +
         '>'
@@ -259,20 +259,20 @@ const fieldForm = (() => {
     const rowMarkup = row =>
       row.kind === 'button'
         ? '<div class="fieldFormRow" data-name="' +
-          esc(row.name) +
+          escapeText(row.name) +
           '"><button type="button" class="fieldFormButton ' +
           row.look +
           '"' +
           hint(row.hint) +
           '>' +
-          esc(row.title) +
+          escapeText(row.title) +
           '</button>' +
           noteMarkup(row) +
           '</div>'
         : '<div class="fieldFormRow ' +
           row.place +
           '" data-name="' +
-          esc(row.name) +
+          escapeText(row.name) +
           '">' +
           titleMarkup(row) +
           CONTROLS[row.kind](row) +
@@ -284,7 +284,7 @@ const fieldForm = (() => {
       '">' +
       (section.heading === null
         ? ''
-        : '<h3 class="fieldFormHeading">' + esc(section.heading) + '</h3>') +
+        : '<h3 class="fieldFormHeading">' + escapeText(section.heading) + '</h3>') +
       section.rows.map(rowMarkup).join('') +
       '</section>';
 
@@ -314,39 +314,40 @@ const fieldForm = (() => {
     }
 
     /* Shows `value` in row `name`, in place (what has the keys keeps them). */
-    function setValue(name, value) {
+    function setValue(name, newValue) {
       const row = shownRow(name),
         place = rowElement(name);
       if (row.kind === 'button') throw new Error('Field form row ' + name + ' is a button');
       if (row.kind === 'choice' || row.kind === 'radio') {
-        const i = row.choices.findIndex(choice => choice.value === value);
-        if (i < 0) throw new Error('Field form row ' + name + ' has no choice ' + value);
+        const i = row.choices.findIndex(choice => choice.value === newValue);
+        if (i < 0) throw new Error('Field form row ' + name + ' has no choice ' + newValue);
         place.querySelectorAll('[data-index]').forEach(each => {
           const on = +each.dataset.index === i;
           if (row.kind === 'choice') each.setAttribute('aria-pressed', String(on));
           else each.checked = on;
         });
       } else if (row.kind === 'stepper') {
-        const i = stepIndex(row, value);
-        if (i < 0) throw new Error('Field form row ' + name + ' has no step ' + value);
+        const i = stepIndex(row, newValue);
+        if (i < 0) throw new Error('Field form row ' + name + ' has no step ' + newValue);
         place.querySelector('output').textContent = row.steps[i].title;
         place.querySelector('[data-step="-1"]').disabled = i === 0;
         place.querySelector('[data-step="1"]').disabled = i === row.steps.length - 1;
       } else if (row.kind === 'number') {
-        if (!Number.isFinite(value)) throw new Error('Field form row ' + name + ' takes a number');
-        place.querySelector('input').value = String(value);
+        if (!Number.isFinite(newValue))
+          throw new Error('Field form row ' + name + ' takes a number');
+        place.querySelector('input').value = String(newValue);
       } else {
-        if (typeof value !== 'boolean')
+        if (typeof newValue !== 'boolean')
           throw new Error('Field form row ' + name + ' takes true or false');
-        place.querySelector('input').checked = value;
+        place.querySelector('input').checked = newValue;
       }
-      values.set(name, value);
+      values.set(name, newValue);
     }
     function setNote(name, html) {
       shownRow(name);
       rowElement(name).querySelector('.fieldFormNote').innerHTML = html;
     }
-    function value(name) {
+    function shownValue(name) {
       shownRow(name);
       return values.get(name);
     }
@@ -386,7 +387,7 @@ const fieldForm = (() => {
       }
     });
 
-    return { element, show, setValue, setNote, value };
+    return { element, show, setValue, setNote, shownValue };
   }
 
   return { create };

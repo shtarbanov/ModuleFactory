@@ -3,7 +3,8 @@
    has just closed), and beside the element when the keyboard reaches one of those that show
    their hint on focus. It hides on a press, a key, scrolling, or the pointer leaving. It shows
    no hint for a button whose window is open (aria-expanded="true"), which it would cover, and
-   none for a finger. The browser's own title hints are slow and unreliable after a press, so a
+   none for a finger. It is shown in the browser's top layer (a popover), so it is above modal
+   windows too. The browser's own title hints are slow and unreliable after a press, so a
    title attribute can be moved into the hint attribute as it is reached. Like every module it is
    a block: it knows nothing of the page and takes everything as inputs, with no defaults. One
    per page: it listens on the whole document.
@@ -56,6 +57,8 @@ const tooltips = (() => {
     element.className = 'tooltip';
     element.setAttribute('role', 'tooltip');
     element.hidden = true;
+    // a popover, shown in the top layer, above modal windows (<dialog>s) opened before it
+    element.popover = 'manual';
     element.style.setProperty('--tooltip-background', options.colors.background);
     element.style.setProperty('--tooltip-text', options.colors.text);
     element.style.font = options.font;
@@ -80,6 +83,7 @@ const tooltips = (() => {
       clearTimeout(timer);
       timer = null;
       if (!element.hidden) hiddenAt = Date.now();
+      if (element.matches(':popover-open')) element.hidePopover();
       element.hidden = true;
       target = null;
     }
@@ -89,6 +93,9 @@ const tooltips = (() => {
       if (!text || !on.isConnected || on.getAttribute('aria-expanded') === 'true') return;
       element.textContent = text;
       element.hidden = false;
+      // opened again each time, so it is above a modal window opened since
+      if (element.matches(':popover-open')) element.hidePopover();
+      element.showPopover();
       const w = element.offsetWidth,
         h = element.offsetHeight;
       let x, y;

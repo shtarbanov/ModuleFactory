@@ -11,6 +11,11 @@
   background: var(--tooltip-background);
   color: var(--tooltip-text);
   white-space: normal;
+  /* not the popover's own place and frame */
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
   pointer-events: none;
 }
 .tooltip[hidden] {

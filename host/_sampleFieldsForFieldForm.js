@@ -1,4 +1,5 @@
-/* A sample field form (fieldForm/): a few settings and a valve's properties, one row of each kind.
+/* A sample field form (fieldForm/): a few settings and a valve's properties, one row of each kind:
+   icon choices apart (the theme), text choices joined in a bar (the valve).
    The theme buttons change the page's theme; the valve's choice changes the note under it; a
    flow outside 0.1 to 20 is refused and put back; every change and press is told below it. */
 const sampleFieldFormSaid = text => ($('fieldFormOutput').textContent = text);
@@ -12,16 +13,21 @@ const sampleFieldForm = fieldForm.create({
   hintAttribute: 'title',
   colors: {
     text: 'var(--text)',
+    title: 'var(--text)',
     mutedText: 'var(--muted)',
     line: 'var(--line)',
     surface: 'var(--bg)',
     selected: 'var(--panel)',
     accent: 'var(--accent)',
+    onAccent: '#fff',
     danger: 'var(--stop)'
   },
   font: '13px system-ui, sans-serif',
   titleFont: '14px system-ui, sans-serif',
   headingFont: '600 12px system-ui, sans-serif',
+  choiceFont: '500 13px system-ui, sans-serif',
+  buttonFont: '500 14px system-ui, sans-serif',
+  rowGap: 8,
   onChange(name, value) {
     if (name === 'theme') {
       if (value === 'system') delete document.documentElement.dataset.theme;
@@ -40,6 +46,7 @@ const sampleFieldForm = fieldForm.create({
 sampleFieldForm.show([
   {
     heading: 'Appearance',
+    line: false,
     rows: [
       {
         name: 'theme',
@@ -89,6 +96,7 @@ sampleFieldForm.show([
   },
   {
     heading: 'Simulation',
+    line: true,
     rows: [
       {
         name: 'model',
@@ -106,6 +114,7 @@ sampleFieldForm.show([
   },
   {
     heading: 'Valve V1',
+    line: true,
     rows: [
       {
         name: 'valve',
@@ -135,6 +144,7 @@ sampleFieldForm.show([
   },
   {
     heading: null,
+    line: true,
     rows: [{ name: 'clear', kind: 'button', title: 'Clear saved data…', look: 'danger' }]
   }
 ]);

@@ -10,12 +10,17 @@
      id             the form element's id
      parent         the element it is put in
      hintAttribute  the attribute hints are put in, for the page's hints (data-tooltip)
-     colors         text, mutedText (titles, units, notes), line (borders and dividers),
-                    surface (a control's background), selected (a chosen button's background),
-                    accent (what is chosen, focus), danger (a button that deletes); any CSS colors
+     colors         text, title (the rows' titles), mutedText (headings, units, notes), line
+                    (borders and dividers), surface (a control's background), selected (a chosen
+                    icon button's background), accent (what is chosen, focus), onAccent (the text
+                    of a chosen text button, which is filled with accent), danger (the text of a
+                    button that deletes); any CSS colors
      font           the controls' CSS font, for example '13px system-ui, sans-serif'
      titleFont      the rows' titles' CSS font
      headingFont    the sections' headings' CSS font
+     choiceFont     the text choice buttons' CSS font
+     buttonFont     the button rows' CSS font
+     rowGap         pixels between one row and the next
      onChange       called with (name, value) when a person changes a row's value
      onPress        called with (name) when a person presses a button row
      onHelp         called with (name) when a person presses a row's help button
@@ -25,11 +30,13 @@
      setValue(name, value)  shows this value in row `name` (not told to onChange)
      setNote(name, html)  replaces the note under row `name`
      value(name)    the value row `name` shows
-   A section is { heading, rows }: heading a text, or null for none. A row is { name, kind, title }
-   and, by kind:
-     choice    choices, value, place: buttons side by side, one pressed; each choice is
+   A section is { heading, line, rows }: heading a text, or null for none; line true for a line
+   above it. A row is { name, kind, title } and, by kind:
+     choice    choices, value, place: buttons, one pressed; each choice is
                { value, title, icon, hint, disabled }, icon SVG markup shown instead of the title
-               (which is then its label) or null, hint and disabled optional
+               (which is then its label) or null, hint and disabled optional. Icons on every
+               choice or none: icon buttons stand apart, the chosen one outlined; text buttons
+               are joined in a bar, the chosen one filled
      radio     choices, value, place: radio buttons, each choice { value, title, hint, disabled }
      number    value, min, max, step, unit, place: a number box; min and max a number or null,
                step a number or 'any', unit a text ('' for none). A box left empty or not a number
@@ -45,16 +52,36 @@
    Its stylesheet is fieldForm/fieldForm.css. */
 const fieldForm = (() => {
   const KINDS = ['choice', 'radio', 'number', 'stepper', 'toggle', 'button'];
+  const COLORS = [
+    'text',
+    'title',
+    'mutedText',
+    'line',
+    'surface',
+    'selected',
+    'accent',
+    'onAccent',
+    'danger'
+  ];
 
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A field form needs ' + name);
     };
-    for (const key of ['id', 'hintAttribute', 'font', 'titleFont', 'headingFont'])
+    for (const key of [
+      'id',
+      'hintAttribute',
+      'font',
+      'titleFont',
+      'headingFont',
+      'choiceFont',
+      'buttonFont'
+    ])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
-    for (const key of ['text', 'mutedText', 'line', 'surface', 'selected', 'accent', 'danger'])
+    for (const key of COLORS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+    if (!(options.rowGap >= 0)) needs('rowGap, in pixels');
     for (const key of ['onChange', 'onPress', 'onHelp'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
@@ -81,6 +108,8 @@ const fieldForm = (() => {
         if (row.kind === 'choice' && choice.icon !== null && typeof choice.icon !== 'string')
           lacks('an icon (SVG markup, or null) for each choice');
       }
+      if (row.kind === 'choice' && new Set(row.choices.map(choice => !!choice.icon)).size > 1)
+        lacks('icons on every choice or none');
       if (!row.choices.some(choice => choice.value === row.value))
         lacks('a value among its choices');
     }
@@ -111,11 +140,10 @@ const fieldForm = (() => {
     const element = document.createElement('div');
     element.id = options.id;
     element.className = 'fieldForm';
-    for (const [name, value] of Object.entries(options.colors))
-      element.style.setProperty('--fieldForm-' + name, value);
-    element.style.setProperty('--fieldForm-font', options.font);
-    element.style.setProperty('--fieldForm-titleFont', options.titleFont);
-    element.style.setProperty('--fieldForm-headingFont', options.headingFont);
+    for (const name of COLORS) element.style.setProperty('--fieldForm-' + name, options.colors[name]);
+    for (const name of ['font', 'titleFont', 'headingFont', 'choiceFont', 'buttonFont'])
+      element.style.setProperty('--fieldForm-' + name, options[name]);
+    element.style.setProperty('--fieldForm-rowGap', options.rowGap + 'px');
     options.parent.append(element);
 
     // each row shown, by name, and the value it shows
@@ -145,9 +173,7 @@ const fieldForm = (() => {
       '</div>';
 
     const choiceButton = (row, choice, i) =>
-      '<button type="button" class="fieldFormChoice' +
-      (choice.icon ? ' withIcon' : '') +
-      '" data-index="' +
+      '<button type="button" class="fieldFormChoice" data-index="' +
       i +
       '"' +
       pressed(choice.value === row.value) +
@@ -206,7 +232,9 @@ const fieldForm = (() => {
 
     const CONTROLS = {
       choice: row =>
-        '<div class="fieldFormChoices" role="group" aria-label="' +
+        '<div class="fieldFormChoices ' +
+        (row.choices[0].icon ? 'apart' : 'joined') +
+        '" role="group" aria-label="' +
         esc(row.title) +
         '">' +
         row.choices.map((choice, i) => choiceButton(row, choice, i)).join('') +
@@ -250,7 +278,9 @@ const fieldForm = (() => {
           noteMarkup(row) +
           '</div>';
     const sectionMarkup = section =>
-      '<section class="fieldFormSection">' +
+      '<section class="fieldFormSection' +
+      (section.line ? ' withLine' : '') +
+      '">' +
       (section.heading === null
         ? ''
         : '<h3 class="fieldFormHeading">' + esc(section.heading) + '</h3>') +
@@ -263,6 +293,8 @@ const fieldForm = (() => {
       for (const section of sections) {
         if (!(section.heading === null || typeof section.heading === 'string'))
           throw new Error('A field form section needs heading, a text or null');
+        if (typeof section.line !== 'boolean')
+          throw new Error('A field form section needs line, true or false');
         if (!Array.isArray(section.rows)) throw new Error('A field form section needs rows');
         section.rows.forEach(row => checkRow(row, names));
       }

@@ -23,6 +23,7 @@ const moduleRecorder = (() => {
     'tilePanel',
     'tooltips',
     'toastMessage',
+    'idleTimeout',
     'panZoomView',
     'sidePanel',
     'boxSelection',

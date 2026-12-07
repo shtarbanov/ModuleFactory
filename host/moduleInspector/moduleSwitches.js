@@ -39,6 +39,7 @@ const moduleSwitches = (() => {
     { name: 'tilePanel', parent: 'sidePanel' },
     { name: 'tooltips' },
     { name: 'toastMessage' },
+    { name: 'idleTimeout' },
     { name: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'keyboardShortcuts' },
@@ -87,6 +88,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForToastMessage.js',
       modules: ['toastMessage'],
       elements: ['toastMessageSample']
+    },
+    {
+      script: 'host/_sampleOptionsForIdleTimeout.js',
+      modules: ['idleTimeout'],
+      elements: ['idleTimeoutSample']
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',

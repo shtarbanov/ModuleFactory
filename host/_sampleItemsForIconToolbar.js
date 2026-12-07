@@ -2,10 +2,24 @@
    Start, an on/off button that the page turns on and off when pressed; Settings and Help at the
    end. The box around it can be dragged narrower (its bottom right corner), so the main items wrap
    while Settings and Help stay on the first row. Smaller and Larger change the buttons' size; Redo
-   is disabled until Undo is pressed. A line under it says what was pressed. */
+   is disabled until Undo is pressed. Each item carries its own action; a line under it says what
+   was pressed. */
 const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
 let sampleButtonSize = 2;
-const sampleToolbarButton = (id, label, icon) => ({ kind: 'button', id, label, icon, hint: label });
+const showSamplePress = text => ($('iconToolbarOutput').textContent = text);
+const sampleToolbarButton = (
+  id,
+  label,
+  icon,
+  onPress = () => showSamplePress('Pressed ' + label)
+) => ({
+  kind: 'button',
+  id,
+  label,
+  icon,
+  hint: label,
+  onPress
+});
 const sampleIconToolbar = iconToolbar.create({
   id: 'sampleIconToolbar',
   parent: $('sampleIconToolbarBox'),
@@ -29,12 +43,20 @@ const sampleIconToolbar = iconToolbar.create({
     sampleToolbarButton(
       'sampleUndo',
       'Undo',
-      '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
+      '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+      () => {
+        sampleIconToolbar.setDisabled('sampleRedo', false);
+        showSamplePress('Pressed Undo: Redo is enabled');
+      }
     ),
     sampleToolbarButton(
       'sampleRedo',
       'Redo',
-      '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'
+      '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+      () => {
+        sampleIconToolbar.setDisabled('sampleRedo', true);
+        showSamplePress('Pressed Redo: Redo is disabled');
+      }
     ),
     { kind: 'separator' },
     {
@@ -55,7 +77,8 @@ const sampleIconToolbar = iconToolbar.create({
           icon: '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3.6 16a1.5 1.5 0 0 1 2.3-1.9L8 16"/>',
           hint: 'Pan'
         }
-      ]
+      ],
+      onChoose: value => showSamplePress('Chose ' + value)
     },
     { kind: 'separator' },
     {
@@ -73,6 +96,10 @@ const sampleIconToolbar = iconToolbar.create({
           icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2" style="fill:currentColor"/>',
           hint: 'Stop'
         }
+      },
+      onPress: () => {
+        sampleIconToolbar.setOn('sampleStart', !sampleIconToolbar.isOn('sampleStart'));
+        showSamplePress('Pressed Start: ' + (sampleIconToolbar.isOn('sampleStart') ? 'on' : 'off'));
       }
     }
   ],
@@ -101,17 +128,7 @@ const sampleIconToolbar = iconToolbar.create({
     onBackground: 'var(--stop)',
     onOffText: '#fff'
   },
-  font: '500 14px system-ui, sans-serif',
-  onPress: id => {
-    if (id === 'sampleStart') sampleIconToolbar.setOn(id, !sampleIconToolbar.isOn(id));
-    if (id === 'sampleUndo') sampleIconToolbar.setDisabled('sampleRedo', false);
-    if (id === 'sampleRedo') sampleIconToolbar.setDisabled('sampleRedo', true);
-    $('iconToolbarOutput').textContent =
-      'Pressed ' +
-      sampleIconToolbar.button(id).getAttribute('aria-label') +
-      (id === 'sampleStart' ? (sampleIconToolbar.isOn(id) ? ': on' : ': off') : '');
-  },
-  onChoose: (id, value) => ($('iconToolbarOutput').textContent = 'Chose ' + value)
+  font: '500 14px system-ui, sans-serif'
 });
 sampleIconToolbar.setDisabled('sampleRedo', true);
 const changeSampleButtonSize = step => {

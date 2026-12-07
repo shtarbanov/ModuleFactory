@@ -10,13 +10,19 @@
      id               the toolbar element's id
      parent           the element it is put in
      items            the main items, left to right, each one of:
-                        { kind: 'button', id, label, icon, hint }
+                        { kind: 'button', id, label, icon, hint, onPress() }
                         { kind: 'separator' }
-                        { kind: 'choice', id, label, chosen, buttons: [{ value, label, icon, hint }] }
-                        { kind: 'onOff', id, on, looks: { off: { label, icon, hint }, on: … } }
-                          (on is true or false; looks has the look for each)
+                        { kind: 'choice', id, label, chosen, buttons: [{ value, label, icon, hint }],
+                          onChoose(value) }
+                        { kind: 'onOff', id, on, looks: { off: { label, icon, hint }, on: … },
+                          onPress() }
                       id is the button's (or group's) element id; label its accessible name;
-                      icon the inside of a 24 by 24 SVG (paths, shapes); hint its hint
+                      icon the inside of a 24 by 24 SVG (paths, shapes); hint its hint. A
+                      button's onPress is called when it is pressed; a choice's onChoose with
+                      the value of the button pressed, once it is chosen; an on/off button's
+                      onPress does not turn it on or off: the page answers with setOn (on is
+                      true or false, looks the look for each). Other fields of an item (the
+                      page's own, such as its help text) are left alone
      endItems         the items kept at the right end of the first row, as items
      hintAttribute    the attribute that holds hints: 'title', or the page's own ('data-tooltip')
      buttonSize       a button's width and height in pixels (setButtonSize changes it)
@@ -25,9 +31,6 @@
                       choiceBackground (behind a choice group), chosenBackground, offBackground and
                       onBackground (an on/off button's, off and on), onOffText; any CSS colors
      font             the toolbar's CSS font, for example '500 14px system-ui, sans-serif'
-     onPress(id)      a button or an on/off button pressed (an on/off button is not turned on or
-                      off by the press: the page answers with setOn)
-     onChoose(id, value)  a choice group's button pressed: it is chosen first
    returns:
      element          the toolbar element
      button(id)       a button's element, by id (to disable it, or set aria-expanded)
@@ -50,6 +53,8 @@ const iconToolbar = (() => {
     if (!item || !KINDS.includes(item.kind)) needs(where + '.kind, one of ' + KINDS.join(', '));
     if (item.kind === 'separator') return;
     texts(item, ['id'], where);
+    const action = item.kind === 'choice' ? 'onChoose' : 'onPress';
+    if (typeof item[action] !== 'function') needs(where + '.' + action + ', a function');
     if (item.kind === 'button') texts(item, ['label', 'icon', 'hint'], where);
     if (item.kind === 'choice') {
       texts(item, ['label'], where);
@@ -90,8 +95,6 @@ const iconToolbar = (() => {
       'onOffText'
     ])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['onPress', 'onChoose'])
-      if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
   const escaped = text =>
@@ -161,9 +164,10 @@ const iconToolbar = (() => {
     element.style.font = options.font;
     options.parent.append(element);
 
-    const onOffItems = Object.fromEntries(
+    // the items by id, each with its own onPress or onChoose
+    const itemsById = Object.fromEntries(
       [...options.items, ...options.endItems]
-        .filter(item => item.kind === 'onOff')
+        .filter(item => item.kind !== 'separator')
         .map(item => [item.id, item])
     );
     const groupOf = id => {
@@ -187,7 +191,7 @@ const iconToolbar = (() => {
       return b ? b.dataset.value : '';
     }
     function setOn(id, on) {
-      const look = onOffItems[id].looks[on ? 'on' : 'off'],
+      const look = itemsById[id].looks[on ? 'on' : 'off'],
         b = button(id);
       b.setAttribute('aria-pressed', String(on));
       b.setAttribute('aria-label', look.label);
@@ -208,8 +212,8 @@ const iconToolbar = (() => {
       const group = b.closest('.iconToolbarChoice');
       if (group) {
         setChosen(group.id, b.dataset.value);
-        options.onChoose(group.id, b.dataset.value);
-      } else options.onPress(b.id);
+        itemsById[group.id].onChoose(b.dataset.value);
+      } else itemsById[b.id].onPress();
     });
 
     return { element, button, setDisabled, setChosen, chosen, setOn, isOn, setButtonSize };

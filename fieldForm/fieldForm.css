@@ -214,6 +214,7 @@
   background: var(--fieldForm-surface);
   font-weight: 600;
   font-size: 17px;
+  line-height: normal;
 }
 .fieldFormStepper button:hover:not(:disabled) {
   border-color: var(--fieldForm-accent);

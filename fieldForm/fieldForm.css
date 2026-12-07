@@ -1,0 +1,241 @@
+/* Field form (fieldForm.js): sections under headings, divided by a line; rows with their title
+   beside or above their control; choice buttons side by side, radio buttons, a number box with its
+   unit, a stepper, an on/off switch and a full-width button. Its colors and fonts are the host's,
+   set by the script. */
+.fieldForm {
+  color: var(--fieldForm-text);
+  font: var(--fieldForm-font);
+}
+.fieldFormSection + .fieldFormSection {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--fieldForm-line);
+}
+.fieldFormHeading {
+  margin: 8px 0 2px;
+  font: var(--fieldForm-headingFont);
+  color: var(--fieldForm-mutedText);
+}
+.fieldFormRow {
+  margin: 8px 0;
+}
+.fieldFormRow.beside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fieldFormRow.below > .fieldFormTitle {
+  margin-bottom: 4px;
+}
+.fieldFormTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--fieldForm-titleFont);
+}
+.fieldFormNote:empty {
+  display: none;
+}
+.fieldFormNote {
+  margin-top: 6px;
+  color: var(--fieldForm-mutedText);
+}
+
+.fieldForm button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.fieldForm button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fieldForm :focus-visible {
+  outline: 2px solid var(--fieldForm-accent);
+  outline-offset: 1px;
+}
+
+/* the help button after a title */
+.fieldForm .fieldFormHelp {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fieldForm-mutedText);
+  display: grid;
+  place-items: center;
+}
+.fieldForm .fieldFormHelp:hover {
+  color: var(--fieldForm-accent);
+}
+.fieldFormHelp svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* choice buttons: text ones share the row, icon ones keep their size */
+.fieldFormChoices {
+  display: flex;
+  gap: 6px;
+}
+.fieldFormChoice {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid var(--fieldForm-line);
+  border-radius: 6px;
+  background: var(--fieldForm-surface);
+  line-height: 1.25;
+}
+.fieldFormChoice.withIcon {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.fieldFormChoice svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fieldFormChoice:hover:not(:disabled),
+.fieldFormChoice[aria-pressed='true'] {
+  border-color: var(--fieldForm-accent);
+  color: var(--fieldForm-accent);
+}
+.fieldFormChoice[aria-pressed='true'] {
+  background: var(--fieldForm-selected);
+  box-shadow: inset 0 0 0 1px var(--fieldForm-accent);
+}
+
+.fieldFormRadios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.fieldFormRadio {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.fieldFormRadio.unavailable {
+  color: var(--fieldForm-mutedText);
+  cursor: default;
+}
+.fieldFormRadio input,
+.fieldFormToggle {
+  accent-color: var(--fieldForm-accent);
+  margin: 0;
+}
+
+.fieldFormNumber {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--fieldForm-line);
+  border-radius: 5px;
+  background: var(--fieldForm-surface);
+}
+.fieldFormNumber:focus-within {
+  border-color: var(--fieldForm-accent);
+}
+.fieldFormNumber input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.fieldFormUnit {
+  color: var(--fieldForm-mutedText);
+}
+
+.fieldFormStepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fieldFormStepper output {
+  min-width: 52px;
+  text-align: center;
+  color: var(--fieldForm-mutedText);
+}
+.fieldFormStepper button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--fieldForm-line);
+  border-radius: 6px;
+  background: var(--fieldForm-surface);
+  font-weight: 600;
+  font-size: 17px;
+}
+.fieldFormStepper button:hover:not(:disabled) {
+  border-color: var(--fieldForm-accent);
+  color: var(--fieldForm-accent);
+}
+
+/* the on/off switch: a track with a knob, on in the accent color */
+.fieldFormToggle {
+  appearance: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--fieldForm-line);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.fieldFormToggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--fieldForm-surface);
+  transition: transform 0.15s;
+}
+.fieldFormToggle:checked {
+  background: var(--fieldForm-accent);
+}
+.fieldFormToggle:checked::after {
+  transform: translateX(16px);
+}
+
+.fieldFormButton {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--fieldForm-line);
+  border-radius: 6px;
+  background: var(--fieldForm-surface);
+}
+.fieldFormButton:hover {
+  border-color: var(--fieldForm-accent);
+  color: var(--fieldForm-accent);
+}
+.fieldFormButton.danger,
+.fieldFormButton.danger:hover {
+  border-color: var(--fieldForm-danger);
+  color: var(--fieldForm-danger);
+}

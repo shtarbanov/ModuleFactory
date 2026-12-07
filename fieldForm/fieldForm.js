@@ -1,0 +1,360 @@
+/* Field form: the one thing a host page uses. fieldForm.create(options) makes a form of rows in
+   sections, each row a title and a control: buttons to choose one of a few (with text or icons),
+   radio buttons, a number box with its unit, a stepper (smaller and larger, with the step's name
+   between), an on/off switch, or a button. show(sections) fills it; a person's change shows at
+   once and is told to onChange, and the host may answer with setValue (to put back a value it
+   refuses). Settings and properties windows are made from it. Like every module it is a block: it
+   knows nothing of the page and takes everything as inputs, with no defaults.
+
+   options:
+     id             the form element's id
+     parent         the element it is put in
+     hintAttribute  the attribute hints are put in, for the page's hints (data-tooltip)
+     colors         text, mutedText (titles, units, notes), line (borders and dividers),
+                    surface (a control's background), selected (a chosen button's background),
+                    accent (what is chosen, focus), danger (a button that deletes); any CSS colors
+     font           the controls' CSS font, for example '13px system-ui, sans-serif'
+     titleFont      the rows' titles' CSS font
+     headingFont    the sections' headings' CSS font
+     onChange       called with (name, value) when a person changes a row's value
+     onPress        called with (name) when a person presses a button row
+     onHelp         called with (name) when a person presses a row's help button
+   returns:
+     element        the form element
+     show(sections)  fills the form with these sections, in order
+     setValue(name, value)  shows this value in row `name` (not told to onChange)
+     setNote(name, html)  replaces the note under row `name`
+     value(name)    the value row `name` shows
+   A section is { heading, rows }: heading a text, or null for none. A row is { name, kind, title }
+   and, by kind:
+     choice    choices, value, place: buttons side by side, one pressed; each choice is
+               { value, title, icon, hint, disabled }, icon SVG markup shown instead of the title
+               (which is then its label) or null, hint and disabled optional
+     radio     choices, value, place: radio buttons, each choice { value, title, hint, disabled }
+     number    value, min, max, step, unit, place: a number box; min and max a number or null,
+               step a number or 'any', unit a text ('' for none). A box left empty or not a number
+               shows its value again, unchanged; the host checks the range
+     stepper   steps, value, downLabel, upLabel, place: − and + around the step's title; steps
+               are { value, title }, smallest first; − or + is disabled at either end
+     toggle    value (true or false), place: an on/off switch
+     button    look ('plain' or 'danger'): a button as wide as the form, its title its text
+   place is 'beside' (the control on the title's right) or 'below' (under it). Any row may have
+   hint (a hint on its title), help (a help button after its title, with this hint, calling
+   onHelp) and note (HTML under the control, which the host trusts).
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is fieldForm/fieldForm.css. */
+const fieldForm = (() => {
+  const KINDS = ['choice', 'radio', 'number', 'stepper', 'toggle', 'button'];
+
+  function checkInputs(options) {
+    const needs = name => {
+      throw new Error('A field form needs ' + name);
+    };
+    for (const key of ['id', 'hintAttribute', 'font', 'titleFont', 'headingFont'])
+      if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
+    if (!(options.parent instanceof Element)) needs('parent, an element');
+    for (const key of ['text', 'mutedText', 'line', 'surface', 'selected', 'accent', 'danger'])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+    for (const key of ['onChange', 'onPress', 'onHelp'])
+      if (typeof options[key] !== 'function') needs(key + ', a function');
+  }
+
+  /* Throws an error naming what row `row` lacks. */
+  function checkRow(row, names) {
+    const lacks = what => {
+      throw new Error('Field form row ' + (row.name || '(no name)') + ' needs ' + what);
+    };
+    if (!(typeof row.name === 'string' && row.name)) lacks('name, a text');
+    if (names.has(row.name)) lacks('a name of its own');
+    names.add(row.name);
+    if (!KINDS.includes(row.kind)) lacks('kind, one of ' + KINDS.join(', '));
+    if (typeof row.title !== 'string') lacks('title, a text');
+    if (row.kind === 'button') {
+      if (!['plain', 'danger'].includes(row.look)) lacks("look, 'plain' or 'danger'");
+      return;
+    }
+    if (!['beside', 'below'].includes(row.place)) lacks("place, 'beside' or 'below'");
+    if (row.kind === 'choice' || row.kind === 'radio') {
+      if (!(Array.isArray(row.choices) && row.choices.length)) lacks('choices');
+      for (const choice of row.choices) {
+        if (typeof choice.title !== 'string') lacks('a title for each choice');
+        if (row.kind === 'choice' && choice.icon !== null && typeof choice.icon !== 'string')
+          lacks('an icon (SVG markup, or null) for each choice');
+      }
+      if (!row.choices.some(choice => choice.value === row.value))
+        lacks('a value among its choices');
+    }
+    if (row.kind === 'stepper') {
+      if (!(Array.isArray(row.steps) && row.steps.length > 1)) lacks('steps, two or more');
+      if (!row.steps.some(step => step.value === row.value)) lacks('a value among its steps');
+      for (const key of ['downLabel', 'upLabel'])
+        if (!(typeof row[key] === 'string' && row[key])) lacks(key + ', a text');
+    }
+    if (row.kind === 'number') {
+      if (!Number.isFinite(row.value)) lacks('value, a number');
+      for (const key of ['min', 'max'])
+        if (row[key] !== null && !Number.isFinite(row[key])) lacks(key + ', a number or null');
+      if (!(row.step === 'any' || row.step > 0)) lacks("step, a number or 'any'");
+      if (typeof row.unit !== 'string') lacks("unit, a text ('' for none)");
+    }
+    if (row.kind === 'toggle' && typeof row.value !== 'boolean') lacks('value, true or false');
+  }
+
+  const esc = text =>
+    String(text).replace(
+      /[&<>"']/g,
+      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
+    );
+
+  function create(options) {
+    checkInputs(options);
+    const element = document.createElement('div');
+    element.id = options.id;
+    element.className = 'fieldForm';
+    for (const [name, value] of Object.entries(options.colors))
+      element.style.setProperty('--fieldForm-' + name, value);
+    element.style.setProperty('--fieldForm-font', options.font);
+    element.style.setProperty('--fieldForm-titleFont', options.titleFont);
+    element.style.setProperty('--fieldForm-headingFont', options.headingFont);
+    options.parent.append(element);
+
+    // each row shown, by name, and the value it shows
+    let rows = new Map();
+    const values = new Map();
+
+    const hint = text => (text ? ' ' + options.hintAttribute + '="' + esc(text) + '"' : '');
+    const pressed = on => ' aria-pressed="' + on + '"';
+    const disabled = on => (on ? ' disabled' : '');
+
+    const helpButton = row =>
+      row.help
+        ? '<button type="button" class="fieldFormHelp" aria-label="' +
+          esc('About ' + row.title) +
+          '"' +
+          hint(row.help) +
+          '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' +
+          '<path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.3v.2"/></svg></button>'
+        : '';
+    const titleMarkup = row =>
+      '<div class="fieldFormTitle"><span' +
+      hint(row.hint) +
+      '>' +
+      esc(row.title) +
+      '</span>' +
+      helpButton(row) +
+      '</div>';
+
+    const choiceButton = (row, choice, i) =>
+      '<button type="button" class="fieldFormChoice' +
+      (choice.icon ? ' withIcon' : '') +
+      '" data-index="' +
+      i +
+      '"' +
+      pressed(choice.value === row.value) +
+      (choice.icon ? ' aria-label="' + esc(choice.title) + '"' : '') +
+      hint(choice.hint) +
+      disabled(choice.disabled) +
+      '>' +
+      (choice.icon || esc(choice.title)) +
+      '</button>';
+    const radioButton = (row, choice, i) =>
+      '<label class="fieldFormRadio' +
+      (choice.disabled ? ' unavailable' : '') +
+      '"' +
+      hint(choice.hint) +
+      '><input type="radio" name="' +
+      esc(options.id + '-' + row.name) +
+      '" data-index="' +
+      i +
+      '"' +
+      (choice.value === row.value ? ' checked' : '') +
+      disabled(choice.disabled) +
+      '>' +
+      esc(choice.title) +
+      '</label>';
+    const stepIndex = (row, value) => row.steps.findIndex(step => step.value === value);
+    const stepperMarkup = row => {
+      const i = stepIndex(row, row.value);
+      return (
+        '<div class="fieldFormStepper">' +
+        '<button type="button" data-step="-1" aria-label="' +
+        esc(row.downLabel) +
+        '"' +
+        disabled(i === 0) +
+        '>−</button><output>' +
+        esc(row.steps[i].title) +
+        '</output><button type="button" data-step="1" aria-label="' +
+        esc(row.upLabel) +
+        '"' +
+        disabled(i === row.steps.length - 1) +
+        '>+</button></div>'
+      );
+    };
+    const numberMarkup = row =>
+      '<span class="fieldFormNumber"><input type="number" value="' +
+      row.value +
+      '"' +
+      (row.min === null ? '' : ' min="' + row.min + '"') +
+      (row.max === null ? '' : ' max="' + row.max + '"') +
+      ' step="' +
+      row.step +
+      '" aria-label="' +
+      esc(row.title) +
+      '">' +
+      (row.unit ? '<span class="fieldFormUnit">' + esc(row.unit) + '</span>' : '') +
+      '</span>';
+
+    const CONTROLS = {
+      choice: row =>
+        '<div class="fieldFormChoices" role="group" aria-label="' +
+        esc(row.title) +
+        '">' +
+        row.choices.map((choice, i) => choiceButton(row, choice, i)).join('') +
+        '</div>',
+      radio: row =>
+        '<div class="fieldFormRadios" role="radiogroup" aria-label="' +
+        esc(row.title) +
+        '">' +
+        row.choices.map((choice, i) => radioButton(row, choice, i)).join('') +
+        '</div>',
+      number: numberMarkup,
+      stepper: stepperMarkup,
+      toggle: row =>
+        '<input type="checkbox" role="switch" class="fieldFormToggle" aria-label="' +
+        esc(row.title) +
+        '"' +
+        (row.value ? ' checked' : '') +
+        '>'
+    };
+    const noteMarkup = row => '<div class="fieldFormNote">' + (row.note || '') + '</div>';
+    const rowMarkup = row =>
+      row.kind === 'button'
+        ? '<div class="fieldFormRow" data-name="' +
+          esc(row.name) +
+          '"><button type="button" class="fieldFormButton ' +
+          row.look +
+          '"' +
+          hint(row.hint) +
+          '>' +
+          esc(row.title) +
+          '</button>' +
+          noteMarkup(row) +
+          '</div>'
+        : '<div class="fieldFormRow ' +
+          row.place +
+          '" data-name="' +
+          esc(row.name) +
+          '">' +
+          titleMarkup(row) +
+          CONTROLS[row.kind](row) +
+          noteMarkup(row) +
+          '</div>';
+    const sectionMarkup = section =>
+      '<section class="fieldFormSection">' +
+      (section.heading === null
+        ? ''
+        : '<h3 class="fieldFormHeading">' + esc(section.heading) + '</h3>') +
+      section.rows.map(rowMarkup).join('') +
+      '</section>';
+
+    function show(sections) {
+      if (!Array.isArray(sections)) throw new Error('A field form shows a list of sections');
+      const names = new Set();
+      for (const section of sections) {
+        if (!(section.heading === null || typeof section.heading === 'string'))
+          throw new Error('A field form section needs heading, a text or null');
+        if (!Array.isArray(section.rows)) throw new Error('A field form section needs rows');
+        section.rows.forEach(row => checkRow(row, names));
+      }
+      rows = new Map(sections.flatMap(section => section.rows.map(row => [row.name, row])));
+      values.clear();
+      for (const row of rows.values()) if (row.kind !== 'button') values.set(row.name, row.value);
+      element.innerHTML = sections.map(sectionMarkup).join('');
+    }
+
+    const rowElement = name =>
+      [...element.querySelectorAll('.fieldFormRow')].find(each => each.dataset.name === name);
+    function shownRow(name) {
+      const row = rows.get(name);
+      if (!row) throw new Error('The field form has no row ' + name);
+      return row;
+    }
+
+    /* Shows `value` in row `name`, in place (what has the keys keeps them). */
+    function setValue(name, value) {
+      const row = shownRow(name),
+        place = rowElement(name);
+      if (row.kind === 'button') throw new Error('Field form row ' + name + ' is a button');
+      if (row.kind === 'choice' || row.kind === 'radio') {
+        const i = row.choices.findIndex(choice => choice.value === value);
+        if (i < 0) throw new Error('Field form row ' + name + ' has no choice ' + value);
+        place.querySelectorAll('[data-index]').forEach(each => {
+          const on = +each.dataset.index === i;
+          if (row.kind === 'choice') each.setAttribute('aria-pressed', String(on));
+          else each.checked = on;
+        });
+      } else if (row.kind === 'stepper') {
+        const i = stepIndex(row, value);
+        if (i < 0) throw new Error('Field form row ' + name + ' has no step ' + value);
+        place.querySelector('output').textContent = row.steps[i].title;
+        place.querySelector('[data-step="-1"]').disabled = i === 0;
+        place.querySelector('[data-step="1"]').disabled = i === row.steps.length - 1;
+      } else if (row.kind === 'number') {
+        if (!Number.isFinite(value)) throw new Error('Field form row ' + name + ' takes a number');
+        place.querySelector('input').value = String(value);
+      } else {
+        if (typeof value !== 'boolean')
+          throw new Error('Field form row ' + name + ' takes true or false');
+        place.querySelector('input').checked = value;
+      }
+      values.set(name, value);
+    }
+    function setNote(name, html) {
+      shownRow(name);
+      rowElement(name).querySelector('.fieldFormNote').innerHTML = html;
+    }
+    function value(name) {
+      shownRow(name);
+      return values.get(name);
+    }
+
+    /* A person's change: shown, kept, then told to the host. */
+    function changed(name, newValue) {
+      if (newValue === values.get(name)) return;
+      setValue(name, newValue);
+      options.onChange(name, newValue);
+    }
+    const eventRow = event => {
+      const place = event.target.closest('.fieldFormRow');
+      return place && element.contains(place) ? rows.get(place.dataset.name) : null;
+    };
+    element.addEventListener('click', event => {
+      const row = eventRow(event);
+      if (!row) return;
+      if (event.target.closest('.fieldFormHelp')) return options.onHelp(row.name);
+      if (event.target.closest('.fieldFormButton')) return options.onPress(row.name);
+      const choice = event.target.closest('.fieldFormChoice');
+      if (choice) return changed(row.name, row.choices[+choice.dataset.index].value);
+      const step = event.target.closest('[data-step]');
+      if (step) {
+        const i = stepIndex(row, values.get(row.name)) + +step.dataset.step;
+        if (row.steps[i]) changed(row.name, row.steps[i].value);
+      }
+    });
+    element.addEventListener('change', event => {
+      const row = eventRow(event);
+      if (!row) return;
+      if (row.kind === 'radio') changed(row.name, row.choices[+event.target.dataset.index].value);
+      else if (row.kind === 'toggle') changed(row.name, event.target.checked);
+      else if (row.kind === 'number') {
+        const typed = event.target.value.trim();
+        if (typed === '' || !Number.isFinite(+typed)) setValue(row.name, values.get(row.name));
+        else changed(row.name, +typed);
+      }
+    });
+
+    return { element, show, setValue, setNote, value };
+  }
+
+  return { create };
+})();

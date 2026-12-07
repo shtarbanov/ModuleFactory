@@ -8,7 +8,8 @@
      message near the top), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
      inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
-     from keys, from one table) and demoPlayer/ (the help
+     from keys, from one table), fieldForm/ (a form of rows: settings and properties) and
+     demoPlayer/ (the help
      demos' player). Each module's main script says how a page uses it. host/ is a bare page that
      puts them together to try them, with the Module Inspector (host/moduleInspector/) holding
      the checklist turning each module on or off (moduleSwitches.js) and the picked modules as
@@ -34,6 +35,7 @@
     <link rel="stylesheet" href="sidePanel/sidePanel.css" />
     <link rel="stylesheet" href="boxSelection/boxSelection.css" />
     <link rel="stylesheet" href="inlineTextEdit/inlineTextEdit.css" />
+    <link rel="stylesheet" href="fieldForm/fieldForm.css" />
     <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css" />
     <link rel="stylesheet" href="demoPlayer/demoPlayer.css" />
     <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css" />
@@ -120,6 +122,10 @@
             ></svg>
             <p class="sampleOutput" id="inlineTextEditOutput"></p>
           </section>
+          <section class="sample sampleFieldForm" id="fieldFormSample">
+            <h2>fieldForm</h2>
+            <p class="sampleOutput" id="fieldFormOutput"></p>
+          </section>
           <section class="sample" id="sidePanelSample">
             <h2>sidePanel</h2>
             <p class="sampleHint">Drag the line beside the tile panel.</p>
@@ -178,6 +184,7 @@
     <script src="boxSelection/boxSelection.js"></script>
     <script src="inlineTextEdit/inlineTextEdit.js"></script>
     <script src="keyboardShortcuts/keyboardShortcuts.js"></script>
+    <script src="fieldForm/fieldForm.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/moduleInspector/moduleRecorder.js"></script>
     <script src="host/sampleComponentTypes.js"></script>

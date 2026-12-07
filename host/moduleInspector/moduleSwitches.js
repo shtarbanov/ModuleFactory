@@ -42,6 +42,7 @@ const moduleSwitches = (() => {
     { name: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'keyboardShortcuts' },
+    { name: 'fieldForm' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -101,6 +102,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleTableForKeyboardShortcuts.js',
       modules: ['keyboardShortcuts'],
       elements: ['keyboardShortcutsSample']
+    },
+    {
+      script: 'host/_sampleFieldsForFieldForm.js',
+      modules: ['fieldForm'],
+      elements: ['fieldFormSample']
     },
     {
       script: 'host/_sampleOptionsForInlineTextEdit.js',

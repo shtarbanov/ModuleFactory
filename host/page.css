@@ -281,3 +281,14 @@ body.loading {
   color: var(--accent);
   pointer-events: none;
 }
+/* the field form's sample: a settings window's width, its output under the form */
+.sampleFieldForm {
+  width: 260px;
+}
+.sampleFieldForm .fieldForm {
+  align-self: stretch;
+  order: 1;
+}
+.sampleFieldForm .sampleOutput {
+  order: 2;
+}

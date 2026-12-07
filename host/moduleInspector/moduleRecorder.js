@@ -28,6 +28,7 @@ const moduleRecorder = (() => {
     'boxSelection',
     'inlineTextEdit',
     'keyboardShortcuts',
+    'fieldForm',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
 

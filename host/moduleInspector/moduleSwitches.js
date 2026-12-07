@@ -41,6 +41,7 @@ const moduleSwitches = (() => {
     { name: 'toastMessage' },
     { name: 'idleTimeout' },
     { name: 'cardGallery' },
+    { name: 'fileDrop' },
     { name: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'keyboardShortcuts' },
@@ -99,6 +100,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleCardsForCardGallery.js',
       modules: ['cardGallery'],
       elements: ['cardGallerySample']
+    },
+    {
+      script: 'host/_sampleOptionsForFileDrop.js',
+      modules: ['fileDrop'],
+      elements: ['fileDropSample']
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',

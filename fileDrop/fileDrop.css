@@ -1,0 +1,25 @@
+/* File drop (fileDrop.js): the dashed outline over the area while a file is held over it, with
+   the label in its middle. It never takes the pointer, so the drop reaches the area. Its colors
+   and font are the host's, its place the area's, set by the script. */
+.fileDropOutline {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--fileDrop-line);
+  border-radius: 8px;
+  background: var(--fileDrop-background);
+  color: var(--fileDrop-text);
+  pointer-events: none;
+}
+.fileDropLabel {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--fileDrop-label-background);
+  box-shadow: 0 4px 14px rgba(5, 10, 30, 0.15);
+}
+.fileDropOutline[hidden] {
+  display: none;
+}

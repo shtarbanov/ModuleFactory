@@ -25,6 +25,7 @@ const moduleRecorder = (() => {
     'toastMessage',
     'idleTimeout',
     'cardGallery',
+    'fileDrop',
     'panZoomView',
     'sidePanel',
     'boxSelection',

@@ -5,7 +5,7 @@
      windowModal/ (a window in the middle of the page, blocking it), rightClickMenu/ (a
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
-     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
+     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), fileDrop/ (opening or dropping a file), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
      inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
      from keys, from one table), fieldForm/ (a form of rows: settings and properties) and
@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="toastMessage/toastMessage.css" />
     <link rel="stylesheet" href="idleTimeout/idleTimeout.css" />
     <link rel="stylesheet" href="cardGallery/cardGallery.css" />
+    <link rel="stylesheet" href="fileDrop/fileDrop.css" />
     <link rel="stylesheet" href="sidePanel/sidePanel.css" />
     <link rel="stylesheet" href="boxSelection/boxSelection.css" />
     <link rel="stylesheet" href="inlineTextEdit/inlineTextEdit.css" />
@@ -66,6 +67,12 @@
               <button id="startIdleTimeout">Start</button>
               <button id="stopIdleTimeout">Stop</button>
               <p class="sampleOutput" id="idleTimeoutOutput"></p>
+            </section>
+            <section class="sample" id="fileDropSample">
+              <h2>fileDrop</h2>
+              <button id="sampleOpenFile">Open file</button>
+              <div class="sampleFileDropArea" id="sampleFileDropArea">Or drop a text file here</div>
+              <p class="sampleOutput" id="fileDropOutput"></p>
             </section>
             <section class="sample" id="rightClickMenuSample">
               <h2>rightClickMenu</h2>
@@ -198,6 +205,7 @@
     <script src="toastMessage/toastMessage.js"></script>
     <script src="idleTimeout/idleTimeout.js"></script>
     <script src="cardGallery/cardGallery.js"></script>
+    <script src="fileDrop/fileDrop.js"></script>
     <script src="panZoomView/panZoomView.js"></script>
     <script src="sidePanel/sidePanel.js"></script>
     <script src="boxSelection/boxSelection.js"></script>

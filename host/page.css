@@ -299,3 +299,13 @@ body.loading {
 .sampleCardGalleryArea {
   align-self: stretch;
 }
+/* the file drop sample's box to drop a file on */
+.sampleFileDropArea {
+  align-self: stretch;
+  padding: 22px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}

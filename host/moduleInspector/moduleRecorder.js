@@ -26,6 +26,7 @@ const moduleRecorder = (() => {
     'idleTimeout',
     'cardGallery',
     'fileDrop',
+    'iconToolbar',
     'panZoomView',
     'sidePanel',
     'boxSelection',

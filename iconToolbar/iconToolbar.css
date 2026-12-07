@@ -1,0 +1,94 @@
+/* Icon toolbar (iconToolbar.js): the bar, its main items wrapping in the free width so the end
+   items stay at the right end of the first row, the buttons, separators, choice groups and on/off
+   buttons. Its colors, font and button size are the host's, set by the script. */
+.iconToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  color: var(--iconToolbar-text);
+}
+.iconToolbarMain,
+.iconToolbarEnd {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+/* the main items take the free width and wrap inside it */
+.iconToolbarMain {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.iconToolbarEnd {
+  align-self: flex-start;
+  padding: 2px 0; /* as a choice group, so the first row's buttons line up */
+}
+.iconToolbarButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--iconToolbar-button-size);
+  min-height: var(--iconToolbar-button-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--iconToolbar-text);
+  font: inherit;
+  cursor: pointer;
+}
+.iconToolbarButton:hover {
+  background: var(--iconToolbar-hover);
+  color: var(--iconToolbar-accent);
+}
+.iconToolbarButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+  color: var(--iconToolbar-text);
+}
+.iconToolbarButton svg {
+  width: calc(var(--iconToolbar-button-size) * 0.5);
+  height: calc(var(--iconToolbar-button-size) * 0.5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.iconToolbarSeparator {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background: var(--iconToolbar-line);
+}
+.iconToolbarChoice {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--iconToolbar-choice-background);
+}
+.iconToolbarChoice .iconToolbarButton[aria-pressed='true'] {
+  background: var(--iconToolbar-chosen-background);
+  color: var(--iconToolbar-accent);
+  box-shadow: 0 0 0 1px var(--iconToolbar-line);
+}
+.iconToolbarButton[data-on-off],
+.iconToolbarButton[data-on-off]:hover {
+  background: var(--iconToolbar-off-background);
+  border-color: var(--iconToolbar-off-background);
+  color: var(--iconToolbar-on-off-text);
+}
+.iconToolbarButton[data-on-off][aria-pressed='true'],
+.iconToolbarButton[data-on-off][aria-pressed='true']:hover {
+  background: var(--iconToolbar-on-background);
+  border-color: var(--iconToolbar-on-background);
+}
+.iconToolbarButton[data-on-off]:hover {
+  filter: brightness(1.12);
+}
+.iconToolbarButton[data-on-off] svg {
+  width: calc(var(--iconToolbar-button-size) * 0.55);
+  height: calc(var(--iconToolbar-button-size) * 0.55);
+}

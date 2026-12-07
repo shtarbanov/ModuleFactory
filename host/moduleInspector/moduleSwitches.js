@@ -42,6 +42,7 @@ const moduleSwitches = (() => {
     { name: 'idleTimeout' },
     { name: 'cardGallery' },
     { name: 'fileDrop' },
+    { name: 'iconToolbar' },
     { name: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'keyboardShortcuts' },
@@ -105,6 +106,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForFileDrop.js',
       modules: ['fileDrop'],
       elements: ['fileDropSample']
+    },
+    {
+      script: 'host/_sampleItemsForIconToolbar.js',
+      modules: ['iconToolbar'],
+      elements: ['iconToolbarSample']
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',

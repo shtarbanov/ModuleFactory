@@ -5,7 +5,7 @@
      windowModal/ (a window in the middle of the page, blocking it), rightClickMenu/ (a
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
-     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), fileDrop/ (opening or dropping a file), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
+     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), fileDrop/ (opening or dropping a file), iconToolbar/ (a bar of icon buttons from a table), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
      inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
      from keys, from one table), fieldForm/ (a form of rows: settings and properties) and
@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="idleTimeout/idleTimeout.css" />
     <link rel="stylesheet" href="cardGallery/cardGallery.css" />
     <link rel="stylesheet" href="fileDrop/fileDrop.css" />
+    <link rel="stylesheet" href="iconToolbar/iconToolbar.css" />
     <link rel="stylesheet" href="sidePanel/sidePanel.css" />
     <link rel="stylesheet" href="boxSelection/boxSelection.css" />
     <link rel="stylesheet" href="inlineTextEdit/inlineTextEdit.css" />
@@ -156,6 +157,16 @@
             </div>
             <p class="sampleOutput" id="sidePanelOutput"></p>
           </section>
+          <section class="sample sampleIconToolbar" id="iconToolbarSample">
+            <h2>iconToolbar</h2>
+            <p class="sampleHint">Drag the box's bottom right corner to make it narrower.</p>
+            <div class="sampleIconToolbarBox" id="sampleIconToolbarBox"></div>
+            <div class="sampleRow">
+              <button id="sampleSmallerButtons">Smaller</button>
+              <button id="sampleLargerButtons">Larger</button>
+            </div>
+            <p class="sampleOutput" id="iconToolbarOutput"></p>
+          </section>
           <section class="sample sampleCardGallery" id="cardGallerySample">
             <h2>cardGallery</h2>
             <p class="sampleHint">
@@ -206,6 +217,7 @@
     <script src="idleTimeout/idleTimeout.js"></script>
     <script src="cardGallery/cardGallery.js"></script>
     <script src="fileDrop/fileDrop.js"></script>
+    <script src="iconToolbar/iconToolbar.js"></script>
     <script src="panZoomView/panZoomView.js"></script>
     <script src="sidePanel/sidePanel.js"></script>
     <script src="boxSelection/boxSelection.js"></script>

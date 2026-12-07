@@ -309,3 +309,35 @@ body.loading {
   font-size: 13px;
   text-align: center;
 }
+/* the icon toolbar sample: a box as wide as the samples allow, which can be dragged narrower */
+.sampleIconToolbar {
+  width: min(760px, 100%);
+}
+.sampleIconToolbarBox {
+  align-self: stretch;
+  box-sizing: border-box;
+  min-width: 140px;
+  max-width: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  resize: horizontal;
+}
+.sampleRow {
+  display: flex;
+  gap: 8px;
+}
+.sampleRow button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sampleRow button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

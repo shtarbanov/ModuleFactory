@@ -1,0 +1,219 @@
+/* Icon toolbar: the one thing a host page uses. iconToolbar.create(options) makes a bar of icon
+   buttons across the top of a page, from a table: buttons, thin separators between groups, a group
+   of buttons of which one is chosen (modes such as Select and Pan), and on/off buttons that change
+   their icon, hint and color when on (Start and Stop). The main items wrap onto more rows on a
+   narrow screen, while the end items (such as Settings and Help) stay at the right end of the first
+   row. Like every module it is a block: it knows nothing of the page and takes everything as
+   inputs, with no defaults.
+
+   options:
+     id               the toolbar element's id
+     parent           the element it is put in
+     items            the main items, left to right, each one of:
+                        { kind: 'button', id, label, icon, hint }
+                        { kind: 'separator' }
+                        { kind: 'choice', id, label, chosen, buttons: [{ value, label, icon, hint }] }
+                        { kind: 'onOff', id, on, looks: { off: { label, icon, hint }, on: … } }
+                          (on is true or false; looks has the look for each)
+                      id is the button's (or group's) element id; label its accessible name;
+                      icon the inside of a 24 by 24 SVG (paths, shapes); hint its hint
+     endItems         the items kept at the right end of the first row, as items
+     hintAttribute    the attribute that holds hints: 'title', or the page's own ('data-tooltip')
+     buttonSize       a button's width and height in pixels (setButtonSize changes it)
+     colors           text, hover (a hovered button's background), accent (a hovered icon and the
+                      chosen button's icon), line (separators, the chosen button's outline),
+                      choiceBackground (behind a choice group), chosenBackground, offBackground and
+                      onBackground (an on/off button's, off and on), onOffText; any CSS colors
+     font             the toolbar's CSS font, for example '500 14px system-ui, sans-serif'
+     onPress(id)      a button or an on/off button pressed (an on/off button is not turned on or
+                      off by the press: the page answers with setOn)
+     onChoose(id, value)  a choice group's button pressed: it is chosen first
+   returns:
+     element          the toolbar element
+     button(id)       a button's element, by id (to disable it, or set aria-expanded)
+     setDisabled(id, disabled)  disables a button, or enables it again
+     setChosen(id, value)  chooses a choice group's button, without calling onChoose
+     chosen(id)       a choice group's chosen value
+     setOn(id, on)    turns an on/off button on or off: its look, hint and aria-pressed
+     isOn(id)         whether an on/off button is on
+     setButtonSize(pixels)  every button's size
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is iconToolbar/iconToolbar.css. */
+const iconToolbar = (() => {
+  const KINDS = ['button', 'separator', 'choice', 'onOff'];
+
+  function checkItem(item, needs, where) {
+    const texts = (object, keys, what) => {
+      for (const key of keys)
+        if (!(object && typeof object[key] === 'string')) needs(what + '.' + key + ', a text');
+    };
+    if (!item || !KINDS.includes(item.kind)) needs(where + '.kind, one of ' + KINDS.join(', '));
+    if (item.kind === 'separator') return;
+    texts(item, ['id'], where);
+    if (item.kind === 'button') texts(item, ['label', 'icon', 'hint'], where);
+    if (item.kind === 'choice') {
+      texts(item, ['label'], where);
+      if (!Array.isArray(item.buttons) || !item.buttons.length) needs(where + '.buttons, a list');
+      item.buttons.forEach((b, i) =>
+        texts(b, ['value', 'label', 'icon', 'hint'], where + '.buttons[' + i + ']')
+      );
+      if (!item.buttons.some(b => b.value === item.chosen)) needs(where + '.chosen, a value');
+    }
+    if (item.kind === 'onOff') {
+      if (typeof item.on !== 'boolean') needs(where + '.on, true or false');
+      texts(item.looks && item.looks.off, ['label', 'icon', 'hint'], where + '.looks.off');
+      texts(item.looks && item.looks.on, ['label', 'icon', 'hint'], where + '.looks.on');
+    }
+  }
+
+  function checkInputs(options) {
+    const needs = name => {
+      throw new Error('An icon toolbar needs ' + name);
+    };
+    for (const key of ['id', 'hintAttribute', 'font'])
+      if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
+    if (!(options.parent instanceof Element)) needs('parent, an element');
+    for (const key of ['items', 'endItems']) {
+      if (!Array.isArray(options[key])) needs(key + ', a list');
+      options[key].forEach((item, i) => checkItem(item, needs, key + '[' + i + ']'));
+    }
+    if (!(options.buttonSize > 0)) needs('buttonSize, in pixels');
+    for (const key of [
+      'text',
+      'hover',
+      'accent',
+      'line',
+      'choiceBackground',
+      'chosenBackground',
+      'offBackground',
+      'onBackground',
+      'onOffText'
+    ])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+    for (const key of ['onPress', 'onChoose'])
+      if (typeof options[key] !== 'function') needs(key + ', a function');
+  }
+
+  const escaped = text =>
+    String(text).replace(
+      /[&<>"']/g,
+      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+    );
+  const svgIcon = inside => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inside + '</svg>';
+
+  function create(options) {
+    checkInputs(options);
+    const hint = text => ' ' + options.hintAttribute + '="' + escaped(text) + '"';
+    const buttonMarkup = (attributes, look) =>
+      '<button type="button" class="iconToolbarButton"' +
+      attributes +
+      ' aria-label="' +
+      escaped(look.label) +
+      '"' +
+      hint(look.hint) +
+      '>' +
+      svgIcon(look.icon) +
+      '</button>';
+    const itemMarkup = item => {
+      if (item.kind === 'separator') return '<span class="iconToolbarSeparator"></span>';
+      if (item.kind === 'button') return buttonMarkup(' id="' + escaped(item.id) + '"', item);
+      if (item.kind === 'onOff')
+        return buttonMarkup(
+          ' id="' + escaped(item.id) + '" data-on-off aria-pressed="' + item.on + '"',
+          item.looks[item.on ? 'on' : 'off']
+        );
+      return (
+        '<div class="iconToolbarChoice" role="group" id="' +
+        escaped(item.id) +
+        '" aria-label="' +
+        escaped(item.label) +
+        '">' +
+        item.buttons
+          .map(b =>
+            buttonMarkup(
+              ' data-value="' +
+                escaped(b.value) +
+                '" aria-pressed="' +
+                (b.value === item.chosen) +
+                '"',
+              b
+            )
+          )
+          .join('') +
+        '</div>'
+      );
+    };
+    const groupMarkup = (items, className) =>
+      '<div class="' + className + '">' + items.map(itemMarkup).join('') + '</div>';
+
+    const element = document.createElement('div');
+    element.id = options.id;
+    element.className = 'iconToolbar';
+    element.setAttribute('role', 'toolbar');
+    element.innerHTML =
+      groupMarkup(options.items, 'iconToolbarMain') +
+      groupMarkup(options.endItems, 'iconToolbarEnd');
+    for (const [name, value] of Object.entries(options.colors))
+      element.style.setProperty(
+        '--iconToolbar-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
+        value
+      );
+    element.style.font = options.font;
+    options.parent.append(element);
+
+    const onOffItems = Object.fromEntries(
+      [...options.items, ...options.endItems]
+        .filter(item => item.kind === 'onOff')
+        .map(item => [item.id, item])
+    );
+    const groupOf = id => {
+      const group = element.querySelector('#' + CSS.escape(id) + '.iconToolbarChoice');
+      if (!group) throw new Error('No choice group ' + id + ' in the icon toolbar');
+      return group;
+    };
+
+    function button(id) {
+      return element.querySelector('#' + CSS.escape(id));
+    }
+    function setDisabled(id, disabled) {
+      button(id).disabled = disabled;
+    }
+    function setChosen(id, value) {
+      for (const b of groupOf(id).querySelectorAll('button'))
+        b.setAttribute('aria-pressed', String(b.dataset.value === value));
+    }
+    function chosen(id) {
+      const b = groupOf(id).querySelector('button[aria-pressed="true"]');
+      return b ? b.dataset.value : '';
+    }
+    function setOn(id, on) {
+      const look = onOffItems[id].looks[on ? 'on' : 'off'],
+        b = button(id);
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', look.label);
+      b.setAttribute(options.hintAttribute, look.hint);
+      b.innerHTML = svgIcon(look.icon);
+    }
+    function isOn(id) {
+      return button(id).getAttribute('aria-pressed') === 'true';
+    }
+    function setButtonSize(pixels) {
+      element.style.setProperty('--iconToolbar-button-size', pixels + 'px');
+    }
+    setButtonSize(options.buttonSize);
+
+    element.addEventListener('click', event => {
+      const b = event.target.closest('.iconToolbarButton');
+      if (!b || b.disabled) return;
+      const group = b.closest('.iconToolbarChoice');
+      if (group) {
+        setChosen(group.id, b.dataset.value);
+        options.onChoose(group.id, b.dataset.value);
+      } else options.onPress(b.id);
+    });
+
+    return { element, button, setDisabled, setChosen, chosen, setOn, isOn, setButtonSize };
+  }
+
+  return { create };
+})();

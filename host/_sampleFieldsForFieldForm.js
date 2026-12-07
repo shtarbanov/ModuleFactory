@@ -82,7 +82,7 @@ sampleFieldForm.show([
       },
       {
         name: 'size',
-        kind: 'stepper',
+        kind: 'slider',
         title: 'Size',
         place: 'beside',
         value: 60,
@@ -90,9 +90,7 @@ sampleFieldForm.show([
           { value: 40, title: 'S' },
           { value: 60, title: 'M' },
           { value: 88, title: 'L' }
-        ],
-        downLabel: 'Smaller',
-        upLabel: 'Larger'
+        ]
       },
       { name: 'balls', kind: 'toggle', title: 'Show flow balls', place: 'beside', value: true }
     ]

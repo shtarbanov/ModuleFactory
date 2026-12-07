@@ -1,7 +1,7 @@
 /* Field form: the one thing a host page uses. fieldForm.create(options) makes a form of rows in
    sections, each row a title and a control: buttons to choose one of a few (with text or icons),
-   radio buttons, a number box with its unit, a stepper (smaller and larger, with the step's name
-   between), an on/off switch, or a button. show(sections) fills it; a person's change shows at
+   radio buttons, a number box with its unit, a slider over a few steps (with the step's name
+   beside it), an on/off switch, or a button. show(sections) fills it; a person's change shows at
    once and is told to onChange, and the host may answer with setValue (to put back a value it
    refuses). Settings and properties windows are made from it. Like every module it is a block: it
    knows nothing of the page and takes everything as inputs, with no defaults.
@@ -41,8 +41,8 @@
      number    value, min, max, step, unit, place: a number box; min and max a number or null,
                step a number or 'any', unit a text ('' for none). A box left empty or not a number
                shows its value again, unchanged; the host checks the range
-     stepper   steps, value, downLabel, upLabel, place: − and + around the step's title; steps
-               are { value, title }, smallest first; − or + is disabled at either end
+     slider    steps, value, place: a slider over the steps, the step's title beside it; steps
+               are { value, title }, smallest first; a change is told while the slider moves
      toggle    value (true or false), place: an on/off switch
      button    look ('plain' or 'danger'): a button as wide as the form, its title its text
    place is 'beside' (the control on the title's right), 'below' (under it) or 'after' (the row,
@@ -54,7 +54,7 @@
    Every input is required: a missing one is an error naming it.
    Its stylesheet is fieldForm/fieldForm.css. */
 const fieldForm = (() => {
-  const KINDS = ['choice', 'radio', 'number', 'stepper', 'toggle', 'button'];
+  const KINDS = ['choice', 'radio', 'number', 'slider', 'toggle', 'button'];
   const COLORS = [
     'text',
     'title',
@@ -117,11 +117,11 @@ const fieldForm = (() => {
       if (!row.choices.some(choice => choice.value === row.value))
         lacks('a value among its choices');
     }
-    if (row.kind === 'stepper') {
+    if (row.kind === 'slider') {
       if (!(Array.isArray(row.steps) && row.steps.length > 1)) lacks('steps, two or more');
       if (!row.steps.some(step => step.value === row.value)) lacks('a value among its steps');
-      for (const key of ['downLabel', 'upLabel'])
-        if (!(typeof row[key] === 'string' && row[key])) lacks(key + ', a text');
+      for (const step of row.steps)
+        if (typeof step.title !== 'string') lacks('a title for each step');
     }
     if (row.kind === 'number') {
       if (!Number.isFinite(row.value)) lacks('value, a number');
@@ -208,21 +208,20 @@ const fieldForm = (() => {
       escapeText(choice.title) +
       '</label>';
     const stepIndex = (row, stepValue) => row.steps.findIndex(step => step.value === stepValue);
-    const stepperMarkup = row => {
+    const sliderMarkup = row => {
       const i = stepIndex(row, row.value);
       return (
-        '<div class="fieldFormStepper">' +
-        '<button type="button" data-step="-1" aria-label="' +
-        escapeText(row.downLabel) +
-        '"' +
-        disabled(i === 0) +
-        '>−</button><output>' +
+        '<div class="fieldFormSlider"><input type="range" min="0" max="' +
+        (row.steps.length - 1) +
+        '" step="1" value="' +
+        i +
+        '" aria-label="' +
+        escapeText(controlName(row)) +
+        '" aria-valuetext="' +
         escapeText(row.steps[i].title) +
-        '</output><button type="button" data-step="1" aria-label="' +
-        escapeText(row.upLabel) +
-        '"' +
-        disabled(i === row.steps.length - 1) +
-        '>+</button></div>'
+        '"><output>' +
+        escapeText(row.steps[i].title) +
+        '</output></div>'
       );
     };
     const numberMarkup = row =>
@@ -255,7 +254,7 @@ const fieldForm = (() => {
         row.choices.map((choice, i) => radioButton(row, choice, i)).join('') +
         '</div>',
       number: numberMarkup,
-      stepper: stepperMarkup,
+      slider: sliderMarkup,
       toggle: row =>
         '<input type="checkbox" role="switch" class="fieldFormToggle" aria-label="' +
         escapeText(controlName(row)) +
@@ -358,12 +357,13 @@ const fieldForm = (() => {
           if (row.kind === 'choice') each.setAttribute('aria-pressed', String(on));
           else each.checked = on;
         });
-      } else if (row.kind === 'stepper') {
+      } else if (row.kind === 'slider') {
         const i = stepIndex(row, newValue);
         if (i < 0) throw new Error('Field form row ' + name + ' has no step ' + newValue);
+        const slider = inRow(place, 'input')[0];
+        slider.value = String(i);
+        slider.setAttribute('aria-valuetext', row.steps[i].title);
         inRow(place, 'output')[0].textContent = row.steps[i].title;
-        inRow(place, '[data-step="-1"]')[0].disabled = i === 0;
-        inRow(place, '[data-step="1"]')[0].disabled = i === row.steps.length - 1;
       } else if (row.kind === 'number') {
         if (!Number.isFinite(newValue))
           throw new Error('Field form row ' + name + ' takes a number');
@@ -400,12 +400,12 @@ const fieldForm = (() => {
       if (event.target.closest('.fieldFormHelp')) return options.onHelp(row.name);
       if (event.target.closest('.fieldFormButton')) return options.onPress(row.name);
       const choice = event.target.closest('.fieldFormChoice');
-      if (choice) return changed(row.name, row.choices[+choice.dataset.index].value);
-      const step = event.target.closest('[data-step]');
-      if (step) {
-        const i = stepIndex(row, values.get(row.name)) + +step.dataset.step;
-        if (row.steps[i]) changed(row.name, row.steps[i].value);
-      }
+      if (choice) changed(row.name, row.choices[+choice.dataset.index].value);
+    });
+    // a slider tells each step it moves to, while it moves
+    element.addEventListener('input', event => {
+      const row = eventRow(event);
+      if (row && row.kind === 'slider') changed(row.name, row.steps[+event.target.value].value);
     });
     element.addEventListener('change', event => {
       const row = eventRow(event);

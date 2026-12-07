@@ -1,6 +1,6 @@
 /* Field form (fieldForm.js): sections, under a heading and a line where the host asks; rows with
    their title beside or above their control, rowGap apart, or after another row's control; icon
-   choice buttons apart and text ones joined in a bar, radio buttons, a number box with its unit, a stepper, an on/off switch and a
+   choice buttons apart and text ones joined in a bar, radio buttons, a number box with its unit, a slider, an on/off switch and a
    full-width button. Its colors, fonts and row gap are the host's, set by the script. */
 .fieldForm {
   color: var(--fieldForm-text);
@@ -208,30 +208,21 @@
   color: var(--fieldForm-mutedText);
 }
 
-.fieldFormStepper {
+/* the slider over a few steps, the step's title beside it */
+.fieldFormSlider {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
-.fieldFormStepper output {
-  min-width: 52px;
-  text-align: center;
+.fieldFormSlider input {
+  width: 120px;
+  margin: 0;
+  accent-color: var(--fieldForm-accent);
+  cursor: pointer;
+}
+.fieldFormSlider output {
+  min-width: 24px;
   color: var(--fieldForm-mutedText);
-}
-.fieldFormStepper button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--fieldForm-line);
-  border-radius: 6px;
-  background: var(--fieldForm-surface);
-  font-weight: 600;
-  font-size: 17px;
-  line-height: normal;
-}
-.fieldFormStepper button:hover:not(:disabled) {
-  border-color: var(--fieldForm-accent);
-  color: var(--fieldForm-accent);
 }
 
 /* the on/off switch: a track with a knob, on in the accent color */

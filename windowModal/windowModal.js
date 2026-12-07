@@ -1,7 +1,8 @@
 /* Modal window: the one thing a host page uses. windowModal.create(options) makes a window in the
    middle of the page that dims the rest of the page and blocks it until the window closes. It has
    a title bar with its title and a close button, a body the host fills (scrolling when the window
-   is taller than the screen allows), and a footer with a short note on the left and the host's
+   is taller than the screen allows), a part under it the host fills that stays in view (not
+   shown while empty), and a footer with a short note on the left and the host's
    buttons on the right. The close button, Escape or a press on the dimmed page closes it. Like
    every module it is a block: it knows nothing of the page and takes everything as inputs, with
    no defaults. A page can have any number of them.
@@ -25,6 +26,8 @@
    returns:
      element       the window element (a dialog)
      body          its scrolling body, which the host fills
+     belowBody     the part under the body, above the footer, which the host fills: it does not
+                   scroll, so it stays in view; while empty it is not shown
      open()        opens it, dimming and blocking the page
      close()       closes it (then onClose is called)
      isOpen()      whether it is open
@@ -99,7 +102,7 @@ const windowModal = (() => {
       '<div class="windowModalHead"><h3 class="windowModalTitle"></h3>' +
       '<button class="windowModalClose">' +
       options.closeIcon +
-      '</button></div><div class="windowModalBody"></div>' +
+      '</button></div><div class="windowModalBody"></div><div class="windowModalBelowBody"></div>' +
       '<div class="windowModalFooter"><span class="windowModalNote"></span>' +
       '<span class="windowModalButtons"></span></div>';
     const colors = options.colors;
@@ -123,6 +126,7 @@ const windowModal = (() => {
       element.style.setProperty('--windowModal-' + name, value);
     const titleElement = element.querySelector('.windowModalTitle'),
       body = element.querySelector('.windowModalBody'),
+      belowBody = element.querySelector('.windowModalBelowBody'),
       note = element.querySelector('.windowModalNote'),
       buttonsElement = element.querySelector('.windowModalButtons'),
       closeButton = element.querySelector('.windowModalClose');
@@ -164,6 +168,7 @@ const windowModal = (() => {
     return {
       element,
       body,
+      belowBody,
       open: () => {
         if (!isOpen()) element.showModal();
       },

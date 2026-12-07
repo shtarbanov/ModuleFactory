@@ -1,5 +1,5 @@
-/* A sample modal window (windowModal/): the Message button opens it with a short text, a note,
-   and buttons that show which was pressed. */
+/* A sample modal window (windowModal/): the Message button opens it with a short text, a line under
+   it that stays in view, a note, and buttons that show which was pressed. */
 const sampleModal = windowModal.create({
   id: 'sampleModal',
   parent: document.body,
@@ -32,6 +32,8 @@ const sampleModal = windowModal.create({
 sampleModal.body.innerHTML =
   '<p>A window in the middle of the page. The page behind it is dimmed and cannot be used until ' +
   'it closes: with Close, Escape or a press on the dimmed page.</p>';
+sampleModal.belowBody.innerHTML =
+  '<p style="margin:0">Under the body: this part does not scroll with it.</p>';
 sampleModal.setNote('A note beside the buttons.');
 sampleModal.setButtons([
   { name: 'cancel', label: 'Cancel', kind: 'plain', onClick: () => sampleModal.close() },

@@ -28,7 +28,7 @@ const windowBelow = windowBeside.create({
   resizeLabel: 'Resize the window',
   resizeHint: 'Drag to resize (double-click: original size)',
   size: { width: 260, bodyHeight: 'content' },
-  minSize: { width: 200, bodyHeight: 60 },
+  minSize: { width: 'content', bodyHeight: 60 },
   colors: {
     surface: 'var(--pop)',
     line: 'var(--popline)',

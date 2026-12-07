@@ -21,7 +21,8 @@
                    as wide as what is in it needs (measured each time it opens), bodyHeight
                    'content' for a body as tall as what is in it (up to the screen, then scrolling)
                    until the window is resized
-     minSize       { width, bodyHeight }, the least the window is resized to, in pixels
+     minSize       { width, bodyHeight }, the least the window is resized to, in pixels; width
+                   'content' for no narrower than what is in it needs
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
                    (focus outlines), shadow (a CSS box-shadow); any CSS colors
      titleFont     the title's CSS font, for example "600 14px system-ui, sans-serif"
@@ -80,9 +81,18 @@ const windowBeside = (() => {
       for (const part of ['width', 'bodyHeight'])
         if (
           !(options[key] && options[key][part] > 0) &&
-          !(key === 'size' && options.size[part] === 'content')
+          !(
+            options[key] &&
+            options[key][part] === 'content' &&
+            (key === 'size' || part === 'width')
+          )
         )
-          needs(key + '.' + part + ", in pixels ('content' for size.width or size.bodyHeight)");
+          needs(
+            key +
+              '.' +
+              part +
+              ", in pixels ('content' for size.width, size.bodyHeight or minSize.width)"
+          );
     for (const key of ['surface', 'line', 'text', 'mutedText', 'hover', 'accent', 'shadow'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     for (const key of ['onResize', 'onClose', 'staysOpenFor'])
@@ -195,10 +205,8 @@ const windowBeside = (() => {
       return Math.ceil(element.getBoundingClientRect().width);
     }
     function resize(width, bodyHeight) {
-      const newWidth = Math.max(
-        options.minSize.width,
-        width === 'content' ? contentWidth() : Math.floor(width)
-      );
+      const least = options.minSize.width === 'content' ? contentWidth() : options.minSize.width,
+        newWidth = Math.max(least, width === 'content' ? contentWidth() : Math.floor(width));
       element.style.width = newWidth + 'px';
       if (bodyHeight === 'content') {
         setBodyHeight('content');

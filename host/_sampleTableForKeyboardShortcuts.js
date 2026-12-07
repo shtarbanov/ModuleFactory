@@ -5,9 +5,10 @@
 const sampleSquare = $('sampleShortcutSquare');
 let sampleTurn = 0;
 const turnSampleSquare = by => {
-  sampleTurn = by === null ? 0 : sampleTurn + by;
+  sampleTurn += by;
   sampleSquare.style.transform = 'rotate(' + sampleTurn + 'deg)';
 };
+const resetSampleSquare = () => turnSampleSquare(-sampleTurn);
 const SAMPLE_SHORTCUTS = [
   {
     name: 'turnRight',
@@ -39,19 +40,19 @@ const SAMPLE_SHORTCUTS = [
     description: 'Put the square back, also while typing',
     run(event) {
       event.preventDefault();
-      turnSampleSquare(null);
+      resetSampleSquare();
     },
     release: null,
     everywhere: true
   }
 ];
-const isMacSample = /Mac|iPhone|iPad/.test(navigator.platform);
+const sampleOnMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const sampleShortcuts = keyboardShortcuts.create({
   target: document,
   shortcuts: SAMPLE_SHORTCUTS,
   typingFields: 'input, textarea, select',
   commandKeyFields: 'input[type=range]',
-  commandKeyText: isMacSample ? 'Cmd' : 'Ctrl',
+  commandKeyText: sampleOnMac ? 'Cmd' : 'Ctrl',
   onRun: name => {
     $('keyboardShortcutsOutput').textContent =
       'Ran ' + name + ' (' + sampleShortcuts.textFor(name) + ')';

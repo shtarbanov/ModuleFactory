@@ -140,7 +140,8 @@ const fieldForm = (() => {
     const element = document.createElement('div');
     element.id = options.id;
     element.className = 'fieldForm';
-    for (const name of COLORS) element.style.setProperty('--fieldForm-' + name, options.colors[name]);
+    for (const name of COLORS)
+      element.style.setProperty('--fieldForm-' + name, options.colors[name]);
     for (const name of ['font', 'titleFont', 'headingFont', 'choiceFont', 'buttonFont'])
       element.style.setProperty('--fieldForm-' + name, options[name]);
     element.style.setProperty('--fieldForm-rowGap', options.rowGap + 'px');

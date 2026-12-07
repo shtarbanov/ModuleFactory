@@ -41,6 +41,7 @@ const moduleSwitches = (() => {
     { name: 'toastMessage' },
     { name: 'panZoomView' },
     { name: 'boxSelection' },
+    { name: 'keyboardShortcuts' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -95,6 +96,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForBoxSelection.js',
       modules: ['boxSelection'],
       elements: ['boxSelectionSample']
+    },
+    {
+      script: 'host/_sampleTableForKeyboardShortcuts.js',
+      modules: ['keyboardShortcuts'],
+      elements: ['keyboardShortcutsSample']
     },
     {
       script: 'host/_sampleOptionsForInlineTextEdit.js',

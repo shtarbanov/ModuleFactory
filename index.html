@@ -7,7 +7,8 @@
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
      message near the top), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
-     inlineTextEdit/ (a box for typing over text, in its place) and demoPlayer/ (the help
+     inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
+     from keys, from one table) and demoPlayer/ (the help
      demos' player). Each module's main script says how a page uses it. host/ is a bare page that
      puts them together to try them, with the Module Inspector (host/moduleInspector/) holding
      the checklist turning each module on or off (moduleSwitches.js) and the picked modules as
@@ -102,6 +103,18 @@
             ></svg>
             <p class="sampleOutput" id="boxSelectionOutput"></p>
           </section>
+          <section class="sample" id="keyboardShortcutsSample">
+            <h2>keyboardShortcuts</h2>
+            <p class="sampleHint">
+              Press R, Shift+R, hold B, or Ctrl+K; then try them in the field.
+            </p>
+            <div class="sampleShortcutSquare" id="sampleShortcutSquare"></div>
+            <input type="text" aria-label="A field to type in" placeholder="Type here" />
+            <table class="sampleShortcutList">
+              <tbody id="sampleShortcutList"></tbody>
+            </table>
+            <p class="sampleOutput" id="keyboardShortcutsOutput"></p>
+          </section>
           <section class="sample" id="inlineTextEditSample">
             <h2>inlineTextEdit</h2>
             <p class="sampleHint">Double-click the label or the length to change it.</p>
@@ -169,6 +182,7 @@
     <script src="sidePanel/sidePanel.js"></script>
     <script src="boxSelection/boxSelection.js"></script>
     <script src="inlineTextEdit/inlineTextEdit.js"></script>
+    <script src="keyboardShortcuts/keyboardShortcuts.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/moduleInspector/moduleRecorder.js"></script>
     <script src="host/sampleComponentTypes.js"></script>

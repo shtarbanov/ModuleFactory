@@ -27,6 +27,7 @@ const moduleRecorder = (() => {
     'sidePanel',
     'boxSelection',
     'inlineTextEdit',
+    'keyboardShortcuts',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
 
@@ -92,7 +93,8 @@ const moduleRecorder = (() => {
      quick click's press and click) are one action, at the first one's target. A module's elements
      are those it was given (but the page's own it is put in or only lays out, which hold others'
      elements: a parent, the side panel's container and area), those it returns, and those added to the page while its own functions ran; an element
-     keeps the first module that had it. */
+     keeps the first module that had it. A key also engages the modules that called one of the
+     page's callbacks (on…) while answering it. */
   const ENGAGING_EVENTS = ['pointerdown', 'click', 'dblclick', 'keydown', 'wheel', 'contextmenu'];
   // the options naming elements of the page's that a module is put in or lays out, not its own
   const PAGE_ELEMENTS = ['parent', 'container', 'area'];
@@ -101,6 +103,23 @@ const moduleRecorder = (() => {
   let changed = null; // the modules changed while the page answers an event: { name, shows }
   // true only while the event is being answered (not while a timer, an animation, runs meanwhile)
   let answering = false;
+  // whether the event answered is a key (a key engages the modules that answered it, below)
+  let keyAction = false;
+  /* The page's callbacks a module was given (options named on…): when the module calls one while
+     a key is answered, the key engaged it (keyboard shortcuts have no element to press). */
+  const CALLBACK = /^on[A-Z]/;
+  const withCallbacksWatched = (name, options) =>
+    Object.fromEntries(
+      Object.entries(options).map(([key, value]) => [
+        key,
+        CALLBACK.test(key) && typeof value === 'function'
+          ? function (...args) {
+              if (answering && keyAction) changed.push({ name, shows: true });
+              return value.apply(this, args);
+            }
+          : value
+      ])
+    );
   const addedNodes = new MutationObserver(() => {});
   addedNodes.observe(document.documentElement, { childList: true, subtree: true });
   const own = (name, element) => {
@@ -148,6 +167,7 @@ const moduleRecorder = (() => {
         )
           return;
         answering = true;
+        keyAction = type === 'keydown';
         // the events of one action (a press, then its click) arriving before it is told, one action
         if (changed) return;
         changed = [];
@@ -189,7 +209,9 @@ const moduleRecorder = (() => {
             if (!PAGE_ELEMENTS.includes(key)) own(name, value);
         let result;
         try {
-          result = original(...args);
+          result = original(
+            ...args.map(arg => (isOptions(arg) ? withCallbacksWatched(name, arg) : arg))
+          );
         } catch (error) {
           // made with an error: what it was given, and the error, still recorded
           made[name].push({ inputs: inputsOf(names, args), outputs: [], calledFrom, error });

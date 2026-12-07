@@ -61,7 +61,7 @@ const scheduleWindow = windowBeside.create({
     accent: 'var(--accent)',
     shadow: 'var(--shadow)'
   },
-  titleFont: '600 14px Inter, system-ui, sans-serif',
+  titleFont: '600 14px system-ui, sans-serif',
   onResize: size => editor.setHeight(size.bodyHeight),
   onClose: () => editor.closePopups(),
   // the type picker shows another component in the open window
@@ -81,7 +81,7 @@ const scheduleMenu = rightClickMenu.create({
     danger: 'var(--stop)',
     shadow: 'var(--shadow)'
   },
-  font: '14px Inter, system-ui, sans-serif'
+  font: '14px system-ui, sans-serif'
 });
 // the box for typing a length in place, in the window, so pressing it is pressing inside the window
 const scheduleLengthBox = inlineTextEdit.create({
@@ -89,7 +89,7 @@ const scheduleLengthBox = inlineTextEdit.create({
   id: 'scheduleLengthBox',
   type: 'number',
   ariaLabel: 'Length in seconds',
-  fontFamily: 'Inter, system-ui, sans-serif',
+  fontFamily: 'system-ui, sans-serif',
   fontWeight: 600,
   lineHeight: 1.17,
   padding: 3,
@@ -116,7 +116,7 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
     shadow: 'var(--shadow)'
   },
   height: 172,
-  fontFamily: 'Inter, system-ui, sans-serif',
+  fontFamily: 'system-ui, sans-serif',
   touchTarget: 44,
   textBox: scheduleLengthBox,
   menu: scheduleMenu,

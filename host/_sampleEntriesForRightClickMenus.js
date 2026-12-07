@@ -15,7 +15,7 @@ const sampleMenu = rightClickMenu.create({
     danger: 'var(--stop)',
     shadow: 'var(--shadow)'
   },
-  font: '14px Inter, system-ui, sans-serif'
+  font: '14px system-ui, sans-serif'
 });
 let sampleTick = 'Above';
 const chosen = label => () => {

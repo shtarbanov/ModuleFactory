@@ -12,8 +12,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    14px/1.5 Inter,
-    system-ui,
+    14px/1.5 system-ui,
     sans-serif;
 }
 button {
@@ -172,8 +171,7 @@ body.loading {
 .sampleInlineTextEditDrawing text {
   fill: var(--text);
   font:
-    500 16px Inter,
-    system-ui,
+    500 16px system-ui,
     sans-serif;
   cursor: text;
 }

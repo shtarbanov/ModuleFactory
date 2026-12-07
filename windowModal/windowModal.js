@@ -18,7 +18,7 @@
                    accent (a primary button, hovered buttons' borders), textOnAccent, danger (a
                    danger button's text), buttonBackground, footerBackground, backdrop (over the
                    page), shadow (a CSS box-shadow); any CSS colors
-     titleFont     the title's CSS font, for example "600 18px 'Space Grotesk', sans-serif"
+     titleFont     the title's CSS font, for example "600 18px system-ui, sans-serif"
      buttonFont    the buttons' CSS font
      noteFont      the footer note's CSS font
      onClose()     after it closes, however it was closed

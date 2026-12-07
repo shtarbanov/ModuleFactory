@@ -23,7 +23,7 @@
                            shadow (a CSS box-shadow, for the menus)
      height                the timeline's height in pixels (required; setHeight() changes it); its
                            width is the container's
-     fontFamily            the font family of all its text, for example 'Inter, sans-serif' (required)
+     fontFamily            the font family of all its text, for example 'system-ui, sans-serif' (required)
      touchTarget           the smallest area a finger can hit, in pixels (required): a press from a
                            finger counts anything within that size around it; mouse and pen
                            presses hit only what is drawn

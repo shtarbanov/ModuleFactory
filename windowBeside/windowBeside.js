@@ -23,7 +23,7 @@
      minSize       { width, bodyHeight }, the least the window is resized to, in pixels
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
                    (focus outlines), shadow (a CSS box-shadow); any CSS colors
-     titleFont     the title's CSS font, for example "600 14px 'Space Grotesk', sans-serif"
+     titleFont     the title's CSS font, for example "600 14px system-ui, sans-serif"
      onResize({ width, bodyHeight })  each time its size changes (on opening too): the host sizes
                    what is in the body to bodyHeight (with bodyHeight 'content' the window sizes
                    its body itself)

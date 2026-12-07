@@ -11,5 +11,5 @@ const pageTooltips = tooltips.create({
   delay: 350,
   againWithin: 600,
   colors: { background: 'var(--text)', text: 'var(--bg)' },
-  font: '500 12px/1.3 Inter, system-ui, sans-serif'
+  font: '500 12px/1.3 system-ui, sans-serif'
 });

@@ -38,7 +38,7 @@ const windowBelow = windowBeside.create({
     accent: 'var(--accent)',
     shadow: 'var(--shadow)'
   },
-  titleFont: '600 14px Inter, system-ui, sans-serif',
+  titleFont: '600 14px system-ui, sans-serif',
   onResize: () => {},
   onClose: () => $('openWindowBelow').setAttribute('aria-expanded', 'false'),
   staysOpenFor: () => false

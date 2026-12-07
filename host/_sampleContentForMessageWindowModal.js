@@ -22,9 +22,9 @@ const sampleModal = windowModal.create({
     backdrop: 'rgba(5, 10, 30, 0.5)',
     shadow: 'var(--shadow)'
   },
-  titleFont: '600 18px Inter, system-ui, sans-serif',
-  buttonFont: '500 14px Inter, system-ui, sans-serif',
-  noteFont: '12px Inter, system-ui, sans-serif',
+  titleFont: '600 18px system-ui, sans-serif',
+  buttonFont: '500 14px system-ui, sans-serif',
+  noteFont: '12px system-ui, sans-serif',
   onClose: () => {
     $('windowModalOutput').textContent = 'The modal window closed.';
   }

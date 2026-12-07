@@ -15,7 +15,7 @@
      id              the box's id
      type            'text', or 'number' (no spin buttons)
      ariaLabel       what the box is for, read by screen readers ('Label', 'Length in seconds')
-     fontFamily      the font family of the text, for example 'Inter, sans-serif'
+     fontFamily      the font family of the text, for example 'system-ui, sans-serif'
      fontWeight      its weight, for example 500
      lineHeight      the box's height as a multiple of the font size, without its border
      padding         pixels between the text and the box's border, on its left and right

@@ -7,7 +7,7 @@ const sampleToast = toastMessage.create({
   duration: 4000,
   fadeTime: 200,
   colors: { background: 'var(--text)', text: 'var(--bg)', shadow: 'rgba(5, 10, 30, 0.25)' },
-  font: '13.5px/1.45 Inter, system-ui, sans-serif'
+  font: '13.5px/1.45 system-ui, sans-serif'
 });
 let sampleToastCount = 0;
 $('showToast').addEventListener('click', () =>

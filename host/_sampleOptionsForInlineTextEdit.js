@@ -12,7 +12,7 @@ const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
     id,
     type,
     ariaLabel,
-    fontFamily: 'Inter, system-ui, sans-serif',
+    fontFamily: 'system-ui, sans-serif',
     fontWeight,
     lineHeight: 1.3,
     padding: 4,

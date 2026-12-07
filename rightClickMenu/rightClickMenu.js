@@ -13,7 +13,7 @@
      colors      surface, line (border and dividers), text, mutedText (shortcuts and arrows),
                  hover (the highlighted entry's background), accent (ticks), danger (an entry
                  that deletes), shadow (a CSS box-shadow); any CSS colors
-     font        the entries' CSS font, for example '14px Inter, sans-serif'
+     font        the entries' CSS font, for example '14px system-ui, sans-serif'
    returns:
      open(x, y, entries)  opens it at screen point (x, y), kept on the screen, with these entries
      close()     closes it and its side menu

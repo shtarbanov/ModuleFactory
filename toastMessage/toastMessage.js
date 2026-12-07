@@ -12,7 +12,7 @@
      duration   milliseconds the message stays before it fades
      fadeTime   milliseconds the fade takes
      colors     background, text, shadow; any CSS colors
-     font       the message's CSS font, for example '13.5px/1.45 Inter, sans-serif'
+     font       the message's CSS font, for example '13.5px/1.45 system-ui, sans-serif'
    returns:
      element    the message element
      show(text)  shows text for duration, then fades it out; another replaces it

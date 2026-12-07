@@ -70,7 +70,7 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
     dragSurface: 'var(--pop)',
     shadow: 'var(--shadow)'
   },
-  fontFamily: 'Inter, system-ui, sans-serif',
+  fontFamily: 'system-ui, sans-serif',
   headingFontFamily: 'ui-monospace, Consolas, monospace',
   tileSize: 48,
   detailsId: 'sampleTileDetails',

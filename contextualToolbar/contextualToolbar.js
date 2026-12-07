@@ -14,7 +14,7 @@
                     button in a group, a hovered button's border, the focus ring), textOnAccent,
                     pressedBackground (a pressed single button), slider, shadow (a CSS box-shadow);
                     any CSS colors
-     fontFamily     the font family of its text, for example 'Inter, sans-serif'
+     fontFamily     the font family of its text, for example 'system-ui, sans-serif'
      hintAttribute  the attribute that holds a button's hint: 'title', or the page's own
      onPress(action)        a button was pressed, with its action
      onSlide(name, value)   a slider moved (while it is dragged too), with its name and value

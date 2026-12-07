@@ -24,7 +24,7 @@ const sampleToolbar = contextualToolbar.create({
     slider: 'var(--reverse)',
     shadow: 'var(--shadow)'
   },
-  fontFamily: 'Inter, system-ui, sans-serif',
+  fontFamily: 'system-ui, sans-serif',
   hintAttribute: 'title',
   onPress(action) {
     if (action === 'properties') sampleComponent.propertiesOpen = !sampleComponent.propertiesOpen;

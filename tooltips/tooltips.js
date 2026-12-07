@@ -19,7 +19,7 @@
      delay          milliseconds the pointer rests before a hint shows
      againWithin    milliseconds after a hint closes during which the next shows at once
      colors         background, text; any CSS colors
-     font           the hint's CSS font, for example '500 12px/1.3 Inter, sans-serif'
+     font           the hint's CSS font, for example '500 12px/1.3 system-ui, sans-serif'
    returns:
      element        the tooltip element
      hide()         hides the hint shown, if any

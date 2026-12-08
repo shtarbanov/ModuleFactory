@@ -349,8 +349,9 @@ const flowRepresentation = (() => {
       );
     }
     /* The arrows along one piece of line: every arrowSpacing along its whole path (startOffset),
-       so they keep their spacing from piece to piece; a piece too short for one gets one in its
-       middle if it has room. */
+       so they keep their spacing from piece to piece; one that would stick out past the piece's
+       end (at a corner or junction) is moved in to fit, and a piece too short for any gets one in
+       its middle if it has room. */
     function lineArrows(line) {
       const spacing = coloredLines.arrowSpacing,
         half = arrowLength / 2,
@@ -363,7 +364,7 @@ const flowRepresentation = (() => {
         d < line.len;
         d += spacing
       )
-        if (d >= half && d <= line.len - half) places.push(d);
+        if (line.len >= arrowLength) places.push(Math.min(Math.max(d, half), line.len - half));
       if (!places.length && line.len >= 4 * half) places.push(line.len / 2);
       const color = arrowColor(line.pressureLevel, line.suction);
       return places.map(d => arrow(at(d), ux, uy, color)).join('');

@@ -70,9 +70,12 @@
                          how much runs (1 for one source), pressureLevel 1 or more, suction true
                          on the suction side
                  stalls  lines where the fluid presses with nowhere to go, each { points,
-                         pressureLevel, suction, atStart, noEnd }: points the line's corners
-                         { x, y }, its dead end the last one, or the first when atStart; noEnd
-                         true for a line with none. Spheres are laid back from each dead end,
+                         pressureLevel, suction, atStart, noEnd, closed }: points the line's
+                         corners { x, y }, its dead end the last one, or the first when atStart;
+                         noEnd true for a line with none; closed true where the dead end is
+                         closed (a closed port, a full actuator), marked with a bar in the
+                         colored lines and moving dashes, false where something else stops the
+                         fluid (a pump that cannot push). Spheres are laid back from each dead end,
                          evenly spaced over every stalled line together, through corners and
                          junctions, each pressing toward its own dead end (worked out once for
                          each stalls list)
@@ -448,7 +451,7 @@ const flowRepresentation = (() => {
           '/>';
       for (const line of lines) if (line.len > 0) markup += lineArrows(line);
       for (const stall of byLevel)
-        if (!stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
+        if (stall.closed && !stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
       return markup;
     }
 
@@ -484,7 +487,7 @@ const flowRepresentation = (() => {
           dashStyle(line.pressureLevel, line.suction) +
           '/>';
       for (const stall of byLevel)
-        if (!stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
+        if (stall.closed && !stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
       return markup;
     }
     /* Where a line's dashes are at this time: the pattern runs on along the whole path (from

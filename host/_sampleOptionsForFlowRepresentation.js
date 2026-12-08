@@ -26,7 +26,8 @@ const SAMPLE_FLOW_STALLS = [
     pressureLevel: 2.5,
     suction: false,
     atStart: false,
-    noEnd: false
+    noEnd: false,
+    closed: true
   }
 ];
 $('sampleFlowDrawing').innerHTML =

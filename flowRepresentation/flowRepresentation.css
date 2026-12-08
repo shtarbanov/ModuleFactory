@@ -1,6 +1,6 @@
 /* Flow representation (flowRepresentation.js): the balls, in the pressure color, or the suction
    color on the suction side, each with a ring round it; or the colored lines (dashed where the
-   fluid has nowhere to go), their arrows and dead-end bars. Its colors and sizes are the host's,
+   fluid has nowhere to go), their arrows (inside them) and dead-end bars. Its colors and sizes are the host's,
    set by the script; each colored line's color is set on it. */
 .flowRepresentation circle {
   fill: var(--flowRepresentation-pressure);
@@ -26,7 +26,9 @@
   stroke-dasharray: var(--flowRepresentation-dash) var(--flowRepresentation-dash);
   stroke-linecap: butt; /* round ends would fill the gaps */
 }
-.flowRepresentation .flowArrow,
+.flowRepresentation .flowArrow {
+  stroke-width: var(--flowRepresentation-arrowWidth);
+}
 .flowRepresentation .flowDeadEnd {
   stroke-width: 2;
 }

@@ -6,8 +6,8 @@
      balls          balls run along each line, faster where more flows and bigger where the
                     pressure is higher; where the flow has nowhere to go they stay and shake,
                     pressing toward the dead end
-     coloredLines   each line is colored by its pressure, from pale to deep, with arrows along it
-                    pointing the way the fluid runs; where it has nowhere to go the line is dashed,
+     coloredLines   each line is colored by its pressure, from pale to deep, with arrows inside it
+                    (standing out from it) pointing the way the fluid runs; where it has nowhere to go the line is dashed,
                     with no arrows, and a bar marks the dead end. Nothing moves, so a still
                     picture shows it all
    On the suction side either look has its own color. Like every module it is a block: it knows
@@ -33,8 +33,8 @@
                    palest          how much of the color a line at the normal pressure (level 1)
                                    has, the rest the background (0.35: 35%)
                    deepestLevel    the pressure level colored fully, and every level above it
-                   arrowSpacing    distance between arrows along a line
-                   arrowSize       the length of an arrow's arms
+                   arrowSpacing    distance between arrows along a line (each arrow fits inside
+                                   the line, its size and stroke following the line's width)
                    dash            the length of the dashes of a line with nowhere to go
                    deadEndSize     the length of the bar across a dead end
      colors      pressure (pushed along), suction (drawn along), background (the color under the
@@ -71,7 +71,6 @@ const flowRepresentation = (() => {
     'palest',
     'deepestLevel',
     'arrowSpacing',
-    'arrowSize',
     'dash',
     'deadEndSize'
   ];
@@ -226,6 +225,9 @@ const flowRepresentation = (() => {
   function create(options) {
     checkInputs(options);
     const { layer, balls, coloredLines } = options;
+    // an arrow's stroke, and how far its arms reach from the line's middle: inside the line
+    const arrowStroke = coloredLines.width / 4,
+      arrowReach = coloredLines.width / 2 - arrowStroke / 2;
     let look = options.look;
     layer.classList.add('flowRepresentation');
     for (const [name, value] of Object.entries({
@@ -234,6 +236,7 @@ const flowRepresentation = (() => {
       background: options.colors.background,
       ringWidth: options.ringWidth,
       lineWidth: coloredLines.width + 'px',
+      arrowWidth: arrowStroke + 'px',
       dash: coloredLines.dash + 'px'
     }))
       layer.style.setProperty('--flowRepresentation-' + name, value);
@@ -305,13 +308,16 @@ const flowRepresentation = (() => {
     const point = q => q.x.toFixed(1) + ' ' + q.y.toFixed(1);
     const colorName = suction =>
       'var(--flowRepresentation-' + (suction ? 'suction' : 'pressure') + ')';
-    function lineColor(pressureLevel, suction) {
+    function lineShare(pressureLevel) {
       const deepness = Math.min(
           1,
           Math.max(0, ((pressureLevel || 1) - 1) / Math.max(1e-9, coloredLines.deepestLevel - 1))
         ),
-        share = coloredLines.palest + (1 - coloredLines.palest) * deepness,
-        percent = Math.round(share * 20) * 5;
+        share = coloredLines.palest + (1 - coloredLines.palest) * deepness;
+      return Math.round(share * 20) * 5;
+    }
+    function lineColor(pressureLevel, suction) {
+      const percent = lineShare(pressureLevel);
       return (
         'color-mix(in srgb, ' +
         colorName(suction) +
@@ -321,20 +327,26 @@ const flowRepresentation = (() => {
       );
     }
     const strokeStyle = color => ' style="stroke:' + color + '"';
-    /* An arrow (a chevron) at q pointing along (ux, uy), its tip half its size ahead of q. */
-    function arrow(q, ux, uy, suction) {
-      const size = coloredLines.arrowSize,
-        tip = { x: q.x + (ux * size) / 2, y: q.y + (uy * size) / 2 },
-        back = { x: tip.x - ux * size, y: tip.y - uy * size };
+    /* An arrow's color, standing out on its line: the full color on a pale line, the background
+       on a deep one. */
+    const arrowColor = (pressureLevel, suction) =>
+      lineShare(pressureLevel) < 65 ? colorName(suction) : 'var(--flowRepresentation-background)';
+    /* An arrow (a chevron) at q pointing along (ux, uy), its tip half its length ahead of q,
+       inside the line: its arms reach out arrowReach from the middle, so with its stroke (round
+       ends) it stays within the line's width. */
+    function arrow(q, ux, uy, color) {
+      const reach = arrowReach,
+        tip = { x: q.x + (ux * reach) / 2, y: q.y + (uy * reach) / 2 },
+        back = { x: tip.x - ux * reach, y: tip.y - uy * reach };
       return (
         '<path class="flowArrow" d="M' +
-        point({ x: back.x - uy * size, y: back.y + ux * size }) +
+        point({ x: back.x - uy * reach, y: back.y + ux * reach }) +
         'L' +
         point(tip) +
         'L' +
-        point({ x: back.x + uy * size, y: back.y - ux * size }) +
+        point({ x: back.x + uy * reach, y: back.y - ux * reach }) +
         '"' +
-        strokeStyle(colorName(suction)) +
+        strokeStyle(color) +
         '/>'
       );
     }
@@ -343,7 +355,7 @@ const flowRepresentation = (() => {
        middle if it has room. */
     function lineArrows(line) {
       const spacing = coloredLines.arrowSpacing,
-        size = coloredLines.arrowSize,
+        size = arrowReach + arrowStroke,
         ux = (line.end.x - line.start.x) / line.len,
         uy = (line.end.y - line.start.y) / line.len,
         at = d => ({ x: line.start.x + ux * d, y: line.start.y + uy * d }),
@@ -355,7 +367,8 @@ const flowRepresentation = (() => {
       )
         if (d >= size && d <= line.len - size) places.push(d);
       if (!places.length && line.len >= 3 * size) places.push(line.len / 2);
-      return places.map(d => arrow(at(d), ux, uy, line.suction)).join('');
+      const color = arrowColor(line.pressureLevel, line.suction);
+      return places.map(d => arrow(at(d), ux, uy, color)).join('');
     }
     /* A bar across a stalled line's dead end. */
     function deadEnd(stall) {

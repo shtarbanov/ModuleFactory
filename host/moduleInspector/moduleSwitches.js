@@ -241,7 +241,7 @@ const moduleSwitches = (() => {
   for (const sample of SAMPLES) {
     if (sample.modules.every(isOn)) {
       lastScript = document.createElement('script');
-      lastScript.src = sample.script;
+      lastScript.src = sample.script + PAGE_VERSION;
       lastScript.async = false;
       document.body.append(lastScript);
     } else for (const id of sample.elements) $(id).hidden = true;

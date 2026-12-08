@@ -16,21 +16,24 @@ const moduleSources = (() => {
   const bundledText = file =>
     (sourcesLoaded ??= new Promise(resolve => {
       const script = document.createElement('script');
-      script.src = 'host/generatedPageSources.js';
+      script.src = 'host/generatedPageSources.js' + PAGE_VERSION;
       script.onload = script.onerror = resolve;
       document.head.append(script);
     })).then(() =>
       typeof generatedPageSources === 'undefined' ? '' : generatedPageSources[file] || ''
     );
   const fileText = file =>
-    (fileTexts[file] ??= fetch(file)
+    (fileTexts[file] ??= fetch(file, { cache: 'no-cache' })
       .then(response => (response.ok ? response.text() : ''))
       .catch(() => '')
       .then(text => text || bundledText(file))
       .then(text => text.replace(/\r\n/g, '\n')));
 
   const pageScripts = () =>
-    [...document.scripts].map(script => script.getAttribute('src')).filter(Boolean);
+    [...document.scripts]
+      .map(script => script.getAttribute('src'))
+      .filter(Boolean)
+      .map(src => src.replace(/\?.*$/, '')); // without the page's version
   const scriptsOf = name => pageScripts().filter(src => src.startsWith(name + '/'));
   const lineAt = (text, index) => text.slice(0, index).split('\n').length;
   /* The line (counted from 1) of the first of `lines` from `from` matching `pattern`, or 0. */

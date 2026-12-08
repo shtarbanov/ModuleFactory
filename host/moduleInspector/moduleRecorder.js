@@ -78,8 +78,8 @@ const moduleRecorder = (() => {
   function callSite(stack) {
     for (const text of String(stack).split('\n').slice(1)) {
       const found = text.match(/((?:https?|file):\/\/[^\s()]+):(\d+):\d+\)?\s*$/);
-      if (!found || /moduleRecorder\.js$/.test(found[1])) continue;
-      const url = found[1];
+      const url = found && found[1].replace(/\?.*$/, ''); // without the page's version
+      if (!url || /moduleRecorder\.js$/.test(url)) continue;
       return {
         file: url.startsWith(pageFolder) ? url.slice(pageFolder.length) : url,
         line: Number(found[2])

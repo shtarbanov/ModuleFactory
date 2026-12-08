@@ -1,7 +1,7 @@
 /* Publish: what to send, and what to remove, when the Module Factory is republished to its
    claude.ai artifact.
-     node developerScripts/publish.mjs              writes host/generatedPageSources.js, then
-                                                    lists the files
+     node developerScripts/publish.mjs              writes host/generatedPageSources.js and the
+                                                    page's version, then lists the files
      node developerScripts/publish.mjs --published  after publishing: remembers the last commit
                                                     as published
    host/generatedPageSources.js holds the text of every script of the page (each module's and
@@ -10,8 +10,14 @@
    host/generatedPageSources.js with a script tag instead. The files listed are those changed since
    the last published commit (committed or not), kept in .lastPublishedCommit (not in git: it is
    about this machine's publishing). Every file of the page counts, but these developer scripts
-   (.mjs) and dotfiles. */
+   (.mjs) and dotfiles.
+   The page's version (?v=3f9a1c2e) is a fingerprint of every script and stylesheet of the page,
+   written after each file the pages (PAGES) load, and added to the files loaded from code
+   (PAGE_VERSION, host/pageHelpers.js): a browser keeps files for a while (GitHub Pages: 10
+   minutes), and the new version makes a refresh fetch them again once they change. Run it before
+   each commit. */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +32,30 @@ const git = (...args) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore']
   }).trim();
+
+const PAGES = ['index.html', 'scheduleEditorHelp.html'];
+
+/* A fingerprint of every script and stylesheet of the page (line ends counted as \n, so it is the
+   same on every computer), written after each local file the pages load. */
+function writeVersion() {
+  const hash = createHash('sha1');
+  const files = git('ls-files', '--cached', '--others', '--exclude-standard')
+    .split('\n')
+    .filter(file => /\.(js|css)$/.test(file) && isPageFile(file) && existsSync(join(root, file)))
+    .sort();
+  for (const file of files)
+    hash.update(file + '\n' + readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n'));
+  const version = hash.digest('hex').slice(0, 8);
+  for (const page of PAGES) {
+    const text = readFileSync(join(root, page), 'utf8'),
+      versioned = text.replace(
+        /\b(src|href)="([^"?#:]+\.(?:js|css))(?:\?v=[0-9a-f]*)?"/g,
+        (tag, attribute, file) => `${attribute}="${file}?v=${version}"`
+      );
+    if (versioned !== text) writeFileSync(join(root, page), versioned);
+  }
+  console.log('page version: ' + version);
+}
 
 const isPageFile = file =>
   !file.endsWith('.mjs') && !file.split('/').some(part => part.startsWith('.'));
@@ -72,6 +102,7 @@ if (process.argv.includes('--published')) {
   console.log(`published: ${commit.slice(0, 7)} ${git('log', '-1', '--format=%s')}`);
 } else {
   writeSources();
+  writeVersion();
   if (!existsSync(RECORD)) {
     console.log(
       'No published commit recorded yet. After the next publish, run:\n' +

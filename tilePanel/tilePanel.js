@@ -51,7 +51,8 @@
      setTileSize(pixels)  changes a tile's width and height
      setDetailsHeight(pixels)  changes the details area's height; returns the height it took
      setDetailsWiderToward(side)  'left' or 'right': the side the details area sticks out of
-     scrollToTile(key)  scrolls just enough to show the section holding the tile, with its title
+     scrollToTile(key)  scrolls just enough to show the section holding the tile, with its title;
+                    the tile that lands under a still pointer is not shown hovered until it moves
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
 const tilePanel = (() => {
@@ -199,9 +200,15 @@ const tilePanel = (() => {
           box = tilesElement.getBoundingClientRect();
         const top = title.getBoundingClientRect().top - box.top - 6,
           bottom = grid.getBoundingClientRect().bottom - box.top + 8;
+        const scrollTop = tilesElement.scrollTop;
         if (top < 0 || bottom - top > tilesElement.clientHeight) tilesElement.scrollTop += top;
         else if (bottom > tilesElement.clientHeight)
           tilesElement.scrollTop += bottom - tilesElement.clientHeight;
+        // the tiles moved under the pointer, which still points where it did: no tile is hovered
+        if (tilesElement.scrollTop !== scrollTop) {
+          container.classList.add('tilePanelNoHover');
+          pointerWhenScrolled = { ...pointer };
+        }
       }
     };
     /* A panel holding fewer columns than detailsMinColumns: the details area sticks out of it,
@@ -223,6 +230,21 @@ const tilePanel = (() => {
     container.style.setProperty('--tilePanel-details-height', options.detailsHeight + 'px');
     controls.setDetailsWiderToward(options.detailsWiderToward);
     new ResizeObserver(fitDetails).observe(container);
+    /* Where the pointer is, and where it was when scrollToTile() moved the tiles under it: the
+       browser's own pointermove after a scroll, at the same place, keeps the tiles unhovered. */
+    const pointer = { x: null, y: null };
+    let pointerWhenScrolled = null;
+    container.addEventListener('pointermove', event => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      if (
+        pointerWhenScrolled &&
+        (pointer.x !== pointerWhenScrolled.x || pointer.y !== pointerWhenScrolled.y)
+      ) {
+        container.classList.remove('tilePanelNoHover');
+        pointerWhenScrolled = null;
+      }
+    });
 
     /* A press on a tile or on something in the details marked to drag out: a click, a
        rearranging drag within its section, or a drag out of the panel. */

@@ -61,7 +61,7 @@
   width: calc(var(--tilePanel-tile-size) * 0.8);
   height: calc(var(--tilePanel-tile-size) * 0.73);
 }
-.tilePanelTile:hover {
+.tilePanel:not(.tilePanelNoHover) .tilePanelTile:hover {
   border-color: var(--tilePanel-accent);
   color: var(--tilePanel-accent);
 }

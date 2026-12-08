@@ -1,5 +1,5 @@
 /* Field form (fieldForm.js): sections, under a heading and a line where the host asks; rows with
-   their title beside or above their control, rowGap apart, or after another row's control; icon
+   their title beside or above their control, rowGap apart, or after another row's control, or in columns side by side; icon
    choice buttons apart and text ones joined in a bar, radio buttons, a number box with its unit, a slider, an on/off switch and a
    full-width button. Its colors, fonts and row gap are the host's, set by the script. */
 .fieldForm {
@@ -41,8 +41,15 @@
   gap: 8px;
   margin-top: 0;
 }
-.fieldFormRow.below > .fieldFormTitle {
+.fieldFormRow.below > .fieldFormTitle,
+.fieldFormRow.column > .fieldFormTitle {
   margin-bottom: 4px;
+}
+/* columns side by side, each starting at a row placed 'column' */
+.fieldFormColumns {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
 }
 .fieldFormTitle {
   display: flex;

@@ -45,9 +45,12 @@
                are { value, title }, smallest first; a change is told while the slider moves
      toggle    value (true or false), place: an on/off switch
      button    look ('plain' or 'danger'): a button as wide as the form, its title its text
-   place is 'beside' (the control on the title's right), 'below' (under it) or 'after' (the row,
+   place is 'beside' (the control on the title's right), 'below' (under it), 'after' (the row,
    its title then its control, on the line of the row before's control, to its right; that row
-   is not a button, and a section's first row is not 'after'). Any row may have
+   is not a button, and a section's first row is not 'after') or 'column' (the row, its control
+   under its title, starting a column of its own beside the rows before it in its section, which
+   holds the rows after it up to the next 'column'; a section's first row is not 'column'). Any
+   row may have
    hint (a hint on its title), help (a help button after its title, with this hint, calling
    onHelp; before the title when helpBefore is true) and note (HTML under the control, which the
    host trusts). A colon ending a title is left out of its controls' accessible names.
@@ -103,8 +106,8 @@ const fieldForm = (() => {
       if (!['plain', 'danger'].includes(row.look)) lacks("look, 'plain' or 'danger'");
       return;
     }
-    if (!['beside', 'below', 'after'].includes(row.place))
-      lacks("place, 'beside', 'below' or 'after'");
+    if (!['beside', 'below', 'after', 'column'].includes(row.place))
+      lacks("place, 'beside', 'below', 'after' or 'column'");
     if (row.kind === 'choice' || row.kind === 'radio') {
       if (!(Array.isArray(row.choices) && row.choices.length)) lacks('choices');
       for (const choice of row.choices) {
@@ -293,6 +296,32 @@ const fieldForm = (() => {
           controlLine(row, afterRows) +
           noteMarkup(row) +
           '</div>';
+    // rows, each with the rows placed after it on its line
+    const rowsMarkup = sectionRows =>
+      sectionRows
+        .map((row, i) => {
+          if (row.place === 'after') return '';
+          const next = sectionRows.slice(i + 1),
+            end = next.findIndex(each => each.place !== 'after');
+          return rowMarkup(row, end < 0 ? next : next.slice(0, end));
+        })
+        .join('');
+    // a section's rows, in columns side by side where a row starts one ('column')
+    function columnsMarkup(sectionRows) {
+      if (!sectionRows.some(row => row.place === 'column')) return rowsMarkup(sectionRows);
+      const columns = [[]];
+      for (const row of sectionRows) {
+        if (row.place === 'column') columns.push([]);
+        columns.at(-1).push(row);
+      }
+      return (
+        '<div class="fieldFormColumns">' +
+        columns
+          .map(column => '<div class="fieldFormColumn">' + rowsMarkup(column) + '</div>')
+          .join('') +
+        '</div>'
+      );
+    }
     const sectionMarkup = section =>
       '<section class="fieldFormSection' +
       (section.line ? ' withLine' : '') +
@@ -300,14 +329,7 @@ const fieldForm = (() => {
       (section.heading === null
         ? ''
         : '<h3 class="fieldFormHeading">' + escapeText(section.heading) + '</h3>') +
-      section.rows
-        .map((row, i) => {
-          if (row.place === 'after') return '';
-          const next = section.rows.slice(i + 1),
-            end = next.findIndex(each => each.place !== 'after');
-          return rowMarkup(row, end < 0 ? next : next.slice(0, end));
-        })
-        .join('') +
+      columnsMarkup(section.rows) +
       '</section>';
 
     function show(sections) {
@@ -325,6 +347,8 @@ const fieldForm = (() => {
             throw new Error(
               'Field form row ' + row.name + ' (after) needs a row before it, not a button'
             );
+          if (row.place === 'column' && i === 0)
+            throw new Error('Field form row ' + row.name + ' (column) needs a row before it');
         });
       }
       rows = new Map(sections.flatMap(section => section.rows.map(row => [row.name, row])));

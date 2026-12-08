@@ -55,7 +55,7 @@ const sampleFlow = flowRepresentation.create({
     width: 4,
     palest: 0.35,
     deepestLevel: 3,
-    arrowSpacing: 40,
+    arrowSpacing: 20,
     dash: 4,
     deadEndSize: 12
   },

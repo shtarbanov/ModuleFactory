@@ -55,7 +55,6 @@ function showSampleTileDetails(key) {
     '</svg><span>Drag the drawing out too.</span>';
 }
 const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
-  heading: 'tilePanel',
   sections: SAMPLE_SECTIONS,
   hintAttribute: 'title',
   colors: {
@@ -71,7 +70,6 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
     shadow: 'var(--shadow)'
   },
   fontFamily: 'system-ui, sans-serif',
-  headingFontFamily: 'ui-monospace, Consolas, monospace',
   tileSize: 48,
   detailsId: 'sampleTileDetails',
   detailsHeight: 160,

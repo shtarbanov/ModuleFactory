@@ -1,4 +1,4 @@
-/* Tile panel (tilePanel.js): the panel, its heading, section titles and tile grids, the tiles
+/* Tile panel (tilePanel.js): the panel, its section titles and tile grids, the tiles
    (hovered, picked, being rearranged, and the copy that follows the pointer), the splitter and
    the details area, and the panel collapsed to a strip. Colors, fonts and sizes are the host's,
    set by the script as --tilePanel-… variables. */
@@ -17,17 +17,6 @@
   scrollbar-gutter: stable;
   padding: 6px 0 14px 8px;
 }
-.tilePanelHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-.tilePanelHeading span {
-  overflow: hidden;
-  font: 600 13px var(--tilePanel-heading-font-family);
-  white-space: nowrap;
-}
 .tilePanelSectionTitle {
   margin: 12px 2px 6px;
   overflow: hidden;
@@ -35,6 +24,9 @@
   font: 600 12px var(--tilePanel-font-family);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.tilePanelSectionTitle:first-child {
+  margin-top: 4px;
 }
 .tilePanelGrid {
   display: grid;
@@ -141,7 +133,6 @@
 .tilePanel.collapsed .tilePanelTiles {
   padding: 6px 7px;
 }
-.tilePanel.collapsed .tilePanelHeading span,
 .tilePanel.collapsed .tilePanelSectionTitle,
 .tilePanel.collapsed .tilePanelGrid,
 .tilePanel.collapsed .tilePanelSplitter,

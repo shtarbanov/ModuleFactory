@@ -1,5 +1,5 @@
 /* Tile panel: the one thing a host page uses. tilePanel.create(container, options) fills
-   container (a side panel) with tiles in titled sections under a heading, and a details area
+   container (a side panel) with tiles in titled sections, and a details area
    under them, with a splitter above it to resize it. A tile is picked by a click, added by Enter
    or Space, rearranged within its section by dragging it, and dragged out of the panel (onto the
    page beside it) by dragging it past the panel's edge; things in the details area marked with a
@@ -11,7 +11,6 @@
    number of them.
 
    options:
-     heading        the text above the tiles
      sections       [{ title, tiles }] top to bottom, each tile { key, title, label, drawing,
                     viewBox }: key unique in the panel, title its hint, label what a screen reader
                     says ('Add Pump'), drawing SVG markup in the viewBox ('-30 -20 60 40')
@@ -20,7 +19,7 @@
                     mutedText (section titles), accent (hovered, picked, dragged; the splitter
                     while used), divider (the splitter), detailsBackground, dragSurface (the
                     dragged tile), shadow (a CSS box-shadow, the dragged tile's); any CSS colors
-     fontFamily, headingFontFamily  the section titles', and the heading's, font family
+     fontFamily     the section titles' font family
      tileSize       a tile's width and height in pixels (setTileSize() changes it)
      detailsId      the details area's id
      detailsHeight  the details area's height in pixels (setDetailsHeight() changes it and returns
@@ -41,7 +40,7 @@
      tilesElement   the element holding the sections of tiles
      setPicked(key)  marks one tile as picked (null for none)
      showDetails(shown)  shows or hides the details area and its splitter
-     setCollapsed(collapsed)  shows only the heading's place (a panel collapsed to a thin strip)
+     setCollapsed(collapsed)  shows the panel empty (collapsed to a thin strip)
      setTileSize(pixels)  changes a tile's width and height
      setDetailsHeight(pixels)  changes the details area's height; returns the height it took
      scrollToTile(key)  scrolls just enough to show the section holding the tile, with its title
@@ -66,15 +65,7 @@ const tilePanel = (() => {
     'dragSurface',
     'shadow'
   ];
-  const TEXT_KEYS = [
-    'heading',
-    'hintAttribute',
-    'fontFamily',
-    'headingFontFamily',
-    'detailsId',
-    'splitterLabel',
-    'splitterHint'
-  ];
+  const TEXT_KEYS = ['hintAttribute', 'fontFamily', 'detailsId', 'splitterLabel', 'splitterHint'];
   const CALLBACK_KEYS = [
     'onPick',
     'onAdd',
@@ -138,11 +129,8 @@ const tilePanel = (() => {
     for (const key of COLOR_KEYS)
       container.style.setProperty('--tilePanel-' + cssName(key), options.colors[key]);
     container.style.setProperty('--tilePanel-font-family', options.fontFamily);
-    container.style.setProperty('--tilePanel-heading-font-family', options.headingFontFamily);
     container.innerHTML =
-      '<div class="tilePanelTiles"><div class="tilePanelHeading"><span>' +
-      escapeText(options.heading) +
-      '</span></div>' +
+      '<div class="tilePanelTiles">' +
       options.sections.map(sectionMarkup).join('') +
       '</div><div class="tilePanelSplitter" role="separator" aria-orientation="horizontal"' +
       ' tabindex="0" hidden' +

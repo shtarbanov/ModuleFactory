@@ -51,8 +51,9 @@
      setTileSize(pixels)  changes a tile's width and height
      setDetailsHeight(pixels)  changes the details area's height; returns the height it took
      setDetailsWiderToward(side)  'left' or 'right': the side the details area sticks out of
-     scrollToTile(key)  scrolls just enough to show the section holding the tile, with its title;
-                    the tile that lands under a still pointer is not shown hovered until it moves
+     scrollToTile(key)  scrolls just enough to show the tile (nothing when it is in view), with its
+                    section's title when both fit; the tile that lands under a still pointer is
+                    not shown hovered until it moves
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
 const tilePanel = (() => {
@@ -195,15 +196,16 @@ const tilePanel = (() => {
       scrollToTile(key) {
         const tile = tilesElement.querySelector('[data-key="' + CSS.escape(key) + '"]');
         if (!tile) return;
-        const grid = tile.parentElement,
-          title = grid.previousElementSibling,
-          box = tilesElement.getBoundingClientRect();
-        const top = title.getBoundingClientRect().top - box.top - 6,
-          bottom = grid.getBoundingClientRect().bottom - box.top + 8;
+        const title = tile.parentElement.previousElementSibling,
+          box = tilesElement.getBoundingClientRect(),
+          height = tilesElement.clientHeight;
+        // from the top of the tiles' view: the tile's edges, with a little room, and its title's
+        const top = tile.getBoundingClientRect().top - box.top - TILE_GAP,
+          bottom = tile.getBoundingClientRect().bottom - box.top + TILE_GAP,
+          titleTop = title.getBoundingClientRect().top - box.top - TILE_GAP;
         const scrollTop = tilesElement.scrollTop;
-        if (top < 0 || bottom - top > tilesElement.clientHeight) tilesElement.scrollTop += top;
-        else if (bottom > tilesElement.clientHeight)
-          tilesElement.scrollTop += bottom - tilesElement.clientHeight;
+        if (bottom > height) tilesElement.scrollTop += bottom - height;
+        else if (top < 0) tilesElement.scrollTop += bottom - titleTop <= height ? titleTop : top;
         // the tiles moved under the pointer, which still points where it did: no tile is hovered
         if (tilesElement.scrollTop !== scrollTop) {
           container.classList.add('tilePanelNoHover');

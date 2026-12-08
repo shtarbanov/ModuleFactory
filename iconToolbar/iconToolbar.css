@@ -1,17 +1,19 @@
 /* Icon toolbar (iconToolbar.js): the bar, its main items wrapping in the free width so the end
    items stay at the right end of the first row, the buttons, separators, choice groups and on/off
-   buttons. Its colors, font and button size are the host's, set by the script. */
+   buttons. Its colors, font and button size are the host's, set by the script; the space between
+   items goes with the button size, times the spacing the script sets (1, less on a narrow screen
+   to keep one row). */
 .iconToolbar {
   display: flex;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px calc(var(--iconToolbar-button-size) * 0.47 * var(--iconToolbar-spacing));
   flex-wrap: wrap;
   color: var(--iconToolbar-text);
 }
 .iconToolbarMain,
 .iconToolbarEnd {
   display: flex;
-  gap: 4px;
+  gap: calc(var(--iconToolbar-button-size) * 0.12 * var(--iconToolbar-spacing));
   flex-wrap: wrap;
   align-items: center;
 }
@@ -58,8 +60,8 @@
 }
 .iconToolbarSeparator {
   width: 1px;
-  height: 24px;
-  margin: 0 6px;
+  height: calc(var(--iconToolbar-button-size) * 0.7);
+  margin: 0 calc(var(--iconToolbar-button-size) * 0.18 * var(--iconToolbar-spacing));
   background: var(--iconToolbar-line);
 }
 .iconToolbarChoice {

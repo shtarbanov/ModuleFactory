@@ -1,9 +1,10 @@
 /* A sample icon toolbar (iconToolbar/): New, Open and Save; Undo and Redo; a Select and Pan choice;
    Start, an on/off button that the page turns on and off when pressed; Settings and Help at the
-   end. The box around it can be dragged narrower (its bottom right corner), so the main items wrap
-   while Settings and Help stay on the first row. Smaller and Larger change the buttons' size; Redo
-   is disabled until Undo is pressed. Each item carries its own action; a line under it says what
-   was pressed. */
+   end. The box around it can be dragged narrower (its bottom right corner): to keep one row the
+   space between items narrows, then the buttons shrink, down to 24 pixels; narrower still the main
+   items wrap while Settings and Help stay on the first row. Smaller and Larger change the buttons'
+   size; Redo is disabled until Undo is pressed. Each item carries its own action; a line under it
+   says what was pressed. */
 const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
 let sampleButtonSize = 2;
 const showSamplePress = text => ($('iconToolbarOutput').textContent = text);
@@ -117,6 +118,7 @@ const sampleIconToolbar = iconToolbar.create({
   ],
   hintAttribute: 'title',
   buttonSize: SAMPLE_BUTTON_SIZES[sampleButtonSize],
+  minButtonSize: 24,
   colors: {
     text: 'var(--text)',
     hover: 'var(--panel)',

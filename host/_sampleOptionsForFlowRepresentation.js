@@ -35,9 +35,11 @@ $('sampleFlowDrawing').innerHTML =
       '<path d="M' + line.start.x + ' ' + line.start.y + 'L' + line.end.x + ' ' + line.end.y + '"/>'
   ).join('') +
   '<path d="M190 140H280M280 132V148"/></g><g id="sampleFlowLayer"></g>';
+// the sample has no parts drawn over its lines: the colored lines go in the same group
 
 const sampleFlow = flowRepresentation.create({
-  layer: $('sampleFlowLayer'),
+  overLayer: $('sampleFlowLayer'),
+  underLayer: $('sampleFlowLayer'),
   look: 'balls',
   balls: {
     spacing: 16,

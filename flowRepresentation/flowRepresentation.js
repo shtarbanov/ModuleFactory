@@ -1,5 +1,5 @@
 /* Flow representation: the one thing a host page uses. flowRepresentation.create(options) shows a
-   fluid's flow in an SVG group, one frame at a time: draw(lines, stalls, seconds) draws the flow at
+   fluid's flow in a drawing, one frame at a time: draw(lines, stalls, seconds) draws the flow at
    that time, clear() takes it away. It knows nothing of where the flow comes from: the page says
    where fluid runs, how much and under what pressure, and calls draw for each frame. It has two
    looks, chosen with look (and setLook):
@@ -14,7 +14,10 @@
    nothing of the page and takes everything as inputs, with no defaults.
 
    options:
-     layer       the SVG group it draws in (its content is replaced at each frame)
+     overLayer   the SVG group the balls are drawn in, over the drawing (its content is replaced
+                 at each frame)
+     underLayer  the SVG group the colored lines are drawn in: over the drawing's lines but under
+                 its symbols, so their outlines stay on top; may be overLayer
      look        how the flow is shown first: 'balls' or 'coloredLines'
      balls       the balls' look:
                    spacing         distance between balls along a line
@@ -205,7 +208,8 @@ const flowRepresentation = (() => {
     const needs = name => {
       throw new Error('A flow representation needs ' + name);
     };
-    if (!(options.layer instanceof SVGGElement)) needs('layer, an SVG group');
+    for (const key of ['overLayer', 'underLayer'])
+      if (!(options[key] instanceof SVGGElement)) needs(key + ', an SVG group');
     if (!LOOKS.includes(options.look)) needs('look, one of ' + LOOKS.join(', '));
     for (const key of BALL_SETTINGS)
       if (!(options.balls && Number.isFinite(options.balls[key]) && options.balls[key] >= 0))
@@ -224,12 +228,12 @@ const flowRepresentation = (() => {
 
   function create(options) {
     checkInputs(options);
-    const { layer, balls, coloredLines } = options;
+    const { overLayer, underLayer, balls, coloredLines } = options;
     // an arrow's half width (the line's) and its length
     const arrowHalfWidth = coloredLines.width / 2,
       arrowLength = coloredLines.width * 1.3;
     let look = options.look;
-    layer.classList.add('flowRepresentation');
+    for (const layer of [overLayer, underLayer]) layer.classList.add('flowRepresentation');
     for (const [name, value] of Object.entries({
       pressure: options.colors.pressure,
       suction: options.colors.suction,
@@ -238,7 +242,8 @@ const flowRepresentation = (() => {
       lineWidth: coloredLines.width + 'px',
       dash: coloredLines.dash + 'px'
     }))
-      layer.style.setProperty('--flowRepresentation-' + name, value);
+      for (const layer of [overLayer, underLayer])
+        layer.style.setProperty('--flowRepresentation-' + name, value);
 
     // a ball's radius at this pressure level
     const ballRadius = pressureLevel =>
@@ -422,12 +427,16 @@ const flowRepresentation = (() => {
       if (look === 'coloredLines') {
         if (drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls)
           return;
-        layer.innerHTML = drawColoredLines(lines, stalls);
-      } else layer.innerHTML = drawBalls(lines, stalls, seconds);
+        if (underLayer !== overLayer) overLayer.innerHTML = '';
+        underLayer.innerHTML = drawColoredLines(lines, stalls);
+      } else {
+        if (underLayer !== overLayer) underLayer.innerHTML = '';
+        overLayer.innerHTML = drawBalls(lines, stalls, seconds);
+      }
       drawn = { look, lines, stalls };
     }
     function clear() {
-      layer.innerHTML = '';
+      overLayer.innerHTML = underLayer.innerHTML = '';
       drawn = null;
     }
     function setLook(newLook) {

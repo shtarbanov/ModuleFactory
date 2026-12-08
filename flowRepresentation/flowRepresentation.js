@@ -11,8 +11,9 @@
                     to go the line is dashed, with no arrows, and a bar marks the dead end.
                     Nothing moves, so a still picture shows it all
      movingDashes   dashes slide along each line the way the fluid runs, faster where more flows,
-                    in the spheres' colors, fully solid; where it has nowhere to go they stay
-                    still, and a bar marks the dead end. Each frame only moves the dashes
+                    in the spheres' colors, fully solid, wider under pressure as the spheres
+                    grow; where it has nowhere to go they shake toward its dead end as the
+                    spheres do, and a bar marks the dead end. Each frame only moves the dashes
    On the suction side every look has its own color. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults.
 
@@ -47,8 +48,10 @@
                    dash            the length of the dashes of a line with nowhere to go
                    deadEndSize     the length of the bar across a dead end (also for the moving
                                    dashes)
-     movingDashes   the moving dashes' look (in the spheres' colors, fully solid):
-                   width           the dashes' width
+     movingDashes   the moving dashes' look (in the spheres' colors, fully solid; growing with
+                 pressure and shaking as the spheres do, by spheres.growthPerLevel, largest,
+                 shakeDistance and shakeSpeed):
+                   width           the dashes' width at the normal pressure (pressure level 1)
                    dash            a dash's length
                    gap             the length of the gap between two dashes
                    speed           distance a dash runs in a second at a flow of 1
@@ -274,12 +277,11 @@ const flowRepresentation = (() => {
       for (const layer of [overLayer, underLayer])
         layer.style.setProperty('--flowRepresentation-' + name, value);
 
+    // how much a sphere (or a moving dash's width) grows at this pressure level
+    const growth = pressureLevel =>
+      Math.min(spheres.largest, 1 + spheres.growthPerLevel * ((pressureLevel || 1) - 1));
     // a sphere's radius at this pressure level
-    const sphereRadius = pressureLevel =>
-      (
-        spheres.radius *
-        Math.min(spheres.largest, 1 + spheres.growthPerLevel * ((pressureLevel || 1) - 1))
-      ).toFixed(2);
+    const sphereRadius = pressureLevel => (spheres.radius * growth(pressureLevel)).toFixed(2);
     const sphere = (x, y, pressureLevel, suction) =>
       '<circle' +
       (suction ? ' class="suction"' : '') +
@@ -450,18 +452,27 @@ const flowRepresentation = (() => {
       return markup;
     }
 
-    /* Moving dashes: each line once, its dashes still on a line with nowhere to go; the moving
-       ones (the lines' paths, in order) are only slid along at each frame. */
+    /* Moving dashes: each line once, wider under pressure as the spheres grow; on a line with
+       nowhere to go they shake toward its dead end as the spheres do. The moving ones (the lines'
+       paths, in order) and the shaking ones are only slid along at each frame. */
+    const dashStyle = (pressureLevel, suction) =>
+      ' style="stroke:' +
+      colorName(suction) +
+      ';stroke-width:' +
+      (movingDashes.width * growth(pressureLevel)).toFixed(2) +
+      'px"';
     function drawMovingDashes(lines, stalls) {
       const byLevel = [...stalls].sort((a, b) => a.pressureLevel - b.pressureLevel);
       let markup = '';
       for (const stall of byLevel)
         if (stall.points.length > 1)
           markup +=
-            '<path class="flowDashes" d="M' +
+            '<path class="flowDashes stalled' +
+            (stall.atStart ? ' atStart' : '') +
+            '" d="M' +
             stall.points.map(point).join('L') +
             '"' +
-            strokeStyle(colorName(stall.suction)) +
+            dashStyle(stall.pressureLevel, stall.suction) +
             '/>';
       for (const line of lines)
         markup +=
@@ -470,7 +481,7 @@ const flowRepresentation = (() => {
           'L' +
           point(line.end) +
           '"' +
-          strokeStyle(colorName(line.suction)) +
+          dashStyle(line.pressureLevel, line.suction) +
           '/>';
       for (const stall of byLevel)
         if (!stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
@@ -490,7 +501,8 @@ const flowRepresentation = (() => {
     // what was drawn last: colored lines do not move, so they are drawn again only when it
     // changes, and moving dashes are only slid along (movingPaths, one for each line)
     let drawn = null,
-      movingPaths = [];
+      movingPaths = [],
+      stalledPaths = [];
     const sameAsDrawn = (lines, stalls) =>
       drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls;
     function draw(lines, stalls, seconds) {
@@ -503,6 +515,7 @@ const flowRepresentation = (() => {
           if (underLayer !== overLayer) overLayer.innerHTML = '';
           underLayer.innerHTML = drawMovingDashes(lines, stalls);
           movingPaths = [...underLayer.querySelectorAll('.flowDashes.moving')];
+          stalledPaths = [...underLayer.querySelectorAll('.flowDashes.stalled')];
         }
         lines.forEach((line, i) =>
           movingPaths[i].style.setProperty(
@@ -510,6 +523,13 @@ const flowRepresentation = (() => {
             dashOffset(line, seconds).toFixed(1)
           )
         );
+        // pressing toward the dead end (forward, or back for one at the start) and back
+        const shake = spheres.shakeDistance * Math.sin(seconds * spheres.shakeSpeed);
+        for (const path of stalledPaths)
+          path.style.setProperty(
+            'stroke-dashoffset',
+            (path.classList.contains('atStart') ? shake : -shake).toFixed(2)
+          );
       } else {
         if (underLayer !== overLayer) underLayer.innerHTML = '';
         overLayer.innerHTML = drawSpheres(lines, stalls, seconds);

@@ -24,6 +24,8 @@
      collapsed       whether the panel is collapsed at first
      minWidth        the narrowest the panel opens, in pixels
      maxWidth        the widest the panel opens, in pixels
+     areaMinWidth    the narrowest the area is kept, in pixels: the panel opens no wider than the
+                     container leaves beside it (in whole columns), so the area never disappears
      collapsedWidth  the panel's width while collapsed, in pixels
      collapseBelow   a drag to a width under this many pixels collapses the panel
      splitterWidth   the splitter's width, in pixels (it takes presses a little beyond)
@@ -39,8 +41,8 @@
    returns:
      element         the splitter
      setWidth(pixels)       opens the panel at the whole columns nearest this width (kept between
-                            minWidth and maxWidth)
-     setColumns(count)      opens the panel at the width of this many columns
+                            minWidth and the widest it opens)
+     setColumns(count)      opens the panel at the width of this many columns (as many as fit)
      setCollapsed(collapsed)  collapses or opens the panel
      setSide(side)          puts the panel on 'left' or 'right'; returns the pixels the area moved
                             sideways on the screen (so the host can keep its content in place)
@@ -69,6 +71,7 @@ const sidePanel = (() => {
       'width',
       'minWidth',
       'maxWidth',
+      'areaMinWidth',
       'collapsedWidth',
       'collapseBelow',
       'splitterWidth'
@@ -99,11 +102,21 @@ const sidePanel = (() => {
     container.style.setProperty('--sidePanel-line', options.colors.line);
     container.style.setProperty('--sidePanel-active', options.colors.active);
 
-    const clamp = width => Math.min(options.maxWidth, Math.max(options.minWidth, width));
+    // the widest the panel opens: maxWidth, leaving the area at least areaMinWidth
+    const widest = () =>
+      Math.min(
+        options.maxWidth,
+        container.clientWidth - options.splitterWidth - options.areaMinWidth
+      );
+    const clamp = width => Math.max(options.minWidth, Math.min(widest(), width));
     const columnsIn = width =>
       Math.max(1, Math.round((width - options.edgeWidth()) / options.columnWidth()));
+    // the most whole columns that fit in the widest panel (one at least)
+    const mostColumns = () =>
+      Math.max(1, Math.floor((widest() - options.edgeWidth() - 1) / options.columnWidth()));
     // a pixel to spare: a panel short by a fraction of a pixel would fit a column less
-    const widthFor = count => clamp(count * options.columnWidth() + options.edgeWidth() + 1);
+    const widthFor = count =>
+      clamp(Math.min(count, mostColumns()) * options.columnWidth() + options.edgeWidth() + 1);
     let side = options.side,
       openWidth = widthFor(columnsIn(clamp(options.width))),
       collapsed = options.collapsed;
@@ -134,7 +147,7 @@ const sidePanel = (() => {
       options.onResize(openWidth, collapsed);
     }
     show();
-    // zooming the page resizes the window: the columns are fitted again
+    // zooming the page or a narrower window: the columns are fitted again, as many as fit
     window.addEventListener('resize', () => {
       if (!collapsed) change(widthFor(columnsIn(openWidth)), false);
     });

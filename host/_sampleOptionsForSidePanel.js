@@ -25,6 +25,7 @@ const sampleSidePanel = sidePanel.create({
   collapsed: false,
   minWidth: 60,
   maxWidth: 480,
+  areaMinWidth: 160,
   collapsedWidth: 46,
   collapseBelow: 56,
   splitterWidth: 2,

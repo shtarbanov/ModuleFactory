@@ -31,6 +31,8 @@
                    shakeDistance   how far a sphere with nowhere to go moves each way
                    shakeSpeed      how fast it shakes (radians a second)
                    firstDistance   how far from a dead end its nearest sphere sits
+                   opacity         how solid a sphere and its ring are, from 0 (unseen) to 1
+                                   (solid): below 1 the line under it shows through
      coloredLines   the colored lines' look:
                    width           the colored lines' width
                    palest          how much of the color a line at the normal pressure (level 1)
@@ -87,7 +89,8 @@ const flowRepresentation = (() => {
     'fastest',
     'shakeDistance',
     'shakeSpeed',
-    'firstDistance'
+    'firstDistance',
+    'opacity'
   ];
 
   /* Where the shaking spheres sit on lines under pressure with no flow, worked out for all of them
@@ -214,6 +217,7 @@ const flowRepresentation = (() => {
     for (const key of SPHERE_SETTINGS)
       if (!(options.spheres && Number.isFinite(options.spheres[key]) && options.spheres[key] >= 0))
         needs('spheres.' + key + ', a number');
+    if (!(options.spheres.opacity <= 1)) needs('spheres.opacity, from 0 to 1');
     for (const key of COLORED_LINE_SETTINGS)
       if (!(
         options.coloredLines &&
@@ -239,6 +243,7 @@ const flowRepresentation = (() => {
       suction: options.colors.suction,
       background: options.colors.background,
       ringWidth: options.ringWidth,
+      sphereOpacity: String(spheres.opacity),
       lineWidth: coloredLines.width + 'px',
       dash: coloredLines.dash + 'px'
     }))

@@ -51,7 +51,8 @@ const sampleFlow = flowRepresentation.create({
     fastest: 3,
     shakeDistance: 1.5,
     shakeSpeed: 30,
-    firstDistance: 4
+    firstDistance: 4,
+    opacity: 0.8
   },
   coloredLines: {
     width: 4,

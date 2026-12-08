@@ -33,6 +33,7 @@ const moduleRecorder = (() => {
     'inlineTextEdit',
     'keyboardShortcuts',
     'fieldForm',
+    'flowRepresentation',
     'demoPlayer'
   ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
 

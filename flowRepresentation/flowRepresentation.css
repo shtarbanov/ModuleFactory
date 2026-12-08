@@ -1,0 +1,14 @@
+/* Flow representation (flowRepresentation.js): the balls, in the pressure color, or the suction
+   color on the suction side, each with a ring round it. Its colors and ring width are the host's,
+   set by the script. */
+.flowRepresentation circle {
+  fill: var(--flowRepresentation-pressure);
+  stroke: var(--flowRepresentation-ring);
+  stroke-width: var(--flowRepresentation-ringWidth);
+  /* The ring goes round the ball, outside it, so the ball keeps its size. */
+  paint-order: stroke;
+  pointer-events: none;
+}
+.flowRepresentation circle.suction {
+  fill: var(--flowRepresentation-suction);
+}

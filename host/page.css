@@ -341,3 +341,16 @@ body.loading {
   opacity: 0.4;
   cursor: default;
 }
+/* the sample flow representation: lines in a drawing, the flow drawn over them */
+.sampleFlowDrawing {
+  display: block;
+  width: 300px;
+  height: 160px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sampleFlowLines path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+}

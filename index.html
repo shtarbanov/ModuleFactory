@@ -8,7 +8,8 @@
      message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), fileDrop/ (opening or dropping a file), iconToolbar/ (a bar of icon buttons from a table), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
      inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
-     from keys, from one table), fieldForm/ (a form of rows: settings and properties) and
+     from keys, from one table), fieldForm/ (a form of rows: settings and properties),
+     flowRepresentation/ (a fluid's flow shown on lines, as moving balls) and
      demoPlayer/ (the help
      demos' player). Each module's main script says how a page uses it. host/ is a bare page that
      puts them together to try them, with the Module Inspector (host/moduleInspector/) holding
@@ -33,6 +34,7 @@
     <link rel="stylesheet" href="tooltips/tooltips.css" />
     <link rel="stylesheet" href="toastMessage/toastMessage.css" />
     <link rel="stylesheet" href="idleTimeout/idleTimeout.css" />
+    <link rel="stylesheet" href="flowRepresentation/flowRepresentation.css" />
     <link rel="stylesheet" href="cardGallery/cardGallery.css" />
     <link rel="stylesheet" href="fileDrop/fileDrop.css" />
     <link rel="stylesheet" href="iconToolbar/iconToolbar.css" />
@@ -139,6 +141,19 @@
             ></svg>
             <p class="sampleOutput" id="inlineTextEditOutput"></p>
           </section>
+          <section class="sample" id="flowRepresentationSample">
+            <h2>flowRepresentation</h2>
+            <svg
+              class="sampleFlowDrawing"
+              id="sampleFlowDrawing"
+              aria-label="Sample lines with the flow shown on them"
+            ></svg>
+            <div class="sampleRow">
+              <button id="startSampleFlow">Start</button>
+              <button id="stopSampleFlow">Stop</button>
+            </div>
+            <p class="sampleOutput" id="flowRepresentationOutput"></p>
+          </section>
           <section class="sample sampleFieldForm" id="fieldFormSample">
             <h2>fieldForm</h2>
             <p class="sampleOutput" id="fieldFormOutput"></p>
@@ -224,6 +239,7 @@
     <script src="inlineTextEdit/inlineTextEdit.js"></script>
     <script src="keyboardShortcuts/keyboardShortcuts.js"></script>
     <script src="fieldForm/fieldForm.js"></script>
+    <script src="flowRepresentation/flowRepresentation.js"></script>
     <script src="demoPlayer/demoPlayer.js"></script>
     <script src="host/moduleInspector/moduleRecorder.js"></script>
     <script src="host/sampleComponentTypes.js"></script>

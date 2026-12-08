@@ -47,6 +47,7 @@ const moduleSwitches = (() => {
     { name: 'boxSelection' },
     { name: 'keyboardShortcuts' },
     { name: 'fieldForm' },
+    { name: 'flowRepresentation' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -131,6 +132,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleFieldsForFieldForm.js',
       modules: ['fieldForm'],
       elements: ['fieldFormSample']
+    },
+    {
+      script: 'host/_sampleOptionsForFlowRepresentation.js',
+      modules: ['flowRepresentation'],
+      elements: ['flowRepresentationSample']
     },
     {
       script: 'host/_sampleOptionsForInlineTextEdit.js',

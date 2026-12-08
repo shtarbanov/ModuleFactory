@@ -1,0 +1,67 @@
+/* A sample flow representation (flowRepresentation/): a few lines in a drawing, with the flow shown
+   on them while Start has been pressed: one pump's flow splitting in two (the balls slow down
+   after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
+   line closed at its end, where the balls stay and shake. The page runs the frames; the module
+   only draws each one. */
+const SAMPLE_FLOW_LINES = [
+  { start: { x: 20, y: 30 }, end: { x: 150, y: 30 }, flow: 1, pressureLevel: 1, suction: false },
+  { start: { x: 150, y: 30 }, end: { x: 280, y: 30 }, flow: 0.5, pressureLevel: 1, suction: false },
+  { start: { x: 150, y: 30 }, end: { x: 150, y: 90 }, flow: 0.5, pressureLevel: 2, suction: false },
+  { start: { x: 20, y: 90 }, end: { x: 110, y: 90 }, flow: 1, pressureLevel: 1, suction: true }
+].map(line => ({
+  ...line,
+  len: Math.hypot(line.end.x - line.start.x, line.end.y - line.start.y),
+  // the pieces after the split go on from where the first one ends
+  startOffset: line.start.x === 150 ? 130 : 0
+}));
+// the closed line, from (190, 140) to its dead end at (280, 140): balls every 16, from the end back
+const SAMPLE_FLOW_STALLS = [4, 20, 36, 52, 68, 84].map(back => ({
+  x: 280 - back,
+  y: 140,
+  dx: 1,
+  dy: 0,
+  pressureLevel: 2.5,
+  suction: false
+}));
+$('sampleFlowDrawing').innerHTML =
+  '<g class="sampleFlowLines">' +
+  SAMPLE_FLOW_LINES.map(
+    line =>
+      '<path d="M' + line.start.x + ' ' + line.start.y + 'L' + line.end.x + ' ' + line.end.y + '"/>'
+  ).join('') +
+  '<path d="M190 140H280M280 132V148"/></g><g id="sampleFlowLayer"></g>';
+
+const sampleFlow = flowRepresentation.create({
+  layer: $('sampleFlowLayer'),
+  look: 'balls',
+  balls: {
+    spacing: 16,
+    radius: 2.6,
+    growthPerLevel: 0.4,
+    largest: 2,
+    speed: 45,
+    slowest: 0.3,
+    fastest: 3,
+    shakeDistance: 1.5,
+    shakeSpeed: 30
+  },
+  colors: { pressure: '#e2553f', suction: '#3d8fd8', ring: 'var(--bg)' },
+  ringWidth: '0'
+});
+
+let sampleFlowFrame = 0,
+  sampleFlowStart = 0;
+function drawSampleFlow(time) {
+  sampleFlow.draw(SAMPLE_FLOW_LINES, SAMPLE_FLOW_STALLS, (time - sampleFlowStart) / 1000);
+  sampleFlowFrame = requestAnimationFrame(drawSampleFlow);
+}
+function runSampleFlow(on) {
+  cancelAnimationFrame(sampleFlowFrame);
+  if (on) {
+    sampleFlowStart = performance.now();
+    sampleFlowFrame = requestAnimationFrame(drawSampleFlow);
+  } else sampleFlow.clear();
+  $('flowRepresentationOutput').textContent = on ? 'Flowing' : 'Stopped: the flow is cleared';
+}
+$('startSampleFlow').addEventListener('click', () => runSampleFlow(true));
+$('stopSampleFlow').addEventListener('click', () => runSampleFlow(false));

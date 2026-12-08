@@ -51,7 +51,7 @@ const iconToolbar = (() => {
   // the least space between items, as a part of the full space, before the buttons shrink
   const LEAST_SPACING = 0.25;
   // an icon is this part of the button the host asked for, and at most ICON_MOST of a shrunk one
-  const ICON_PART = 0.5,
+  const ICON_PART = 0.62,
     ICON_MOST = 0.75;
 
   function checkItem(item, needs, where) {

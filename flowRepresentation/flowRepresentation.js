@@ -3,7 +3,7 @@
    that time, clear() takes it away. It knows nothing of where the flow comes from: the page says
    where fluid runs, how much and under what pressure, and calls draw for each frame. It has two
    looks, chosen with look (and setLook):
-     balls          balls run along each line, faster where more flows and bigger where the
+     spheres          spheres run along each line, faster where more flows and bigger where the
                     pressure is higher; where the flow has nowhere to go they stay and shake,
                     pressing toward the dead end
      coloredLines   each line is colored by its pressure, from pale to deep, with arrows inside it
@@ -14,23 +14,23 @@
    nothing of the page and takes everything as inputs, with no defaults.
 
    options:
-     overLayer   the SVG group the balls are drawn in, over the drawing (its content is replaced
+     overLayer   the SVG group the spheres are drawn in, over the drawing (its content is replaced
                  at each frame)
      underLayer  the SVG group the colored lines are drawn in: over the drawing's lines but under
                  its symbols, so their outlines stay on top; may be overLayer
-     look        how the flow is shown first: 'balls' or 'coloredLines'
-     balls       the balls' look:
-                   spacing         distance between balls along a line
-                   radius          a ball's radius at the normal pressure (pressure level 1)
-                   growthPerLevel  how much bigger a ball is for each pressure level above 1, as a
+     look        how the flow is shown first: 'spheres' or 'coloredLines'
+     spheres       the spheres' look:
+                   spacing         distance between spheres along a line
+                   radius          a sphere's radius at the normal pressure (pressure level 1)
+                   growthPerLevel  how much bigger a sphere is for each pressure level above 1, as a
                                    share of its radius (0.4: 40% bigger at level 2)
-                   largest         the most a ball grows, as a multiple of its radius
-                   speed           distance a ball runs in a second at a flow of 1
-                   slowest         the slowest a ball runs, as a multiple of speed
-                   fastest         the fastest a ball runs, as a multiple of speed
-                   shakeDistance   how far a ball with nowhere to go moves each way
+                   largest         the most a sphere grows, as a multiple of its radius
+                   speed           distance a sphere runs in a second at a flow of 1
+                   slowest         the slowest a sphere runs, as a multiple of speed
+                   fastest         the fastest a sphere runs, as a multiple of speed
+                   shakeDistance   how far a sphere with nowhere to go moves each way
                    shakeSpeed      how fast it shakes (radians a second)
-                   firstDistance   how far from a dead end its nearest ball sits
+                   firstDistance   how far from a dead end its nearest sphere sits
      coloredLines   the colored lines' look:
                    width           the colored lines' width
                    palest          how much of the color a line at the normal pressure (level 1)
@@ -41,34 +41,34 @@
                    dash            the length of the dashes of a line with nowhere to go
                    deadEndSize     the length of the bar across a dead end
      colors      pressure (pushed along), suction (drawn along), background (the color under the
-                 flow: the balls' ring and the pale end of the colored lines); any CSS colors
-     ringWidth   the width of the ring round each ball, in the background color, setting it apart
+                 flow: the spheres' ring and the pale end of the colored lines); any CSS colors
+     ringWidth   the width of the ring round each sphere, in the background color, setting it apart
                  from the lines; a CSS length ('0' for none)
    returns:
      draw(lines, stalls, seconds)  draws the flow at this time (seconds since the flow started):
                  lines   pieces of line the fluid runs along, each { start, end, len, startOffset,
                          flow, pressureLevel, suction }: start and end points { x, y }, len the
                          piece's length, startOffset how far along its whole path the piece
-                         starts (so the balls run on unbroken from one piece to the next), flow
+                         starts (so the spheres run on unbroken from one piece to the next), flow
                          how much runs (1 for one source), pressureLevel 1 or more, suction true
                          on the suction side
                  stalls  lines where the fluid presses with nowhere to go, each { points,
                          pressureLevel, suction, atStart, noEnd }: points the line's corners
                          { x, y }, its dead end the last one, or the first when atStart; noEnd
-                         true for a line with none. Balls are laid back from each dead end,
+                         true for a line with none. Spheres are laid back from each dead end,
                          evenly spaced over every stalled line together, through corners and
                          junctions, each pressing toward its own dead end (worked out once for
                          each stalls list)
      clear()     takes the flow away
-     setLook(look)  shows the flow with this look from the next draw: 'balls' or 'coloredLines'
+     setLook(look)  shows the flow with this look from the next draw: 'spheres' or 'coloredLines'
      look()      the look it shows
-     stallBallPlaces(stalls)  where the balls sit on these stalled lines, before shaking, each
+     stallSpherePlaces(stalls)  where the spheres sit on these stalled lines, before shaking, each
                  { x, y, dx, dy, pressureLevel, suction }: (dx, dy) the direction, of length 1,
                  toward its dead end
    Every input is required: a missing one is an error naming it.
    Its stylesheet is flowRepresentation/flowRepresentation.css. */
 const flowRepresentation = (() => {
-  const LOOKS = ['balls', 'coloredLines'];
+  const LOOKS = ['spheres', 'coloredLines'];
   const COLORED_LINE_SETTINGS = [
     'width',
     'palest',
@@ -77,7 +77,7 @@ const flowRepresentation = (() => {
     'dash',
     'deadEndSize'
   ];
-  const BALL_SETTINGS = [
+  const SPHERE_SETTINGS = [
     'spacing',
     'radius',
     'growthPerLevel',
@@ -90,18 +90,18 @@ const flowRepresentation = (() => {
     'firstDistance'
   ];
 
-  /* Where the shaking balls sit on lines under pressure with no flow, worked out for all of them
+  /* Where the shaking spheres sit on lines under pressure with no flow, worked out for all of them
      together, so they are evenly spaced however those lines were split up: from each dead end the
-     balls are laid back along the lines every `spacing` (the first `firstDistance` from the dead
-     end), on through corners and junctions, each line only once. Each ball shakes along its line
+     spheres are laid back along the lines every `spacing` (the first `firstDistance` from the dead
+     end), on through corners and junctions, each line only once. Each sphere shakes along its line
      toward the dead end it was laid from: { x, y, dx, dy, pressureLevel, suction }. */
-  function layStallBalls(stalled, spacing, firstDistance) {
+  function layStallSpheres(stalled, spacing, firstDistance) {
     const key = q => q.x.toFixed(1) + ',' + q.y.toFixed(1),
       cornersByKey = new Map();
     for (const p of stalled) for (const q of p.points) cornersByKey.set(key(q), q);
     // The lines cut into pieces at every corner of any of them, each once:
     // { fromPoint, toPoint, fromKey, toKey (the points' keys), pressureLevel,
-    // suction, done (balls laid) }.
+    // suction, done (spheres laid) }.
     const pieces = new Map(),
       piecesAt = new Map(); // point key -> pieces touching it
     for (const p of stalled)
@@ -151,16 +151,16 @@ const flowRepresentation = (() => {
           piece.suction = piece.suction && !!p.suction; // red wins where red and blue meet
         }
       }
-    // Dead ends to lay balls back from; then any loose end left over.
+    // Dead ends to lay spheres back from; then any loose end left over.
     const starts = [];
     for (const p of stalled)
       if (!p.noEnd && p.points.length > 1)
         starts.push(key(p.atStart ? p.points[0] : p.points.at(-1)));
-    const balls = [],
-      near = q => balls.some(b => Math.hypot(b.x - q.x, b.y - q.y) < spacing * 0.55),
-      junctions = []; // [point key, distance to the next ball] where a walk stopped
+    const spheres = [],
+      near = q => spheres.some(b => Math.hypot(b.x - q.x, b.y - q.y) < spacing * 0.55),
+      junctions = []; // [point key, distance to the next sphere] where a walk stopped
     // Walks from point key startKey over pieces not yet laid, stopping at junctions (a
-    // splitter), so each branch's balls press toward that branch's own dead end.
+    // splitter), so each branch's spheres press toward that branch's own dead end.
     const walk = (startKey, startDistance) => {
       const stack = [[startKey, startDistance]];
       while (stack.length) {
@@ -179,7 +179,7 @@ const flowRepresentation = (() => {
           for (; d < L - 1e-6; d += spacing) {
             const q = { x: a.x + ux * d, y: a.y + uy * d };
             if (!near(q))
-              balls.push({
+              spheres.push({
                 ...q,
                 dx: -ux,
                 dy: -uy,
@@ -201,7 +201,7 @@ const flowRepresentation = (() => {
         walk(pointKey, firstDistance);
         while (junctions.length) walk(...junctions.shift());
       }
-    return balls;
+    return spheres;
   }
 
   function checkInputs(options) {
@@ -211,9 +211,9 @@ const flowRepresentation = (() => {
     for (const key of ['overLayer', 'underLayer'])
       if (!(options[key] instanceof SVGGElement)) needs(key + ', an SVG group');
     if (!LOOKS.includes(options.look)) needs('look, one of ' + LOOKS.join(', '));
-    for (const key of BALL_SETTINGS)
-      if (!(options.balls && Number.isFinite(options.balls[key]) && options.balls[key] >= 0))
-        needs('balls.' + key + ', a number');
+    for (const key of SPHERE_SETTINGS)
+      if (!(options.spheres && Number.isFinite(options.spheres[key]) && options.spheres[key] >= 0))
+        needs('spheres.' + key + ', a number');
     for (const key of COLORED_LINE_SETTINGS)
       if (!(
         options.coloredLines &&
@@ -228,7 +228,7 @@ const flowRepresentation = (() => {
 
   function create(options) {
     checkInputs(options);
-    const { overLayer, underLayer, balls, coloredLines } = options;
+    const { overLayer, underLayer, spheres, coloredLines } = options;
     // an arrow's half width (the line's) and its length
     const arrowHalfWidth = coloredLines.width / 2,
       arrowLength = coloredLines.width * 1.3;
@@ -245,13 +245,13 @@ const flowRepresentation = (() => {
       for (const layer of [overLayer, underLayer])
         layer.style.setProperty('--flowRepresentation-' + name, value);
 
-    // a ball's radius at this pressure level
-    const ballRadius = pressureLevel =>
+    // a sphere's radius at this pressure level
+    const sphereRadius = pressureLevel =>
       (
-        balls.radius *
-        Math.min(balls.largest, 1 + balls.growthPerLevel * ((pressureLevel || 1) - 1))
+        spheres.radius *
+        Math.min(spheres.largest, 1 + spheres.growthPerLevel * ((pressureLevel || 1) - 1))
       ).toFixed(2);
-    const ball = (x, y, pressureLevel, suction) =>
+    const sphere = (x, y, pressureLevel, suction) =>
       '<circle' +
       (suction ? ' class="suction"' : '') +
       ' cx="' +
@@ -259,13 +259,13 @@ const flowRepresentation = (() => {
       '" cy="' +
       y.toFixed(1) +
       '" r="' +
-      ballRadius(pressureLevel) +
+      sphereRadius(pressureLevel) +
       '"/>';
 
-    /* The balls along one piece of line: evenly spaced, run on by how much flows. */
-    function lineBalls(line, seconds) {
-      const speed = balls.speed * Math.min(balls.fastest, Math.max(balls.slowest, line.flow)),
-        spacing = balls.spacing,
+    /* The spheres along one piece of line: evenly spaced, run on by how much flows. */
+    function lineSpheres(line, seconds) {
+      const speed = spheres.speed * Math.min(spheres.fastest, Math.max(spheres.slowest, line.flow)),
+        spacing = spheres.spacing,
         phase = (seconds * speed) % spacing;
       let markup = '';
       for (
@@ -274,7 +274,7 @@ const flowRepresentation = (() => {
         d += spacing
       ) {
         const f = d / line.len;
-        markup += ball(
+        markup += sphere(
           line.start.x + (line.end.x - line.start.x) * f,
           line.start.y + (line.end.y - line.start.y) * f,
           line.pressureLevel,
@@ -284,21 +284,21 @@ const flowRepresentation = (() => {
       return markup;
     }
 
-    // the balls laid on each stalls list, kept while the list is drawn again
+    // the spheres laid on each stalls list, kept while the list is drawn again
     const laidStalls = new WeakMap();
-    function stallBallPlaces(stalls) {
+    function stallSpherePlaces(stalls) {
       if (!laidStalls.has(stalls))
-        laidStalls.set(stalls, layStallBalls(stalls, balls.spacing, balls.firstDistance));
+        laidStalls.set(stalls, layStallSpheres(stalls, spheres.spacing, spheres.firstDistance));
       return laidStalls.get(stalls);
     }
 
-    function drawBalls(lines, stalls, seconds) {
+    function drawSpheres(lines, stalls, seconds) {
       let markup = '';
-      for (const line of lines) markup += lineBalls(line, seconds);
+      for (const line of lines) markup += lineSpheres(line, seconds);
       // all together, each pressing toward its dead end and back
-      const shake = balls.shakeDistance * Math.sin(seconds * balls.shakeSpeed);
-      for (const stall of stallBallPlaces(stalls))
-        markup += ball(
+      const shake = spheres.shakeDistance * Math.sin(seconds * spheres.shakeSpeed);
+      for (const stall of stallSpherePlaces(stalls))
+        markup += sphere(
           stall.x + stall.dx * shake,
           stall.y + stall.dy * shake,
           stall.pressureLevel,
@@ -431,7 +431,7 @@ const flowRepresentation = (() => {
         underLayer.innerHTML = drawColoredLines(lines, stalls);
       } else {
         if (underLayer !== overLayer) underLayer.innerHTML = '';
-        overLayer.innerHTML = drawBalls(lines, stalls, seconds);
+        overLayer.innerHTML = drawSpheres(lines, stalls, seconds);
       }
       drawn = { look, lines, stalls };
     }
@@ -445,7 +445,7 @@ const flowRepresentation = (() => {
       look = newLook;
     }
 
-    return { draw, clear, setLook, look: () => look, stallBallPlaces };
+    return { draw, clear, setLook, look: () => look, stallSpherePlaces };
   }
 
   return { create };

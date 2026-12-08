@@ -1,7 +1,7 @@
 /* A sample flow representation (flowRepresentation/): a few lines in a drawing, with the flow shown
-   on them while Start has been pressed: one pump's flow splitting in two (the balls slow down
+   on them while Start has been pressed: one pump's flow splitting in two (the spheres slow down
    after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
-   line closed at its end, where the balls stay and shake. Balls and Colored lines choose the look
+   line closed at its end, where the spheres stay and shake. Spheres and Colored lines choose the look
    (colored by pressure, with arrows; the closed line dashed, with a bar at its dead end). The page
    runs the frames; the module only draws each one. */
 const SAMPLE_FLOW_LINES = [
@@ -40,8 +40,8 @@ $('sampleFlowDrawing').innerHTML =
 const sampleFlow = flowRepresentation.create({
   overLayer: $('sampleFlowLayer'),
   underLayer: $('sampleFlowLayer'),
-  look: 'balls',
-  balls: {
+  look: 'spheres',
+  spheres: {
     spacing: 16,
     radius: 2.6,
     growthPerLevel: 0.4,

@@ -92,7 +92,7 @@ sampleFieldForm.show([
           { value: 88, title: 'L' }
         ]
       },
-      { name: 'balls', kind: 'toggle', title: 'Show flow balls', place: 'beside', value: true }
+      { name: 'spheres', kind: 'toggle', title: 'Show flow spheres', place: 'beside', value: true }
     ]
   },
   {

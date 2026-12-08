@@ -55,9 +55,15 @@
   background: var(--tilePanel-tile-background);
   color: var(--tilePanel-text);
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y; /* a finger moved up or down scrolls; the script takes the rest */
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* a tile a finger holds, ready to be dragged */
+.tilePanelTile.held {
+  border-color: var(--tilePanel-accent);
+  transform: scale(1.06);
 }
 .tilePanelTile svg {
   width: calc(var(--tilePanel-tile-size) * 0.8);

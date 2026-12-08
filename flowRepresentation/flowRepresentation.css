@@ -27,7 +27,7 @@
   stroke-linecap: butt; /* round ends would fill the gaps */
 }
 .flowRepresentation .flowArrow {
-  stroke-width: var(--flowRepresentation-arrowWidth);
+  stroke: none;
 }
 .flowRepresentation .flowDeadEnd {
   stroke-width: 2;

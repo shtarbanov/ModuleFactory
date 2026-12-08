@@ -52,7 +52,7 @@ const sampleFlow = flowRepresentation.create({
     firstDistance: 4
   },
   coloredLines: {
-    width: 7,
+    width: 4,
     palest: 0.35,
     deepestLevel: 3,
     arrowSpacing: 40,

@@ -33,8 +33,8 @@
                    palest          how much of the color a line at the normal pressure (level 1)
                                    has, the rest the background (0.35: 35%)
                    deepestLevel    the pressure level colored fully, and every level above it
-                   arrowSpacing    distance between arrows along a line (each arrow fits inside
-                                   the line, its size and stroke following the line's width)
+                   arrowSpacing    distance between arrows along a line (each arrow, a
+                                   triangle, fits inside the line: as wide as it, a little longer)
                    dash            the length of the dashes of a line with nowhere to go
                    deadEndSize     the length of the bar across a dead end
      colors      pressure (pushed along), suction (drawn along), background (the color under the
@@ -225,9 +225,9 @@ const flowRepresentation = (() => {
   function create(options) {
     checkInputs(options);
     const { layer, balls, coloredLines } = options;
-    // an arrow's stroke, and how far its arms reach from the line's middle: inside the line
-    const arrowStroke = coloredLines.width / 4,
-      arrowReach = coloredLines.width / 2 - arrowStroke / 2;
+    // an arrow's half width (the line's) and its length
+    const arrowHalfWidth = coloredLines.width / 2,
+      arrowLength = coloredLines.width * 1.3;
     let look = options.look;
     layer.classList.add('flowRepresentation');
     for (const [name, value] of Object.entries({
@@ -236,7 +236,6 @@ const flowRepresentation = (() => {
       background: options.colors.background,
       ringWidth: options.ringWidth,
       lineWidth: coloredLines.width + 'px',
-      arrowWidth: arrowStroke + 'px',
       dash: coloredLines.dash + 'px'
     }))
       layer.style.setProperty('--flowRepresentation-' + name, value);
@@ -331,23 +330,22 @@ const flowRepresentation = (() => {
        on a deep one. */
     const arrowColor = (pressureLevel, suction) =>
       lineShare(pressureLevel) < 65 ? colorName(suction) : 'var(--flowRepresentation-background)';
-    /* An arrow (a chevron) at q pointing along (ux, uy), its tip half its length ahead of q,
-       inside the line: its arms reach out arrowReach from the middle, so with its stroke (round
-       ends) it stays within the line's width. */
+    /* An arrow (a filled triangle) at q pointing along (ux, uy), centered on q, inside the line:
+       as wide as the line and a little longer. */
     function arrow(q, ux, uy, color) {
-      const reach = arrowReach,
-        tip = { x: q.x + (ux * reach) / 2, y: q.y + (uy * reach) / 2 },
-        back = { x: tip.x - ux * reach, y: tip.y - uy * reach };
+      const half = arrowHalfWidth,
+        tip = { x: q.x + (ux * arrowLength) / 2, y: q.y + (uy * arrowLength) / 2 },
+        back = { x: q.x - (ux * arrowLength) / 2, y: q.y - (uy * arrowLength) / 2 };
       return (
         '<path class="flowArrow" d="M' +
-        point({ x: back.x - uy * reach, y: back.y + ux * reach }) +
+        point({ x: back.x - uy * half, y: back.y + ux * half }) +
         'L' +
         point(tip) +
         'L' +
-        point({ x: back.x + uy * reach, y: back.y - ux * reach }) +
-        '"' +
-        strokeStyle(color) +
-        '/>'
+        point({ x: back.x + uy * half, y: back.y - ux * half }) +
+        'Z" style="fill:' +
+        color +
+        '"/>'
       );
     }
     /* The arrows along one piece of line: every arrowSpacing along its whole path (startOffset),
@@ -355,7 +353,7 @@ const flowRepresentation = (() => {
        middle if it has room. */
     function lineArrows(line) {
       const spacing = coloredLines.arrowSpacing,
-        size = arrowReach + arrowStroke,
+        half = arrowLength / 2,
         ux = (line.end.x - line.start.x) / line.len,
         uy = (line.end.y - line.start.y) / line.len,
         at = d => ({ x: line.start.x + ux * d, y: line.start.y + uy * d }),
@@ -365,8 +363,8 @@ const flowRepresentation = (() => {
         d < line.len;
         d += spacing
       )
-        if (d >= size && d <= line.len - size) places.push(d);
-      if (!places.length && line.len >= 3 * size) places.push(line.len / 2);
+        if (d >= half && d <= line.len - half) places.push(d);
+      if (!places.length && line.len >= 4 * half) places.push(line.len / 2);
       const color = arrowColor(line.pressureLevel, line.suction);
       return places.map(d => arrow(at(d), ux, uy, color)).join('');
     }

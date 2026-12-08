@@ -1,9 +1,10 @@
 /* Flow representation (flowRepresentation.js): the balls, in the pressure color, or the suction
-   color on the suction side, each with a ring round it. Its colors and ring width are the host's,
-   set by the script. */
+   color on the suction side, each with a ring round it; or the colored lines (dashed where the
+   fluid has nowhere to go), their arrows and dead-end bars. Its colors and sizes are the host's,
+   set by the script; each colored line's color is set on it. */
 .flowRepresentation circle {
   fill: var(--flowRepresentation-pressure);
-  stroke: var(--flowRepresentation-ring);
+  stroke: var(--flowRepresentation-background);
   stroke-width: var(--flowRepresentation-ringWidth);
   /* The ring goes round the ball, outside it, so the ball keeps its size. */
   paint-order: stroke;
@@ -11,4 +12,21 @@
 }
 .flowRepresentation circle.suction {
   fill: var(--flowRepresentation-suction);
+}
+.flowRepresentation path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.flowRepresentation .flowLine {
+  stroke-width: var(--flowRepresentation-lineWidth);
+}
+.flowRepresentation .flowLine.stalled {
+  stroke-dasharray: var(--flowRepresentation-dash) var(--flowRepresentation-dash);
+  stroke-linecap: butt; /* round ends would fill the gaps */
+}
+.flowRepresentation .flowArrow,
+.flowRepresentation .flowDeadEnd {
+  stroke-width: 2;
 }

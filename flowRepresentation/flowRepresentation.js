@@ -1,15 +1,21 @@
 /* Flow representation: the one thing a host page uses. flowRepresentation.create(options) shows a
    fluid's flow in an SVG group, one frame at a time: draw(lines, stalls, seconds) draws the flow at
    that time, clear() takes it away. It knows nothing of where the flow comes from: the page says
-   where fluid runs, how much and under what pressure, and calls draw for each frame. Its one look
-   so far is balls: balls run along each line, faster where more flows and bigger where the
-   pressure is higher, and where the flow has nowhere to go they stay and shake, pressing toward
-   the dead end; on the suction side they have their own color. Like every module it is a block: it
-   knows nothing of the page and takes everything as inputs, with no defaults.
+   where fluid runs, how much and under what pressure, and calls draw for each frame. It has two
+   looks, chosen with look (and setLook):
+     balls          balls run along each line, faster where more flows and bigger where the
+                    pressure is higher; where the flow has nowhere to go they stay and shake,
+                    pressing toward the dead end
+     coloredLines   each line is colored by its pressure, from pale to deep, with arrows along it
+                    pointing the way the fluid runs; where it has nowhere to go the line is dashed,
+                    with no arrows, and a bar marks the dead end. Nothing moves, so a still
+                    picture shows it all
+   On the suction side either look has its own color. Like every module it is a block: it knows
+   nothing of the page and takes everything as inputs, with no defaults.
 
    options:
      layer       the SVG group it draws in (its content is replaced at each frame)
-     look        how the flow is shown: 'balls'
+     look        how the flow is shown first: 'balls' or 'coloredLines'
      balls       the balls' look:
                    spacing         distance between balls along a line
                    radius          a ball's radius at the normal pressure (pressure level 1)
@@ -22,9 +28,19 @@
                    shakeDistance   how far a ball with nowhere to go moves each way
                    shakeSpeed      how fast it shakes (radians a second)
                    firstDistance   how far from a dead end its nearest ball sits
-     colors      pressure (balls pushed along), suction (balls drawn along), ring (round each
-                 ball, setting it apart from the lines); any CSS colors
-     ringWidth   the ring's width, a CSS length ('0' for none)
+     coloredLines   the colored lines' look:
+                   width           the colored lines' width
+                   palest          how much of the color a line at the normal pressure (level 1)
+                                   has, the rest the background (0.35: 35%)
+                   deepestLevel    the pressure level colored fully, and every level above it
+                   arrowSpacing    distance between arrows along a line
+                   arrowSize       the length of an arrow's arms
+                   dash            the length of the dashes of a line with nowhere to go
+                   deadEndSize     the length of the bar across a dead end
+     colors      pressure (pushed along), suction (drawn along), background (the color under the
+                 flow: the balls' ring and the pale end of the colored lines); any CSS colors
+     ringWidth   the width of the ring round each ball, in the background color, setting it apart
+                 from the lines; a CSS length ('0' for none)
    returns:
      draw(lines, stalls, seconds)  draws the flow at this time (seconds since the flow started):
                  lines   pieces of line the fluid runs along, each { start, end, len, startOffset,
@@ -41,13 +57,24 @@
                          junctions, each pressing toward its own dead end (worked out once for
                          each stalls list)
      clear()     takes the flow away
+     setLook(look)  shows the flow with this look from the next draw: 'balls' or 'coloredLines'
+     look()      the look it shows
      stallBallPlaces(stalls)  where the balls sit on these stalled lines, before shaking, each
                  { x, y, dx, dy, pressureLevel, suction }: (dx, dy) the direction, of length 1,
                  toward its dead end
    Every input is required: a missing one is an error naming it.
    Its stylesheet is flowRepresentation/flowRepresentation.css. */
 const flowRepresentation = (() => {
-  const LOOKS = ['balls'];
+  const LOOKS = ['balls', 'coloredLines'];
+  const COLORED_LINE_SETTINGS = [
+    'width',
+    'palest',
+    'deepestLevel',
+    'arrowSpacing',
+    'arrowSize',
+    'dash',
+    'deadEndSize'
+  ];
   const BALL_SETTINGS = [
     'spacing',
     'radius',
@@ -184,20 +211,30 @@ const flowRepresentation = (() => {
     for (const key of BALL_SETTINGS)
       if (!(options.balls && Number.isFinite(options.balls[key]) && options.balls[key] >= 0))
         needs('balls.' + key + ', a number');
-    for (const key of ['pressure', 'suction', 'ring'])
+    for (const key of COLORED_LINE_SETTINGS)
+      if (!(
+        options.coloredLines &&
+        Number.isFinite(options.coloredLines[key]) &&
+        options.coloredLines[key] >= 0
+      ))
+        needs('coloredLines.' + key + ', a number');
+    for (const key of ['pressure', 'suction', 'background'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     if (typeof options.ringWidth !== 'string') needs('ringWidth, a CSS length');
   }
 
   function create(options) {
     checkInputs(options);
-    const { layer, balls } = options;
+    const { layer, balls, coloredLines } = options;
+    let look = options.look;
     layer.classList.add('flowRepresentation');
     for (const [name, value] of Object.entries({
       pressure: options.colors.pressure,
       suction: options.colors.suction,
-      ring: options.colors.ring,
-      ringWidth: options.ringWidth
+      background: options.colors.background,
+      ringWidth: options.ringWidth,
+      lineWidth: coloredLines.width + 'px',
+      dash: coloredLines.dash + 'px'
     }))
       layer.style.setProperty('--flowRepresentation-' + name, value);
 
@@ -248,7 +285,7 @@ const flowRepresentation = (() => {
       return laidStalls.get(stalls);
     }
 
-    function draw(lines, stalls, seconds) {
+    function drawBalls(lines, stalls, seconds) {
       let markup = '';
       for (const line of lines) markup += lineBalls(line, seconds);
       // all together, each pressing toward its dead end and back
@@ -260,13 +297,134 @@ const flowRepresentation = (() => {
           stall.pressureLevel,
           stall.suction
         );
-      layer.innerHTML = markup;
+      return markup;
+    }
+
+    /* Colored lines: a line's color by its pressure, from palest at level 1 to full at
+       deepestLevel (in steps of 5%, so few colors are made), mixed with the background. */
+    const point = q => q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+    const colorName = suction =>
+      'var(--flowRepresentation-' + (suction ? 'suction' : 'pressure') + ')';
+    function lineColor(pressureLevel, suction) {
+      const deepness = Math.min(
+          1,
+          Math.max(0, ((pressureLevel || 1) - 1) / Math.max(1e-9, coloredLines.deepestLevel - 1))
+        ),
+        share = coloredLines.palest + (1 - coloredLines.palest) * deepness,
+        percent = Math.round(share * 20) * 5;
+      return (
+        'color-mix(in srgb, ' +
+        colorName(suction) +
+        ' ' +
+        percent +
+        '%, var(--flowRepresentation-background))'
+      );
+    }
+    const strokeStyle = color => ' style="stroke:' + color + '"';
+    /* An arrow (a chevron) at q pointing along (ux, uy), its tip half its size ahead of q. */
+    function arrow(q, ux, uy, suction) {
+      const size = coloredLines.arrowSize,
+        tip = { x: q.x + (ux * size) / 2, y: q.y + (uy * size) / 2 },
+        back = { x: tip.x - ux * size, y: tip.y - uy * size };
+      return (
+        '<path class="flowArrow" d="M' +
+        point({ x: back.x - uy * size, y: back.y + ux * size }) +
+        'L' +
+        point(tip) +
+        'L' +
+        point({ x: back.x + uy * size, y: back.y - ux * size }) +
+        '"' +
+        strokeStyle(colorName(suction)) +
+        '/>'
+      );
+    }
+    /* The arrows along one piece of line: every arrowSpacing along its whole path (startOffset),
+       so they keep their spacing from piece to piece; a piece too short for one gets one in its
+       middle if it has room. */
+    function lineArrows(line) {
+      const spacing = coloredLines.arrowSpacing,
+        size = coloredLines.arrowSize,
+        ux = (line.end.x - line.start.x) / line.len,
+        uy = (line.end.y - line.start.y) / line.len,
+        at = d => ({ x: line.start.x + ux * d, y: line.start.y + uy * d }),
+        places = [];
+      for (
+        let d = (((spacing / 2 - line.startOffset) % spacing) + spacing) % spacing;
+        d < line.len;
+        d += spacing
+      )
+        if (d >= size && d <= line.len - size) places.push(d);
+      if (!places.length && line.len >= 3 * size) places.push(line.len / 2);
+      return places.map(d => arrow(at(d), ux, uy, line.suction)).join('');
+    }
+    /* A bar across a stalled line's dead end. */
+    function deadEnd(stall) {
+      const points = stall.atStart ? [...stall.points].reverse() : stall.points,
+        end = points.at(-1),
+        before = points.at(-2),
+        length = Math.hypot(end.x - before.x, end.y - before.y);
+      if (length < 1e-6) return '';
+      const half = coloredLines.deadEndSize / 2,
+        nx = -(end.y - before.y) / length,
+        ny = (end.x - before.x) / length;
+      return (
+        '<path class="flowDeadEnd" d="M' +
+        point({ x: end.x + nx * half, y: end.y + ny * half }) +
+        'L' +
+        point({ x: end.x - nx * half, y: end.y - ny * half }) +
+        '"' +
+        strokeStyle(colorName(stall.suction)) +
+        '/>'
+      );
+    }
+    function drawColoredLines(lines, stalls) {
+      // the stalled lines under the moving ones, the higher pressure over the lower
+      const byLevel = [...stalls].sort((a, b) => a.pressureLevel - b.pressureLevel);
+      let markup = '';
+      for (const stall of byLevel)
+        if (stall.points.length > 1)
+          markup +=
+            '<path class="flowLine stalled" d="M' +
+            stall.points.map(point).join('L') +
+            '"' +
+            strokeStyle(lineColor(stall.pressureLevel, stall.suction)) +
+            '/>';
+      for (const line of lines)
+        markup +=
+          '<path class="flowLine" d="M' +
+          point(line.start) +
+          'L' +
+          point(line.end) +
+          '"' +
+          strokeStyle(lineColor(line.pressureLevel, line.suction)) +
+          '/>';
+      for (const line of lines) if (line.len > 0) markup += lineArrows(line);
+      for (const stall of byLevel)
+        if (!stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
+      return markup;
+    }
+
+    // what was drawn last, as colored lines do not move: drawn again only when it changes
+    let drawn = null;
+    function draw(lines, stalls, seconds) {
+      if (look === 'coloredLines') {
+        if (drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls)
+          return;
+        layer.innerHTML = drawColoredLines(lines, stalls);
+      } else layer.innerHTML = drawBalls(lines, stalls, seconds);
+      drawn = { look, lines, stalls };
     }
     function clear() {
       layer.innerHTML = '';
+      drawn = null;
+    }
+    function setLook(newLook) {
+      if (!LOOKS.includes(newLook))
+        throw new Error('A flow representation looks like one of ' + LOOKS.join(', '));
+      look = newLook;
     }
 
-    return { draw, clear, stallBallPlaces };
+    return { draw, clear, setLook, look: () => look, stallBallPlaces };
   }
 
   return { create };

@@ -354,3 +354,8 @@ body.loading {
   stroke: var(--text);
   stroke-width: 1.6;
 }
+/* the sample flow representation's look picker, in a row */
+.sampleFlowLook {
+  flex-direction: row;
+  align-self: flex-start;
+}

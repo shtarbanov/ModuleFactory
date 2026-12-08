@@ -1,8 +1,9 @@
 /* A sample flow representation (flowRepresentation/): a few lines in a drawing, with the flow shown
    on them while Start has been pressed: one pump's flow splitting in two (the balls slow down
    after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
-   line closed at its end, where the balls stay and shake. The page runs the frames; the module
-   only draws each one. */
+   line closed at its end, where the balls stay and shake. Balls and Colored lines choose the look
+   (colored by pressure, with arrows; the closed line dashed, with a bar at its dead end). The page
+   runs the frames; the module only draws each one. */
 const SAMPLE_FLOW_LINES = [
   { start: { x: 20, y: 30 }, end: { x: 150, y: 30 }, flow: 1, pressureLevel: 1, suction: false },
   { start: { x: 150, y: 30 }, end: { x: 280, y: 30 }, flow: 0.5, pressureLevel: 1, suction: false },
@@ -50,7 +51,16 @@ const sampleFlow = flowRepresentation.create({
     shakeSpeed: 30,
     firstDistance: 4
   },
-  colors: { pressure: '#e2553f', suction: '#3d8fd8', ring: 'var(--bg)' },
+  coloredLines: {
+    width: 4,
+    palest: 0.35,
+    deepestLevel: 3,
+    arrowSpacing: 40,
+    arrowSize: 4,
+    dash: 4,
+    deadEndSize: 12
+  },
+  colors: { pressure: '#e2553f', suction: '#3d8fd8', background: 'var(--bg)' },
   ringWidth: '0'
 });
 
@@ -68,5 +78,16 @@ function runSampleFlow(on) {
   } else sampleFlow.clear();
   $('flowRepresentationOutput').textContent = on ? 'Flowing' : 'Stopped: the flow is cleared';
 }
+const showSampleFlowLook = () => {
+  for (const button of $('sampleFlowLook').querySelectorAll('button'))
+    button.setAttribute('aria-pressed', String(button.dataset.look === sampleFlow.look()));
+};
+$('sampleFlowLook').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  sampleFlow.setLook(button.dataset.look);
+  showSampleFlowLook();
+});
+showSampleFlowLook();
 $('startSampleFlow').addEventListener('click', () => runSampleFlow(true));
 $('stopSampleFlow').addEventListener('click', () => runSampleFlow(false));

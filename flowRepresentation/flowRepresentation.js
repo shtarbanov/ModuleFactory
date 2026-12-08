@@ -11,8 +11,8 @@
                     to go the line is dashed, with no arrows, and a bar marks the dead end.
                     Nothing moves, so a still picture shows it all
      movingDashes   dashes slide along each line the way the fluid runs, faster where more flows,
-                    in the spheres' colors and as solid as they are; where it has nowhere to go
-                    they stay still, and a bar marks the dead end. Each frame only moves the dashes
+                    in the spheres' colors, fully solid; where it has nowhere to go they stay
+                    still, and a bar marks the dead end. Each frame only moves the dashes
    On the suction side every look has its own color. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults.
 
@@ -47,8 +47,7 @@
                    dash            the length of the dashes of a line with nowhere to go
                    deadEndSize     the length of the bar across a dead end (also for the moving
                                    dashes)
-     movingDashes   the moving dashes' look (their colors and how solid they are as the
-                 spheres'):
+     movingDashes   the moving dashes' look (in the spheres' colors, fully solid):
                    width           the dashes' width
                    dash            a dash's length
                    gap             the length of the gap between two dashes

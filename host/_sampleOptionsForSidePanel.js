@@ -1,6 +1,6 @@
 /* A sample side panel (sidePanel/): the page beside the sample tile panel
    (_sampleTilesForTilePanel.js), as the app holds its components panel beside the sheet. Drag the
-   line between them to snap the panel to whole columns of tiles, nearly shut to collapse it,
+   line between them to snap the panel to whole columns of tiles (one at least),
    double-click it to open or collapse it, or use its arrow keys; Left and Right in the sidePanel
    section move the panel to that side. A line there says what happened. With the tile panel off,
    the panel is empty. */
@@ -27,7 +27,6 @@ const sampleSidePanel = sidePanel.create({
   maxWidth: 480,
   areaMinWidth: 160,
   collapsedWidth: 46,
-  collapseBelow: 56,
   splitterWidth: 2,
   columnWidth: () => SAMPLE_TILE_SIZE + SAMPLE_TILE_GAP,
   // the tiles' padding and scroll bar, less the gap after the last column

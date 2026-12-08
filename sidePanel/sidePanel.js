@@ -1,9 +1,9 @@
 /* Side panel: the one thing a host page uses. sidePanel.create(options) puts a panel beside an
    area, on its left or right, with a splitter between them that sets the panel's width: dragging
-   it snaps the width to whole columns (of tiles, say), dragging it nearly shut collapses the panel
-   to a strip, and a double-click opens or collapses it. With the keyboard on the splitter, the
-   arrow pointing away from the panel widens it by a column and the other narrows it (past one
-   column it collapses); Enter or Space opens or collapses it. The panel keeps its columns while
+   it snaps the width to whole columns (of tiles, say), one at least, so it never hides them all,
+   and a double-click opens or collapses it to a strip. With the keyboard on the splitter, the
+   arrow pointing away from the panel widens it by a column and the other narrows it (down to one
+   column); Enter or Space opens or collapses it. The panel keeps its columns while
    collapsed, and opens with them again. Its width is worked out again whenever the window is
    resized (zooming the page resizes it too) and whenever it opens, as edgeWidth() may have
    changed meanwhile (a scroll bar is narrower or wider in the page's pixels when zoomed), so the
@@ -27,7 +27,6 @@
      areaMinWidth    the narrowest the area is kept, in pixels: the panel opens no wider than the
                      container leaves beside it (in whole columns), so the area never disappears
      collapsedWidth  the panel's width while collapsed, in pixels
-     collapseBelow   a drag to a width under this many pixels collapses the panel
      splitterWidth   the splitter's width, in pixels (it takes presses a little beyond)
      columnWidth()   the pixels one more column adds to the panel, read at each change
      edgeWidth()     the pixels of the panel beyond its columns (padding, a scroll bar), read at
@@ -73,7 +72,6 @@ const sidePanel = (() => {
       'maxWidth',
       'areaMinWidth',
       'collapsedWidth',
-      'collapseBelow',
       'splitterWidth'
     ])
       if (!(options[key] >= 0)) needs(key + ', in pixels');
@@ -164,8 +162,7 @@ const sidePanel = (() => {
       if (!drag) return;
       // measured from the edge of the container the panel is on
       const width = side === 'right' ? drag.right - event.clientX : event.clientX - drag.left;
-      if (width < options.collapseBelow) change(openWidth, true);
-      else change(widthFor(columnsIn(clamp(width))), false);
+      change(widthFor(columnsIn(clamp(width))), false);
     });
     const endDrag = () => {
       drag = null;
@@ -180,10 +177,7 @@ const sidePanel = (() => {
       if (event.key === wider)
         change(collapsed ? openWidth : widthFor(columnsIn(openWidth) + 1), false);
       else if (event.key === narrower) {
-        if (collapsed) return;
-        const count = columnsIn(openWidth);
-        if (count <= 1) change(openWidth, true);
-        else change(widthFor(count - 1), false);
+        if (!collapsed) change(widthFor(Math.max(1, columnsIn(openWidth) - 1)), false);
       } else if (event.key === 'Enter' || event.key === ' ') change(openWidth, !collapsed);
       else return;
       event.preventDefault();

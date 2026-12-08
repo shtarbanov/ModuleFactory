@@ -73,6 +73,9 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   tileSize: 48,
   detailsId: 'sampleTileDetails',
   detailsHeight: 160,
+  detailsMinWidth: 200,
+  // _sampleOptionsForSidePanel.js sets it from the panel's side
+  detailsWiderToward: 'right',
   detailsMinHeight: 100,
   splitterLabel: 'Resize the details',
   splitterHint: 'Drag to resize',

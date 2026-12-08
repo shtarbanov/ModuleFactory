@@ -5,7 +5,9 @@
    page beside it) by dragging it past the panel's edge; things in the details area marked with a
    data-tile-panel-drag-out="<key>" attribute (a preview) drag out that tile at once. On a touch
    screen a finger moved up or down scrolls the tiles: a tile is dragged once held still for a
-   moment (HOLD_TIME), or at once when moved sideways. What the tiles mean, what the details show
+   moment (HOLD_TIME), or at once when moved sideways. On a panel narrower than detailsMinWidth the
+   details area (and its splitter) is that wide, sticking out of the panel's side over the page
+   beside it, so its text never wraps one word per line. What the tiles mean, what the details show
    and what a dragged-out tile does belong to the host. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults. A page can have any
    number of them.
@@ -18,7 +20,8 @@
      colors         background (the panel), tileBackground, line (a tile's border), text,
                     mutedText (section titles), accent (hovered, picked, dragged; the splitter
                     while used), divider (the splitter), detailsBackground, dragSurface (the
-                    dragged tile), shadow (a CSS box-shadow, the dragged tile's); any CSS colors
+                    dragged tile), shadow (a CSS box-shadow, the dragged tile's and the widened
+                    details area's); any CSS colors
      fontFamily     the section titles' font family
      tileSize       a tile's width and height in pixels (setTileSize() changes it)
      detailsId      the details area's id
@@ -26,6 +29,10 @@
                     the height it took); it keeps
                     at least detailsMinHeight, and leaves 80 pixels of the panel for the tiles
      detailsMinHeight  the least height of the details area, in pixels
+     detailsMinWidth  the least width of the details area, in pixels: on a narrower panel it
+                    sticks out of the panel
+     detailsWiderToward  'left' or 'right': the side the details area sticks out of (the page's
+                    side of the panel); setDetailsWiderToward() changes it
      splitterLabel, splitterHint  what a screen reader says for the splitter, and its hint
      onPick(key)            a tile was clicked (pressed and let go without moving away)
      onAdd(key)             Enter or Space on a tile
@@ -43,6 +50,7 @@
      setCollapsed(collapsed)  shows the panel empty (collapsed to a thin strip)
      setTileSize(pixels)  changes a tile's width and height
      setDetailsHeight(pixels)  changes the details area's height; returns the height it took
+     setDetailsWiderToward(side)  'left' or 'right': the side the details area sticks out of
      scrollToTile(key)  scrolls just enough to show the section holding the tile, with its title
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
@@ -65,6 +73,7 @@ const tilePanel = (() => {
     'dragSurface',
     'shadow'
   ];
+  const SIDES = ['left', 'right'];
   const TEXT_KEYS = ['hintAttribute', 'fontFamily', 'detailsId', 'splitterLabel', 'splitterHint'];
   const CALLBACK_KEYS = [
     'onPick',
@@ -85,8 +94,9 @@ const tilePanel = (() => {
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     for (const key of COLOR_KEYS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['tileSize', 'detailsHeight', 'detailsMinHeight'])
+    for (const key of ['tileSize', 'detailsHeight', 'detailsMinHeight', 'detailsMinWidth'])
       if (!(options[key] > 0)) needs(key + ', in pixels');
+    if (!SIDES.includes(options.detailsWiderToward)) needs("detailsWiderToward, 'left' or 'right'");
     for (const key of CALLBACK_KEYS)
       if (typeof options[key] !== 'function') needs(key + ', a function');
     if (!Array.isArray(options.sections)) needs('sections, a list');
@@ -169,6 +179,10 @@ const tilePanel = (() => {
         details.hidden = !shown;
         splitter.hidden = !shown;
       },
+      setDetailsWiderToward(side) {
+        if (!SIDES.includes(side)) throw new Error("The details' side is 'left' or 'right'");
+        container.classList.toggle('tilePanelDetailsWiderLeft', side === 'left');
+      },
       setCollapsed(collapsed) {
         container.classList.toggle('collapsed', collapsed);
       },
@@ -187,6 +201,15 @@ const tilePanel = (() => {
     };
     controls.setTileSize(options.tileSize);
     container.style.setProperty('--tilePanel-details-height', options.detailsHeight + 'px');
+    container.style.setProperty('--tilePanel-details-min-width', options.detailsMinWidth + 'px');
+    controls.setDetailsWiderToward(options.detailsWiderToward);
+    // a panel narrower than detailsMinWidth: the details area sticks out of it
+    new ResizeObserver(() =>
+      container.classList.toggle(
+        'tilePanelWideDetails',
+        container.getBoundingClientRect().width < options.detailsMinWidth
+      )
+    ).observe(container);
 
     /* A press on a tile or on something in the details marked to drag out: a click, a
        rearranging drag within its section, or a drag out of the panel. */

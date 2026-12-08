@@ -48,6 +48,9 @@ const sampleSidePanel = sidePanel.create({
 function showSampleSide() {
   for (const button of $('sidePanelSidePicker').querySelectorAll('button'))
     button.setAttribute('aria-pressed', String(button.dataset.side === sampleSidePanel.side()));
+  // the tile panel's details stick out toward the page
+  if (sampleTilesShown)
+    sampleTilePanel.setDetailsWiderToward(sampleSidePanel.side() === 'right' ? 'left' : 'right');
 }
 $('sidePanelSidePicker').addEventListener('click', event => {
   const button = event.target.closest('button');

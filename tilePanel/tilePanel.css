@@ -129,6 +129,27 @@
   display: none;
 }
 
+/* a panel narrower than detailsMinWidth: the details area and its splitter are that wide,
+   sticking out of the panel's side (the right, or the left with tilePanelDetailsWiderLeft) over
+   the page beside it */
+.tilePanel.tilePanelWideDetails {
+  overflow: visible;
+}
+.tilePanelWideDetails .tilePanelSplitter,
+.tilePanelWideDetails .tilePanelDetails {
+  z-index: 3;
+  align-self: flex-start;
+  width: var(--tilePanel-details-min-width);
+}
+.tilePanelWideDetails .tilePanelDetails {
+  position: relative;
+  box-shadow: var(--tilePanel-shadow);
+}
+.tilePanelWideDetails.tilePanelDetailsWiderLeft .tilePanelSplitter,
+.tilePanelWideDetails.tilePanelDetailsWiderLeft .tilePanelDetails {
+  align-self: flex-end;
+}
+
 /* collapsed to a strip: the tiles' place, empty */
 .tilePanel.collapsed .tilePanelTiles {
   padding: 6px 7px;

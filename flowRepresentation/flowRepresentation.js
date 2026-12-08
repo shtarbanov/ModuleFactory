@@ -1,25 +1,29 @@
 /* Flow representation: the one thing a host page uses. flowRepresentation.create(options) shows a
    fluid's flow in a drawing, one frame at a time: draw(lines, stalls, seconds) draws the flow at
    that time, clear() takes it away. It knows nothing of where the flow comes from: the page says
-   where fluid runs, how much and under what pressure, and calls draw for each frame. It has two
+   where fluid runs, how much and under what pressure, and calls draw for each frame. It has three
    looks, chosen with look (and setLook):
-     spheres          spheres run along each line, faster where more flows and bigger where the
+     spheres        spheres run along each line, faster where more flows and bigger where the
                     pressure is higher; where the flow has nowhere to go they stay and shake,
                     pressing toward the dead end
      coloredLines   each line is colored by its pressure, from pale to deep, with arrows inside it
-                    (standing out from it) pointing the way the fluid runs; where it has nowhere to go the line is dashed,
-                    with no arrows, and a bar marks the dead end. Nothing moves, so a still
-                    picture shows it all
-   On the suction side either look has its own color. Like every module it is a block: it knows
+                    (standing out from it) pointing the way the fluid runs; where it has nowhere
+                    to go the line is dashed, with no arrows, and a bar marks the dead end.
+                    Nothing moves, so a still picture shows it all
+     movingDashes   dashes slide along each line the way the fluid runs, faster where more flows,
+                    colored by pressure as the colored lines are; where it has nowhere to go they
+                    stay still, and a bar marks the dead end. Each frame only moves the dashes
+   On the suction side every look has its own color. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults.
 
    options:
      overLayer   the SVG group the spheres are drawn in, over the drawing (its content is replaced
                  at each frame)
-     underLayer  the SVG group the colored lines are drawn in: over the drawing's lines but under
-                 its symbols, so their outlines stay on top; may be overLayer
-     look        how the flow is shown first: 'spheres' or 'coloredLines'
-     spheres       the spheres' look:
+     underLayer  the SVG group the colored lines and the moving dashes are drawn in: over the
+                 drawing's lines but under its symbols, so their outlines stay on top; may be
+                 overLayer
+     look        how the flow is shown first: 'spheres', 'coloredLines' or 'movingDashes'
+     spheres     the spheres' look:
                    spacing         distance between spheres along a line
                    radius          a sphere's radius at the normal pressure (pressure level 1)
                    growthPerLevel  how much bigger a sphere is for each pressure level above 1, as a
@@ -41,7 +45,16 @@
                    arrowSpacing    distance between arrows along a line (each arrow, a
                                    triangle, fits inside the line: as wide as it, a little longer)
                    dash            the length of the dashes of a line with nowhere to go
-                   deadEndSize     the length of the bar across a dead end
+                   deadEndSize     the length of the bar across a dead end (also for the moving
+                                   dashes)
+     movingDashes   the moving dashes' look (their color as the colored lines', from
+                 coloredLines.palest and deepestLevel):
+                   width           the dashes' width
+                   dash            a dash's length
+                   gap             the length of the gap between two dashes
+                   speed           distance a dash runs in a second at a flow of 1
+                   slowest         the slowest a dash runs, as a multiple of speed
+                   fastest         the fastest a dash runs, as a multiple of speed
      colors      pressure (pushed along), suction (drawn along), background (the color under the
                  flow: the spheres' ring and the pale end of the colored lines); any CSS colors
      ringWidth   the width of the ring round each sphere, in the background color, setting it apart
@@ -62,7 +75,8 @@
                          junctions, each pressing toward its own dead end (worked out once for
                          each stalls list)
      clear()     takes the flow away
-     setLook(look)  shows the flow with this look from the next draw: 'spheres' or 'coloredLines'
+     setLook(look)  shows the flow with this look from the next draw: 'spheres', 'coloredLines'
+                 or 'movingDashes'
      look()      the look it shows
      stallSpherePlaces(stalls)  where the spheres sit on these stalled lines, before shaking, each
                  { x, y, dx, dy, pressureLevel, suction }: (dx, dy) the direction, of length 1,
@@ -70,7 +84,8 @@
    Every input is required: a missing one is an error naming it.
    Its stylesheet is flowRepresentation/flowRepresentation.css. */
 const flowRepresentation = (() => {
-  const LOOKS = ['spheres', 'coloredLines'];
+  const LOOKS = ['spheres', 'coloredLines', 'movingDashes'];
+  const MOVING_DASH_SETTINGS = ['width', 'dash', 'gap', 'speed', 'slowest', 'fastest'];
   const COLORED_LINE_SETTINGS = [
     'width',
     'palest',
@@ -225,6 +240,13 @@ const flowRepresentation = (() => {
         options.coloredLines[key] >= 0
       ))
         needs('coloredLines.' + key + ', a number');
+    for (const key of MOVING_DASH_SETTINGS)
+      if (!(
+        options.movingDashes &&
+        Number.isFinite(options.movingDashes[key]) &&
+        options.movingDashes[key] >= 0
+      ))
+        needs('movingDashes.' + key + ', a number');
     for (const key of ['pressure', 'suction', 'background'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     if (typeof options.ringWidth !== 'string') needs('ringWidth, a CSS length');
@@ -232,7 +254,7 @@ const flowRepresentation = (() => {
 
   function create(options) {
     checkInputs(options);
-    const { overLayer, underLayer, spheres, coloredLines } = options;
+    const { overLayer, underLayer, spheres, coloredLines, movingDashes } = options;
     // an arrow's half width (the line's) and its length
     const arrowHalfWidth = coloredLines.width / 2,
       arrowLength = coloredLines.width * 1.3;
@@ -245,7 +267,10 @@ const flowRepresentation = (() => {
       ringWidth: options.ringWidth,
       sphereOpacity: String(spheres.opacity),
       lineWidth: coloredLines.width + 'px',
-      dash: coloredLines.dash + 'px'
+      dash: coloredLines.dash + 'px',
+      dashWidth: movingDashes.width + 'px',
+      movingDash: movingDashes.dash + 'px',
+      movingGap: movingDashes.gap + 'px'
     }))
       for (const layer of [overLayer, underLayer])
         layer.style.setProperty('--flowRepresentation-' + name, value);
@@ -426,14 +451,66 @@ const flowRepresentation = (() => {
       return markup;
     }
 
-    // what was drawn last, as colored lines do not move: drawn again only when it changes
-    let drawn = null;
+    /* Moving dashes: each line once, its dashes still on a line with nowhere to go; the moving
+       ones (the lines' paths, in order) are only slid along at each frame. */
+    function drawMovingDashes(lines, stalls) {
+      const byLevel = [...stalls].sort((a, b) => a.pressureLevel - b.pressureLevel);
+      let markup = '';
+      for (const stall of byLevel)
+        if (stall.points.length > 1)
+          markup +=
+            '<path class="flowDashes" d="M' +
+            stall.points.map(point).join('L') +
+            '"' +
+            strokeStyle(lineColor(stall.pressureLevel, stall.suction)) +
+            '/>';
+      for (const line of lines)
+        markup +=
+          '<path class="flowDashes moving" d="M' +
+          point(line.start) +
+          'L' +
+          point(line.end) +
+          '"' +
+          strokeStyle(lineColor(line.pressureLevel, line.suction)) +
+          '/>';
+      for (const stall of byLevel)
+        if (!stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
+      return markup;
+    }
+    /* Where a line's dashes are at this time: the pattern runs on along the whole path (from
+       startOffset), forward by how much flows. */
+    const dashPeriod = movingDashes.dash + movingDashes.gap;
+    function dashOffset(line, seconds) {
+      const speed =
+          movingDashes.speed *
+          Math.min(movingDashes.fastest, Math.max(movingDashes.slowest, line.flow)),
+        offset = (line.startOffset - seconds * speed) % dashPeriod;
+      return (offset + dashPeriod) % dashPeriod;
+    }
+
+    // what was drawn last: colored lines do not move, so they are drawn again only when it
+    // changes, and moving dashes are only slid along (movingPaths, one for each line)
+    let drawn = null,
+      movingPaths = [];
+    const sameAsDrawn = (lines, stalls) =>
+      drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls;
     function draw(lines, stalls, seconds) {
       if (look === 'coloredLines') {
-        if (drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls)
-          return;
+        if (sameAsDrawn(lines, stalls)) return;
         if (underLayer !== overLayer) overLayer.innerHTML = '';
         underLayer.innerHTML = drawColoredLines(lines, stalls);
+      } else if (look === 'movingDashes') {
+        if (!sameAsDrawn(lines, stalls)) {
+          if (underLayer !== overLayer) overLayer.innerHTML = '';
+          underLayer.innerHTML = drawMovingDashes(lines, stalls);
+          movingPaths = [...underLayer.querySelectorAll('.flowDashes.moving')];
+        }
+        lines.forEach((line, i) =>
+          movingPaths[i].style.setProperty(
+            'stroke-dashoffset',
+            dashOffset(line, seconds).toFixed(1)
+          )
+        );
       } else {
         if (underLayer !== overLayer) underLayer.innerHTML = '';
         overLayer.innerHTML = drawSpheres(lines, stalls, seconds);

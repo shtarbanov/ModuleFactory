@@ -1,8 +1,9 @@
 /* A sample flow representation (flowRepresentation/): a few lines in a drawing, with the flow shown
    on them while Start has been pressed: one pump's flow splitting in two (the spheres slow down
    after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
-   line closed at its end, where the spheres stay and shake. Spheres and Colored lines choose the look
-   (colored by pressure, with arrows; the closed line dashed, with a bar at its dead end). The page
+   line closed at its end, where the spheres stay and shake. Spheres, Colored lines (colored by
+   pressure, with arrows; the closed line dashed, with a bar at its dead end) and Moving dashes
+   choose the look. The page
    runs the frames; the module only draws each one. */
 const SAMPLE_FLOW_LINES = [
   { start: { x: 20, y: 30 }, end: { x: 150, y: 30 }, flow: 1, pressureLevel: 1, suction: false },
@@ -62,6 +63,7 @@ const sampleFlow = flowRepresentation.create({
     dash: 4,
     deadEndSize: 12
   },
+  movingDashes: { width: 3, dash: 8, gap: 6, speed: 30, slowest: 0.3, fastest: 3 },
   colors: { pressure: '#e2553f', suction: '#3d8fd8', background: 'var(--bg)' },
   ringWidth: '0'
 });

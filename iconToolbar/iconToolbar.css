@@ -1,8 +1,8 @@
 /* Icon toolbar (iconToolbar.js): the bar, its main items wrapping in the free width so the end
    items stay at the right end of the first row, the buttons, separators, choice groups and on/off
-   buttons. Its colors, font and button size are the host's, set by the script; the space between
-   items goes with the button size, times the spacing the script sets (1, less on a narrow screen
-   to keep one row). */
+   buttons. Its colors, font, button size and icon size are the host's, set by the script; the
+   space between items goes with the button size, times the spacing the script sets (1, less on a
+   narrow screen to keep one row). */
 .iconToolbar {
   display: flex;
   align-items: center;
@@ -50,8 +50,8 @@
   color: var(--iconToolbar-text);
 }
 .iconToolbarButton svg {
-  width: calc(var(--iconToolbar-button-size) * 0.5);
-  height: calc(var(--iconToolbar-button-size) * 0.5);
+  width: var(--iconToolbar-icon-size);
+  height: var(--iconToolbar-icon-size);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -91,6 +91,6 @@
   filter: brightness(1.12);
 }
 .iconToolbarButton[data-on-off] svg {
-  width: calc(var(--iconToolbar-button-size) * 0.55);
-  height: calc(var(--iconToolbar-button-size) * 0.55);
+  width: calc(var(--iconToolbar-icon-size) * 1.1);
+  height: calc(var(--iconToolbar-icon-size) * 1.1);
 }

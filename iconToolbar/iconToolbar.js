@@ -3,7 +3,7 @@
    of buttons of which one is chosen (modes such as Select and Pan), and on/off buttons that change
    their icon, hint and color when on (Start and Stop). On a narrow screen the bar keeps one row:
    first the space between items narrows (down to a quarter), then the buttons shrink (down to
-   minButtonSize); narrower still, the main items wrap onto more rows, while the end items (such as Settings and Help) stay at the
+   minButtonSize), keeping their icons' size while there is room around them; narrower still, the main items wrap onto more rows, while the end items (such as Settings and Help) stay at the
    right end of the first row. Like every module it is a block: it knows nothing of the page and takes everything as
    inputs, with no defaults.
 
@@ -50,6 +50,9 @@ const iconToolbar = (() => {
   const KINDS = ['button', 'separator', 'choice', 'onOff'];
   // the least space between items, as a part of the full space, before the buttons shrink
   const LEAST_SPACING = 0.25;
+  // an icon is this part of the button the host asked for, and at most ICON_MOST of a shrunk one
+  const ICON_PART = 0.5,
+    ICON_MOST = 0.75;
 
   function checkItem(item, needs, where) {
     const texts = (object, keys, what) => {
@@ -218,6 +221,11 @@ const iconToolbar = (() => {
     const showLook = (pixels, spacing) => {
       size = pixels;
       element.style.setProperty('--iconToolbar-button-size', pixels + 'px');
+      // a shrunk button keeps its icon's size and loses the space around it
+      element.style.setProperty(
+        '--iconToolbar-icon-size',
+        Math.min(roomySize * ICON_PART, pixels * ICON_MOST) + 'px'
+      );
       element.style.setProperty('--iconToolbar-spacing', String(spacing));
     };
     const sideMargins = item => {

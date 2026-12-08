@@ -83,6 +83,10 @@
   margin: 0 auto 0 0;
   font: var(--windowBeside-title-font);
 }
+/* with no title shown, the buttons stay on the right */
+.windowBesideTitle[hidden] + * {
+  margin-left: auto;
+}
 .windowBesideButton {
   width: 28px;
   height: 28px;

@@ -8,6 +8,7 @@ const scheduleWindow = windowBeside.create({
   parent: document.body,
   placement: 'side',
   title: '',
+  showTitle: true,
   buttons: [
     {
       name: 'help',

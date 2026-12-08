@@ -5,6 +5,7 @@ const windowBelow = windowBeside.create({
   parent: document.body,
   placement: 'below',
   title: 'Settings',
+  showTitle: false,
   buttons: [
     {
       name: 'more',

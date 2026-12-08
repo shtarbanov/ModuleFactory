@@ -11,7 +11,9 @@
      id            the window element's id
      parent        the element it is put in (it is placed with position: fixed)
      placement     'side' (beside the button) or 'below' (under it)
-     title         its title, at the left of its title bar (setTitle() changes it)
+     title         its title, at the left of its title bar (setTitle() changes it); it names the
+                   window for screen readers even when it is not shown
+     showTitle     true to show the title, false for a title bar with only its buttons
      buttons       the title bar's buttons, left to right: [{ name, label, icon, hint, onClick }],
                    icon SVG markup, hint the text shown on hovering (in hintAttribute)
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
@@ -69,6 +71,7 @@ const windowBeside = (() => {
     };
     for (const key of ['id', 'title', 'hintAttribute', 'resizeLabel', 'resizeHint', 'titleFont'])
       if (typeof options[key] !== 'string') needs(key + ', a text');
+    if (typeof options.showTitle !== 'boolean') needs('showTitle, true or false');
     if (!(options.parent instanceof Element)) needs('parent, an element');
     if (options.placement !== 'side' && options.placement !== 'below')
       needs("placement, 'side' or 'below'");
@@ -135,6 +138,7 @@ const windowBeside = (() => {
     titleElement.id = options.id + 'Title';
     element.setAttribute('aria-labelledby', titleElement.id);
     titleElement.textContent = options.title;
+    titleElement.hidden = !options.showTitle; // still the window's name
     corner.setAttribute('aria-label', options.resizeLabel);
     corner.setAttribute(options.hintAttribute, options.resizeHint);
     for (const b of options.buttons) {

@@ -129,9 +129,9 @@
   display: none;
 }
 
-/* a panel narrower than detailsMinWidth: the details area and its splitter are that wide,
-   sticking out of the panel's side (the right, or the left with tilePanelDetailsWiderLeft) over
-   the page beside it */
+/* a panel holding fewer columns than detailsMinColumns: the details area and its splitter are as
+   wide as that many (the script sets the width), sticking out of the panel's side (the right, or
+   the left with tilePanelDetailsWiderLeft) over the page beside it */
 .tilePanel.tilePanelWideDetails {
   overflow: visible;
 }

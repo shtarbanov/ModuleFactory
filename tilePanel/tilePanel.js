@@ -5,8 +5,8 @@
    page beside it) by dragging it past the panel's edge; things in the details area marked with a
    data-tile-panel-drag-out="<key>" attribute (a preview) drag out that tile at once. On a touch
    screen a finger moved up or down scrolls the tiles: a tile is dragged once held still for a
-   moment (HOLD_TIME), or at once when moved sideways. On a panel narrower than detailsMinWidth the
-   details area (and its splitter) is that wide, sticking out of the panel's side over the page
+   moment (HOLD_TIME), or at once when moved sideways. On a panel holding fewer columns of tiles than
+   detailsMinColumns the details area (and its splitter) is as wide as that many, sticking out of the panel's side over the page
    beside it, so its text never wraps one word per line. What the tiles mean, what the details show
    and what a dragged-out tile does belong to the host. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults. A page can have any
@@ -29,8 +29,8 @@
                     the height it took); it keeps
                     at least detailsMinHeight, and leaves 80 pixels of the panel for the tiles
      detailsMinHeight  the least height of the details area, in pixels
-     detailsMinWidth  the least width of the details area, in pixels: on a narrower panel it
-                    sticks out of the panel
+     detailsMinColumns  the least width of the details area, in columns of tiles: on a panel
+                    holding fewer it sticks out of the panel
      detailsWiderToward  'left' or 'right': the side the details area sticks out of (the page's
                     side of the panel); setDetailsWiderToward() changes it
      splitterLabel, splitterHint  what a screen reader says for the splitter, and its hint
@@ -60,7 +60,10 @@ const tilePanel = (() => {
     // milliseconds a finger is held still on a tile before it moves the tile, not the tiles' scroll
     HOLD_TIME = 350,
     // pixels of the panel kept for the tiles when the details area grows
-    TILES_KEPT = 80;
+    TILES_KEPT = 80,
+    // pixels between tiles, and before the first column (as tilePanel.css has them)
+    TILE_GAP = 6,
+    TILES_PADDING = 8;
   const COLOR_KEYS = [
     'background',
     'tileBackground',
@@ -94,7 +97,7 @@ const tilePanel = (() => {
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     for (const key of COLOR_KEYS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['tileSize', 'detailsHeight', 'detailsMinHeight', 'detailsMinWidth'])
+    for (const key of ['tileSize', 'detailsHeight', 'detailsMinHeight', 'detailsMinColumns'])
       if (!(options[key] > 0)) needs(key + ', in pixels');
     if (!SIDES.includes(options.detailsWiderToward)) needs("detailsWiderToward, 'left' or 'right'");
     for (const key of CALLBACK_KEYS)
@@ -161,7 +164,9 @@ const tilePanel = (() => {
       details,
       tilesElement,
       setTileSize(pixels) {
+        tileSize = pixels;
         container.style.setProperty('--tilePanel-tile-size', pixels + 'px');
+        fitDetails();
       },
       setDetailsHeight(pixels) {
         const panelHeight = container.getBoundingClientRect().height;
@@ -199,17 +204,25 @@ const tilePanel = (() => {
           tilesElement.scrollTop += bottom - tilesElement.clientHeight;
       }
     };
+    /* A panel holding fewer columns than detailsMinColumns: the details area sticks out of it,
+       as wide as a panel holding that many (the tiles' padding and scroll bar, less the gap after
+       the last column, and a pixel to spare). */
+    let tileSize = options.tileSize;
+    function fitDetails() {
+      const columnWidth = tileSize + TILE_GAP,
+        scrollBar = tilesElement.offsetWidth - tilesElement.clientWidth;
+      const columns = Math.floor(
+        (tilesElement.clientWidth - TILES_PADDING + TILE_GAP) / columnWidth
+      );
+      const width =
+        TILES_PADDING + options.detailsMinColumns * columnWidth - TILE_GAP + scrollBar + 1;
+      container.style.setProperty('--tilePanel-details-min-width', width + 'px');
+      container.classList.toggle('tilePanelWideDetails', columns < options.detailsMinColumns);
+    }
     controls.setTileSize(options.tileSize);
     container.style.setProperty('--tilePanel-details-height', options.detailsHeight + 'px');
-    container.style.setProperty('--tilePanel-details-min-width', options.detailsMinWidth + 'px');
     controls.setDetailsWiderToward(options.detailsWiderToward);
-    // a panel narrower than detailsMinWidth: the details area sticks out of it
-    new ResizeObserver(() =>
-      container.classList.toggle(
-        'tilePanelWideDetails',
-        container.getBoundingClientRect().width < options.detailsMinWidth
-      )
-    ).observe(container);
+    new ResizeObserver(fitDetails).observe(container);
 
     /* A press on a tile or on something in the details marked to drag out: a click, a
        rearranging drag within its section, or a drag out of the panel. */

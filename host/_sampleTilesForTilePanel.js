@@ -73,7 +73,7 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   tileSize: 48,
   detailsId: 'sampleTileDetails',
   detailsHeight: 160,
-  detailsMinWidth: 200,
+  detailsMinColumns: 3,
   // _sampleOptionsForSidePanel.js sets it from the panel's side
   detailsWiderToward: 'right',
   detailsMinHeight: 100,

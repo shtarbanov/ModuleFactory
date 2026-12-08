@@ -13,7 +13,8 @@
      placement     'side' (beside the button) or 'below' (under it)
      title         its title, at the left of its title bar (setTitle() changes it); it names the
                    window for screen readers even when it is not shown
-     showTitle     true to show the title, false for a title bar with only its buttons
+     showTitle     true to show the title, false for none: the title bar's buttons then float in
+                   the top right corner, over the body
      buttons       the title bar's buttons, left to right: [{ name, label, icon, hint, onClick }],
                    icon SVG markup, hint the text shown on hovering (in hintAttribute)
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
@@ -110,7 +111,8 @@ const windowBeside = (() => {
     element.className =
       'windowBeside' +
       (options.placement === 'below' ? ' windowBesideBelow' : '') +
-      (fitsContent ? ' windowBesideFitsContent' : '');
+      (fitsContent ? ' windowBesideFitsContent' : '') +
+      (options.showTitle ? '' : ' windowBesideNoTitle');
     element.hidden = true;
     element.setAttribute('role', 'dialog');
     element.innerHTML =

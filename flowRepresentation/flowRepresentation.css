@@ -1,7 +1,7 @@
 /* Flow representation (flowRepresentation.js): the spheres, in the pressure color, or the suction
    color on the suction side, each with a ring round it, as solid as the host says; or the colored
    lines (dashed where the fluid has nowhere to go), their arrows (inside them) and dead-end bars;
-   or the moving dashes.
+   or the moving dashes, in the spheres' colors and as solid as they are.
    Its colors and sizes are the host's, set by the script; each colored line's color is set on
    it. */
 .flowRepresentation circle {
@@ -40,4 +40,5 @@
   stroke-width: var(--flowRepresentation-dashWidth);
   stroke-dasharray: var(--flowRepresentation-movingDash) var(--flowRepresentation-movingGap);
   stroke-linecap: butt;
+  stroke-opacity: var(--flowRepresentation-sphereOpacity);
 }

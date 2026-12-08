@@ -14,15 +14,19 @@ const SAMPLE_FLOW_LINES = [
   // the pieces after the split go on from where the first one ends
   startOffset: line.start.x === 150 ? 130 : 0
 }));
-// the closed line, from (190, 140) to its dead end at (280, 140): balls every 16, from the end back
-const SAMPLE_FLOW_STALLS = [4, 20, 36, 52, 68, 84].map(back => ({
-  x: 280 - back,
-  y: 140,
-  dx: 1,
-  dy: 0,
-  pressureLevel: 2.5,
-  suction: false
-}));
+// the closed line, from (190, 140) to its dead end at (280, 140)
+const SAMPLE_FLOW_STALLS = [
+  {
+    points: [
+      { x: 190, y: 140 },
+      { x: 280, y: 140 }
+    ],
+    pressureLevel: 2.5,
+    suction: false,
+    atStart: false,
+    noEnd: false
+  }
+];
 $('sampleFlowDrawing').innerHTML =
   '<g class="sampleFlowLines">' +
   SAMPLE_FLOW_LINES.map(
@@ -43,7 +47,8 @@ const sampleFlow = flowRepresentation.create({
     slowest: 0.3,
     fastest: 3,
     shakeDistance: 1.5,
-    shakeSpeed: 30
+    shakeSpeed: 30,
+    firstDistance: 4
   },
   colors: { pressure: '#e2553f', suction: '#3d8fd8', ring: 'var(--bg)' },
   ringWidth: '0'

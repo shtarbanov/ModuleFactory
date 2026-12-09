@@ -1,5 +1,6 @@
 /* Demo player (demoPlayer.js): the drawn pointer, an arrow or a hand, with a ring while it
-   presses and a short hint beside it. Its colors are the page's --text, --pop and --accent. */
+   presses and a short hint beside it. Its colors are the page's, set by the script
+   as --demoPlayer-… variables. */
 .demoPointer {
   position: absolute;
   left: 0;
@@ -16,8 +17,8 @@
   top: 0;
   width: 12px;
   height: 17px;
-  fill: var(--text);
-  stroke: var(--pop);
+  fill: var(--demoPlayer-ink);
+  stroke: var(--demoPlayer-outline);
   stroke-width: 0.9;
   overflow: visible;
 }
@@ -27,8 +28,8 @@
   top: -9px;
   width: 18px;
   height: 18px;
-  fill: var(--pop);
-  stroke: var(--text);
+  fill: var(--demoPlayer-outline);
+  stroke: var(--demoPlayer-ink);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -48,7 +49,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--demoPlayer-press);
   opacity: 0;
   transform: scale(0.4);
   transition:
@@ -65,8 +66,8 @@
   top: 14px;
   padding: 1px 5px;
   border-radius: 3px;
-  background: var(--text);
-  color: var(--pop);
+  background: var(--demoPlayer-ink);
+  color: var(--demoPlayer-outline);
   font-size: 10px;
   font-weight: 500;
   white-space: nowrap;

@@ -5,8 +5,11 @@
    made there and copied to PneumaticStudio by its developerScripts/copyModules.mjs. Its
    stylesheet is demoPlayer.css, beside it.
 
-   demoPlayer.loop(area, demo) plays demo in area (an element; the pointer is drawn in it, and
-   points are pixels from its top left) until the page closes. Each round:
+   demoPlayer.loop(area, demo, colors) plays demo in area (an element; the pointer is drawn in it,
+   and points are pixels from its top left) until the page closes, drawing the pointer in colors
+   (any CSS colors, all required): ink (the arrow, the hand's outline and the hint's background),
+   outline (around the arrow, inside the hand, and the hint's text) and press (the ring while it
+   presses). Each round:
      demo.start()          puts the interface back as it was (optional; may be async)
      the pointer starts near the bottom middle of area (at once in the first round, after a
                            moment in the next ones)
@@ -55,9 +58,11 @@ const demoPlayer = (() => {
     };
   }
 
-  function makePointer(area) {
+  const COLOR_KEYS = ['ink', 'outline', 'press'];
+  function makePointer(area, colors) {
     const drawing = document.createElement('div');
     drawing.className = 'demoPointer';
+    for (const key of COLOR_KEYS) drawing.style.setProperty('--demoPlayer-' + key, colors[key]);
     drawing.innerHTML = POINTER_DRAWING;
     area.append(drawing);
     let x = 0,
@@ -161,9 +166,12 @@ const demoPlayer = (() => {
     return pointer;
   }
 
-  async function loop(area, demo) {
+  async function loop(area, demo, colors) {
+    for (const key of COLOR_KEYS)
+      if (!(colors && typeof colors[key] === 'string' && colors[key]))
+        throw new Error('The demo player needs colors.' + key);
     takeOverPointerCapture();
-    const pointer = makePointer(area);
+    const pointer = makePointer(area, colors);
     for (let round = 0; ; round++) {
       if (demo.start) await demo.start();
       pointer.hand(false);

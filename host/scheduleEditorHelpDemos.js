@@ -8,12 +8,16 @@ function playHelpDemo(key) {
   document.documentElement.classList.add('demo');
   scheduleWindow.element.hidden = false;
   const typeKey = new URLSearchParams(location.search).get('type');
-  demoPlayer.loop(editor.elements().timeline, {
-    // each round: the component's starting schedule, the whole timeline in view, no run
-    start() {
-      setComponentType(COMPONENT_TYPES[typeKey] ? typeKey : 'pump');
-      editor.closePopups();
+  demoPlayer.loop(
+    editor.elements().timeline,
+    {
+      // each round: the component's starting schedule, the whole timeline in view, no run
+      start() {
+        setComponentType(COMPONENT_TYPES[typeKey] ? typeKey : 'pump');
+        editor.closePopups();
+      },
+      play: pointer => demo.play(pointer, { editor })
     },
-    play: pointer => demo.play(pointer, { editor })
-  });
+    { ink: 'var(--text)', outline: 'var(--pop)', press: 'var(--accent)' }
+  );
 }

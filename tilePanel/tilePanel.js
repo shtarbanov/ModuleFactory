@@ -4,8 +4,10 @@
    or Space, rearranged within its section by dragging it, and dragged out of the panel (onto the
    page beside it) by dragging it past the panel's edge; things in the details area marked with a
    data-tile-panel-drag-out="<key>" attribute (a preview) drag out that tile at once. On a touch
-   screen a finger moved up or down scrolls the tiles: a tile is dragged once held still for a
-   moment (HOLD_TIME), or at once when moved sideways. On a panel holding fewer columns of tiles than
+   screen a finger moved up or down scrolls the tiles: a tile is dragged once the page tells the
+   panel that a finger was held on it (fingerHeld) or began to drag it sideways (fingerDragged),
+   as a touchGestures module on the panel tells the page (with touchAction 'pan-y'); without them
+   a finger only scrolls and picks. On a panel holding fewer columns of tiles than
    detailsMinColumns the details area (and its splitter) is as wide as that many, sticking out of the panel's side over the page
    beside it, so its text never wraps one word per line. What the tiles mean, what the details show
    and what a dragged-out tile does belong to the host. Like every module it is a block: it knows
@@ -54,13 +56,16 @@
      scrollToTile(key)  scrolls just enough to show the tile (nothing when it is in view), with its
                     section's title when both fit; the tile that lands under a still pointer is
                     not shown hovered until it moves
+     fingerHeld(down)  a finger was held still: down is its pointerdown event; on a tile, the
+                    tile is ready to drag (and the tiles no longer scroll under it)
+     fingerDragged(drag)  a finger began to drag: drag is { down (its pointerdown event), event
+                    (the pointermove), sideways }; on a tile not held, sideways drags the tile,
+                    and up or down leaves the tiles to scroll
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
 const tilePanel = (() => {
   // pixels a press must move before it is a drag
   const DRAG_DISTANCE = 6,
-    // milliseconds a finger is held still on a tile before it moves the tile, not the tiles' scroll
-    HOLD_TIME = 350,
     // pixels of the panel kept for the tiles when the details area grows
     TILES_KEPT = 80,
     // pixels between tiles, and before the first column (as tilePanel.css has them)
@@ -165,6 +170,8 @@ const tilePanel = (() => {
       element: container,
       details,
       tilesElement,
+      fingerHeld,
+      fingerDragged,
       setTileSize(pixels) {
         tileSize = pixels;
         container.style.setProperty('--tilePanel-tile-size', pixels + 'px');
@@ -284,6 +291,8 @@ const tilePanel = (() => {
         drag = {
           key: marked.dataset.tilePanelDragOut,
           fromDetails: true,
+          // (dragged out at once, by a finger too)
+          held: true,
           startX: event.clientX,
           startY: event.clientY
         };
@@ -294,25 +303,35 @@ const tilePanel = (() => {
       if (!tile || !tilesElement.contains(tile)) return;
       drag = {
         key: tile.dataset.key,
+        tile,
+        pointerId: event.pointerId,
         sectionIndex: grids().indexOf(tile.parentElement),
         startX: event.clientX,
         startY: event.clientY,
-        // a finger moves the tile once held still or moved sideways; until then it may scroll
+        // a finger moves the tile once held (fingerHeld) or dragged sideways (fingerDragged);
+        // until then it may scroll
         held: event.pointerType !== 'touch'
       };
       if (drag.held) {
         event.preventDefault();
         capture(tile, event);
-        return;
       }
-      const touch = drag;
-      touch.holdTimer = setTimeout(() => {
-        if (drag !== touch) return;
-        touch.held = true;
-        tile.classList.add('held');
-        capture(tile, event);
-      }, HOLD_TIME);
     });
+    // a finger, told by the page, on the tile it pressed
+    const fingersTile = down =>
+      !!drag && !drag.held && !drag.fromDetails && drag.pointerId === down.pointerId;
+    function fingerHeld(down) {
+      if (!fingersTile(down)) return;
+      drag.held = true;
+      drag.tile.classList.add('held');
+      capture(drag.tile, down);
+    }
+    function fingerDragged(fingerDrag) {
+      if (!fingersTile(fingerDrag.down)) return;
+      if (!fingerDrag.sideways) return endDrag(new PointerEvent('pointercancel'));
+      drag.held = true;
+      capture(drag.tile, fingerDrag.event);
+    }
     // a finger held on a tile, or dragging one: the page does not scroll
     container.addEventListener(
       'touchmove',
@@ -321,10 +340,6 @@ const tilePanel = (() => {
       },
       { passive: false }
     );
-    // nor does a finger's long press open the browser's menu over a tile
-    container.addEventListener('contextmenu', event => {
-      if (drag && event.target.closest('.tilePanelTile')) event.preventDefault();
-    });
 
     function rearrange(event) {
       const grid = grids()[drag.sectionIndex],
@@ -379,15 +394,8 @@ const tilePanel = (() => {
 
     container.addEventListener('pointermove', event => {
       if (!drag) return;
-      if (!drag.held) {
-        // a finger not yet held: moved sideways it drags the tile, else the browser scrolls
-        const dx = Math.abs(event.clientX - drag.startX),
-          dy = Math.abs(event.clientY - drag.startY);
-        if (!movedFar(event)) return;
-        if (dx <= dy) return endDrag(new PointerEvent('pointercancel'));
-        drag.held = true;
-        capture(event.target.closest('.tilePanelTile') || container, event);
-      }
+      // (a finger not yet held or dragged sideways: the page tells, see fingerDragged)
+      if (!drag.held) return;
       if (drag.draggedOut) return options.onDragOutMove(event);
       const inside = overTiles(event);
       if (!drag.fromDetails && inside && (drag.rearranging || movedFar(event)))
@@ -403,7 +411,6 @@ const tilePanel = (() => {
       if (!drag) return;
       const ended = drag;
       drag = null;
-      clearTimeout(ended.holdTimer);
       for (const t of container.querySelectorAll('.tilePanelTile.held')) t.classList.remove('held');
       removeGhost();
       if (ended.draggedOut) return options.onDragOutEnd(event);

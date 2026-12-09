@@ -76,7 +76,7 @@ const moduleSwitches = (() => {
     },
     {
       script: 'host/_sampleTilesForTilePanel.js',
-      modules: ['tilePanel', 'sidePanel'],
+      modules: ['tilePanel', 'sidePanel', 'touchGestures'],
       elements: []
     },
     {

@@ -1,7 +1,8 @@
 /* A sample tile panel (tilePanel/) beside the bare page, the panel of the sample side panel
    (_sampleOptionsForSidePanel.js), with shapes for tiles: click one for its details (a large
    drawing that can be dragged out too), Enter or Space adds it, drag it among its section to
-   rearrange, or past the panel's edge onto the page, where it is put down; a line at the bottom of
+   rearrange (a finger: held first, or sideways), or past the panel's edge onto the page, where it
+   is put down; a line at the bottom of
    the panel says what happened. */
 const sampleShape = (key, title, drawing) => ({
   key,
@@ -104,6 +105,20 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
     draggedShape = null;
   },
   onDetailsResize: height => said('Details: ' + height + ' px high')
+});
+// a finger held on a tile, or dragged sideways, drags it (recognized by a touchGestures module)
+touchGestures.create({
+  surface: $('sampleTilePanel'),
+  touchAction: 'pan-y',
+  holdTime: 350,
+  dragDistance: 6,
+  tapTime: 400,
+  tapDistance: 30,
+  onHold: down => sampleTilePanel.fingerHeld(down),
+  onDragStart: drag => sampleTilePanel.fingerDragged(drag),
+  onPinchStart: () => {},
+  onPinchMove: () => {},
+  onPinchEnd: () => {}
 });
 const tilePanelOutput = document.createElement('p');
 tilePanelOutput.className = 'sampleOutput';

@@ -1,7 +1,9 @@
 /* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (an icon or
    tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, and the
    highlighted, disabled and danger entries; on a touch screen (a phone or tablet: its main pointer
-   a finger), entries tall enough for a finger and no shortcuts. Colors and the font are the host's, set by the script
+   a finger), entries tall enough for a finger and no shortcuts, and a row of entries
+   (rightClickMenuRow) one line of icon buttons; elsewhere a row's entries are listed as the
+   others are. Colors and the font are the host's, set by the script
    as --rightClickMenu-… variables. */
 .rightClickMenu {
   position: fixed;
@@ -89,12 +91,36 @@
   font-size: 16px;
   line-height: 1;
 }
-/* a touch screen: entries a finger can hit, and no keyboard shortcuts */
+/* a row of entries, listed as the others are */
+.rightClickMenuRow {
+  display: contents;
+}
+/* a touch screen: entries a finger can hit, no keyboard shortcuts, and a row's entries one line
+   of their icons, sharing its width */
 @media (pointer: coarse) {
   .rightClickMenu button {
     min-height: 44px;
   }
   .rightClickMenu kbd {
     display: none;
+  }
+  .rightClickMenuRow {
+    display: flex;
+    gap: 2px;
+  }
+  .rightClickMenuRow button {
+    flex: 1;
+    justify-content: center;
+  }
+  .rightClickMenuRow .rightClickMenuLabel {
+    display: none;
+  }
+  .rightClickMenuRow .rightClickMenuIcon {
+    width: auto;
+    margin-right: 0;
+  }
+  .rightClickMenuRow .rightClickMenuIcon svg {
+    width: 20px;
+    height: 20px;
   }
 }

@@ -4,7 +4,8 @@
    go on from it (right opens a side menu, left or Escape goes back); a press outside it, Escape,
    the page losing focus or being resized closes it. On a touch screen the browser's long press
    gives the host its contextmenu event, as a right-click does; there (a finger its main pointer)
-   its entries are tall enough for a finger and show no shortcuts. Like every module it is a block:
+   its entries are tall enough for a finger and show no shortcuts, and a row of entries is one
+   line of icon buttons, so the menu stays short. Like every module it is a block:
    it knows nothing of the page and takes everything as inputs, with no defaults. A page can have
    any number of them.
 
@@ -22,7 +23,9 @@
      element     the menu element
      sideElement  the side menu's element
    An entry is '-' for a
-   divider, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
+   divider, { row: [entries] } for entries that go together (each with an icon, no tick or side
+   menu): listed one under another, except on a touch screen, where they are one line of their
+   icons, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
    markup, shortcut its text (Ctrl+C), checked true or false for an entry with a tick, sideMenu a
    list of entries opening beside it (instead of onChoose). In a menu where any entry has an icon
    or a tick, every entry keeps room for one, so the labels line up.
@@ -59,26 +62,46 @@ const rightClickMenu = (() => {
         ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>'
         : '';
   function entryMarkup(entry, i, room) {
-    if (entry === '-') return '<hr>';
     return (
       '<button role="menuitem" data-index="' +
       i +
+      '" aria-label="' +
+      entry.label +
       '"' +
       (entry.sideMenu ? ' aria-haspopup="menu"' : '') +
       (entry.disabled ? ' disabled' : '') +
       (entry.danger ? ' class="danger"' : '') +
       '><span>' +
       lead(entry, room) +
+      '<span class="rightClickMenuLabel">' +
       entry.label +
-      '</span>' +
+      '</span></span>' +
       (entry.shortcut ? '<kbd>' + entry.shortcut + '</kbd>' : '') +
       (entry.sideMenu ? '<span class="rightClickMenuArrow">›</span>' : '') +
       '</button>'
     );
   }
-  function menuMarkup(entries) {
-    const room = entries.some(e => e !== '-' && (e.icon || e.checked !== undefined));
-    return entries.map((entry, i) => entryMarkup(entry, i, room)).join('');
+  /* A menu's markup, and its entries in order with the rows' entries taken out of them (a
+     button's data-index is its entry's place in that list). */
+  function menuLayout(entries) {
+    const flat = [],
+      room = entries.some(e => e !== '-' && (e.row || e.icon || e.checked !== undefined));
+    const markupOf = entry => {
+      flat.push(entry);
+      return entryMarkup(entry, flat.length - 1, room);
+    };
+    const markup = entries
+      .map(entry =>
+        entry === '-'
+          ? '<hr>'
+          : entry.row
+            ? '<div class="rightClickMenuRow" role="group">' +
+              entry.row.map(markupOf).join('') +
+              '</div>'
+            : markupOf(entry)
+      )
+      .join('');
+    return { markup, flat };
   }
 
   function create(options) {
@@ -131,8 +154,9 @@ const rightClickMenu = (() => {
       closeSide();
       sideIndex = i;
       b.classList.add('sideMenuOpen'); // stays highlighted while its side menu is used
-      sideEntries = entries[i].sideMenu;
-      side.innerHTML = menuMarkup(sideEntries);
+      const layout = menuLayout(entries[i].sideMenu);
+      sideEntries = layout.flat;
+      side.innerHTML = layout.markup;
       side.hidden = false;
       const r = b.getBoundingClientRect(),
         w = side.offsetWidth,
@@ -147,8 +171,9 @@ const rightClickMenu = (() => {
       closeSide();
     }
     function open(x, y, newEntries) {
-      entries = newEntries;
-      menu.innerHTML = menuMarkup(entries);
+      const layout = menuLayout(newEntries);
+      entries = layout.flat;
+      menu.innerHTML = layout.markup;
       closeSide();
       menu.hidden = false;
       const w = menu.offsetWidth,

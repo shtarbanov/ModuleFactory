@@ -1,5 +1,6 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
-   anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a side
+   anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a row
+   (Copy and Paste: one line of icons on a touch screen), a side
    menu with ticks and a danger entry; the line in its section, under its heading, says what was
    chosen. */
 const sampleMenu = rightClickMenu.create({
@@ -27,16 +28,20 @@ document.addEventListener('contextmenu', event => {
   event.preventDefault();
   sampleMenu.open(event.clientX, event.clientY, [
     {
-      label: 'Copy',
-      shortcut: 'Ctrl+C',
-      icon: icon('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5H4v11h4"/>'),
-      onChoose: chosen('Copy')
-    },
-    {
-      label: 'Paste',
-      shortcut: 'Ctrl+V',
-      icon: icon('<rect x="5" y="5" width="14" height="16" rx="1"/><path d="M9 5V3h6v2"/>'),
-      disabled: true
+      row: [
+        {
+          label: 'Copy',
+          shortcut: 'Ctrl+C',
+          icon: icon('<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5H4v11h4"/>'),
+          onChoose: chosen('Copy')
+        },
+        {
+          label: 'Paste',
+          shortcut: 'Ctrl+V',
+          icon: icon('<rect x="5" y="5" width="14" height="16" rx="1"/><path d="M9 5V3h6v2"/>'),
+          disabled: true
+        }
+      ]
     },
     '-',
     {

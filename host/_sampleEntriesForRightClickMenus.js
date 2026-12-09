@@ -18,7 +18,7 @@ const sampleMenu = rightClickMenu.create({
   },
   font: '14px system-ui, sans-serif'
 });
-let sampleTick = 'Above',
+let sampleLabelPosition = 'Above',
   sampleAlign = 'Left';
 const chosen = label => () => {
   $('rightClickMenuOutput').textContent = 'Chose: ' + label;
@@ -71,9 +71,9 @@ document.addEventListener('contextmenu', event => {
       ].map(([place, placeIcon]) => ({
         label: place,
         icon: icon(placeIcon),
-        checked: place === sampleTick,
+        checked: place === sampleLabelPosition,
         onChoose: () => {
-          sampleTick = place;
+          sampleLabelPosition = place;
           chosen('Label position: ' + place)();
         }
       }))

@@ -71,9 +71,8 @@ const tilePanel = (() => {
   const DRAG_DISTANCE = 6,
     // pixels of the panel kept for the tiles when the details area grows
     TILES_KEPT = 80,
-    // pixels between tiles, and before the first column (as tilePanel.css has them)
-    TILE_GAP = 6,
-    TILES_PADDING = 8;
+    // pixels between tiles (as tilePanel.css has them)
+    TILE_GAP = 6;
   const COLOR_KEYS = [
     'background',
     'tileBackground',
@@ -226,8 +225,12 @@ const tilePanel = (() => {
     /* The space right of the tiles: the scroll bar's, or (where scroll bars take no room, as on a
        phone) padding as wide as the left's. */
     const scrollBarWidth = () => tilesElement.offsetWidth - tilesElement.clientWidth,
-      rightPadding = () => Math.max(0, TILES_PADDING - scrollBarWidth());
-    controls.edgeWidth = () => TILES_PADDING + Math.max(TILES_PADDING, scrollBarWidth()) - TILE_GAP;
+      // the space left of the tiles (tilePanel.css: less on a phone)
+      tilesPadding = () =>
+        parseFloat(getComputedStyle(container).getPropertyValue('--tilePanel-tiles-padding')),
+      rightPadding = () => Math.max(0, tilesPadding() - scrollBarWidth());
+    controls.edgeWidth = () =>
+      tilesPadding() + Math.max(tilesPadding(), scrollBarWidth()) - TILE_GAP;
     /* A panel holding fewer columns than detailsMinColumns: the details area sticks out of it,
        as wide as a panel holding that many (and a pixel to spare). */
     let tileSize = options.tileSize;
@@ -235,7 +238,7 @@ const tilePanel = (() => {
       container.style.setProperty('--tilePanel-tiles-right-padding', rightPadding() + 'px');
       const columnWidth = tileSize + TILE_GAP;
       const columns = Math.floor(
-        (tilesElement.clientWidth - TILES_PADDING - rightPadding() + TILE_GAP) / columnWidth
+        (tilesElement.clientWidth - tilesPadding() - rightPadding() + TILE_GAP) / columnWidth
       );
       const width = options.detailsMinColumns * columnWidth + controls.edgeWidth() + 1;
       container.style.setProperty('--tilePanel-details-min-width', width + 'px');

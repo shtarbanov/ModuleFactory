@@ -3,6 +3,9 @@
    the details area, and the panel collapsed to a strip. Colors, fonts and sizes are the host's,
    set by the script as --tilePanel-… variables. */
 .tilePanel {
+  /* the space left of the tiles, and right of them too where a scroll bar takes no room (the
+     script reads it) */
+  --tilePanel-tiles-padding: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -16,7 +19,7 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   /* on the right, padding only where the scroll bar takes no room (set by the script) */
-  padding: 6px var(--tilePanel-tiles-right-padding, 0) 14px 8px;
+  padding: 6px var(--tilePanel-tiles-right-padding, 0) 14px var(--tilePanel-tiles-padding);
 }
 .tilePanelSectionTitle {
   margin: 12px 2px 6px;
@@ -163,6 +166,9 @@
 }
 
 @media (max-width: 640px) {
+  .tilePanel {
+    --tilePanel-tiles-padding: 4px;
+  }
   .tilePanelSectionTitle {
     margin: 8px 0 4px;
     font-size: 11px;

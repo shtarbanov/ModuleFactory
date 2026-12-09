@@ -176,7 +176,6 @@ const scheduleEditorMenus = (() => {
       },
       true
     );
-    scheduleEditorView.timeline().addEventListener('wheel', closeContextMenu);
   }
 
   return {

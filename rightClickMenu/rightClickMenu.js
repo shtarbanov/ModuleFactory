@@ -2,8 +2,8 @@
    that opens at a point with the entries the host gives each time, with side menus beside entries
    that have them. The entry under the pointer is the one highlighted, and the arrow keys go on
    from it (up and down from line to line, left and right along a row; right opens a side menu,
-   left or Escape goes back); a press outside it, Escape, the page losing focus or being resized
-   closes it. On a touch screen the browser's long press gives the host its contextmenu event, as a
+   left or Escape goes back); a press outside it, Escape, the wheel turned or anything scrolled
+   outside it (what it was opened over moves), the page losing focus or being resized closes it. On a touch screen the browser's long press gives the host its contextmenu event, as a
    right-click does; there (a finger its main pointer) its entries are tall enough for a finger and
    show no shortcuts. Entries that go together can be a row: one line of buttons, each its icon
    with its label under it, so the menu stays short. Like every module it is a block: it knows
@@ -292,6 +292,12 @@ const rightClickMenu = (() => {
       },
       true
     );
+    // the wheel or a scroll outside the menu: what it was opened over moves away from it
+    const closeUnlessInside = event => {
+      if (isOpen() && !menu.contains(event.target) && !side.contains(event.target)) close();
+    };
+    addEventListener('wheel', closeUnlessInside, { capture: true, passive: true });
+    addEventListener('scroll', closeUnlessInside, true);
     addEventListener('blur', close);
     addEventListener('resize', close);
 

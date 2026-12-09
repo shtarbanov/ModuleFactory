@@ -26,6 +26,10 @@
                     details area's); any CSS colors
      fontFamily     the section titles' font family
      tileSize       a tile's width and height in pixels (setTileSize() changes it)
+     dragDistance   pixels a press on a tile moves before it drags the tile (rearranging it, or
+                    out of the panel) rather than clicking it; a finger first has to be held or
+                    dragged sideways, as the page tells (fingerHeld, fingerDragged), so the same
+                    as the page's touchGestures dragDistance, say
      detailsId      the details area's id
      detailsHeight  the details area's height in pixels (setDetailsHeight() changes it and returns
                     the height it took); it keeps
@@ -67,10 +71,8 @@
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
 const tilePanel = (() => {
-  // pixels a press must move before it is a drag
-  const DRAG_DISTANCE = 6,
-    // pixels of the panel kept for the tiles when the details area grows
-    TILES_KEPT = 80,
+  // pixels of the panel kept for the tiles when the details area grows
+  const TILES_KEPT = 80,
     // pixels between tiles (as tilePanel.css has them)
     TILE_GAP = 6;
   const COLOR_KEYS = [
@@ -108,6 +110,7 @@ const tilePanel = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     for (const key of ['tileSize', 'detailsHeight', 'detailsMinHeight', 'detailsMinColumns'])
       if (!(options[key] > 0)) needs(key + ', in pixels');
+    if (!(options.dragDistance >= 0)) needs('dragDistance, in pixels');
     if (!SIDES.includes(options.detailsWiderToward)) needs("detailsWiderToward, 'left' or 'right'");
     for (const key of CALLBACK_KEYS)
       if (typeof options[key] !== 'function') needs(key + ', a function');
@@ -268,7 +271,7 @@ const tilePanel = (() => {
        rearranging drag within its section, or a drag out of the panel. */
     let drag = null;
     const movedFar = event =>
-      Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > DRAG_DISTANCE;
+      Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > options.dragDistance;
     const overTiles = event => {
       const r = tilesElement.getBoundingClientRect();
       return (

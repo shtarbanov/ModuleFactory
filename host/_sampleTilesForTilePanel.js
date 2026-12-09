@@ -55,6 +55,8 @@ function showSampleTileDetails(key) {
     tile.drawing +
     '</svg><span>Drag the drawing out too.</span>';
 }
+// pixels a press on a tile moves before it is a drag, for the mouse and the fingers alike
+const SAMPLE_TILE_DRAG_DISTANCE = 6;
 const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   sections: SAMPLE_SECTIONS,
   hintAttribute: 'title',
@@ -72,6 +74,7 @@ const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   },
   fontFamily: 'system-ui, sans-serif',
   tileSize: 48,
+  dragDistance: SAMPLE_TILE_DRAG_DISTANCE,
   detailsId: 'sampleTileDetails',
   detailsHeight: 160,
   detailsMinColumns: 3,
@@ -111,7 +114,7 @@ touchGestures.create({
   surface: $('sampleTilePanel'),
   touchAction: 'pan-y',
   holdTime: 350,
-  dragDistance: 6,
+  dragDistance: SAMPLE_TILE_DRAG_DISTANCE,
   tapTime: 400,
   tapDistance: 30,
   onHold: down => sampleTilePanel.fingerHeld(down),

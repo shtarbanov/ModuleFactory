@@ -31,6 +31,8 @@
      fit(box)       shows box { x1, y1, x2, y2 } of the content in the middle (null: the origin
                     in the middle at zoom 1)
      startPan(event)  starts a pan from the page's pointerdown event
+     cancelPan()    stops a pan started by startPan() where it is, without calling onPanEnd (the
+                    page opened a menu under the finger, say); the pointer then moves nothing
      isMoving()     whether a pan has moved or a pinch is on
      pointerToContent(event)  where a pointer event is in the content
      contentToScreen(x, y)  where content point (x, y) is on the screen
@@ -228,6 +230,11 @@ const panZoomView = (() => {
       zoomAt,
       fit,
       startPan,
+      cancelPan() {
+        if (!pan) return;
+        pan = null;
+        surface.classList.remove(options.panningClass);
+      },
       isMoving: () => !!pinch || !!(pan && pan.moved),
       pointerToContent(event) {
         const point = surfacePoint(event.clientX, event.clientY);

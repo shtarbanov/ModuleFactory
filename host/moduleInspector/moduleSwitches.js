@@ -19,19 +19,19 @@ const moduleSwitches = (() => {
     {
       name: 'scheduleEditor',
       parent: 'windowBeside',
-      alsoNeeds: ['rightClickMenu', 'inlineTextEdit']
+      alsoNeeds: ['rightClickMenu', 'inlineTextEdit', 'touchGestures']
     },
     { name: 'rightClickMenu' },
     {
       name: 'scheduleEditor',
       parent: 'rightClickMenu',
-      alsoNeeds: ['windowBeside', 'inlineTextEdit']
+      alsoNeeds: ['windowBeside', 'inlineTextEdit', 'touchGestures']
     },
     { name: 'inlineTextEdit' },
     {
       name: 'scheduleEditor',
       parent: 'inlineTextEdit',
-      alsoNeeds: ['windowBeside', 'rightClickMenu']
+      alsoNeeds: ['windowBeside', 'rightClickMenu', 'touchGestures']
     },
     { name: 'windowModal' },
     { name: 'contextualToolbar' },
@@ -61,7 +61,13 @@ const moduleSwitches = (() => {
     },
     {
       script: 'host/_sampleContentForScheduleWindowBeside.js',
-      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'inlineTextEdit'],
+      modules: [
+        'scheduleEditor',
+        'windowBeside',
+        'rightClickMenu',
+        'inlineTextEdit',
+        'touchGestures'
+      ],
       elements: ['scheduleEditorSample']
     },
     {

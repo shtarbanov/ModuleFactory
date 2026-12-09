@@ -57,6 +57,13 @@
      setHeight(height)     another timeline height in pixels; it draws again by itself
      closePopups()         closes the textBox (keeping what was typed) and the menus
      elements()            the editor's elements: timeline, wave (the SVG drawing), runButton…
+     fingerHeld(down)      a finger was held still on the timeline (down: its pointerdown event):
+                           the menu opens there, as a right-click does
+     pinchStart(middle), pinchMove(pinch), pinchEnd()  two fingers on the timeline: middle
+                           { x, y } on the screen, pinch { scale, middle }; spreading them zooms in
+                           about their middle. These four come from a touchGestures module
+                           (touchGestures/, a module beside this one) on elements().wave, made by
+                           the host after the editor
      layout()              where things are drawn, in pixels from the timeline's top left:
                            { y(state), base, margin { left, right, top, bottom }, plotWidth }
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
@@ -104,6 +111,11 @@ const scheduleEditor = (() => {
     },
     // the editor's elements: timeline, wave (the SVG drawing), runButton…
     elements: () => scheduleEditorView.elements(),
+    // fingers on the timeline, as the host's touchGestures tells them
+    fingerHeld: down => scheduleEditorPointer.fingerHeld(down),
+    pinchStart: middle => scheduleEditorPointer.pinchStart(middle),
+    pinchMove: pinch => scheduleEditorPointer.pinchMove(pinch),
+    pinchEnd: () => scheduleEditorPointer.pinchEnd(),
     /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
        base the rest state's, margin { left, right, top, bottom } and plotWidth. */
     layout() {

@@ -1,15 +1,13 @@
 /* Pointer input on the timeline: what a press does depends on what it lands on (a handle, a step's
    top, the + or −, the ruler, the scrollbar, empty space); then dragging, letting go, double-clicks,
-   and the wheel, which zooms around the pointer or moves along the timeline. With fingers, a long
-   press opens the right-click menu and two fingers pinch to zoom. */
+   and the wheel, which zooms around the pointer or moves along the timeline. With fingers, a hold
+   opens the right-click menu and two fingers pinch to zoom, as the host tells (fingerHeld,
+   pinchStart, pinchMove, pinchEnd: from a touchGestures module on the timeline's drawing). */
 const scheduleEditorPointer = (() => {
   const { clamp, snapToTenth } = scheduleEditorHelpers;
   const limits = () => scheduleEditorModel.limits();
   // two clicks on the same thing within this time make a double-click
   const DOUBLE_CLICK_MS = 400;
-  // a finger held this long without moving more than LONG_PRESS_SLOP pixels opens the menu
-  const LONG_PRESS_MS = 500,
-    LONG_PRESS_SLOP = 8;
   // the drag under way, with what it holds and what it needs from the press; null when none
   let dragging = null;
   // a second click on the same thing ('delay', 'step 2') soon after the first; null (a click on nothing) starts over
@@ -25,35 +23,25 @@ const scheduleEditorPointer = (() => {
   const redraw = () => scheduleEditorActions.redraw();
   const wave = () => scheduleEditorView.elements().wave;
 
-  // ---- fingers: a long press, and two fingers pinching ----
-  // the fingers on the timeline, by pointer id: { clientX, clientY }
-  const fingers = new Map();
-  // a long press waiting to open the menu, and a pinch under way; null when none
-  let longPress = null,
-    pinching = null;
-  function startLongPress(event, hit) {
-    // the + and −, the Repeat box, the scrollbar and the end arrow have no menu
+  // ---- fingers, as the host tells: a hold, and two fingers pinching ----
+  // a pinch under way; null when none
+  let pinching = null;
+  // a finger held still: the drag it began is dropped, and the menu opens instead (the + and −,
+  // the Repeat box, the scrollbar and the end arrow have none)
+  function fingerHeld(down) {
+    if (pinching) return;
+    const hit = scheduleEditorView.hitOf(down);
     if (['add', 'minus', 'repeat', 'scrollbar', 'goToEnd'].some(key => hit[key] !== undefined))
       return;
-    const at = {
-      clientX: event.clientX,
-      clientY: event.clientY,
-      target: event.target,
-      pointerType: 'touch',
-      preventDefault() {}
-    };
-    longPress = { at, timer: setTimeout(() => openMenuByLongPress(at), LONG_PRESS_MS) };
-  }
-  function cancelLongPress() {
-    if (longPress) clearTimeout(longPress.timer);
-    longPress = null;
-  }
-  // the press began a drag that has not moved: it is dropped, and the menu opens instead
-  function openMenuByLongPress(at) {
-    longPress = null;
     cancelDrag();
     lastClick = {};
-    scheduleEditorMenus.openMenuAt(at);
+    scheduleEditorMenus.openMenuAt({
+      clientX: down.clientX,
+      clientY: down.clientY,
+      target: down.target,
+      pointerType: 'touch',
+      preventDefault() {}
+    });
   }
   // drops the drag under way and any change it made
   function cancelDrag() {
@@ -70,46 +58,43 @@ const scheduleEditorPointer = (() => {
       x = clientX - scheduleEditorView.timeline().getBoundingClientRect().left;
     return clamp(x, left, left + pw) - left;
   }
-  function startPinch() {
-    cancelLongPress();
+  // a second finger: what the first began is dropped; middle is the fingers' middle on the screen
+  function pinchStart(middle) {
     cancelDrag();
     lastClick = {};
-    const [a, b] = [...fingers.values()],
-      T = scheduleEditorModel.timelineLength(),
+    const T = scheduleEditorModel.timelineLength(),
       view = scheduleEditorView.view(),
       span = view ? view.span : T,
-      start = view ? view.start : 0,
-      mid = plotPoint((a.clientX + b.clientX) / 2);
+      start = view ? view.start : 0;
     pinching = {
-      distance: Math.max(20, Math.abs(a.clientX - b.clientX)),
       span,
-      timeAtMiddle: start + (mid * span) / scheduleEditorView.plotWidth()
+      timeAtMiddle: start + (plotPoint(middle.x) * span) / scheduleEditorView.plotWidth()
     };
   }
   // the time first under the fingers' middle stays under it, and the span shrinks as they spread
-  function movePinch() {
-    const [a, b] = [...fingers.values()],
-      T = scheduleEditorModel.timelineLength(),
+  function pinchMove({ scale, middle }) {
+    if (!pinching) return;
+    const T = scheduleEditorModel.timelineLength(),
       pw = scheduleEditorView.plotWidth(),
-      distance = Math.max(20, Math.abs(a.clientX - b.clientX)),
-      span = clamp((pinching.span * pinching.distance) / distance, 0.3, Math.max(T, pinching.span)),
-      start = pinching.timeAtMiddle - (plotPoint((a.clientX + b.clientX) / 2) * span) / pw;
+      span = clamp(pinching.span / scale, 0.3, Math.max(T, pinching.span)),
+      start = pinching.timeAtMiddle - (plotPoint(middle.x) * span) / pw;
     scheduleEditorView.setView({ span, start: clamp(start, 0, Math.max(0, T - span)) });
     scheduleEditorDrawing.draw();
+  }
+  function pinchEnd() {
+    pinching = null;
   }
 
   // ---- pressing ----
   function press(event) {
     if (event.pointerType === 'touch') {
-      fingers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
       wave().setPointerCapture(event.pointerId);
-      if (fingers.size === 2) return startPinch();
-      if (fingers.size > 2 || pinching) return;
+      // (a second finger is the pinch's)
+      if (pinching) return;
     }
     // only the main button edits; the right button opens the menu
     if (event.button !== 0) return;
     const hit = scheduleEditorView.hitOf(event);
-    if (event.pointerType === 'touch') startLongPress(event, hit);
     if (hit.delayArea !== undefined || hit.delayLabel !== undefined) pressDelayArea(event);
     else if (hit.goToEnd !== undefined) goToEnd();
     else if (hit.repeat !== undefined) scheduleEditorMenus.toggleRepeatMenu();
@@ -234,16 +219,7 @@ const scheduleEditorPointer = (() => {
 
   // ---- dragging ----
   function move(event) {
-    if (fingers.has(event.pointerId)) {
-      fingers.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
-      if (pinching) return fingers.size === 2 && movePinch();
-    }
-    if (
-      longPress &&
-      Math.hypot(event.clientX - longPress.at.clientX, event.clientY - longPress.at.clientY) >
-        LONG_PRESS_SLOP
-    )
-      cancelLongPress();
+    if (pinching) return;
     if (!dragging) return;
     const p = pointerPosition(event);
     dragging.pointer = p;
@@ -327,13 +303,7 @@ const scheduleEditorPointer = (() => {
   }
   // a finger or the button let go
   function release(event) {
-    cancelLongPress();
-    fingers.delete(event.pointerId);
-    // a pinch ends when the fingers are lifted; a finger left down does nothing until it is lifted too
-    if (pinching) {
-      if (!fingers.size) pinching = null;
-      return;
-    }
+    if (pinching) return;
     endDrag();
   }
   function endDrag() {
@@ -389,5 +359,5 @@ const scheduleEditorPointer = (() => {
     scheduleEditorView.timeline().addEventListener('wheel', wheel, { passive: false });
   }
 
-  return { attach, drag: () => dragging };
+  return { attach, drag: () => dragging, fingerHeld, pinchStart, pinchMove, pinchEnd };
 })();

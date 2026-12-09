@@ -141,6 +141,20 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
     render();
   }
 });
+// fingers on the timeline: a hold opens the menu, two fingers zoom (a touchGestures module tells)
+touchGestures.create({
+  surface: editor.elements().wave,
+  touchAction: 'none',
+  holdTime: 500,
+  dragDistance: 8,
+  tapTime: 400,
+  tapDistance: 30,
+  onHold: down => editor.fingerHeld(down),
+  onDragStart: () => {},
+  onPinchStart: middle => editor.pinchStart(middle),
+  onPinchMove: pinch => editor.pinchMove(pinch),
+  onPinchEnd: () => editor.pinchEnd()
+});
 
 // undo and redo, and what the window shows after them
 function changeHistory(step) {

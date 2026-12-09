@@ -132,11 +132,9 @@ const scheduleEditorMenus = (() => {
   function attach(options) {
     menu = options.menu;
     ({ repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
-    // a finger's long press is handled by scheduleEditorPointer, not by the browser's menu event
-    scheduleEditorView.elements().wave.addEventListener('contextmenu', event => {
-      if (event.pointerType === 'touch') event.preventDefault();
-      else openMenuAt(event);
-    });
+    // (a finger's hold is the host's to tell, scheduleEditorPointer.fingerHeld; its touchGestures
+    // keeps the browser's own long press from coming here)
+    scheduleEditorView.elements().wave.addEventListener('contextmenu', event => openMenuAt(event));
     for (const b of repeatMenu.querySelectorAll('[data-repeat-count]'))
       b.addEventListener('click', () => setRepeat(+b.dataset.repeatCount));
     // Custom…: a box in its place to type any count

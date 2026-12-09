@@ -99,8 +99,7 @@
   display: contents;
 }
 /* a touch screen: entries a finger can hit, no keyboard shortcuts, and a row's entries one line
-   of buttons sharing its width, each its icon with its label under it (in a menu wide enough for
-   four short labels) */
+   of buttons sharing its width, each its icon with its label under it */
 @media (pointer: coarse) {
   .rightClickMenu button {
     min-height: 44px;
@@ -112,16 +111,14 @@
     display: flex;
     gap: 2px;
   }
-  .rightClickMenu:has(.rightClickMenuRow) {
-    min-width: 290px;
-  }
   .rightClickMenuRow button {
+    /* as wide as its label needs, at least, then sharing what is left */
     flex: 1 1 0;
-    min-width: 0;
+    min-width: max-content;
     justify-content: center;
     /* icons in line along the top, however many lines their labels take */
     align-items: flex-start;
-    padding: 6px 2px;
+    padding: 6px 4px;
   }
   .rightClickMenuRow button > span {
     display: flex;
@@ -132,6 +129,7 @@
   .rightClickMenuRow .rightClickMenuLabel,
   .rightClickMenuRow .rightClickMenuShortLabel {
     display: block;
+    white-space: nowrap;
     font-size: 11px;
     line-height: 1.2;
     text-align: center;

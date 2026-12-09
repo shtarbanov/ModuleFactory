@@ -1,5 +1,6 @@
 /* A sample pan and zoom view (panZoomView/): a box with a drawing that a press drags around, the
-   wheel or a pinch zooms, and Fit shows whole; what changed is said above. */
+   wheel or a pinch zooms (the pinch recognized by a touchGestures module and passed on), and Fit
+   shows whole; what changed is said above. */
 const samplePanZoomBox = { x1: -120, y1: -70, x2: 120, y2: 70 };
 $('samplePanZoom').innerHTML =
   '<svg aria-hidden="true"><g id="samplePanZoomContent">' +
@@ -26,13 +27,27 @@ const samplePanZoom = panZoomView.create({
       Math.round(view.y) +
       ', zoom ' +
       view.zoom.toFixed(2)),
-  onPinchStart: () => {},
   onPanEnd: moved =>
     moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved')
+});
+const samplePanZoomFingers = touchGestures.create({
+  surface: $('samplePanZoom').querySelector('svg'),
+  touchAction: 'none',
+  holdTime: 500,
+  dragDistance: 6,
+  tapTime: 400,
+  tapDistance: 30,
+  onHold: () => {},
+  onDragStart: () => {},
+  onPinchStart: middle => samplePanZoom.pinchStart(middle),
+  onPinchMove: pinch => samplePanZoom.pinchMove(pinch),
+  onPinchEnd: () => samplePanZoom.pinchEnd()
 });
 $('samplePanZoom')
   .querySelector('svg')
   .addEventListener('pointerdown', event => {
+    // (a second finger is the pinch's, not a pan of its own)
+    if (samplePanZoomFingers.fingerCount() > 1) return;
     if (event.button === 0 || event.button === 1) samplePanZoom.startPan(event);
   });
 $('samplePanZoomFit').addEventListener('click', () => samplePanZoom.fit(samplePanZoomBox));

@@ -1,9 +1,10 @@
 /* Pan and zoom view: the one thing a host page uses. panZoomView.create(options) shows a drawing
    (content) inside an area (surface) that can be panned and zoomed: the wheel zooms about the
-   pointer (a trackpad pinch, which sends Ctrl+wheel, faster), two fingers pinch to zoom and pan,
-   and a drag pans once the page starts it with startPan(event), from its own pointerdown, so the
-   page decides which presses pan (a mode, a held key, the middle button). While it pans or
-   pinches it takes the pointer's events, so the page sees none of them. The view is { x, y, zoom }:
+   pointer (a trackpad pinch, which sends Ctrl+wheel, faster), a drag pans once the page starts it
+   with startPan(event), from its own pointerdown, so the page decides which presses pan (a mode,
+   a held key, the middle button), and two fingers zoom and pan as the page passes their pinch on
+   (pinchStart, pinchMove, pinchEnd: from the touchGestures module, say, which recognizes it).
+   While it pans it takes the pointer's events, so the page sees none of them. The view is { x, y, zoom }:
    where the content's origin is in the surface, in pixels, and its scale. Like every module it is
    a block: it knows nothing of the page and takes everything as inputs, with no defaults.
 
@@ -20,8 +21,6 @@
      fitMaxZoom     the largest zoom fit() uses
      panningClass   a class the surface has while a drag pans
      onChange(view)          called after every change of the view
-     onPinchStart()          called when a second finger starts a pinch: the page drops what the
-                             first finger began
      onPanEnd(moved, event)  called when a pan started by startPan() ends; moved is false for a
                              press that did not move
    returns:
@@ -31,6 +30,11 @@
      fit(box)       shows box { x1, y1, x2, y2 } of the content in the middle (null: the origin
                     in the middle at zoom 1)
      startPan(event)  starts a pan from the page's pointerdown event
+     pinchStart(middle)  starts a pinch with the fingers' middle { x, y } on the screen (a pan
+                    going on stops)
+     pinchMove(pinch)  zooms and pans as the pinch moved: pinch is { scale (the fingers' distance
+                    against the start's), middle { x, y } on the screen }
+     pinchEnd()     ends the pinch
      cancelPan()    stops a pan started by startPan() where it is, without calling onPanEnd (the
                     page opened a menu under the finger, say); the pointer then moves nothing
      isMoving()     whether a pan has moved or a pinch is on
@@ -56,7 +60,7 @@ const panZoomView = (() => {
     if (!(options.fitMargin >= 0)) needs('fitMargin, in pixels');
     if (!(typeof options.panningClass === 'string' && options.panningClass))
       needs('panningClass, a text');
-    for (const key of ['onChange', 'onPinchStart', 'onPanEnd'])
+    for (const key of ['onChange', 'onPanEnd'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
@@ -121,7 +125,6 @@ const panZoomView = (() => {
        it sees the pointer before the page does, and keeps from the page what it handles. */
     let pan = null,
       pinch = null;
-    const touches = new Map();
     const capture = event => {
       try {
         surface.setPointerCapture(event.pointerId);
@@ -144,60 +147,35 @@ const panZoomView = (() => {
       surface.classList.add(options.panningClass);
       capture(event);
     }
-    function endPan(event) {
-      const ended = pan;
+    function stopPan() {
       pan = null;
       surface.classList.remove(options.panningClass);
+    }
+    function endPan(event) {
+      const ended = pan;
+      stopPan();
       options.onPanEnd(ended.moved, event);
     }
-    function startPinch() {
-      const [a, b] = [...touches.values()];
-      if (pan) {
-        pan = null;
-        surface.classList.remove(options.panningClass);
-      }
-      pinch = {
-        startDistance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-        startMidpoint: surfacePoint((a.x + b.x) / 2, (a.y + b.y) / 2),
-        viewAtStart: { ...view }
-      };
-      options.onPinchStart();
+    function pinchStart(middle) {
+      if (pan) stopPan();
+      pinch = { startMiddle: surfacePoint(middle.x, middle.y), viewAtStart: { ...view } };
     }
-    function movePinch() {
-      const [a, b] = [...touches.values()],
-        middle = surfacePoint((a.x + b.x) / 2, (a.y + b.y) / 2),
-        start = pinch.viewAtStart,
-        zoom = limited((start.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.startDistance);
+    function pinchMove({ scale, middle }) {
+      if (!pinch) return;
+      const start = pinch.viewAtStart,
+        now = surfacePoint(middle.x, middle.y),
+        zoom = limited(start.zoom * scale);
       setView({
-        x: middle.x - ((pinch.startMidpoint.x - start.x) * zoom) / start.zoom,
-        y: middle.y - ((pinch.startMidpoint.y - start.y) * zoom) / start.zoom,
+        x: now.x - ((pinch.startMiddle.x - start.x) * zoom) / start.zoom,
+        y: now.y - ((pinch.startMiddle.y - start.y) * zoom) / start.zoom,
         zoom
       });
     }
     const keepFromPage = event => event.stopImmediatePropagation();
 
     surface.addEventListener(
-      'pointerdown',
-      event => {
-        if (event.pointerType !== 'touch') return;
-        touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (touches.size === 2) {
-          capture(event);
-          startPinch();
-        }
-        if (touches.size >= 2) keepFromPage(event);
-      },
-      true
-    );
-    surface.addEventListener(
       'pointermove',
       event => {
-        if (touches.has(event.pointerId))
-          touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (pinch && touches.has(event.pointerId)) {
-          if (touches.size >= 2) movePinch();
-          return keepFromPage(event);
-        }
         if (!pan || event.pointerId !== pan.pointerId) return;
         const dx = event.clientX - pan.startX,
           dy = event.clientY - pan.startY;
@@ -209,11 +187,6 @@ const panZoomView = (() => {
       true
     );
     function pointerEnded(event) {
-      const wasTouch = touches.delete(event.pointerId);
-      if (pinch && wasTouch) {
-        if (touches.size < 2) pinch = null;
-        return keepFromPage(event);
-      }
       if (pan && event.pointerId === pan.pointerId) {
         endPan(event);
         keepFromPage(event);
@@ -221,7 +194,6 @@ const panZoomView = (() => {
     }
     surface.addEventListener('pointerup', pointerEnded, true);
     surface.addEventListener('pointercancel', pointerEnded, true);
-
     apply();
 
     return {
@@ -231,9 +203,12 @@ const panZoomView = (() => {
       fit,
       startPan,
       cancelPan() {
-        if (!pan) return;
-        pan = null;
-        surface.classList.remove(options.panningClass);
+        if (pan) stopPan();
+      },
+      pinchStart,
+      pinchMove,
+      pinchEnd() {
+        pinch = null;
       },
       isMoving: () => !!pinch || !!(pan && pan.moved),
       pointerToContent(event) {

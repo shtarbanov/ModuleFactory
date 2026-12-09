@@ -116,7 +116,7 @@ const moduleSwitches = (() => {
     },
     {
       script: 'host/_sampleOptionsForPanZoomView.js',
-      modules: ['panZoomView'],
+      modules: ['panZoomView', 'touchGestures'],
       elements: ['panZoomViewSample']
     },
     {

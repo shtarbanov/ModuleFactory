@@ -1,7 +1,6 @@
 /* A sample box selection (boxSelection/): a drawing of shapes in a box. Drag rightwards over
    it to select the shapes the box encloses, leftwards to select those it crosses; a click on the
-   empty drawing selects nothing. With a finger: tap, then drag (a finger's first drag is refused,
-   and this page has no pan, so it only says so). The selected shapes are marked, and a line under the drawing
+   empty drawing selects nothing. The selected shapes are marked, and a line under the drawing
    says what the box selected. */
 const SAMPLE_SELECTABLE_SHAPES = [
   { name: 'circle', x1: 30, y1: 30, x2: 80, y2: 80, drawing: '<circle cx="55" cy="55" r="25"/>' },
@@ -54,8 +53,6 @@ const sampleBoxSelection = boxSelection.create({
     return { x: event.clientX - box.left, y: event.clientY - box.top };
   },
   dragDistance: 3,
-  touchTapTime: 400,
-  touchTapDistance: 30,
   colors: { enclosing: 'var(--accent)', crossing: 'var(--go)' },
   onChange: box => markSampleSelection(sampleShapesIn(box)),
   onEnd(box) {
@@ -67,6 +64,5 @@ const sampleBoxSelection = boxSelection.create({
   }
 });
 sampleSelectionDrawing.addEventListener('pointerdown', event => {
-  if (event.button === 0 && !sampleBoxSelection.start(event))
-    $('boxSelectionOutput').textContent = 'A finger: tap, then drag to draw a box';
+  if (event.button === 0) sampleBoxSelection.start(event);
 });

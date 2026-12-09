@@ -27,9 +27,9 @@
    shortLabel) under it and its shortcut in its hint (title), or { label, onChoose, icon, shortcut,
    checked, disabled, danger, sideMenu, shortLabel }: icon SVG markup, shortcut its text (Ctrl+C),
    shortLabel (in a row, if any) a shorter name shown under its icon ('Rotate R'; screen readers
-   still say its label), checked true or false for an entry with a tick, sideMenu a list of entries
-   opening beside it (instead of onChoose). In a menu where any entry has an icon or a tick, every
-   entry keeps room for one, so the labels line up.
+   still say its label), checked true or false for an entry with a tick (before its icon, if it has
+   one), sideMenu a list of entries opening beside it (instead of onChoose). In a menu where any
+   entry has a tick, or an icon, every entry keeps room for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
 const rightClickMenu = (() => {
@@ -56,12 +56,10 @@ const rightClickMenu = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
+  // its tick and its icon, each where the menu keeps room for one (room: { tick, icon })
   const lead = (entry, room) =>
-    entry.checked !== undefined
-      ? '<i class="rightClickMenuTick">' + (entry.checked ? '✓' : '') + '</i>'
-      : room
-        ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>'
-        : '';
+    (room.tick ? '<i class="rightClickMenuTick">' + (entry.checked ? '✓' : '') + '</i>' : '') +
+    (room.icon ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>' : '');
   function entryMarkup(entry, i, room, inRow) {
     return (
       '<button role="menuitem" data-index="' +
@@ -96,11 +94,15 @@ const rightClickMenu = (() => {
      button's data-index is its entry's place in that list). */
   function menuLayout(entries) {
     const flat = [],
-      // (a row's entries have their icons apart, on top)
-      room = entries.some(e => e !== '-' && !e.row && (e.icon || e.checked !== undefined));
+      listed = entries.filter(e => e !== '-' && !e.row),
+      // (a row's entries have their icons apart, on top, and no ticks)
+      room = {
+        tick: listed.some(e => e.checked !== undefined),
+        icon: listed.some(e => e.icon)
+      };
     const markupOf = (entry, inRow) => {
       flat.push(entry);
-      return entryMarkup(entry, flat.length - 1, room || inRow, inRow);
+      return entryMarkup(entry, flat.length - 1, inRow ? { tick: false, icon: true } : room, inRow);
     };
     const markup = entries
       .map(entry =>

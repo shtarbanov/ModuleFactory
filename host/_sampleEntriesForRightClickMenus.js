@@ -1,7 +1,7 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
    anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a row
    (Copy and Paste: one line of icons with their names under them), a side
-   menu with ticks and a danger entry; the line in its section, under its heading, says what was
+   menu with ticks and icons and a danger entry; the line in its section, under its heading, says what was
    chosen. */
 const sampleMenu = rightClickMenu.create({
   id: 'sampleMenu',
@@ -46,8 +46,13 @@ document.addEventListener('contextmenu', event => {
     '-',
     {
       label: 'Label position',
-      sideMenu: ['Above', 'Below', 'Hidden'].map(place => ({
+      sideMenu: [
+        ['Above', '<rect x="8" y="10" width="8" height="8"/><path d="M8 5h8"/>'],
+        ['Below', '<rect x="8" y="6" width="8" height="8"/><path d="M8 19h8"/>'],
+        ['Hidden', '<rect x="8" y="8" width="8" height="8"/><path d="M4 20L20 4"/>']
+      ].map(([place, placeIcon]) => ({
         label: place,
+        icon: icon(placeIcon),
         checked: place === sampleTick,
         onChoose: () => {
           sampleTick = place;

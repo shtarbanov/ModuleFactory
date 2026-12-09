@@ -70,8 +70,10 @@
 .windowModalBelowBody:empty {
   display: none;
 }
+/* the note beside the buttons, or (a narrow screen) on a line of its own above them */
 .windowModalFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -80,8 +82,12 @@
   background: var(--windowModal-footer-background);
 }
 .windowModalNote {
+  flex: 1 1 12em;
   font: var(--windowModal-note-font);
   color: var(--windowModal-muted-text);
+}
+.windowModalNote:empty {
+  display: none;
 }
 .windowModalButtons {
   display: flex;
@@ -92,6 +98,7 @@
 }
 .windowModalButton {
   min-height: 34px;
+  white-space: nowrap;
   padding: 0 12px;
   border: 1px solid var(--windowModal-line);
   border-radius: 6px;

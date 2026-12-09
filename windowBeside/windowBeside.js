@@ -1,6 +1,6 @@
 /* Window beside a button: the one thing a host page uses. windowBeside.create(options) makes a
-   window that opens beside a button (to its right, or to its left when there is no room there)
-   or below it (going right from the button, or left when there is no room), with an arrow aiming
+   window that opens beside a button (to its right, or to its left when there is no room there;
+   below it when there is room on neither side, as on a phone) or below it (going right from the button, or left when there is no room), with an arrow aiming
    at the button, a title bar of the host's buttons, a body the host fills,
    and areas on its far side (away from the arrow), its bottom and the corner between them that
    resize it. A press outside it or Escape closes it; each time it opens, it has its original size
@@ -10,7 +10,8 @@
    options:
      id            the window element's id
      parent        the element it is put in (it is placed with position: fixed)
-     placement     'side' (beside the button) or 'below' (under it)
+     placement     'side' (beside the button; under it when neither side has room) or 'below'
+                   (under it)
      title         its title, at the left of its title bar (setTitle() changes it); it names the
                    window for screen readers even when it is not shown
      showTitle     true to show the title, false for none: the title bar's buttons then float in
@@ -110,7 +111,6 @@ const windowBeside = (() => {
     const fitsContent = options.size.bodyHeight === 'content';
     element.className =
       'windowBeside' +
-      (options.placement === 'below' ? ' windowBesideBelow' : '') +
       (fitsContent ? ' windowBesideFitsContent' : '') +
       (options.showTitle ? '' : ' windowBesideNoTitle');
     element.hidden = true;
@@ -166,7 +166,12 @@ const windowBeside = (() => {
         h = element.offsetHeight,
         wasFlipped = element.classList.contains('flip');
       let left, top, arrow;
-      if (options.placement === 'below') {
+      // beside it when one side has room, else below it
+      const below =
+        options.placement === 'below' ||
+        (r.right + GAP + w > innerWidth - EDGE && r.left - w - GAP < EDGE);
+      element.classList.toggle('windowBesideBelow', below);
+      if (below) {
         // going right from the button's middle, or left from it (flip)
         const mid = r.left + r.width / 2,
           fitsRight = mid - ARROW + w <= innerWidth - EDGE,

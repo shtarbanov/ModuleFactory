@@ -4,15 +4,31 @@
    crosses. The page starts a box with start(event) from its own pointerdown, so the page decides
    which presses draw one (on the empty sheet, in a select mode); the module then follows that
    pointer until it is let go, drawing the box in an SVG layer once the pointer has moved
-   dragDistance, and tells the page the box at each move. What a box selects is the page's: the
-   module only says where the box is and which way it was dragged. Like every module it is a
-   block: it knows nothing of the page and takes everything as inputs, with no defaults.
+   dragDistance, and tells the page the box at each move. A mouse or pen draws a box at once; a
+   finger only after a tap there (a press let go without moving dragDistance), then a press within
+   touchTapTime and touchTapDistance of it: tap, then drag. Any other finger is refused (start
+   returns false), so a finger's drag stays free to pan or scroll, and the module watches it to
+   see whether it was a tap. What a box selects is the page's: the module only says where the box
+   is and which way it was dragged. Like every module it is a block: it knows nothing of the page
+   and takes everything as inputs, with no defaults.
+
+   To wire it up, the page:
+     - calls start(event) from its pointerdown where a box may start (empty space, the right
+       mode), and does something else when it returns false (a finger with no tap before: pan,
+       say), or a finger's drag there does nothing;
+     - turns the box into a selection in onChange and onEnd (and keeps or clears what was selected
+       before, with Shift say);
+     - calls cancel() when a second finger comes down (a pinch);
+     - gives surface touch-action: none (in its own stylesheet), or the browser scrolls the page
+       under a finger and cuts the box short.
 
    options:
      surface         the element taking the pointer while a box is drawn (it captures the pointer)
      layer           the SVG element the box is drawn in, a <g> in the drawing's coordinates
      pointToLayer(event)  where a pointer event is in the layer's coordinates, as { x, y }
      dragDistance    pixels on the screen a press must move before it draws a box
+     touchTapTime    milliseconds after a finger's tap within which a press starts a box
+     touchTapDistance  pixels on the screen from the tap within which a press starts a box
      colors          enclosing (a box dragged rightwards), crossing (dragged leftwards); any CSS
                      colors
      onChange(box)   called at each move once the box is drawn: box is { x1, y1, x2, y2,
@@ -22,7 +38,8 @@
                      never moved dragDistance (a click)
    returns:
      element         the box, an SVG <rect> (hidden while no box is drawn)
-     start(event)    starts a box from the page's pointerdown event
+     start(event)    starts a box from the page's pointerdown event and returns true; for a
+                     finger with no tap just before there, starts none and returns false
      cancel()        takes the box away without calling onEnd (a pinch began, say)
      isActive()      whether a box was started and not yet let go or canceled
      isDrawing()     whether a box is drawn: started, and moved dragDistance
@@ -40,6 +57,8 @@ const boxSelection = (() => {
     for (const key of ['pointToLayer', 'onChange', 'onEnd'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
     if (!(options.dragDistance >= 0)) needs('dragDistance, in pixels');
+    if (!(options.touchTapTime >= 0)) needs('touchTapTime, in milliseconds');
+    if (!(options.touchTapDistance >= 0)) needs('touchTapDistance, in pixels');
     for (const key of ['enclosing', 'crossing'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
@@ -98,9 +117,54 @@ const boxSelection = (() => {
       options.onEnd(stop().box || null);
     }
 
+    /* A finger refused a box is watched, on the window before the page sees its events (a pan may
+       keep them from the surface), until it is let go: one that never moved dragDistance was a
+       tap, which lets the next press near it, soon after, draw a box. */
+    let watched = null,
+      lastTap = null;
+    const afterTap = event =>
+      !!lastTap &&
+      performance.now() - lastTap.time <= options.touchTapTime &&
+      Math.hypot(event.clientX - lastTap.clientX, event.clientY - lastTap.clientY) <=
+        options.touchTapDistance;
+    function watchMove(event) {
+      if (
+        event.pointerId === watched.pointerId &&
+        Math.hypot(event.clientX - watched.clientX, event.clientY - watched.clientY) >
+          options.dragDistance
+      )
+        watched.moved = true;
+    }
+    function watchEnd(event) {
+      if (event.pointerId !== watched.pointerId) return;
+      lastTap =
+        event.type === 'pointerup' && !watched.moved
+          ? { clientX: watched.clientX, clientY: watched.clientY, time: performance.now() }
+          : null;
+      stopWatching();
+    }
+    function stopWatching() {
+      window.removeEventListener('pointermove', watchMove, true);
+      window.removeEventListener('pointerup', watchEnd, true);
+      window.removeEventListener('pointercancel', watchEnd, true);
+      watched = null;
+    }
+    function watch(event) {
+      if (watched) stopWatching();
+      watched = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY };
+      window.addEventListener('pointermove', watchMove, true);
+      window.addEventListener('pointerup', watchEnd, true);
+      window.addEventListener('pointercancel', watchEnd, true);
+    }
+
     return {
       element,
       start(event) {
+        if (event.pointerType === 'touch' && !afterTap(event)) {
+          watch(event);
+          return false;
+        }
+        lastTap = null;
         if (press) stop();
         press = {
           pointerId: event.pointerId,
@@ -117,6 +181,7 @@ const boxSelection = (() => {
         surface.addEventListener('pointermove', move);
         surface.addEventListener('pointerup', end);
         surface.addEventListener('pointercancel', end);
+        return true;
       },
       cancel() {
         if (press) stop();

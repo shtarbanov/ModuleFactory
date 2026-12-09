@@ -28,6 +28,7 @@ const sampleFieldForm = fieldForm.create({
   choiceFont: '500 13px system-ui, sans-serif',
   buttonFont: '500 14px system-ui, sans-serif',
   rowGap: 8,
+  sectionGap: 16,
   onChange(name, value) {
     if (name === 'theme') {
       document.documentElement.dataset.theme = value;
@@ -58,6 +59,7 @@ sampleFieldForm.show([
         title: 'Theme',
         place: 'below',
         value: 'light',
+        iconSize: 22,
         choices: [
           {
             value: 'light',

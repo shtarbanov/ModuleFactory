@@ -21,6 +21,8 @@
      choiceFont     the text choice buttons' CSS font
      buttonFont     the button rows' CSS font
      rowGap         pixels between one row and the next
+     sectionGap     pixels above a section with no line, after another: more than rowGap sets
+                    it apart as a group (a section with a line has the line's own room)
      onChange       called with (name, value) when a person changes a row's value
      onPress        called with (name) when a person presses a button row
      onHelp         called with (name) when a person presses a row's help button
@@ -35,8 +37,9 @@
      choice    choices, value, place: buttons, one pressed; each choice is
                { value, title, icon, hint, disabled }, icon SVG markup shown instead of the title
                (which is then its label) or null, hint and disabled optional. Icons on every
-               choice or none: icon buttons stand apart, the chosen one outlined; text buttons
-               are joined in a bar, the chosen one filled
+               choice or none: icon buttons stand apart, the chosen one outlined, and the row
+               has iconSize (the icons' width and height in pixels); text buttons are joined in
+               a bar, the chosen one filled
      radio     choices, value, place: radio buttons, each choice { value, title, hint, disabled }
      number    value, min, max, step, unit, place: a number box; min and max a number or null,
                step a number or 'any', unit a text ('' for none). A box left empty or not a number
@@ -87,7 +90,8 @@ const fieldForm = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of COLORS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    if (!(options.rowGap >= 0)) needs('rowGap, in pixels');
+    for (const key of ['rowGap', 'sectionGap'])
+      if (!(options[key] >= 0)) needs(key + ', in pixels');
     for (const key of ['onChange', 'onPress', 'onHelp'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
@@ -117,6 +121,8 @@ const fieldForm = (() => {
       }
       if (row.kind === 'choice' && new Set(row.choices.map(choice => !!choice.icon)).size > 1)
         lacks('icons on every choice or none');
+      if (row.kind === 'choice' && row.choices[0].icon && !(row.iconSize > 0))
+        lacks('iconSize, in pixels, for its icons');
       if (!row.choices.some(choice => choice.value === row.value))
         lacks('a value among its choices');
     }
@@ -152,6 +158,7 @@ const fieldForm = (() => {
     for (const name of ['font', 'titleFont', 'headingFont', 'choiceFont', 'buttonFont'])
       element.style.setProperty('--fieldForm-' + name, options[name]);
     element.style.setProperty('--fieldForm-rowGap', options.rowGap + 'px');
+    element.style.setProperty('--fieldForm-sectionGap', options.sectionGap + 'px');
     options.parent.append(element);
 
     // each row shown, by name, and the value it shows
@@ -244,7 +251,9 @@ const fieldForm = (() => {
     const CONTROLS = {
       choice: row =>
         '<div class="fieldFormChoices ' +
-        (row.choices[0].icon ? 'apart' : 'joined') +
+        (row.choices[0].icon
+          ? 'apart" style="--fieldForm-iconSize: ' + row.iconSize + 'px'
+          : 'joined') +
         '" role="group" aria-label="' +
         escapeText(controlName(row)) +
         '">' +

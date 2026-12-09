@@ -39,6 +39,12 @@
                            (inlineTextEdit/, a module beside this one) with type 'number', with place
                            as that takes it. The host puts it where a press on it counts as inside
                            its window
+     afterTap(event)       for a finger's pointerdown on the timeline, the pointerdown event of the
+                           tap right before it, or null (required): a double tap on a step or the
+                           delay types its length, as a double-click does (the browser's count of
+                           presses). Such as a touchGestures module's afterTap (made by the host
+                           after the editor, on elements().wave), which also blocks the browser's
+                           double-click that taps make
      menu                  the right-click menu the editor opens on its timeline (required): an
                            object with open(x, y, entries) and close(), such as one made by
                            rightClickMenu.create() (rightClickMenu/, a module beside this one), with
@@ -138,7 +144,7 @@ const scheduleEditor = (() => {
     controls.showRunning(false);
     scheduleEditorLengthTyping.attach(options);
     scheduleEditorMenus.attach(options);
-    scheduleEditorPointer.attach();
+    scheduleEditorPointer.attach(options);
     scheduleEditorActions.setHost(options);
     scheduleEditorDrawing.setHost(options);
     new ResizeObserver(draw).observe(scheduleEditorView.timeline());

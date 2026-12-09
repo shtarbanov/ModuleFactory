@@ -119,6 +119,7 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
   height: 172,
   fontFamily: 'system-ui, sans-serif',
   touchTarget: 44,
+  afterTap: event => scheduleTouchGestures.afterTap(event),
   textBox: scheduleLengthBox,
   menu: scheduleMenu,
   onChange(schedule) {
@@ -141,8 +142,9 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
     render();
   }
 });
-// fingers on the timeline: a hold opens the menu, two fingers zoom (a touchGestures module tells)
-touchGestures.create({
+// fingers on the timeline: a hold opens the menu, a double tap types a length, two fingers zoom (a
+// touchGestures module tells)
+const scheduleTouchGestures = touchGestures.create({
   surface: editor.elements().wave,
   touchAction: 'none',
   holdTime: 500,

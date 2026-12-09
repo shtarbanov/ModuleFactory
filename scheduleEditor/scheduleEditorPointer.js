@@ -6,19 +6,10 @@
 const scheduleEditorPointer = (() => {
   const { clamp, snapToTenth } = scheduleEditorHelpers;
   const limits = () => scheduleEditorModel.limits();
-  // two clicks on the same thing within this time make a double-click
-  const DOUBLE_CLICK_MS = 400;
   // the drag under way, with what it holds and what it needs from the press; null when none
   let dragging = null;
-  // a second click on the same thing ('delay', 'step 2') soon after the first; null (a click on nothing) starts over
-  let lastClick = {};
-  function isDoubleClick(target) {
-    const now = performance.now(),
-      double =
-        target !== null && lastClick.target === target && now - lastClick.time < DOUBLE_CLICK_MS;
-    lastClick = double || target === null ? {} : { target, time: now };
-    return double;
-  }
+  // the host's afterTap(event): a finger's press right after a tap gives that tap's pointerdown
+  let afterTap = null;
   const pointerPosition = event => scheduleEditorView.pointerPosition(event);
   const redraw = () => scheduleEditorActions.redraw();
   const wave = () => scheduleEditorView.elements().wave;
@@ -34,7 +25,6 @@ const scheduleEditorPointer = (() => {
     if (['add', 'minus', 'repeat', 'scrollbar', 'goToEnd'].some(key => hit[key] !== undefined))
       return;
     cancelDrag();
-    lastClick = {};
     scheduleEditorMenus.openMenuAt({
       clientX: down.clientX,
       clientY: down.clientY,
@@ -61,7 +51,6 @@ const scheduleEditorPointer = (() => {
   // a second finger: what the first began is dropped; middle is the fingers' middle on the screen
   function pinchStart(middle) {
     cancelDrag();
-    lastClick = {};
     const T = scheduleEditorModel.timelineLength(),
       view = scheduleEditorView.view(),
       span = view ? view.span : T,
@@ -85,6 +74,51 @@ const scheduleEditorPointer = (() => {
     pinching = null;
   }
 
+  // ---- double-clicks and double taps: typing a length ----
+  // what a press hits besides a step or the delay
+  const OTHER_PRESSES = [
+    'goToEnd',
+    'repeat',
+    'scrollbar',
+    'delayHandle',
+    'edge',
+    'minus',
+    'add',
+    'ruler'
+  ];
+  // what a press types the length of on a double-click: 'delay', a step's index (its top or its
+  // area), or null (anything else)
+  function lengthPressed(event) {
+    const hit = scheduleEditorView.hitOf(event);
+    if (hit.delayArea !== undefined || hit.delayLabel !== undefined) return 'delay';
+    if (hit.stepTop !== undefined) return +hit.stepTop;
+    if (OTHER_PRESSES.some(key => hit[key] !== undefined)) return null;
+    const i = scheduleEditorView.stepAt(pointerPosition(event));
+    return i >= 0 ? i : null;
+  }
+  // the second press of a double-click or double tap: what the first press began is dropped, and
+  // the length pressed opens for typing
+  function typeLengthPressed(event, which) {
+    cancelDrag();
+    event.preventDefault();
+    if (which !== 'delay') scheduleEditorModel.select(which);
+    scheduleEditorLengthTyping.open(which);
+  }
+  // a finger's double tap: the host's afterTap gives the tap before, which pressed the same length
+  function isTimelineDoubleTap(event) {
+    const tap = event.pointerType === 'touch' ? afterTap(event) : null;
+    if (!tap) return false;
+    const which = lengthPressed(event);
+    return which !== null && lengthPressed(tap) === which;
+  }
+  // a mouse's or pen's double-click, as the browser counts presses: the second press's mousedown,
+  // just after its pointerdown, has detail 2 (a host's touchGestures blocks those that taps make)
+  function mouseDown(event) {
+    if (event.detail !== 2) return;
+    const which = lengthPressed(event);
+    if (which !== null) typeLengthPressed(event, which);
+  }
+
   // ---- pressing ----
   function press(event) {
     if (event.pointerType === 'touch') {
@@ -94,9 +128,11 @@ const scheduleEditorPointer = (() => {
     }
     // only the main button edits; the right button opens the menu
     if (event.button !== 0) return;
+    if (isTimelineDoubleTap(event)) return typeLengthPressed(event, lengthPressed(event));
     const hit = scheduleEditorView.hitOf(event);
-    if (hit.delayArea !== undefined || hit.delayLabel !== undefined) pressDelayArea(event);
-    else if (hit.goToEnd !== undefined) goToEnd();
+    // (the delay's area does nothing on one press: a double-click types its length)
+    if (hit.delayArea !== undefined || hit.delayLabel !== undefined) return;
+    if (hit.goToEnd !== undefined) goToEnd();
     else if (hit.repeat !== undefined) scheduleEditorMenus.toggleRepeatMenu();
     else if (hit.scrollbar !== undefined)
       startDrag(event, {
@@ -116,11 +152,6 @@ const scheduleEditorPointer = (() => {
     dragging = record;
     wave().setPointerCapture(event.pointerId);
     redraw();
-  }
-  function pressDelayArea(event) {
-    if (!isDoubleClick('delay')) return;
-    event.preventDefault();
-    scheduleEditorLengthTyping.open('delay');
   }
   function goToEnd() {
     const view = scheduleEditorView.view();
@@ -181,11 +212,6 @@ const scheduleEditorPointer = (() => {
   }
   function pressStepTop(event, i) {
     scheduleEditorModel.select(i);
-    if (isDoubleClick('step ' + i)) {
-      event.preventDefault();
-      scheduleEditorLengthTyping.open(i);
-      return;
-    }
     scheduleEditorModel.beginEdit();
     scheduleEditorView.freeze();
     startDrag(event, { stepTop: i, moved: false });
@@ -199,15 +225,8 @@ const scheduleEditorPointer = (() => {
       grabbedTime: Math.max(start + 0.05, scheduleEditorView.timeAt(pointerPosition(event).x))
     });
   }
-  // empty space: a double-click on a step's area types its length; a drag pans when zoomed in
+  // empty space: a drag pans when zoomed in (a double-click on a step's area types its length)
   function pressEmpty(event) {
-    const i = scheduleEditorView.stepAt(pointerPosition(event));
-    if (isDoubleClick(i >= 0 ? 'step ' + i : null)) {
-      event.preventDefault();
-      scheduleEditorModel.select(i);
-      scheduleEditorLengthTyping.open(i);
-      return;
-    }
     scheduleEditorModel.select(-1);
     if (!scheduleEditorView.isZoomedIn()) return redraw();
     startDrag(event, {
@@ -351,8 +370,10 @@ const scheduleEditorPointer = (() => {
   }
 
   // listens to the drawing that scheduleEditorView.build() made
-  function attach() {
+  function attach(options) {
+    afterTap = options.afterTap;
     wave().addEventListener('pointerdown', press);
+    wave().addEventListener('mousedown', mouseDown);
     wave().addEventListener('pointermove', move);
     wave().addEventListener('pointerup', release);
     wave().addEventListener('pointercancel', release);

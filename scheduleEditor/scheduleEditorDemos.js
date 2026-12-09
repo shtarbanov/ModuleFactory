@@ -13,7 +13,7 @@ const scheduleEditorDemos = (() => {
     {
       key: 'changeLength',
       caption:
-        '<b>Change a length.</b> Drag the edge at the end of a step sideways. The length shows on the step and moves in steps of 0.1 s. To type an exact length, double-click the step.',
+        '<b>Change a length.</b> Drag the edge at the end of a step sideways. The length shows on the step and moves in steps of 0.1 s. To type an exact length, double-click the step (double-tap it on a touch screen).',
       async play(pointer) {
         const start = edge(pointer, 0);
         await pointer.move(start);
@@ -79,7 +79,7 @@ const scheduleEditorDemos = (() => {
     {
       key: 'delay',
       caption:
-        '<b>One time delay.</b> Drag the leftmost point to the right to wait before the steps start. The wait happens once, before the first cycle, and is striped; it is not repeated. To type its length, double-click the delay.',
+        '<b>One time delay.</b> Drag the leftmost point to the right to wait before the steps start. The wait happens once, before the first cycle, and is striped; it is not repeated. To type its length, double-click the delay (or double-tap it).',
       async play(pointer) {
         const handle = pointer.spot('[data-delay-handle]', 16);
         await pointer.move(handle);

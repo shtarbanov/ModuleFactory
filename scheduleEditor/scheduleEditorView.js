@@ -34,6 +34,8 @@ const scheduleEditorView = (() => {
     if (!(options.height > 0)) throw new Error('The schedule editor needs height, in pixels');
     if (!(typeof options.fontFamily === 'string' && options.fontFamily))
       throw new Error('The schedule editor needs fontFamily');
+    if (typeof options.afterTap !== 'function')
+      throw new Error('The schedule editor needs afterTap, a function');
     if (!(options.touchTarget >= 0))
       throw new Error('The schedule editor needs touchTarget, in pixels');
     const run = options.runButton;

@@ -5,7 +5,8 @@
      a hold      one finger still (within dragDistance) for holdTime: onHold, once; the
                  browser's own long press (its contextmenu event, which some browsers, as Safari
                  on iPhone, never send) is blocked on the surface while a finger is on it, so a
-                 hold is never told twice
+                 hold is never told twice; letting the finger go after a hold clicks nothing
+                 (some browsers would send a mousedown and click where it was let go)
      a drag      one finger moved past dragDistance: onDragStart, once, saying whether it went
                  mostly sideways or up and down, whether it came after a hold, and whether it
                  came right after a tap
@@ -135,6 +136,7 @@ const touchGestures = (() => {
       if (!finger) return;
       clearTimeout(finger.timer);
       fingers.delete(event.pointerId);
+      if (finger.held) heldFingerLiftedAt = performance.now();
       if (pinch && fingers.size < 2) {
         pinch = null;
         options.onPinchEnd();
@@ -157,6 +159,16 @@ const touchGestures = (() => {
       pinch = { startDistance: distance(a, b) || 1 };
       options.onPinchStart(middleOf(a, b));
     }
+    // a held finger let go: the mouse events the browser makes of it (a mousedown, mouseup and
+    // click where it was let go, just after) do nothing
+    const LIFT_EVENTS_TIME = 500;
+    let heldFingerLiftedAt = -Infinity;
+    function swallowLiftEvent(event) {
+      if (performance.now() - heldFingerLiftedAt > LIFT_EVENTS_TIME) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type === 'click') heldFingerLiftedAt = -Infinity;
+    }
     // the browser's own long press, while a finger is on the surface: holds are told by onHold
     function blockLongPress(event) {
       if (fingers.size && surface.contains(event.target)) {
@@ -170,6 +182,8 @@ const touchGestures = (() => {
     window.addEventListener('pointerup', end, true);
     window.addEventListener('pointercancel', end, true);
     window.addEventListener('contextmenu', blockLongPress, true);
+    for (const type of ['mousedown', 'mouseup', 'click'])
+      window.addEventListener(type, swallowLiftEvent, true);
 
     return {
       afterTap: event => !!(fingers.get(event.pointerId) || {}).afterTap,

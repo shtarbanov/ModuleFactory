@@ -1,6 +1,6 @@
 /* Tile panel (tilePanel.js): the panel, its section titles and tile grids, the tiles
-   (hovered, picked, being rearranged, and the copy that follows the pointer), the splitter and
-   the details area, and the panel collapsed to a strip. Colors, fonts and sizes are the host's,
+   (hovered, picked, reached with the keyboard, being rearranged, and the copy that follows the
+   pointer), the splitter and the details area, and the panel collapsed to a strip. Colors, fonts and sizes are the host's,
    set by the script as --tilePanel-… variables. */
 .tilePanel {
   /* the space left of the tiles, and right of them too where a scroll bar takes no room (the
@@ -55,6 +55,11 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+/* a tile the keyboard reached: a ring round it, apart from the picked tile's border */
+.tilePanelTile:focus-visible {
+  outline: 2px solid var(--tilePanel-accent);
+  outline-offset: 2px;
 }
 /* a tile a finger holds, ready to be dragged */
 .tilePanelTile.held {

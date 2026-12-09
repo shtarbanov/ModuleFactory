@@ -10,8 +10,8 @@
      accept        the file types the picker offers, as for an input's accept: '.json,text/plain'
      label         the text shown on the area while a file is held over it
      colors        line (the outline), background (over the area), text (the label),
-                   labelBackground (behind the label, so it reads over what the area shows); any
-                   CSS colors
+                   labelBackground (behind the label, so it reads over what the area shows),
+                   shadow (under the label); any CSS colors
      font          the label's CSS font, for example '600 15px system-ui, sans-serif'
      onFile(file)  a file picked or dropped: a File, to read with file.text()
    returns:
@@ -27,7 +27,7 @@ const fileDrop = (() => {
     if (!(options.area instanceof Element)) needs('area, an element');
     for (const key of ['accept', 'label', 'font'])
       if (typeof options[key] !== 'string') needs(key + ', a text');
-    for (const key of ['line', 'background', 'text', 'labelBackground'])
+    for (const key of ['line', 'background', 'text', 'labelBackground', 'shadow'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     if (typeof options.onFile !== 'function') needs('onFile, a function');
   }

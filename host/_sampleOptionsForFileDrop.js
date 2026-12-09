@@ -9,7 +9,8 @@ const sampleFileDrop = fileDrop.create({
     line: 'var(--accent)',
     background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
     text: 'var(--accent)',
-    labelBackground: 'var(--bg)'
+    labelBackground: 'var(--bg)',
+    shadow: 'rgba(5, 10, 30, 0.15)'
   },
   font: '600 14px system-ui, sans-serif',
   onFile: async file => {

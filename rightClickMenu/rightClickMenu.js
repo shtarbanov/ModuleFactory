@@ -3,7 +3,8 @@
    entries that have them. The entry under the pointer is the one highlighted, and the arrow keys
    go on from it (right opens a side menu, left or Escape goes back); a press outside it, Escape,
    the page losing focus or being resized closes it. On a touch screen the browser's long press
-   gives the host its contextmenu event, as a right-click does. Like every module it is a block:
+   gives the host its contextmenu event, as a right-click does; there (a finger its main pointer)
+   its entries are tall enough for a finger and show no shortcuts. Like every module it is a block:
    it knows nothing of the page and takes everything as inputs, with no defaults. A page can have
    any number of them.
 

@@ -1,6 +1,7 @@
 /* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (an icon or
    tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, and the
-   highlighted, disabled and danger entries. Colors and the font are the host's, set by the script
+   highlighted, disabled and danger entries; on a touch screen (a phone or tablet: its main pointer
+   a finger), entries tall enough for a finger and no shortcuts. Colors and the font are the host's, set by the script
    as --rightClickMenu-… variables. */
 .rightClickMenu {
   position: fixed;
@@ -87,4 +88,13 @@
   color: var(--rightClickMenu-muted-text);
   font-size: 16px;
   line-height: 1;
+}
+/* a touch screen: entries a finger can hit, and no keyboard shortcuts */
+@media (pointer: coarse) {
+  .rightClickMenu button {
+    min-height: 44px;
+  }
+  .rightClickMenu kbd {
+    display: none;
+  }
 }

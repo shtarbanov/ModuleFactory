@@ -1,6 +1,6 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
    anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a row
-   (Copy and Paste: one line of icons with their names under them on a touch screen), a side
+   (Copy and Paste: one line of icons with their names under them), a side
    menu with ticks and a danger entry; the line in its section, under its heading, says what was
    chosen. */
 const sampleMenu = rightClickMenu.create({

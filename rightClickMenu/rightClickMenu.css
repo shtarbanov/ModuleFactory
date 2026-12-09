@@ -1,10 +1,9 @@
 /* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (an icon or
-   tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, and the
-   highlighted, disabled and danger entries; on a touch screen (a phone or tablet: its main pointer
-   a finger), entries tall enough for a finger and no shortcuts, and a row of entries
-   (rightClickMenuRow) one line of buttons, each its icon with its label under it; elsewhere a row's entries are listed as the
-   others are. Colors and the font are the host's, set by the script
-   as --rightClickMenu-… variables. */
+   tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, rows of
+   entries (rightClickMenuRow: one line of buttons, each its icon with its label under it), and
+   the highlighted, disabled and danger entries; on a touch screen (a phone or tablet: its main
+   pointer a finger), entries tall enough for a finger and no shortcuts. Colors and the font are
+   the host's, set by the script as --rightClickMenu-… variables. */
 .rightClickMenu {
   position: fixed;
   z-index: 30;
@@ -91,59 +90,55 @@
   font-size: 16px;
   line-height: 1;
 }
-/* a row of entries, listed as the others are (a short label only on a touch screen) */
-.rightClickMenuShortLabel {
+/* a row of entries: one line of buttons sharing its width, each its icon with its label (or its
+   short label) under it, its shortcut in its hint */
+.rightClickMenuRow {
+  display: flex;
+  gap: 2px;
+}
+.rightClickMenuRow button {
+  /* as wide as its label needs, at least, then sharing what is left */
+  flex: 1 1 0;
+  min-width: max-content;
+  justify-content: center;
+  /* icons in line along the top, however many lines their labels take */
+  align-items: flex-start;
+  padding: 6px 4px;
+}
+.rightClickMenuRow button > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.rightClickMenuRow .rightClickMenuLabel,
+.rightClickMenuRow .rightClickMenuShortLabel {
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+/* an entry's short label, where it has one, in place of its label */
+.rightClickMenuRow button:has(.rightClickMenuShortLabel) .rightClickMenuLabel {
   display: none;
 }
-.rightClickMenuRow {
-  display: contents;
+.rightClickMenuRow kbd {
+  display: none;
 }
-/* a touch screen: entries a finger can hit, no keyboard shortcuts, and a row's entries one line
-   of buttons sharing its width, each its icon with its label under it */
+.rightClickMenuRow .rightClickMenuIcon {
+  width: auto;
+  margin-right: 0;
+}
+.rightClickMenuRow .rightClickMenuIcon svg {
+  width: 20px;
+  height: 20px;
+}
+/* a touch screen: entries a finger can hit, and no keyboard shortcuts */
 @media (pointer: coarse) {
   .rightClickMenu button {
     min-height: 44px;
   }
   .rightClickMenu kbd {
     display: none;
-  }
-  .rightClickMenuRow {
-    display: flex;
-    gap: 2px;
-  }
-  .rightClickMenuRow button {
-    /* as wide as its label needs, at least, then sharing what is left */
-    flex: 1 1 0;
-    min-width: max-content;
-    justify-content: center;
-    /* icons in line along the top, however many lines their labels take */
-    align-items: flex-start;
-    padding: 6px 4px;
-  }
-  .rightClickMenuRow button > span {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-  }
-  .rightClickMenuRow .rightClickMenuLabel,
-  .rightClickMenuRow .rightClickMenuShortLabel {
-    display: block;
-    white-space: nowrap;
-    font-size: 11px;
-    line-height: 1.2;
-    text-align: center;
-  }
-  /* an entry's short label, where it has one, in place of its label */
-  .rightClickMenuRow button:has(.rightClickMenuShortLabel) .rightClickMenuLabel {
-    display: none;
-  }
-  .rightClickMenuRow .rightClickMenuIcon {
-    width: auto;
-    margin-right: 0;
-  }
-  .rightClickMenuRow .rightClickMenuIcon svg {
-    width: 20px;
-    height: 20px;
   }
 }

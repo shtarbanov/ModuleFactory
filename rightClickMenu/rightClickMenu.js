@@ -4,8 +4,8 @@
    go on from it (right opens a side menu, left or Escape goes back); a press outside it, Escape,
    the page losing focus or being resized closes it. On a touch screen the browser's long press
    gives the host its contextmenu event, as a right-click does; there (a finger its main pointer)
-   its entries are tall enough for a finger and show no shortcuts, and a row of entries is one
-   line of buttons, each its icon with its label under it, so the menu stays short. Like every module it is a block:
+   its entries are tall enough for a finger and show no shortcuts. Entries that go together can
+   be a row: one line of buttons, each its icon with its label under it, so the menu stays short. Like every module it is a block:
    it knows nothing of the page and takes everything as inputs, with no defaults. A page can have
    any number of them.
 
@@ -23,13 +23,13 @@
      element     the menu element
      sideElement  the side menu's element
    An entry is '-' for a divider, { row: [entries] } for entries that go together (each with an
-   icon, no tick or side menu): listed one under another, except on a touch screen, where they are
-   one line of buttons, each its icon with its label (or its shortLabel) under it, or { label,
-   onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }: icon SVG markup,
-   shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown under its icon on
-   a touch screen ('Rotate R'; screen readers still say its label), checked true or false for an
-   entry with a tick, sideMenu a list of entries opening beside it (instead of onChoose). In a menu
-   where any entry has an icon or a tick, every entry keeps room for one, so the labels line up.
+   icon, no tick or side menu): one line of buttons, each its icon with its label (or its
+   shortLabel) under it and its shortcut in its hint (title), or { label, onChoose, icon, shortcut,
+   checked, disabled, danger, sideMenu, shortLabel }: icon SVG markup, shortcut its text (Ctrl+C),
+   shortLabel (in a row, if any) a shorter name shown under its icon ('Rotate R'; screen readers
+   still say its label), checked true or false for an entry with a tick, sideMenu a list of entries
+   opening beside it (instead of onChoose). In a menu where any entry has an icon or a tick, every
+   entry keeps room for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
 const rightClickMenu = (() => {
@@ -62,13 +62,17 @@ const rightClickMenu = (() => {
       : room
         ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>'
         : '';
-  function entryMarkup(entry, i, room) {
+  function entryMarkup(entry, i, room, inRow) {
     return (
       '<button role="menuitem" data-index="' +
       i +
       '" aria-label="' +
       entry.label +
       '"' +
+      // in a row, its label and shortcut as a hint (only the icon and a short name show)
+      (inRow
+        ? ' title="' + entry.label + (entry.shortcut ? ' (' + entry.shortcut + ')' : '') + '"'
+        : '') +
       (entry.sideMenu ? ' aria-haspopup="menu"' : '') +
       (entry.disabled ? ' disabled' : '') +
       (entry.danger ? ' class="danger"' : '') +
@@ -92,10 +96,11 @@ const rightClickMenu = (() => {
      button's data-index is its entry's place in that list). */
   function menuLayout(entries) {
     const flat = [],
-      room = entries.some(e => e !== '-' && (e.row || e.icon || e.checked !== undefined));
-    const markupOf = entry => {
+      // (a row's entries have their icons apart, on top)
+      room = entries.some(e => e !== '-' && !e.row && (e.icon || e.checked !== undefined));
+    const markupOf = (entry, inRow) => {
       flat.push(entry);
-      return entryMarkup(entry, flat.length - 1, room);
+      return entryMarkup(entry, flat.length - 1, room || inRow, inRow);
     };
     const markup = entries
       .map(entry =>
@@ -103,9 +108,9 @@ const rightClickMenu = (() => {
           ? '<hr>'
           : entry.row
             ? '<div class="rightClickMenuRow" role="group">' +
-              entry.row.map(markupOf).join('') +
+              entry.row.map(rowEntry => markupOf(rowEntry, true)).join('') +
               '</div>'
-            : markupOf(entry)
+            : markupOf(entry, false)
       )
       .join('');
     return { markup, flat };

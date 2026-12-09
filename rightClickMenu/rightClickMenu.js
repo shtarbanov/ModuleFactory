@@ -13,7 +13,8 @@
      id          the menu element's id; its side menu's is id + 'Side'
      parent      the element it is put in (it is placed with position: fixed)
      colors      surface, line (border and dividers), text, mutedText (shortcuts and arrows),
-                 hover (the highlighted entry's background), accent (ticks), danger (an entry
+                 hover (the highlighted entry's background), accent (ticks, and the
+                 chosen entry of a row), danger (an entry
                  that deletes), shadow (a CSS box-shadow); any CSS colors
      font        the entries' CSS font, for example '14px system-ui, sans-serif'
    returns:
@@ -23,13 +24,14 @@
      element     the menu element
      sideElement  the side menu's element
    An entry is '-' for a divider, { row: [entries] } for entries that go together (each with an
-   icon, no tick or side menu): one line of buttons, each its icon with its label (or its
-   shortLabel) under it and its shortcut in its hint (title), or { label, onChoose, icon, shortcut,
-   checked, disabled, danger, sideMenu, shortLabel }: icon SVG markup, shortcut its text (Ctrl+C),
-   shortLabel (in a row, if any) a shorter name shown under its icon ('Rotate R'; screen readers
-   still say its label), checked true or false for an entry with a tick (before its icon, if it has
-   one), sideMenu a list of entries opening beside it (instead of onChoose). In a menu where any
-   entry has a tick, or an icon, every entry keeps room for one, so the labels line up.
+   icon, no side menu): one line of buttons, each its icon with its label (or its shortLabel) under
+   it and its shortcut in its hint (title), the one checked (if they have checked) outlined as
+   chosen, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }:
+   icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
+   under its icon ('Above'; screen readers still say its label), checked true or false for an entry
+   with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
+   of entries opening beside it (instead of onChoose). In a menu where any entry has a tick, or an
+   icon, every entry keeps room for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
 const rightClickMenu = (() => {
@@ -62,7 +64,12 @@ const rightClickMenu = (() => {
     (room.icon ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>' : '');
   function entryMarkup(entry, i, room, inRow) {
     return (
-      '<button role="menuitem" data-index="' +
+      '<button role="' +
+      // a row's entries with checked are a choice of one, the chosen one marked
+      (inRow && entry.checked !== undefined
+        ? 'menuitemradio" aria-checked="' + !!entry.checked
+        : 'menuitem') +
+      '" data-index="' +
       i +
       '" aria-label="' +
       entry.label +
@@ -73,7 +80,7 @@ const rightClickMenu = (() => {
         : '') +
       (entry.sideMenu ? ' aria-haspopup="menu"' : '') +
       (entry.disabled ? ' disabled' : '') +
-      (entry.danger ? ' class="danger"' : '') +
+      (entry.danger ? ' class="danger"' : inRow && entry.checked ? ' class="chosen"' : '') +
       '><span>' +
       lead(entry, room) +
       '<span class="rightClickMenuLabel">' +

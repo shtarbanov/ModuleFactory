@@ -1,9 +1,9 @@
-/* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (an icon or
-   tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, rows of
-   entries (rightClickMenuRow: one line of buttons, each its icon with its label under it), and
-   the highlighted, disabled and danger entries; on a touch screen (a phone or tablet: its main
-   pointer a finger), entries tall enough for a finger and no shortcuts. Colors and the font are
-   the host's, set by the script as --rightClickMenu-… variables. */
+/* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (a tick, an
+   icon, the label, the shortcut, the arrow of an entry with a side menu), dividers, rows of
+   entries (rightClickMenuRow: one line of buttons, each its icon with its label under it, the
+   chosen one outlined), and the highlighted, disabled and danger entries; on a touch screen (a
+   phone or tablet: its main pointer a finger), entries tall enough for a finger and no shortcuts.
+   Colors and the font are the host's, set by the script as --rightClickMenu-… variables. */
 .rightClickMenu {
   position: fixed;
   z-index: 30;
@@ -126,6 +126,11 @@
 }
 .rightClickMenuRow kbd {
   display: none;
+}
+/* the chosen entry of a row (where its entries are a choice of one) */
+.rightClickMenuRow button.chosen {
+  color: var(--rightClickMenu-accent);
+  box-shadow: inset 0 0 0 1.5px var(--rightClickMenu-accent);
 }
 .rightClickMenuRow .rightClickMenuIcon {
   width: auto;

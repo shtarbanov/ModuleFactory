@@ -20,6 +20,10 @@
      fitMargin      pixels left around the content by fit()
      fitMaxZoom     the largest zoom fit() uses
      panningClass   a class the surface has while a drag pans
+     moveDistance   pixels a mouse or pen moves before a pan moves the view (before, it is a
+                    press that did not move), for example 3
+     fingerMoveDistance  the same for a finger, which trembles more: for example a touchGestures
+                    module's dragDistance, so that what it calls a tap does not pan
      onChange(view)          called after every change of the view
      onPanEnd(moved, event)  called when a pan started by startPan() ends; moved is false for a
                              press that did not move
@@ -43,9 +47,6 @@
      surfaceCenter()  the content point in the middle of the surface
    Every input is required: a missing one is an error naming it. It has no stylesheet. */
 const panZoomView = (() => {
-  // pixels a pan's pointer moves before the press counts as moved
-  const MOVE_THRESHOLD = 3;
-
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A pan and zoom view needs ' + name);
@@ -57,7 +58,8 @@ const panZoomView = (() => {
       needs('start, { x, y, zoom }');
     for (const key of ['minZoom', 'maxZoom', 'wheelSpeed', 'pinchWheelSpeed', 'fitMaxZoom'])
       if (!(options[key] > 0)) needs(key + ', a number above 0');
-    if (!(options.fitMargin >= 0)) needs('fitMargin, in pixels');
+    for (const key of ['fitMargin', 'moveDistance', 'fingerMoveDistance'])
+      if (!(options[key] >= 0)) needs(key + ', in pixels');
     if (!(typeof options.panningClass === 'string' && options.panningClass))
       needs('panningClass, a text');
     for (const key of ['onChange', 'onPanEnd'])
@@ -141,6 +143,8 @@ const panZoomView = (() => {
         pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
+        moveDistance:
+          event.pointerType === 'touch' ? options.fingerMoveDistance : options.moveDistance,
         viewAtStart: { ...view },
         moved: false
       };
@@ -177,12 +181,23 @@ const panZoomView = (() => {
       'pointermove',
       event => {
         if (!pan || event.pointerId !== pan.pointerId) return;
-        const dx = event.clientX - pan.startX,
-          dy = event.clientY - pan.startY;
-        if (Math.hypot(dx, dy) > MOVE_THRESHOLD) pan.moved = true;
-        const start = pan.viewAtStart;
-        setView({ x: start.x + dx, y: start.y + dy, zoom: start.zoom });
         keepFromPage(event);
+        // still until it goes past its distance; then the view follows from there, with no jump
+        if (!pan.moved) {
+          if (
+            Math.hypot(event.clientX - pan.startX, event.clientY - pan.startY) <= pan.moveDistance
+          )
+            return;
+          pan.moved = true;
+          pan.startX = event.clientX;
+          pan.startY = event.clientY;
+        }
+        const start = pan.viewAtStart;
+        setView({
+          x: start.x + event.clientX - pan.startX,
+          y: start.y + event.clientY - pan.startY,
+          zoom: start.zoom
+        });
       },
       true
     );

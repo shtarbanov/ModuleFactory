@@ -19,6 +19,8 @@ const samplePanZoom = panZoomView.create({
   fitMargin: 16,
   fitMaxZoom: 2,
   panningClass: 'panning',
+  moveDistance: 3,
+  fingerMoveDistance: 6,
   onChange: view =>
     ($('panZoomViewOutput').textContent =
       'View: x ' +

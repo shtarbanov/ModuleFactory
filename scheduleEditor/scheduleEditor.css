@@ -100,7 +100,7 @@
 }
 .popupMenu button:hover {
   background: var(--scheduleEditorAccent);
-  color: var(--scheduleEditorTextOnColor);
+  color: var(--scheduleEditorTextOnAccent);
 }
 .popupMenu button.on::before {
   content: '✓';

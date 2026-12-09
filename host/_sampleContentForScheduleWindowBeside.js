@@ -110,6 +110,7 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
     surfaceLine: 'var(--popline)',
     inputBackground: 'var(--bg)',
     accent: 'var(--accent)',
+    textOnAccent: '#fff',
     textOnColor: '#fff',
     remove: 'var(--stop)',
     start: 'var(--go)',

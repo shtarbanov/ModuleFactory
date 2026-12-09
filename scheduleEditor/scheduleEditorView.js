@@ -18,6 +18,7 @@ const scheduleEditorView = (() => {
     'surfaceLine',
     'inputBackground',
     'accent',
+    'textOnAccent',
     'textOnColor',
     'remove',
     'start',

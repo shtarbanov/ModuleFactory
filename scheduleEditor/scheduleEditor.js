@@ -18,7 +18,8 @@
      colors                every color the editor draws with (required), any CSS color, for example
                            'var(--muted)': text, mutedText, line, surface (handles, boxes and
                            menus), surfaceLine (menu borders), inputBackground, accent (selected and
-                           hovered), textOnColor (text on accent, remove and the Start button),
+                           hovered), textOnAccent (text on accent: the Repeat dropdown's hovered
+                           choice), textOnColor (text on remove and the Start button),
                            remove, start and stop (the Start button, and as Stop while running),
                            shadow (a CSS box-shadow, for the menus)
      height                the timeline's height in pixels (required; setHeight() changes it); its

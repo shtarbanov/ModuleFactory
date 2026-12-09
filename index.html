@@ -6,7 +6,7 @@
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
      message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), fileDrop/ (opening or dropping a file), iconToolbar/ (a bar of icon buttons from a table), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
-     area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select),
+     area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select), touchGestures/ (holds, drags, taps and pinches of fingers),
      inlineTextEdit/ (a box for typing over text, in its place), keyboardShortcuts/ (commands run
      from keys, from one table), fieldForm/ (a form of rows: settings and properties),
      flowRepresentation/ (a fluid's flow shown on lines, as moving spheres) and
@@ -24,29 +24,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Module Factory</title>
-    <link rel="stylesheet" href="host/theme.css?v=f8259f46" />
-    <link rel="stylesheet" href="host/page.css?v=f8259f46" />
-    <link rel="stylesheet" href="windowBeside/windowBeside.css?v=f8259f46" />
-    <link rel="stylesheet" href="windowModal/windowModal.css?v=f8259f46" />
-    <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css?v=f8259f46" />
-    <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css?v=f8259f46" />
-    <link rel="stylesheet" href="tilePanel/tilePanel.css?v=f8259f46" />
-    <link rel="stylesheet" href="tooltips/tooltips.css?v=f8259f46" />
-    <link rel="stylesheet" href="toastMessage/toastMessage.css?v=f8259f46" />
-    <link rel="stylesheet" href="idleTimeout/idleTimeout.css?v=f8259f46" />
-    <link rel="stylesheet" href="flowRepresentation/flowRepresentation.css?v=f8259f46" />
-    <link rel="stylesheet" href="cardGallery/cardGallery.css?v=f8259f46" />
-    <link rel="stylesheet" href="fileDrop/fileDrop.css?v=f8259f46" />
-    <link rel="stylesheet" href="iconToolbar/iconToolbar.css?v=f8259f46" />
-    <link rel="stylesheet" href="sidePanel/sidePanel.css?v=f8259f46" />
-    <link rel="stylesheet" href="boxSelection/boxSelection.css?v=f8259f46" />
-    <link rel="stylesheet" href="inlineTextEdit/inlineTextEdit.css?v=f8259f46" />
-    <link rel="stylesheet" href="fieldForm/fieldForm.css?v=f8259f46" />
-    <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css?v=f8259f46" />
-    <link rel="stylesheet" href="demoPlayer/demoPlayer.css?v=f8259f46" />
-    <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css?v=f8259f46" />
-    <link rel="stylesheet" href="host/moduleInspector/moduleInspector.css?v=f8259f46" />
-    <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css?v=f8259f46" />
+    <link rel="stylesheet" href="host/theme.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="host/page.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="windowBeside/windowBeside.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="windowModal/windowModal.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="tilePanel/tilePanel.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="tooltips/tooltips.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="toastMessage/toastMessage.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="idleTimeout/idleTimeout.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="flowRepresentation/flowRepresentation.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="cardGallery/cardGallery.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="fileDrop/fileDrop.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="iconToolbar/iconToolbar.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="sidePanel/sidePanel.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="boxSelection/boxSelection.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="inlineTextEdit/inlineTextEdit.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="fieldForm/fieldForm.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="demoPlayer/demoPlayer.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="host/moduleInspector/moduleInspector.css?v=c9dd7caf" />
+    <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css?v=c9dd7caf" />
   </head>
   <body class="moduleInspectorOpen loading">
     <div class="sampleSidePanel" id="sampleSidePanel">
@@ -119,6 +119,19 @@
             ></svg>
             <p class="sampleOutput" id="boxSelectionOutput"></p>
           </section>
+          <section class="sample" id="touchGesturesSample">
+            <h2>touchGestures</h2>
+            <p class="sampleHint">
+              With fingers (on a computer, the browser's device mode): hold, drag, tap then drag,
+              pinch.
+            </p>
+            <div
+              class="sampleTouchGesturesArea"
+              id="sampleTouchGesturesArea"
+              aria-label="Area to touch"
+            ></div>
+            <p class="sampleOutput" id="touchGesturesOutput"></p>
+          </section>
           <section class="sample" id="keyboardShortcutsSample">
             <h2>keyboardShortcuts</h2>
             <p class="sampleHint">
@@ -148,7 +161,12 @@
               id="sampleFlowDrawing"
               aria-label="Sample lines with the flow shown on them"
             ></svg>
-            <div class="typePicker sampleFlowLook" id="sampleFlowLook" role="group" aria-label="Look">
+            <div
+              class="typePicker sampleFlowLook"
+              id="sampleFlowLook"
+              role="group"
+              aria-label="Look"
+            >
               <button data-look="spheres" aria-pressed="true">Spheres</button>
               <button data-look="coloredLines" aria-pressed="false">Colored lines</button>
               <button data-look="movingDashes" aria-pressed="false">Moving dashes</button>
@@ -217,43 +235,44 @@
       </div>
       <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     </aside>
-    <script src="scheduleEditor/scheduleEditorHelpers.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorModel.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorView.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorDrawing.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorLengthTyping.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorMenus.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorPointer.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorActions.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditorDemos.js?v=f8259f46"></script>
-    <script src="scheduleEditor/scheduleEditor.js?v=f8259f46"></script>
-    <script src="windowBeside/windowBeside.js?v=f8259f46"></script>
-    <script src="windowModal/windowModal.js?v=f8259f46"></script>
-    <script src="rightClickMenu/rightClickMenu.js?v=f8259f46"></script>
-    <script src="contextualToolbar/contextualToolbar.js?v=f8259f46"></script>
-    <script src="tilePanel/tilePanel.js?v=f8259f46"></script>
-    <script src="tooltips/tooltips.js?v=f8259f46"></script>
-    <script src="toastMessage/toastMessage.js?v=f8259f46"></script>
-    <script src="idleTimeout/idleTimeout.js?v=f8259f46"></script>
-    <script src="cardGallery/cardGallery.js?v=f8259f46"></script>
-    <script src="fileDrop/fileDrop.js?v=f8259f46"></script>
-    <script src="iconToolbar/iconToolbar.js?v=f8259f46"></script>
-    <script src="panZoomView/panZoomView.js?v=f8259f46"></script>
-    <script src="sidePanel/sidePanel.js?v=f8259f46"></script>
-    <script src="boxSelection/boxSelection.js?v=f8259f46"></script>
-    <script src="inlineTextEdit/inlineTextEdit.js?v=f8259f46"></script>
-    <script src="keyboardShortcuts/keyboardShortcuts.js?v=f8259f46"></script>
-    <script src="fieldForm/fieldForm.js?v=f8259f46"></script>
-    <script src="flowRepresentation/flowRepresentation.js?v=f8259f46"></script>
-    <script src="demoPlayer/demoPlayer.js?v=f8259f46"></script>
-    <script src="host/moduleInspector/moduleRecorder.js?v=f8259f46"></script>
-    <script src="host/sampleComponentTypes.js?v=f8259f46"></script>
-    <script src="host/sampleSchedule.js?v=f8259f46"></script>
-    <script src="host/sampleScheduleRun.js?v=f8259f46"></script>
-    <script src="host/pageHelpers.js?v=f8259f46"></script>
-    <script src="host/moduleInspector/moduleSources.js?v=f8259f46"></script>
-    <script src="host/moduleInspector/moduleBlocks.js?v=f8259f46"></script>
-    <script src="host/moduleInspector/moduleInspector.js?v=f8259f46"></script>
-    <script src="host/moduleInspector/moduleSwitches.js?v=f8259f46"></script>
+    <script src="scheduleEditor/scheduleEditorHelpers.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorModel.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorView.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorDrawing.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorLengthTyping.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorMenus.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorPointer.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorActions.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditorDemos.js?v=c9dd7caf"></script>
+    <script src="scheduleEditor/scheduleEditor.js?v=c9dd7caf"></script>
+    <script src="windowBeside/windowBeside.js?v=c9dd7caf"></script>
+    <script src="windowModal/windowModal.js?v=c9dd7caf"></script>
+    <script src="rightClickMenu/rightClickMenu.js?v=c9dd7caf"></script>
+    <script src="contextualToolbar/contextualToolbar.js?v=c9dd7caf"></script>
+    <script src="tilePanel/tilePanel.js?v=c9dd7caf"></script>
+    <script src="tooltips/tooltips.js?v=c9dd7caf"></script>
+    <script src="toastMessage/toastMessage.js?v=c9dd7caf"></script>
+    <script src="idleTimeout/idleTimeout.js?v=c9dd7caf"></script>
+    <script src="cardGallery/cardGallery.js?v=c9dd7caf"></script>
+    <script src="fileDrop/fileDrop.js?v=c9dd7caf"></script>
+    <script src="iconToolbar/iconToolbar.js?v=c9dd7caf"></script>
+    <script src="panZoomView/panZoomView.js?v=c9dd7caf"></script>
+    <script src="sidePanel/sidePanel.js?v=c9dd7caf"></script>
+    <script src="boxSelection/boxSelection.js?v=c9dd7caf"></script>
+    <script src="touchGestures/touchGestures.js?v=c9dd7caf"></script>
+    <script src="inlineTextEdit/inlineTextEdit.js?v=c9dd7caf"></script>
+    <script src="keyboardShortcuts/keyboardShortcuts.js?v=c9dd7caf"></script>
+    <script src="fieldForm/fieldForm.js?v=c9dd7caf"></script>
+    <script src="flowRepresentation/flowRepresentation.js?v=c9dd7caf"></script>
+    <script src="demoPlayer/demoPlayer.js?v=c9dd7caf"></script>
+    <script src="host/moduleInspector/moduleRecorder.js?v=c9dd7caf"></script>
+    <script src="host/sampleComponentTypes.js?v=c9dd7caf"></script>
+    <script src="host/sampleSchedule.js?v=c9dd7caf"></script>
+    <script src="host/sampleScheduleRun.js?v=c9dd7caf"></script>
+    <script src="host/pageHelpers.js?v=c9dd7caf"></script>
+    <script src="host/moduleInspector/moduleSources.js?v=c9dd7caf"></script>
+    <script src="host/moduleInspector/moduleBlocks.js?v=c9dd7caf"></script>
+    <script src="host/moduleInspector/moduleInspector.js?v=c9dd7caf"></script>
+    <script src="host/moduleInspector/moduleSwitches.js?v=c9dd7caf"></script>
   </body>
 </html>

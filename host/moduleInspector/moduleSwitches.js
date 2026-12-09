@@ -45,6 +45,7 @@ const moduleSwitches = (() => {
     { name: 'iconToolbar' },
     { name: 'panZoomView' },
     { name: 'boxSelection' },
+    { name: 'touchGestures' },
     { name: 'keyboardShortcuts' },
     { name: 'fieldForm' },
     { name: 'flowRepresentation' },
@@ -122,6 +123,11 @@ const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForBoxSelection.js',
       modules: ['boxSelection'],
       elements: ['boxSelectionSample']
+    },
+    {
+      script: 'host/_sampleOptionsForTouchGestures.js',
+      modules: ['touchGestures'],
+      elements: ['touchGesturesSample']
     },
     {
       script: 'host/_sampleTableForKeyboardShortcuts.js',

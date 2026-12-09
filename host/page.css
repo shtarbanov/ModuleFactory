@@ -120,6 +120,13 @@ body.loading {
   color: var(--text);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* the sample touch gestures: an area to touch */
+.sampleTouchGesturesArea {
+  width: 300px;
+  height: 140px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
 /* the sample box selection: shapes in a box to drag a box over, the selected ones marked */
 .sampleBoxSelectionDrawing {
   display: block;

@@ -30,6 +30,7 @@ const moduleRecorder = (() => {
     'panZoomView',
     'sidePanel',
     'boxSelection',
+    'touchGestures',
     'inlineTextEdit',
     'keyboardShortcuts',
     'fieldForm',

@@ -12,7 +12,12 @@
                  came right after a tap
      a tap       one finger let go before moving dragDistance or being held: remembered, so the
                  next press within tapTime and tapDistance of it is "after a tap" (tap, then
-                 drag; read with afterTap(event) from the page's own pointerdown)
+                 drag; or a double tap, where the page compares what the two pressed): read with
+                 afterTap(event) from the page's own pointerdown, which gives the tap's
+                 pointerdown; the browser's own double-click that two taps make (its dblclick,
+                 and the mouse events of the second tap, whose detail counts 2) is blocked on the
+                 surface, so a page that answers a mouse's double-click and a finger's double
+                 tap does it once
      a pinch     a second finger: the first finger's hold or tap is dropped, and onPinchStart,
                  onPinchMove (how far apart the fingers are, against the start), onPinchEnd tell
                  it; the fingers then hold, drag or tap nothing until they are let go
@@ -40,8 +45,9 @@
                      middle { x, y } }
      onPinchEnd()    a finger of the two was let go
    returns:
-     afterTap(event)  whether the finger pressed in this pointerdown event came right after a
-                     tap (within tapTime and tapDistance); false for a mouse or pen
+     afterTap(event)  the pointerdown event of the tap that the finger pressed in this
+                     pointerdown event came right after (within tapTime and tapDistance), or null
+                     (none, or a mouse or pen)
      fingerCount()   how many fingers are on the surface
    Every input is required: a missing one is an error naming it. */
 const touchGestures = (() => {
@@ -87,9 +93,11 @@ const touchGestures = (() => {
           held: false,
           pinched: false,
           afterTap:
-            !!lastTap &&
+            lastTap &&
             performance.now() - lastTap.time <= options.tapTime &&
             distance(at, lastTap) <= options.tapDistance
+              ? lastTap.down
+              : null
         };
       lastTap = null;
       fingers.set(event.pointerId, finger);
@@ -128,7 +136,7 @@ const touchGestures = (() => {
         event,
         sideways: Math.abs(finger.at.x - finger.start.x) > Math.abs(finger.at.y - finger.start.y),
         afterHold: finger.held,
-        afterTap: finger.afterTap
+        afterTap: !!finger.afterTap
       });
     }
     function end(event) {
@@ -136,7 +144,8 @@ const touchGestures = (() => {
       if (!finger) return;
       clearTimeout(finger.timer);
       fingers.delete(event.pointerId);
-      if (finger.held) heldFingerLiftedAt = performance.now();
+      fingerLiftedAt = performance.now();
+      if (finger.held) heldFingerLiftedAt = fingerLiftedAt;
       if (pinch && fingers.size < 2) {
         pinch = null;
         options.onPinchEnd();
@@ -148,7 +157,7 @@ const touchGestures = (() => {
         !finger.pinched &&
         !fingers.size
       )
-        lastTap = { ...finger.start, time: performance.now() };
+        lastTap = { ...finger.start, down: finger.down, time: performance.now() };
     }
     function startPinch() {
       for (const finger of fingers.values()) {
@@ -169,6 +178,19 @@ const touchGestures = (() => {
       event.stopImmediatePropagation();
       if (event.type === 'click') heldFingerLiftedAt = -Infinity;
     }
+    // the browser's own double-click that taps make (a mouse's is left to the page): its dblclick
+    // and the second tap's mouse events (detail 2); a double tap is told by afterTap
+    let fingerLiftedAt = -Infinity;
+    function blockTapDoubleClick(event) {
+      if (
+        (event.type !== 'dblclick' && event.detail < 2) ||
+        performance.now() - fingerLiftedAt > LIFT_EVENTS_TIME ||
+        !surface.contains(event.target)
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
     // the browser's own long press, while a finger is on the surface: holds are told by onHold
     function blockLongPress(event) {
       if (fingers.size && surface.contains(event.target)) {
@@ -182,11 +204,13 @@ const touchGestures = (() => {
     window.addEventListener('pointerup', end, true);
     window.addEventListener('pointercancel', end, true);
     window.addEventListener('contextmenu', blockLongPress, true);
+    for (const type of ['mousedown', 'mouseup', 'click', 'dblclick'])
+      window.addEventListener(type, blockTapDoubleClick, true);
     for (const type of ['mousedown', 'mouseup', 'click'])
       window.addEventListener(type, swallowLiftEvent, true);
 
     return {
-      afterTap: event => !!(fingers.get(event.pointerId) || {}).afterTap,
+      afterTap: event => (fingers.get(event.pointerId) || {}).afterTap || null,
       fingerCount: () => fingers.size
     };
   }

@@ -1,7 +1,8 @@
 /* A sample of touch gestures (touchGestures/): an area to touch, with a line under it saying the
    last gesture recognized there: a hold, a drag (sideways or up and down, after a hold or a tap),
-   a pinch and how far it has spread. Fingers only: on a computer, try it in the browser's device
-   mode. */
+   a press right after a tap (a double tap when both pressed the same element), a pinch and how
+   far it has spread. Fingers only: on a computer, try it in the browser's device mode, where a
+   double tap makes no dblclick (a mouse's double-click says so). */
 const sampleTouchArea = $('sampleTouchGesturesArea');
 const sayGesture = text => ($('touchGesturesOutput').textContent = text);
 const sampleTouchGestures = touchGestures.create({
@@ -24,5 +25,8 @@ const sampleTouchGestures = touchGestures.create({
   onPinchEnd: () => sayGesture('The pinch ended')
 });
 sampleTouchArea.addEventListener('pointerdown', event => {
-  if (sampleTouchGestures.afterTap(event)) sayGesture('A press right after a tap');
+  const tap = sampleTouchGestures.afterTap(event);
+  if (tap)
+    sayGesture(tap.target === event.target ? 'A double tap' : 'A press right after a tap');
 });
+sampleTouchArea.addEventListener('dblclick', () => sayGesture("The browser's dblclick"));

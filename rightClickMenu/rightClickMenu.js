@@ -26,7 +26,7 @@
      sideElement  the side menu's element
    An entry is '-' for a divider, { row: [entries] } for entries that go together (each with an
    icon, no side menu): one line of buttons, each its icon with its label (or its shortLabel) under
-   it and its shortcut in its hint (title), the one checked (if they have checked) tinted as
+   it and its shortcut (only) as its hint (title), the one checked (if they have checked) tinted as
    chosen, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
@@ -75,10 +75,8 @@ const rightClickMenu = (() => {
       '" aria-label="' +
       entry.label +
       '"' +
-      // in a row, its label and shortcut as a hint (only the icon and a short name show)
-      (inRow
-        ? ' title="' + entry.label + (entry.shortcut ? ' (' + entry.shortcut + ')' : '') + '"'
-        : '') +
+      // in a row, its shortcut as a hint (the shortcut is not shown in the row)
+      (inRow && entry.shortcut ? ' title="' + entry.shortcut + '"' : '') +
       (entry.sideMenu ? ' aria-haspopup="menu"' : '') +
       (entry.disabled ? ' disabled' : '') +
       (entry.danger ? ' class="danger"' : inRow && entry.checked ? ' class="chosen"' : '') +

@@ -22,13 +22,14 @@
      isOpen()    whether it is open
      element     the menu element
      sideElement  the side menu's element
-   An entry is '-' for a
-   divider, { row: [entries] } for entries that go together (each with an icon, no tick or side
-   menu): listed one under another, except on a touch screen, where they are one line of buttons,
-   each its icon with its label under it, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
-   markup, shortcut its text (Ctrl+C), checked true or false for an entry with a tick, sideMenu a
-   list of entries opening beside it (instead of onChoose). In a menu where any entry has an icon
-   or a tick, every entry keeps room for one, so the labels line up.
+   An entry is '-' for a divider, { row: [entries] } for entries that go together (each with an
+   icon, no tick or side menu): listed one under another, except on a touch screen, where they are
+   one line of buttons, each its icon with its label (or its shortLabel) under it, or { label,
+   onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }: icon SVG markup,
+   shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown under its icon on
+   a touch screen ('Rotate R'; screen readers still say its label), checked true or false for an
+   entry with a tick, sideMenu a list of entries opening beside it (instead of onChoose). In a menu
+   where any entry has an icon or a tick, every entry keeps room for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
 const rightClickMenu = (() => {
@@ -75,7 +76,13 @@ const rightClickMenu = (() => {
       lead(entry, room) +
       '<span class="rightClickMenuLabel">' +
       entry.label +
-      '</span></span>' +
+      '</span>' +
+      (entry.shortLabel
+        ? '<span class="rightClickMenuShortLabel" aria-hidden="true">' +
+          entry.shortLabel +
+          '</span>'
+        : '') +
+      '</span>' +
       (entry.shortcut ? '<kbd>' + entry.shortcut + '</kbd>' : '') +
       (entry.sideMenu ? '<span class="rightClickMenuArrow">›</span>' : '') +
       '</button>'

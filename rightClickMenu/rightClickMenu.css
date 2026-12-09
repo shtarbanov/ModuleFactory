@@ -91,7 +91,10 @@
   font-size: 16px;
   line-height: 1;
 }
-/* a row of entries, listed as the others are */
+/* a row of entries, listed as the others are (a short label only on a touch screen) */
+.rightClickMenuShortLabel {
+  display: none;
+}
 .rightClickMenuRow {
   display: contents;
 }
@@ -126,10 +129,16 @@
     align-items: center;
     gap: 3px;
   }
-  .rightClickMenuRow .rightClickMenuLabel {
+  .rightClickMenuRow .rightClickMenuLabel,
+  .rightClickMenuRow .rightClickMenuShortLabel {
+    display: block;
     font-size: 11px;
     line-height: 1.2;
     text-align: center;
+  }
+  /* an entry's short label, where it has one, in place of its label */
+  .rightClickMenuRow button:has(.rightClickMenuShortLabel) .rightClickMenuLabel {
+    display: none;
   }
   .rightClickMenuRow .rightClickMenuIcon {
     width: auto;

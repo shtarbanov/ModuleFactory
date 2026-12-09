@@ -1,7 +1,7 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
    anywhere outside the schedule window for entries with icons, shortcuts, a disabled entry, a row
    (Copy and Paste: one line of icons with their names under them), a row that is a choice of one
-   (Align: the chosen one outlined), a side menu with ticks and icons and a danger entry; the line
+   (Align: the chosen one tinted), a side menu with ticks and icons and a danger entry; the line
    in its section, under its heading, says what was chosen. */
 const sampleMenu = rightClickMenu.create({
   id: 'sampleMenu',

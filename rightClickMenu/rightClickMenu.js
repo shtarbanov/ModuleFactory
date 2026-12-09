@@ -5,7 +5,7 @@
    the page losing focus or being resized closes it. On a touch screen the browser's long press
    gives the host its contextmenu event, as a right-click does; there (a finger its main pointer)
    its entries are tall enough for a finger and show no shortcuts, and a row of entries is one
-   line of icon buttons, so the menu stays short. Like every module it is a block:
+   line of buttons, each its icon with its label under it, so the menu stays short. Like every module it is a block:
    it knows nothing of the page and takes everything as inputs, with no defaults. A page can have
    any number of them.
 
@@ -24,8 +24,8 @@
      sideElement  the side menu's element
    An entry is '-' for a
    divider, { row: [entries] } for entries that go together (each with an icon, no tick or side
-   menu): listed one under another, except on a touch screen, where they are one line of their
-   icons, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
+   menu): listed one under another, except on a touch screen, where they are one line of buttons,
+   each its icon with its label under it, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu }: icon SVG
    markup, shortcut its text (Ctrl+C), checked true or false for an entry with a tick, sideMenu a
    list of entries opening beside it (instead of onChoose). In a menu where any entry has an icon
    or a tick, every entry keeps room for one, so the labels line up.

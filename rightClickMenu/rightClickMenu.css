@@ -2,7 +2,7 @@
    tick, the label, the shortcut, the arrow of an entry with a side menu), dividers, and the
    highlighted, disabled and danger entries; on a touch screen (a phone or tablet: its main pointer
    a finger), entries tall enough for a finger and no shortcuts, and a row of entries
-   (rightClickMenuRow) one line of icon buttons; elsewhere a row's entries are listed as the
+   (rightClickMenuRow) one line of buttons, each its icon with its label under it; elsewhere a row's entries are listed as the
    others are. Colors and the font are the host's, set by the script
    as --rightClickMenu-… variables. */
 .rightClickMenu {
@@ -96,7 +96,8 @@
   display: contents;
 }
 /* a touch screen: entries a finger can hit, no keyboard shortcuts, and a row's entries one line
-   of their icons, sharing its width */
+   of buttons sharing its width, each its icon with its label under it (in a menu wide enough for
+   four short labels) */
 @media (pointer: coarse) {
   .rightClickMenu button {
     min-height: 44px;
@@ -108,12 +109,27 @@
     display: flex;
     gap: 2px;
   }
+  .rightClickMenu:has(.rightClickMenuRow) {
+    min-width: 290px;
+  }
   .rightClickMenuRow button {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
+    /* icons in line along the top, however many lines their labels take */
+    align-items: flex-start;
+    padding: 6px 2px;
+  }
+  .rightClickMenuRow button > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
   }
   .rightClickMenuRow .rightClickMenuLabel {
-    display: none;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
   }
   .rightClickMenuRow .rightClickMenuIcon {
     width: auto;

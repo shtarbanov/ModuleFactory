@@ -1,13 +1,14 @@
 /* Right-click menu: the one thing a host page uses. rightClickMenu.create(options) makes a menu
-   that opens at a point with the entries the host gives each time, with side menus beside
-   entries that have them. The entry under the pointer is the one highlighted, and the arrow keys
-   go on from it (right opens a side menu, left or Escape goes back); a press outside it, Escape,
-   the page losing focus or being resized closes it. On a touch screen the browser's long press
-   gives the host its contextmenu event, as a right-click does; there (a finger its main pointer)
-   its entries are tall enough for a finger and show no shortcuts. Entries that go together can
-   be a row: one line of buttons, each its icon with its label under it, so the menu stays short. Like every module it is a block:
-   it knows nothing of the page and takes everything as inputs, with no defaults. A page can have
-   any number of them.
+   that opens at a point with the entries the host gives each time, with side menus beside entries
+   that have them. The entry under the pointer is the one highlighted, and the arrow keys go on
+   from it (up and down from line to line, left and right along a row; right opens a side menu,
+   left or Escape goes back); a press outside it, Escape, the page losing focus or being resized
+   closes it. On a touch screen the browser's long press gives the host its contextmenu event, as a
+   right-click does; there (a finger its main pointer) its entries are tall enough for a finger and
+   show no shortcuts. Entries that go together can be a row: one line of buttons, each its icon
+   with its label under it, so the menu stays short. Like every module it is a block: it knows
+   nothing of the page and takes everything as inputs, with no defaults. A page can have any number
+   of them.
 
    options:
      id          the menu element's id; its side menu's is id + 'Side'
@@ -158,9 +159,15 @@ const rightClickMenu = (() => {
       sideEntries = [],
       sideIndex = -1;
     const isOpen = () => !menu.hidden;
-    const buttonsOf = (element, enabledOnly) => [
-      ...element.querySelectorAll(enabledOnly ? 'button:not(:disabled)' : 'button')
-    ];
+    // a menu's lines of buttons, top to bottom: a row's buttons together, any other entry alone
+    const linesOf = (element, enabledOnly) =>
+      [...element.children]
+        .map(child =>
+          (child.matches('button') ? [child] : [...child.querySelectorAll('button')]).filter(
+            b => !enabledOnly || !b.disabled
+          )
+        )
+        .filter(line => line.length);
     const firstButton = element => element.querySelector('button:not(:disabled)');
 
     function closeSide() {
@@ -213,12 +220,19 @@ const rightClickMenu = (() => {
       const b = event.target.closest('button');
       (b && !b.disabled ? b : element).focus({ preventScroll: true });
     };
-    // up and down move through a menu's entries, round from one end to the other
+    // up and down move from line to line, round from one end to the other (into a row, to the
+    // button in the same place, or its last); left and right move along a row, round its ends
     function moveFocus(event, element, enabledOnly) {
-      const bs = buttonsOf(element, enabledOnly),
-        i = bs.indexOf(document.activeElement);
-      if (event.key === 'ArrowDown') (bs[i + 1] || bs[0]).focus();
-      else if (event.key === 'ArrowUp') (bs[i - 1] || bs.at(-1)).focus();
+      const lines = linesOf(element, enabledOnly),
+        at = lines.findIndex(line => line.includes(document.activeElement)),
+        line = lines[at] || [],
+        place = Math.max(0, line.indexOf(document.activeElement)),
+        inLine = (l, i) => l[Math.min(i, l.length - 1)];
+      if (event.key === 'ArrowDown') inLine(lines[at + 1] || lines[0], place).focus();
+      else if (event.key === 'ArrowUp') inLine(lines[at - 1] || lines.at(-1), place).focus();
+      else if (line.length > 1 && event.key === 'ArrowRight') (line[place + 1] || line[0]).focus();
+      else if (line.length > 1 && event.key === 'ArrowLeft')
+        (line[place - 1] || line.at(-1)).focus();
       else return false;
       event.preventDefault();
       return true;

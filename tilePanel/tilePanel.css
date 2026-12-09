@@ -15,7 +15,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding: 6px 0 14px 8px;
+  /* on the right, padding only where the scroll bar takes no room (set by the script) */
+  padding: 6px var(--tilePanel-tiles-right-padding, 0) 14px 8px;
 }
 .tilePanelSectionTitle {
   margin: 12px 2px 6px;

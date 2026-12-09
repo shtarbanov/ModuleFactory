@@ -29,11 +29,10 @@ const sampleSidePanel = sidePanel.create({
   collapsedWidth: 46,
   splitterWidth: 2,
   columnWidth: () => SAMPLE_TILE_SIZE + SAMPLE_TILE_GAP,
-  // the tiles' padding and scroll bar, less the gap after the last column
+  // the tiles' padding and scroll bar, less the gap after the last column (the panel's reading)
   edgeWidth: () => {
     if (!sampleTilesShown) return 2;
-    const tiles = sampleTilePanel.tilesElement;
-    return 8 + tiles.offsetWidth - tiles.clientWidth - SAMPLE_TILE_GAP;
+    return sampleTilePanel.edgeWidth();
   },
   colors: { line: 'var(--line)', active: 'var(--accent)' },
   onResize(width, collapsed) {

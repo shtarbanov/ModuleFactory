@@ -327,16 +327,16 @@ const tilePanel = (() => {
       }
     });
     // a finger, told by the page, on the tile it pressed
-    const fingersTile = down =>
+    const isFingerOnPressedTile = down =>
       !!drag && !drag.held && !drag.fromDetails && drag.pointerId === down.pointerId;
     function fingerHeld(down) {
-      if (!fingersTile(down)) return;
+      if (!isFingerOnPressedTile(down)) return;
       drag.held = true;
       drag.tile.classList.add('held');
       capture(drag.tile, down);
     }
     function fingerDragged(fingerDrag) {
-      if (!fingersTile(fingerDrag.down)) return;
+      if (!isFingerOnPressedTile(fingerDrag.down)) return;
       if (!fingerDrag.sideways) return endDrag(new PointerEvent('pointercancel'));
       drag.held = true;
       capture(drag.tile, fingerDrag.event);

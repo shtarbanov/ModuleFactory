@@ -30,7 +30,7 @@ const samplePanZoom = panZoomView.create({
   onPanEnd: moved =>
     moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved')
 });
-const samplePanZoomFingers = touchGestures.create({
+const samplePanZoomTouchGestures = touchGestures.create({
   surface: $('samplePanZoom').querySelector('svg'),
   touchAction: 'none',
   holdTime: 500,
@@ -47,7 +47,7 @@ $('samplePanZoom')
   .querySelector('svg')
   .addEventListener('pointerdown', event => {
     // (a second finger is the pinch's, not a pan of its own)
-    if (samplePanZoomFingers.fingerCount() > 1) return;
+    if (samplePanZoomTouchGestures.fingerCount() > 1) return;
     if (event.button === 0 || event.button === 1) samplePanZoom.startPan(event);
   });
 $('samplePanZoomFit').addEventListener('click', () => samplePanZoom.fit(samplePanZoomBox));

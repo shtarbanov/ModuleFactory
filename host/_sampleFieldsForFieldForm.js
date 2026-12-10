@@ -29,6 +29,7 @@ const sampleFieldForm = fieldForm.create({
   buttonFont: '500 14px system-ui, sans-serif',
   rowGap: 8,
   sectionGap: 16,
+  alignedTitleWidth: 72,
   onChange(name, value) {
     if (name === 'theme') {
       document.documentElement.dataset.theme = value;
@@ -86,7 +87,7 @@ sampleFieldForm.show([
         name: 'size',
         kind: 'slider',
         title: 'Size',
-        place: 'beside',
+        place: 'aligned',
         value: 60,
         steps: [
           { value: 40, title: 'S' },

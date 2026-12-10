@@ -23,6 +23,8 @@
      rowGap         pixels between one row and the next
      sectionGap     pixels above a section with no line, after another: more than rowGap sets
                     it apart as a group (a section with a line has the line's own room)
+     alignedTitleWidth  pixels the title of a row placed 'aligned' takes, so the controls of such
+                    rows start at the same place
      onChange       called with (name, value) when a person changes a row's value
      onPress        called with (name) when a person presses a button row
      onHelp         called with (name) when a person presses a row's help button
@@ -48,7 +50,8 @@
                are { value, title }, smallest first; a change is told while the slider moves
      toggle    value (true or false), place: an on/off switch
      button    look ('plain' or 'danger'): a button as wide as the form, its title its text
-   place is 'beside' (the control on the title's right), 'below' (under it), 'after' (the row,
+   place is 'beside' (the control on the title's right), 'aligned' (the control right after the
+   title, which is alignedTitleWidth wide: the controls of aligned rows line up), 'below' (under it), 'after' (the row,
    its title then its control, on the line of the row before's control, to its right; that row
    is not a button, and a section's first row is not 'after') or 'column' (the row, its control
    under its title, starting a column of its own beside the rows before it in its section, which
@@ -90,7 +93,7 @@ const fieldForm = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of COLORS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['rowGap', 'sectionGap'])
+    for (const key of ['rowGap', 'sectionGap', 'alignedTitleWidth'])
       if (!(options[key] >= 0)) needs(key + ', in pixels');
     for (const key of ['onChange', 'onPress', 'onHelp'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
@@ -110,8 +113,8 @@ const fieldForm = (() => {
       if (!['plain', 'danger'].includes(row.look)) lacks("look, 'plain' or 'danger'");
       return;
     }
-    if (!['beside', 'below', 'after', 'column'].includes(row.place))
-      lacks("place, 'beside', 'below', 'after' or 'column'");
+    if (!['beside', 'aligned', 'below', 'after', 'column'].includes(row.place))
+      lacks("place, 'beside', 'aligned', 'below', 'after' or 'column'");
     if (row.kind === 'choice' || row.kind === 'radio') {
       if (!(Array.isArray(row.choices) && row.choices.length)) lacks('choices');
       for (const choice of row.choices) {
@@ -159,6 +162,7 @@ const fieldForm = (() => {
       element.style.setProperty('--fieldForm-' + name, options[name]);
     element.style.setProperty('--fieldForm-rowGap', options.rowGap + 'px');
     element.style.setProperty('--fieldForm-sectionGap', options.sectionGap + 'px');
+    element.style.setProperty('--fieldForm-alignedTitleWidth', options.alignedTitleWidth + 'px');
     options.parent.append(element);
 
     // each row shown, by name, and the value it shows

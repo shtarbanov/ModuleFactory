@@ -1,7 +1,8 @@
 /* The sample component's schedule: its component type, the schedule and its undo history, and
    where a run is at a given time. No screen code. The schedule editor edits a copy and hands each
    changed schedule back to replace(). */
-const sampleSchedule = (() => {
+import { COMPONENT_TYPES } from './sampleComponentTypes.js';
+export const sampleSchedule = (() => {
   // the shortest step and the longest step or delay, in seconds
   const LIMITS = { stepMin: 0.1, secondsMax: 300 };
   let typeKey = 'pump',

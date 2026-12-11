@@ -1,7 +1,9 @@
 /* A sample file drop (fileDrop/): the Open file button picks a text file, or one is dropped on the
    box (outlined while it is held over it); a line under it gives the file's name, size and first
    line. */
-const sampleFileDrop = fileDrop.create({
+import { fileDrop } from '../fileDrop/fileDrop.js';
+import { $ } from './pageHelpers.js';
+export const sampleFileDrop = fileDrop.create({
   area: $('sampleFileDropArea'),
   accept: '.txt,.json,.csv,.md,text/plain,application/json',
   label: 'Drop the file to open it',

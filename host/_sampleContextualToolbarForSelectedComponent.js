@@ -2,13 +2,15 @@
    component. Clicking it selects it (clicking elsewhere unselects it), and the toolbar above it
    holds its state buttons (Off, On, and the Schedule state as an icon), a Level slider that fills
    the box, and a Properties button; the line under the box says what was pressed. */
-const sampleComponent = { state: 'off', level: 40, selected: false, propertiesOpen: false };
-const SAMPLE_SCHEDULE_ICON = icon('<path d="M2 17h3V7h5v10h5V7h5v10h2"/>');
-const SAMPLE_PROPERTIES_ICON = icon(
+import { contextualToolbar } from '../contextualToolbar/contextualToolbar.js';
+import { $, icon } from './pageHelpers.js';
+export const sampleComponent = { state: 'off', level: 40, selected: false, propertiesOpen: false };
+export const SAMPLE_SCHEDULE_ICON = icon('<path d="M2 17h3V7h5v10h5V7h5v10h2"/>');
+export const SAMPLE_PROPERTIES_ICON = icon(
   '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/>' +
     '<circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
 );
-const sampleToolbar = contextualToolbar.create({
+export const sampleToolbar = contextualToolbar.create({
   id: 'sampleToolbar',
   parent: document.body,
   colors: {
@@ -40,12 +42,12 @@ const sampleToolbar = contextualToolbar.create({
     $('contextualToolbarOutput').textContent = 'Let go of: ' + name;
   }
 });
-const sampleStateButton = (action, label) => ({
+export const sampleStateButton = (action, label) => ({
   action,
   label,
   pressed: sampleComponent.state === action
 });
-function showSampleComponent() {
+export function showSampleComponent() {
   const box = $('sampleComponent'),
     c = sampleComponent;
   box.classList.toggle('selected', c.selected);

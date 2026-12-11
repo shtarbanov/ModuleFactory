@@ -1,14 +1,17 @@
 /* A sample pan and zoom view (panZoomView/): a box with a drawing that a press drags around, the
    wheel or a pinch zooms (the pinch recognized by a touchGestures module and passed on), and Fit
    shows whole; what changed is said above. */
-const samplePanZoomBox = { x1: -120, y1: -70, x2: 120, y2: 70 };
+import { panZoomView } from '../panZoomView/panZoomView.js';
+import { touchGestures } from '../touchGestures/touchGestures.js';
+import { $ } from './pageHelpers.js';
+export const samplePanZoomBox = { x1: -120, y1: -70, x2: 120, y2: 70 };
 $('samplePanZoom').innerHTML =
   '<svg aria-hidden="true"><g id="samplePanZoomContent">' +
   '<rect x="-120" y="-70" width="240" height="140" rx="10"/>' +
   '<circle cx="-60" cy="0" r="30"/><rect x="20" y="-30" width="60" height="60"/>' +
   '<path d="M-120 0H120M0 -70V70"/></g></svg>' +
   '<button id="samplePanZoomFit" type="button">Fit</button>';
-const samplePanZoom = panZoomView.create({
+export const samplePanZoom = panZoomView.create({
   surface: $('samplePanZoom').querySelector('svg'),
   content: $('samplePanZoomContent'),
   start: { x: 150, y: 90, zoom: 1 },
@@ -32,7 +35,7 @@ const samplePanZoom = panZoomView.create({
   onPanEnd: moved =>
     moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved')
 });
-const samplePanZoomTouchGestures = touchGestures.create({
+export const samplePanZoomTouchGestures = touchGestures.create({
   surface: $('samplePanZoom').querySelector('svg'),
   touchAction: 'none',
   holdTime: 500,

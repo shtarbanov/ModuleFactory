@@ -4,14 +4,17 @@
    rearrange (a finger: held first, or sideways), or past the panel's edge onto the page, where it
    is put down; a line at the bottom of
    the panel says what happened. */
-const sampleShape = (key, title, drawing) => ({
+import { tilePanel } from '../tilePanel/tilePanel.js';
+import { touchGestures } from '../touchGestures/touchGestures.js';
+import { $ } from './pageHelpers.js';
+export const sampleShape = (key, title, drawing) => ({
   key,
   title,
   label: 'Add ' + title,
   drawing: '<g class="sampleShape">' + drawing + '</g>',
   viewBox: '-14 -14 28 28'
 });
-const SAMPLE_SECTIONS = [
+export const SAMPLE_SECTIONS = [
   {
     title: 'Round',
     tiles: [
@@ -29,18 +32,20 @@ const SAMPLE_SECTIONS = [
     ]
   }
 ];
-const sampleTiles = Object.fromEntries(SAMPLE_SECTIONS.flatMap(s => s.tiles).map(t => [t.key, t]));
+export const sampleTiles = Object.fromEntries(
+  SAMPLE_SECTIONS.flatMap(s => s.tiles).map(t => [t.key, t])
+);
 // what was last done, in a line at the bottom of the panel (made once the panel is)
-const said = text => {
+export const said = text => {
   $('tilePanelOutput').textContent = text;
 };
 // a shape following the pointer while a tile is dragged out, put down where it is let go
-let draggedShape = null;
-const placeShape = (shape, event) => {
+export let draggedShape = null;
+export const placeShape = (shape, event) => {
   shape.style.left = event.clientX - 14 + 'px';
   shape.style.top = event.clientY - 14 + 'px';
 };
-function showSampleTileDetails(key) {
+export function showSampleTileDetails(key) {
   const tile = sampleTiles[key];
   sampleTilePanel.setPicked(key);
   sampleTilePanel.showDetails(true);
@@ -56,8 +61,8 @@ function showSampleTileDetails(key) {
     '</svg><span>Drag the drawing out too.</span>';
 }
 // pixels a press on a tile moves before it is a drag, for the mouse and the fingers alike
-const SAMPLE_TILE_DRAG_DISTANCE = 6;
-const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
+export const SAMPLE_TILE_DRAG_DISTANCE = 6;
+export const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   sections: SAMPLE_SECTIONS,
   hintAttribute: 'title',
   colors: {
@@ -123,7 +128,7 @@ touchGestures.create({
   onPinchMove: () => {},
   onPinchEnd: () => {}
 });
-const tilePanelOutput = document.createElement('p');
+export const tilePanelOutput = document.createElement('p');
 tilePanelOutput.className = 'sampleOutput';
 tilePanelOutput.id = 'tilePanelOutput';
 sampleTilePanel.element.append(tilePanelOutput);

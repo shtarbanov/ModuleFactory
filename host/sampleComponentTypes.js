@@ -1,10 +1,10 @@
 /* The sample component types a schedule can drive: each one's title, label, states (top to bottom
    on the timeline, as the schedule editor takes them: { name, title, color }, color null for the
    rest state) and starting steps. */
-const timelineState = (name, title, color = null) => ({ name, title, color });
-const RUN = 'var(--run)',
+export const timelineState = (name, title, color = null) => ({ name, title, color });
+export const RUN = 'var(--run)',
   REVERSE = 'var(--reverse)';
-const COMPONENT_TYPES = {
+export const COMPONENT_TYPES = {
   pump: {
     title: 'Pump',
     label: 'P1',

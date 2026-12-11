@@ -3,9 +3,11 @@
    a press right after a tap (a double tap when both pressed the same element), a pinch and how
    far it has spread. Fingers only: on a computer, try it in the browser's device mode, where a
    double tap makes no dblclick (a mouse's double-click says so). */
-const sampleTouchArea = $('sampleTouchGesturesArea');
-const sayGesture = text => ($('touchGesturesOutput').textContent = text);
-const sampleTouchGestures = touchGestures.create({
+import { touchGestures } from '../touchGestures/touchGestures.js';
+import { $ } from './pageHelpers.js';
+export const sampleTouchArea = $('sampleTouchGesturesArea');
+export const sayGesture = text => ($('touchGesturesOutput').textContent = text);
+export const sampleTouchGestures = touchGestures.create({
   surface: sampleTouchArea,
   touchAction: 'none',
   holdTime: 500,
@@ -26,7 +28,6 @@ const sampleTouchGestures = touchGestures.create({
 });
 sampleTouchArea.addEventListener('pointerdown', event => {
   const tap = sampleTouchGestures.afterTap(event);
-  if (tap)
-    sayGesture(tap.target === event.target ? 'A double tap' : 'A press right after a tap');
+  if (tap) sayGesture(tap.target === event.target ? 'A double tap' : 'A press right after a tap');
 });
 sampleTouchArea.addEventListener('dblclick', () => sayGesture("The browser's dblclick"));

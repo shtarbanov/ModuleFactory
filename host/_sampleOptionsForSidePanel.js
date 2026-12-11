@@ -4,15 +4,22 @@
    double-click it to open or collapse it, or use its arrow keys; Left and Right in the sidePanel
    section move the panel to that side. A line there says what happened. With the tile panel off,
    the panel is empty. */
+import { sidePanel } from '../sidePanel/sidePanel.js';
+import { moduleSwitches } from './moduleInspector/moduleSwitches.js';
+import { $ } from './pageHelpers.js';
 // the tile panel's tiles and the gap between them, as its sample makes them
-const SAMPLE_TILE_SIZE = 48,
+export const SAMPLE_TILE_SIZE = 48,
   SAMPLE_TILE_GAP = 6;
 // whether the tile panel's sample ran (its checklist box on)
-const sampleTilesShown = moduleSwitches.isOn('tilePanel');
-const sidePanelSaid = text => {
+export const sampleTilesShown = moduleSwitches.isOn('tilePanel');
+// the tile panel its sample made (it runs before this one), when it ran
+export const sampleTilePanel = sampleTilesShown
+  ? (await import('./_sampleTilesForTilePanel.js')).sampleTilePanel
+  : null;
+export const sidePanelSaid = text => {
   $('sidePanelOutput').textContent = text;
 };
-const sampleSidePanel = sidePanel.create({
+export const sampleSidePanel = sidePanel.create({
   container: $('sampleSidePanel'),
   panel: $('sampleTilePanel'),
   area: $('samplePage'),
@@ -44,7 +51,7 @@ const sampleSidePanel = sidePanel.create({
     );
   }
 });
-function showSampleSide() {
+export function showSampleSide() {
   for (const button of $('sidePanelSidePicker').querySelectorAll('button'))
     button.setAttribute('aria-pressed', String(button.dataset.side === sampleSidePanel.side()));
   // the tile panel's details stick out toward the page

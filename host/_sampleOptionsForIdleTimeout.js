@@ -3,7 +3,9 @@
    pointer moves) a notice at the bottom counts down 10 seconds (Keep running, or any press, key or
    wheel, hides it and starts the 3 seconds again), then a line says it timed out. Stop ends the
    watching. */
-const sampleIdleTimeout = idleTimeout.create({
+import { idleTimeout } from '../idleTimeout/idleTimeout.js';
+import { $ } from './pageHelpers.js';
+export const sampleIdleTimeout = idleTimeout.create({
   id: 'sampleIdleTimeout',
   parent: document.body,
   watched: document,

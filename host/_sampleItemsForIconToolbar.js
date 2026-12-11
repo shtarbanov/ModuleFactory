@@ -5,10 +5,12 @@
    items wrap while Settings and Help stay on the first row. Smaller and Larger change the buttons'
    size; Redo is disabled until Undo is pressed. Each item carries its own action; a line under it
    says what was pressed. */
-const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
-let sampleButtonSize = 2;
-const showSamplePress = text => ($('iconToolbarOutput').textContent = text);
-const sampleToolbarButton = (
+import { iconToolbar } from '../iconToolbar/iconToolbar.js';
+import { $ } from './pageHelpers.js';
+export const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
+export let sampleButtonSize = 2;
+export const showSamplePress = text => ($('iconToolbarOutput').textContent = text);
+export const sampleToolbarButton = (
   id,
   label,
   icon,
@@ -21,7 +23,7 @@ const sampleToolbarButton = (
   hint: label,
   onPress
 });
-const sampleIconToolbar = iconToolbar.create({
+export const sampleIconToolbar = iconToolbar.create({
   id: 'sampleIconToolbar',
   parent: $('sampleIconToolbarBox'),
   items: [
@@ -133,7 +135,7 @@ const sampleIconToolbar = iconToolbar.create({
   font: '500 14px system-ui, sans-serif'
 });
 sampleIconToolbar.setDisabled('sampleRedo', true);
-const changeSampleButtonSize = step => {
+export const changeSampleButtonSize = step => {
   sampleButtonSize = Math.min(SAMPLE_BUTTON_SIZES.length - 1, Math.max(0, sampleButtonSize + step));
   sampleIconToolbar.setButtonSize(SAMPLE_BUTTON_SIZES[sampleButtonSize]);
   $('sampleSmallerButtons').disabled = sampleButtonSize === 0;

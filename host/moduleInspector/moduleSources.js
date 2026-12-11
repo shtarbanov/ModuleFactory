@@ -7,7 +7,8 @@
                              { key, value, where, calledFrom } (where: 'option', 'argument' or
                              'returned')
      descriptionsOf(name)    a promise of describe(key, where), a tile's description */
-const moduleSources = (() => {
+import { PAGE_VERSION } from '../pageHelpers.js';
+export const moduleSources = (() => {
   /* Each file read once from the served page; where the page cannot fetch its own files (the
      published artifact's frame), from host/generatedPageSources.js, made by
      developerScripts/publish.mjs and loaded once by a script tag; it holds generatedPageSources. */

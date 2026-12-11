@@ -51,7 +51,6 @@ function writeVersion() {
   const importMap =
     '<script type="importmap">{"imports":{' +
     scripts()
-      .filter(file => !file.startsWith('host/'))
       .map(file => `"./${file}":"./${file}?v=${version}"`)
       .join(',') +
     '}}</script>';

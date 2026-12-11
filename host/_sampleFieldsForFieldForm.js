@@ -2,12 +2,14 @@
    icon choices apart (the theme, with a switch after them), text choices joined in a bar (the
    valve). The theme buttons change the page's theme, and the switch makes it follow the system; the valve's choice changes the note under it; a
    flow outside 0.1 to 20 is refused and put back; every change and press is told below it. */
-const sampleFieldFormSaid = text => ($('fieldFormOutput').textContent = text);
-const SAMPLE_VALVE_NOTES = {
+import { fieldForm } from '../fieldForm/fieldForm.js';
+import { $, icon } from './pageHelpers.js';
+export const sampleFieldFormSaid = text => ($('fieldFormOutput').textContent = text);
+export const SAMPLE_VALVE_NOTES = {
   NC: 'Closed until it is switched on: a lost signal stops the flow.',
   NO: 'Open until it is switched on: a lost signal lets the flow through.'
 };
-const sampleFieldForm = fieldForm.create({
+export const sampleFieldForm = fieldForm.create({
   id: 'sampleFieldForm',
   parent: $('fieldFormSample'),
   hintAttribute: 'title',

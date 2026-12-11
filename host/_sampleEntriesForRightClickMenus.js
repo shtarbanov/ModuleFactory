@@ -3,7 +3,9 @@
    (Copy and Paste: one line of icons with their names under them), a row that is a choice of one
    (Align: the chosen one tinted), a side menu with ticks and icons and a danger entry; the line
    in its section, under its heading, says what was chosen. */
-const sampleMenu = rightClickMenu.create({
+import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
+import { $, icon } from './pageHelpers.js';
+export const sampleMenu = rightClickMenu.create({
   id: 'sampleMenu',
   parent: document.body,
   colors: {
@@ -18,9 +20,9 @@ const sampleMenu = rightClickMenu.create({
   },
   font: '14px system-ui, sans-serif'
 });
-let sampleLabelPosition = 'Above',
+export let sampleLabelPosition = 'Above',
   sampleAlign = 'Left';
-const chosen = label => () => {
+export const chosen = label => () => {
   $('rightClickMenuOutput').textContent = 'Chose: ' + label;
 };
 // a right-click the schedule editor has used (opening its own menu) is marked defaultPrevented

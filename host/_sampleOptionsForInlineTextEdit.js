@@ -2,11 +2,13 @@
    start and a length in seconds in its middle. Double-click either to type over it: the label in a
    text box, the length in a number box. Enter or a press elsewhere keeps it, Escape drops it; a
    line under the drawing says what happened. */
-const sampleTextDrawing = $('sampleInlineTextEditDrawing');
+import { inlineTextEdit } from '../inlineTextEdit/inlineTextEdit.js';
+import { $ } from './pageHelpers.js';
+export const sampleTextDrawing = $('sampleInlineTextEditDrawing');
 sampleTextDrawing.innerHTML =
   '<text id="sampleLabel" x="40" y="45" text-anchor="start">P1</text>' +
   '<text id="sampleLength" class="sampleLength" x="200" y="80" text-anchor="middle">2.5</text>';
-const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
+export const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
   inlineTextEdit.create({
     parent: document.body,
     id,
@@ -20,13 +22,13 @@ const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
     colors: { background: 'var(--bg)', border: 'var(--accent)' },
     zIndex: 25
   });
-const sampleLabelBox = sampleTextBox('sampleLabelBox', 'text', 'Label', 500),
+export const sampleLabelBox = sampleTextBox('sampleLabelBox', 'text', 'Label', 500),
   sampleLengthBox = sampleTextBox('sampleLengthBox', 'number', 'Length in seconds', 600);
-const inlineTextEditSaid = text => {
+export const inlineTextEditSaid = text => {
   $('inlineTextEditOutput').textContent = text;
 };
 /* Opens `box` over the text element, anchored where the text is. */
-function editSampleText(box, textElement, anchor, fontSize, color, minWidth) {
+export function editSampleText(box, textElement, anchor, fontSize, color, minWidth) {
   const r = textElement.getBoundingClientRect();
   box.open({
     x: anchor === 'start' ? r.left : r.left + r.width / 2,

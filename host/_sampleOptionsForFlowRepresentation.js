@@ -5,7 +5,9 @@
    pressure, with arrows; the closed line dashed, with a bar at its dead end) and Moving dashes
    choose the look. The page
    runs the frames; the module only draws each one. */
-const SAMPLE_FLOW_LINES = [
+import { flowRepresentation } from '../flowRepresentation/flowRepresentation.js';
+import { $ } from './pageHelpers.js';
+export const SAMPLE_FLOW_LINES = [
   { start: { x: 20, y: 30 }, end: { x: 150, y: 30 }, flow: 1, pressureLevel: 1, suction: false },
   { start: { x: 150, y: 30 }, end: { x: 280, y: 30 }, flow: 0.5, pressureLevel: 1, suction: false },
   { start: { x: 150, y: 30 }, end: { x: 150, y: 90 }, flow: 0.5, pressureLevel: 2, suction: false },
@@ -17,7 +19,7 @@ const SAMPLE_FLOW_LINES = [
   startOffset: line.start.x === 150 ? 130 : 0
 }));
 // the closed line, from (190, 140) to its dead end at (280, 140)
-const SAMPLE_FLOW_STALLS = [
+export const SAMPLE_FLOW_STALLS = [
   {
     points: [
       { x: 190, y: 140 },
@@ -39,7 +41,7 @@ $('sampleFlowDrawing').innerHTML =
   '<path d="M190 140H280M280 132V148"/></g><g id="sampleFlowLayer"></g>';
 // the sample has no parts drawn over its lines: the colored lines go in the same group
 
-const sampleFlow = flowRepresentation.create({
+export const sampleFlow = flowRepresentation.create({
   overLayer: $('sampleFlowLayer'),
   underLayer: $('sampleFlowLayer'),
   look: 'spheres',
@@ -69,13 +71,13 @@ const sampleFlow = flowRepresentation.create({
   ringWidth: '0'
 });
 
-let sampleFlowFrame = 0,
+export let sampleFlowFrame = 0,
   sampleFlowStart = 0;
-function drawSampleFlow(time) {
+export function drawSampleFlow(time) {
   sampleFlow.draw(SAMPLE_FLOW_LINES, SAMPLE_FLOW_STALLS, (time - sampleFlowStart) / 1000);
   sampleFlowFrame = requestAnimationFrame(drawSampleFlow);
 }
-function runSampleFlow(on) {
+export function runSampleFlow(on) {
   cancelAnimationFrame(sampleFlowFrame);
   if (on) {
     sampleFlowStart = performance.now();
@@ -83,7 +85,7 @@ function runSampleFlow(on) {
   } else sampleFlow.clear();
   $('flowRepresentationOutput').textContent = on ? 'Flowing' : 'Stopped: the flow is cleared';
 }
-const showSampleFlowLook = () => {
+export const showSampleFlowLook = () => {
   for (const button of $('sampleFlowLook').querySelectorAll('button'))
     button.setAttribute('aria-pressed', String(button.dataset.look === sampleFlow.look()));
 };

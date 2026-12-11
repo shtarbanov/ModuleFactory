@@ -1,6 +1,6 @@
 /* Module recorder: the part of the Module Inspector (moduleInspector.js) that watches the modules,
    without changing them. It wraps each module's entry function (create, the demo player's loop),
-   so it is loaded after the modules and before the samples, and records each time a module is
+   on the modules' own objects, so the page loads it before the samples, and records each time a module is
    made: what it was given, what it returned, and where the page made it. It tells which modules
    an action on the page engages, and keeps the errors on the page (a sample that stopped).
    returns:
@@ -13,30 +13,56 @@
      isOptions(value)       whether a value is a plain object (an options object)
      whenMade(callback)     callback(name) once module `name` is made, or (null) on an error
      whenEngaged(callback)  callback(names) with the modules an action on the page engages */
-const moduleRecorder = (() => {
-  const MODULES = [
-    'scheduleEditor',
-    'windowBeside',
-    'windowModal',
-    'rightClickMenu',
-    'contextualToolbar',
-    'tilePanel',
-    'tooltips',
-    'toastMessage',
-    'idleTimeout',
-    'cardGallery',
-    'fileDrop',
-    'iconToolbar',
-    'panZoomView',
-    'sidePanel',
-    'boxSelection',
-    'touchGestures',
-    'inlineTextEdit',
-    'keyboardShortcuts',
-    'fieldForm',
-    'flowRepresentation',
-    'demoPlayer'
-  ].map(name => ({ name, entry: name === 'demoPlayer' ? 'loop' : 'create' }));
+import { scheduleEditor } from '../../scheduleEditor/scheduleEditor.js';
+import { windowBeside } from '../../windowBeside/windowBeside.js';
+import { windowModal } from '../../windowModal/windowModal.js';
+import { rightClickMenu } from '../../rightClickMenu/rightClickMenu.js';
+import { contextualToolbar } from '../../contextualToolbar/contextualToolbar.js';
+import { tilePanel } from '../../tilePanel/tilePanel.js';
+import { tooltips } from '../../tooltips/tooltips.js';
+import { toastMessage } from '../../toastMessage/toastMessage.js';
+import { idleTimeout } from '../../idleTimeout/idleTimeout.js';
+import { cardGallery } from '../../cardGallery/cardGallery.js';
+import { fileDrop } from '../../fileDrop/fileDrop.js';
+import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
+import { panZoomView } from '../../panZoomView/panZoomView.js';
+import { sidePanel } from '../../sidePanel/sidePanel.js';
+import { boxSelection } from '../../boxSelection/boxSelection.js';
+import { touchGestures } from '../../touchGestures/touchGestures.js';
+import { inlineTextEdit } from '../../inlineTextEdit/inlineTextEdit.js';
+import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js';
+import { fieldForm } from '../../fieldForm/fieldForm.js';
+import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.js';
+import { demoPlayer } from '../../demoPlayer/demoPlayer.js';
+// each module watched, by its name (a new module goes here, and in moduleSwitches.js)
+export const MODULE_OBJECTS = {
+  scheduleEditor,
+  windowBeside,
+  windowModal,
+  rightClickMenu,
+  contextualToolbar,
+  tilePanel,
+  tooltips,
+  toastMessage,
+  idleTimeout,
+  cardGallery,
+  fileDrop,
+  iconToolbar,
+  panZoomView,
+  sidePanel,
+  boxSelection,
+  touchGestures,
+  inlineTextEdit,
+  keyboardShortcuts,
+  fieldForm,
+  flowRepresentation,
+  demoPlayer
+};
+export const moduleRecorder = (() => {
+  const MODULES = Object.keys(MODULE_OBJECTS).map(name => ({
+    name,
+    entry: name === 'demoPlayer' ? 'loop' : 'create'
+  }));
 
   const made = Object.fromEntries(MODULES.map(m => [m.name, []]));
   let onMade = () => {},
@@ -202,9 +228,9 @@ const moduleRecorder = (() => {
   });
 
   for (const { name, entry } of MODULES) {
-    // a module is a const of the page, not a property of window: found by its name
-    const module = new Function('return typeof ' + name + " === 'undefined' ? null : " + name)();
-    if (!module || typeof module[entry] !== 'function') continue;
+    // its entry function is replaced on the module's own object, which every importer shares
+    const module = MODULE_OBJECTS[name];
+    if (typeof module[entry] !== 'function') continue;
     const original = module[entry],
       names = parameterNames(original);
     module[entry] = watched(

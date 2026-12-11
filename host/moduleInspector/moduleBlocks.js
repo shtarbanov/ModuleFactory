@@ -12,7 +12,9 @@
    returns:
      show()        draws it again (the Module Inspector calls it when it opens)
      pick(names)   shows the modules named, one under another; none for an empty list */
-const moduleBlocks = (() => {
+import { moduleRecorder } from './moduleRecorder.js';
+import { moduleSources } from './moduleSources.js';
+export const moduleBlocks = (() => {
   const { recordsOf, pageErrors, isInput, parameterNames, isOptions } = moduleRecorder;
   const part = document.createElement('section');
   part.className = 'moduleBlocks';

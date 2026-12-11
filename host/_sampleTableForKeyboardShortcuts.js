@@ -2,14 +2,16 @@
    marks it while held, Ctrl+K (Cmd+K on a Mac) puts it back. Typed into the text field, R and B
    are only letters, but Ctrl+K still works there. The table under it is the module's list, and a
    line says which shortcut ran. */
-const sampleSquare = $('sampleShortcutSquare');
-let sampleTurn = 0;
-const turnSampleSquare = by => {
+import { keyboardShortcuts } from '../keyboardShortcuts/keyboardShortcuts.js';
+import { $ } from './pageHelpers.js';
+export const sampleSquare = $('sampleShortcutSquare');
+export let sampleTurn = 0;
+export const turnSampleSquare = by => {
   sampleTurn += by;
   sampleSquare.style.transform = 'rotate(' + sampleTurn + 'deg)';
 };
-const resetSampleSquare = () => turnSampleSquare(-sampleTurn);
-const SAMPLE_SHORTCUTS = [
+export const resetSampleSquare = () => turnSampleSquare(-sampleTurn);
+export const SAMPLE_SHORTCUTS = [
   {
     name: 'turnRight',
     keys: ['R'],
@@ -46,8 +48,8 @@ const SAMPLE_SHORTCUTS = [
     everywhere: true
   }
 ];
-const sampleOnMac = /Mac|iPhone|iPad/.test(navigator.platform);
-const sampleShortcuts = keyboardShortcuts.create({
+export const sampleOnMac = /Mac|iPhone|iPad/.test(navigator.platform);
+export const sampleShortcuts = keyboardShortcuts.create({
   target: document,
   shortcuts: SAMPLE_SHORTCUTS,
   typingFields: 'input, textarea, select',

@@ -2,11 +2,13 @@
    line about it. A press picks one (again unpicks it), a double-click or Enter opens it, and the
    arrow keys pressed anywhere in the sample move the pick; a line under the gallery says what
    happened. */
-const sampleShapeDrawing = inner =>
+import { cardGallery } from '../cardGallery/cardGallery.js';
+import { $ } from './pageHelpers.js';
+export const sampleShapeDrawing = inner =>
   '<svg viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="3">' +
   inner +
   '</svg>';
-const SAMPLE_GALLERY_CARDS = [
+export const SAMPLE_GALLERY_CARDS = [
   {
     key: 'circle',
     title: 'Circle',
@@ -38,7 +40,7 @@ const SAMPLE_GALLERY_CARDS = [
     preview: sampleShapeDrawing('<path d="M30 10L70 50M70 10L30 50"/>')
   }
 ];
-const sampleCardGallery = cardGallery.create({
+export const sampleCardGallery = cardGallery.create({
   id: 'sampleCardGallery',
   parent: $('sampleCardGalleryArea'),
   keyArea: $('cardGallerySample'),

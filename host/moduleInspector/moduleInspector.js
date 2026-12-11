@@ -7,7 +7,9 @@
    and open it.
    returns:
      toggle(open)   opens or closes it (toggles it without `open`); returns whether it is open */
-const moduleInspector = (() => {
+import { moduleBlocks } from './moduleBlocks.js';
+import { $ } from '../pageHelpers.js';
+export const moduleInspector = (() => {
   const panel = $('moduleInspector'),
     button = $('showModuleInspector');
 

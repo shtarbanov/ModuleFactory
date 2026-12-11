@@ -3,7 +3,16 @@
    (inlineTextEdit/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
    the kinds of component under the button pick the component. The window is closed when the page
    loads. ?demo=<key> plays one of the editor's help demos instead (scheduleEditorHelpDemos.js). */
-const scheduleWindow = windowBeside.create({
+import { scheduleEditor } from '../scheduleEditor/scheduleEditor.js';
+import { windowBeside } from '../windowBeside/windowBeside.js';
+import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
+import { touchGestures } from '../touchGestures/touchGestures.js';
+import { inlineTextEdit } from '../inlineTextEdit/inlineTextEdit.js';
+import { $, icon } from './pageHelpers.js';
+import { sampleSchedule } from './sampleSchedule.js';
+import { sampleScheduleRun } from './sampleScheduleRun.js';
+import { playHelpDemo } from './scheduleEditorHelpDemos.js';
+export const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
   parent: document.body,
   placement: 'side',
@@ -69,7 +78,7 @@ const scheduleWindow = windowBeside.create({
   staysOpenFor: event => !!event.target.closest('#typePicker')
 });
 // the editor's right-click menu, in the window, so pressing it is pressing inside the window
-const scheduleMenu = rightClickMenu.create({
+export const scheduleMenu = rightClickMenu.create({
   id: 'scheduleMenu',
   parent: scheduleWindow.element,
   colors: {
@@ -85,7 +94,7 @@ const scheduleMenu = rightClickMenu.create({
   font: '14px system-ui, sans-serif'
 });
 // the box for typing a length in place, in the window, so pressing it is pressing inside the window
-const scheduleLengthBox = inlineTextEdit.create({
+export const scheduleLengthBox = inlineTextEdit.create({
   parent: scheduleWindow.element,
   id: 'scheduleLengthBox',
   type: 'number',
@@ -100,7 +109,7 @@ const scheduleLengthBox = inlineTextEdit.create({
 });
 scheduleWindow.body.innerHTML = '<div id="scheduleEditor"></div>';
 
-const editor = scheduleEditor.create($('scheduleEditor'), {
+export const editor = scheduleEditor.create($('scheduleEditor'), {
   limits: sampleSchedule.LIMITS,
   colors: {
     text: 'var(--text)',
@@ -145,7 +154,7 @@ const editor = scheduleEditor.create($('scheduleEditor'), {
 });
 // fingers on the timeline: a hold opens the menu, a double tap types a length, two fingers zoom (a
 // touchGestures module tells)
-const scheduleTouchGestures = touchGestures.create({
+export const scheduleTouchGestures = touchGestures.create({
   surface: editor.elements().wave,
   touchAction: 'none',
   holdTime: 500,
@@ -160,13 +169,13 @@ const scheduleTouchGestures = touchGestures.create({
 });
 
 // undo and redo, and what the window shows after them
-function changeHistory(step) {
+export function changeHistory(step) {
   step();
   editor.setSchedule(sampleSchedule.schedule());
   render();
 }
 // where a run is, the history buttons and Start or Stop
-function render() {
+export function render() {
   const running = sampleScheduleRun.isRunning();
   editor.showRunTime(
     running ? sampleSchedule.runPosition(sampleScheduleRun.time()).timelineTime : null
@@ -176,7 +185,7 @@ function render() {
   editor.showRunning(running);
 }
 // another component type: its starting schedule, the whole timeline in view, no run
-function setComponentType(key) {
+export function setComponentType(key) {
   sampleSchedule.setComponentType(key);
   sampleScheduleRun.stop();
   editor.load(sampleSchedule.schedule(), sampleSchedule.componentType().states);
@@ -196,6 +205,6 @@ $('openWindow').addEventListener('click', () => {
 });
 
 setComponentType('pump');
-const demoKey = new URLSearchParams(location.search).get('demo');
+export const demoKey = new URLSearchParams(location.search).get('demo');
 // closed until the ScheduleEditor button is pressed (but on a help demo page)
-if (demoKey) playHelpDemo(demoKey);
+if (demoKey) playHelpDemo(demoKey, { scheduleWindow, editor, setComponentType });

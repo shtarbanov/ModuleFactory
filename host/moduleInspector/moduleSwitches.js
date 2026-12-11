@@ -10,7 +10,10 @@
    without a box: only the help demos use it. Loaded after the modules and the helpers, it loads the
    samples itself: the files starting with _sample, each filling one module (or a few) with sample
    data. */
-const moduleSwitches = (() => {
+import { moduleBlocks } from './moduleBlocks.js';
+import { moduleRecorder } from './moduleRecorder.js';
+import { $, PAGE_VERSION } from '../pageHelpers.js';
+export const moduleSwitches = (() => {
   /* The checklist, top to bottom: a module whose sample needs others is under each of them,
      indented, with the rest it needs named beside it; it cannot be on while they are off, and its
      rows are one switch. The demo player has no box: it is listed only to be picked. */
@@ -247,12 +250,14 @@ const moduleSwitches = (() => {
     location.reload();
   });
 
-  /* The samples: loaded one after another, in order (async false keeps the order); the page is
+  /* The samples: ES modules loaded one after another, in order (async false keeps the order), each
+     by a script tag so an error in one reaches the page (moduleRecorder.js keeps it); the page is
      shown once the last has run, or failed */
   let lastScript = null;
   for (const sample of SAMPLES) {
     if (sample.modules.every(isOn)) {
       lastScript = document.createElement('script');
+      lastScript.type = 'module';
       lastScript.src = sample.script + PAGE_VERSION;
       lastScript.async = false;
       document.body.append(lastScript);

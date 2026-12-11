@@ -4,7 +4,9 @@
    null for the rest state. The host sets the limits: { stepMin, secondsMax }, the shortest
    step and the longest step or delay, in seconds. An edit runs between beginEdit() and
    endEdit(), which says whether it changed anything. */
-const scheduleEditorModel = (() => {
+import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+
+export const scheduleEditorModel = (() => {
   const { snapToTenth } = scheduleEditorHelpers;
   let schedule = { delay: 0, steps: [{ state: '', seconds: 1 }], cycles: 1, repeatForever: false },
     states = [],

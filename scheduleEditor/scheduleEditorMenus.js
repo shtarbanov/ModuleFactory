@@ -1,7 +1,14 @@
 /* Schedule editor's menus: the right-click menu's entries, which depend on what is under the
    pointer (a step, the delay or empty space), shown in the host's menu (options.menu), and the
    Repeat dropdown (×10, ×20, a typed count, or ∞ Forever). */
-const scheduleEditorMenus = (() => {
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
+import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
+import { scheduleEditorPointer } from './scheduleEditorPointer.js';
+import { scheduleEditorActions } from './scheduleEditorActions.js';
+
+export const scheduleEditorMenus = (() => {
   let repeatMenu, repeatCustom, repeatInput;
 
   // ---- the right-click menu ----

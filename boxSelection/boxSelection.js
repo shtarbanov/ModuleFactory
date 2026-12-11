@@ -38,7 +38,7 @@
      isDrawing()     whether a box is drawn: started, and moved dragDistance
    Every input is required: a missing one is an error naming it.
    Its stylesheet is boxSelection/boxSelection.css. */
-const boxSelection = (() => {
+export const boxSelection = (() => {
   const SVG = 'http://www.w3.org/2000/svg';
 
   function checkInputs(options) {

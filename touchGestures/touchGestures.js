@@ -50,7 +50,7 @@
                      (none, or a mouse or pen)
      fingerCount()   how many fingers are on the surface
    Every input is required: a missing one is an error naming it. */
-const touchGestures = (() => {
+export const touchGestures = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('Touch gestures need ' + name);

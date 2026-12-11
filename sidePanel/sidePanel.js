@@ -51,7 +51,7 @@
      side()           'left' or 'right'
    Every input is required: a missing one is an error naming it.
    Its stylesheet is sidePanel/sidePanel.css. */
-const sidePanel = (() => {
+export const sidePanel = (() => {
   const SIDES = ['left', 'right'];
 
   function checkInputs(options) {

@@ -46,7 +46,7 @@
      buttonSize()     the buttons' size now, in pixels (smaller when shrunk to keep one row)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is iconToolbar/iconToolbar.css. */
-const iconToolbar = (() => {
+export const iconToolbar = (() => {
   const KINDS = ['button', 'separator', 'choice', 'onOff'];
   // the least space between items, as a part of the full space, before the buttons shrink
   const LEAST_SPACING = 0.25;

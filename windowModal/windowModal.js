@@ -40,7 +40,7 @@
      button(name)  one of the footer's buttons, by name (to change its label, disable or hide it)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is windowModal/windowModal.css. */
-const windowModal = (() => {
+export const windowModal = (() => {
   const BUTTON_KINDS = ['primary', 'danger', 'plain'];
 
   function checkInputs(options) {

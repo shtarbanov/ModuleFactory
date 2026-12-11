@@ -25,7 +25,7 @@
                            middle, or dy pixels below its top
      by(point, dx, dy)     point moved by dx and dy
      sleep(ms)             waits */
-const demoPlayer = (() => {
+export const demoPlayer = (() => {
   const POINTER_ID = 1,
     sleep = ms => new Promise(done => setTimeout(done, ms)),
     nextFrame = () => new Promise(done => requestAnimationFrame(done));

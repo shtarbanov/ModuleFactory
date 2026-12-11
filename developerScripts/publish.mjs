@@ -14,8 +14,10 @@
    The page's version (?v=3f9a1c2e) is a fingerprint of every script and stylesheet of the page,
    written after each file the pages (PAGES) load, and added to the files loaded from code
    (PAGE_VERSION, host/pageHelpers.js): a browser keeps files for a while (GitHub Pages: 10
-   minutes), and the new version makes a refresh fetch them again once they change. Run it before
-   each commit. */
+   minutes), and the new version makes a refresh fetch them again once they change. The modules
+   are ES modules, importing one another by plain paths, so each page's import map
+   (<script type="importmap">) gives every module's script the version too. Run it before each
+   commit. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -46,12 +48,21 @@ function writeVersion() {
   for (const file of files)
     hash.update(file + '\n' + readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n'));
   const version = hash.digest('hex').slice(0, 8);
+  const importMap =
+    '<script type="importmap">{"imports":{' +
+    scripts()
+      .filter(file => !file.startsWith('host/'))
+      .map(file => `"./${file}":"./${file}?v=${version}"`)
+      .join(',') +
+    '}}</script>';
   for (const page of PAGES) {
     const text = readFileSync(join(root, page), 'utf8'),
-      versioned = text.replace(
-        /\b(src|href)="([^"?#:]+\.(?:js|css))(?:\?v=[0-9a-f]*)?"/g,
-        (tag, attribute, file) => `${attribute}="${file}?v=${version}"`
-      );
+      versioned = text
+        .replace(
+          /\b(src|href)="([^"?#:]+\.(?:js|css))(?:\?v=[0-9a-f]*)?"/g,
+          (tag, attribute, file) => `${attribute}="${file}?v=${version}"`
+        )
+        .replace(/<script type="importmap">[\s\S]*?<\/script>/, () => importMap);
     if (versioned !== text) writeFileSync(join(root, page), versioned);
   }
   console.log('page version: ' + version);

@@ -1,7 +1,10 @@
 /* Schedule editor: its elements (built by build()), the timeline's margins, which seconds are in
    view and at what scale, and the geometry that turns states and seconds into positions and
    pointer positions back into steps. */
-const scheduleEditorView = (() => {
+import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+
+export const scheduleEditorView = (() => {
   const { EPSILON, clamp } = scheduleEditorHelpers;
   // the editor's elements, found once build() has made them; the host's font family and touch target
   let elements = null,

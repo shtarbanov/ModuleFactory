@@ -3,7 +3,15 @@
    and the wheel, which zooms around the pointer or moves along the timeline. With fingers, a hold
    opens the right-click menu and two fingers pinch to zoom, as the host tells (fingerHeld,
    pinchStart, pinchMove, pinchEnd: from a touchGestures module on the timeline's drawing). */
-const scheduleEditorPointer = (() => {
+import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
+import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
+import { scheduleEditorMenus } from './scheduleEditorMenus.js';
+import { scheduleEditorActions } from './scheduleEditorActions.js';
+
+export const scheduleEditorPointer = (() => {
   const { clamp, snapToTenth } = scheduleEditorHelpers;
   const limits = () => scheduleEditorModel.limits();
   // the drag under way, with what it holds and what it needs from the press; null when none

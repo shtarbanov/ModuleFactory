@@ -32,7 +32,7 @@
      cardElements()   the cards' elements, in order (each has its key in data-key)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is cardGallery/cardGallery.css. */
-const cardGallery = (() => {
+export const cardGallery = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A card gallery needs ' + name);

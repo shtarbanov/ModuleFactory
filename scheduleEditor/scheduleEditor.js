@@ -74,7 +74,15 @@
      layout()              where things are drawn, in pixels from the timeline's top left:
                            { y(state), base, margin { left, right, top, bottom }, plotWidth }
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
-const scheduleEditor = (() => {
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
+import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
+import { scheduleEditorMenus } from './scheduleEditorMenus.js';
+import { scheduleEditorPointer } from './scheduleEditorPointer.js';
+import { scheduleEditorActions } from './scheduleEditorActions.js';
+
+export const scheduleEditor = (() => {
   let created = false,
     runButtonTexts = null;
   const draw = () => scheduleEditorDrawing.draw();

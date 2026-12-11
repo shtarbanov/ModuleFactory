@@ -26,7 +26,7 @@
      hide()         hides the hint shown, if any
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tooltips/tooltips.css. */
-const tooltips = (() => {
+export const tooltips = (() => {
   // pixels between a hint and the pointer or element, and kept clear of the screen's edges
   const EDGE = 4;
   let created = false;

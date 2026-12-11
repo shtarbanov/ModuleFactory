@@ -49,7 +49,7 @@
    Every input is required: a missing one is an error naming it. An Escape something in the
    window has used (calling preventDefault) leaves it open.
    Its stylesheet is windowBeside/windowBeside.css. */
-const windowBeside = (() => {
+export const windowBeside = (() => {
   // pixels between the window and the button, and kept clear around the screen's edges
   const GAP = 12,
     EDGE = 8,

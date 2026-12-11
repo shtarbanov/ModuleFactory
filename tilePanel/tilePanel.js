@@ -70,7 +70,7 @@
                     and up or down leaves the tiles to scroll
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
-const tilePanel = (() => {
+export const tilePanel = (() => {
   // pixels of the panel kept for the tiles when the details area grows
   const TILES_KEPT = 80,
     // pixels between tiles (as tilePanel.css has them)

@@ -35,7 +35,7 @@
      isWatching()    whether it is watching
    Every input is required: a missing one is an error naming it.
    Its stylesheet is idleTimeout/idleTimeout.css. */
-const idleTimeout = (() => {
+export const idleTimeout = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('An idle timeout needs ' + name);

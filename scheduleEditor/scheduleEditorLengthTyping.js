@@ -1,7 +1,13 @@
 /* Typing an exact length in place: the host's box for typing in place (options.textBox) over a
    step's or the delay's number, opened by a double-click or by Set length… / Set delay… in the
    right-click menu. */
-const scheduleEditorLengthTyping = (() => {
+import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
+import { scheduleEditorActions } from './scheduleEditorActions.js';
+
+export const scheduleEditorLengthTyping = (() => {
   const { clamp, formatSeconds } = scheduleEditorHelpers;
   let textBox = null;
   // which: a step's index, or 'delay'

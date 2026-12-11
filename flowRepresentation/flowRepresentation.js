@@ -88,7 +88,7 @@
                  toward its dead end
    Every input is required: a missing one is an error naming it.
    Its stylesheet is flowRepresentation/flowRepresentation.css. */
-const flowRepresentation = (() => {
+export const flowRepresentation = (() => {
   const LOOKS = ['spheres', 'coloredLines', 'movingDashes'];
   const MOVING_DASH_SETTINGS = ['width', 'dash', 'gap', 'speed', 'slowest', 'fastest'];
   const COLORED_LINE_SETTINGS = [

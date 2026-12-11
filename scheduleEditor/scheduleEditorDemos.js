@@ -6,7 +6,7 @@
      scheduleEditorDemos            [{ key, caption, play(pointer, { editor }), roomBelow }]
    A caption is HTML. roomBelow, when there is one, is the pixels the demo needs under the editor
    (for a menu that opens downward), which the host adds to the height it shows. */
-const scheduleEditorDemos = (() => {
+export const scheduleEditorDemos = (() => {
   // the edge at the end of step i, a little below its top
   const edge = (pointer, i) => pointer.spot(`[data-edge="${i}"]`, 16);
   return [

@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Schedule editor help</title>
-    <link rel="stylesheet" href="host/theme.css?v=48858bb5" />
+    <link rel="stylesheet" href="host/theme.css?v=f0c1b6fd" />
     <style>
       * {
         box-sizing: border-box;
@@ -82,8 +82,9 @@
       goes back to it. The corners button at the top fits the period within the view again; undo and
       redo are the arrows beside it, or Ctrl+Z and Ctrl+Y.
     </p>
-    <script src="scheduleEditor/scheduleEditorDemos.js?v=48858bb5"></script>
-    <script>
+    <script type="importmap">{"imports":{"./boxSelection/boxSelection.js":"./boxSelection/boxSelection.js?v=f0c1b6fd","./cardGallery/cardGallery.js":"./cardGallery/cardGallery.js?v=f0c1b6fd","./contextualToolbar/contextualToolbar.js":"./contextualToolbar/contextualToolbar.js?v=f0c1b6fd","./demoPlayer/demoPlayer.js":"./demoPlayer/demoPlayer.js?v=f0c1b6fd","./fieldForm/fieldForm.js":"./fieldForm/fieldForm.js?v=f0c1b6fd","./fileDrop/fileDrop.js":"./fileDrop/fileDrop.js?v=f0c1b6fd","./flowRepresentation/flowRepresentation.js":"./flowRepresentation/flowRepresentation.js?v=f0c1b6fd","./iconToolbar/iconToolbar.js":"./iconToolbar/iconToolbar.js?v=f0c1b6fd","./idleTimeout/idleTimeout.js":"./idleTimeout/idleTimeout.js?v=f0c1b6fd","./inlineTextEdit/inlineTextEdit.js":"./inlineTextEdit/inlineTextEdit.js?v=f0c1b6fd","./keyboardShortcuts/keyboardShortcuts.js":"./keyboardShortcuts/keyboardShortcuts.js?v=f0c1b6fd","./panZoomView/panZoomView.js":"./panZoomView/panZoomView.js?v=f0c1b6fd","./rightClickMenu/rightClickMenu.js":"./rightClickMenu/rightClickMenu.js?v=f0c1b6fd","./scheduleEditor/scheduleEditor.js":"./scheduleEditor/scheduleEditor.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorActions.js":"./scheduleEditor/scheduleEditorActions.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorDemos.js":"./scheduleEditor/scheduleEditorDemos.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorDrawing.js":"./scheduleEditor/scheduleEditorDrawing.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorHelpers.js":"./scheduleEditor/scheduleEditorHelpers.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorLengthTyping.js":"./scheduleEditor/scheduleEditorLengthTyping.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorMenus.js":"./scheduleEditor/scheduleEditorMenus.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorModel.js":"./scheduleEditor/scheduleEditorModel.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorPointer.js":"./scheduleEditor/scheduleEditorPointer.js?v=f0c1b6fd","./scheduleEditor/scheduleEditorView.js":"./scheduleEditor/scheduleEditorView.js?v=f0c1b6fd","./sidePanel/sidePanel.js":"./sidePanel/sidePanel.js?v=f0c1b6fd","./tilePanel/tilePanel.js":"./tilePanel/tilePanel.js?v=f0c1b6fd","./toastMessage/toastMessage.js":"./toastMessage/toastMessage.js?v=f0c1b6fd","./tooltips/tooltips.js":"./tooltips/tooltips.js?v=f0c1b6fd","./touchGestures/touchGestures.js":"./touchGestures/touchGestures.js?v=f0c1b6fd","./windowBeside/windowBeside.js":"./windowBeside/windowBeside.js?v=f0c1b6fd","./windowModal/windowModal.js":"./windowModal/windowModal.js?v=f0c1b6fd"}}</script>
+    <script type="module">
+      import { scheduleEditorDemos } from './scheduleEditor/scheduleEditorDemos.js';
       /* Each demo is the module page in demo mode (?demo=<key>), playing one of the editor's demos
          (scheduleEditor/scheduleEditorDemos.js) over and over, beside its caption */
       (() => {

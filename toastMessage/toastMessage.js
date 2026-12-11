@@ -19,7 +19,7 @@
      hide()     fades out the message shown
    Every input is required: a missing one is an error naming it.
    Its stylesheet is toastMessage/toastMessage.css. */
-const toastMessage = (() => {
+export const toastMessage = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A toast message needs ' + name);

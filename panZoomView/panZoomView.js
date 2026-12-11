@@ -46,7 +46,7 @@
      contentToScreen(x, y)  where content point (x, y) is on the screen
      surfaceCenter()  the content point in the middle of the surface
    Every input is required: a missing one is an error naming it. It has no stylesheet. */
-const panZoomView = (() => {
+export const panZoomView = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A pan and zoom view needs ' + name);

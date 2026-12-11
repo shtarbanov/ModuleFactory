@@ -1,6 +1,10 @@
 /* Schedule editor: what follows an edit. The drawing is made again, and the host's onChange gets
    the new schedule when an edit changed it. */
-const scheduleEditorActions = (() => {
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
+
+export const scheduleEditorActions = (() => {
   let onChange = () => {};
   function setHost(options) {
     onChange = options.onChange || (() => {});

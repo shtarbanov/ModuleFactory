@@ -62,7 +62,7 @@
    host trusts). A colon ending a title is left out of its controls' accessible names.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is fieldForm/fieldForm.css. */
-const fieldForm = (() => {
+export const fieldForm = (() => {
   const KINDS = ['choice', 'radio', 'number', 'slider', 'toggle', 'button'];
   const COLORS = [
     'text',

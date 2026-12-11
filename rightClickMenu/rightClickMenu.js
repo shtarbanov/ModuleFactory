@@ -35,7 +35,7 @@
    icon, every entry keeps a slot for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
-const rightClickMenu = (() => {
+export const rightClickMenu = (() => {
   // pixels kept clear around the screen's edges, and between a menu and its side menu
   const EDGE = 4,
     GAP = 2;

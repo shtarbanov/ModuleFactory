@@ -36,7 +36,7 @@
      isOpen()        whether it is open
    Every input is required: a missing one is an error naming it.
    Its stylesheet is inlineTextEdit/inlineTextEdit.css. */
-const inlineTextEdit = (() => {
+export const inlineTextEdit = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('An inline text edit needs ' + name);

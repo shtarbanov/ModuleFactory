@@ -29,11 +29,15 @@ const moduleSources = (() => {
       .then(text => text || bundledText(file))
       .then(text => text.replace(/\r\n/g, '\n')));
 
-  const pageScripts = () =>
-    [...document.scripts]
-      .map(script => script.getAttribute('src'))
-      .filter(Boolean)
-      .map(src => src.replace(/\?.*$/, '')); // without the page's version
+  /* The page's scripts: those it loads with a tag, and the modules in its import map (the ES
+     modules the page imports), without the page's version. */
+  const pageScripts = () => {
+    const importMap = document.querySelector('script[type="importmap"]');
+    return [
+      ...[...document.scripts].map(script => script.getAttribute('src')).filter(Boolean),
+      ...Object.keys(importMap ? JSON.parse(importMap.textContent).imports : {})
+    ].map(src => src.replace(/\?.*$/, '').replace(/^\.\//, ''));
+  };
   const scriptsOf = name => pageScripts().filter(src => src.startsWith(name + '/'));
   const lineAt = (text, index) => text.slice(0, index).split('\n').length;
   /* The line (counted from 1) of the first of `lines` from `from` matching `pattern`, or 0. */

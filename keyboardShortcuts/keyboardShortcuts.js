@@ -35,7 +35,7 @@
    keyboardShortcuts.list(shortcuts, commandKeyText): the same list from a table alone, for a page
    that only shows it (a help page). Every input is required: a missing one is an error naming it.
    It has no stylesheet. */
-const keyboardShortcuts = (() => {
+export const keyboardShortcuts = (() => {
   // the names written in a key, and the event.key each stands for (lowercase)
   const KEY_NAMES = {
     del: 'delete',

@@ -19,7 +19,7 @@
      isHeldOver()  whether a file is held over the area now
    Every input is required: a missing one is an error naming it.
    Its stylesheet is fileDrop/fileDrop.css. */
-const fileDrop = (() => {
+export const fileDrop = (() => {
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A file drop needs ' + name);

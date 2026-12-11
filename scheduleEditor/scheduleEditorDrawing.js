@@ -1,7 +1,13 @@
 /* Drawing the timeline: the step wave with its lengths, handles and delay, the time axis, the
    scrollbar or Period mark, the Repeat box and Runtime, the + and − buttons, and the run marker.
    Each part is a small function of the frame (`f`) that returns SVG. */
-const scheduleEditorDrawing = (() => {
+import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorModel } from './scheduleEditorModel.js';
+import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorMenus } from './scheduleEditorMenus.js';
+import { scheduleEditorPointer } from './scheduleEditorPointer.js';
+
+export const scheduleEditorDrawing = (() => {
   const { EPSILON, clamp, formatSeconds } = scheduleEditorHelpers;
   const textWidth = (text, font) => scheduleEditorView.textWidth(text, font);
   // the time the run is at on the timeline, or null when not running

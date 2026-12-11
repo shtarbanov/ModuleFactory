@@ -41,7 +41,7 @@
      element        the toolbar element
    Every input is required: a missing one is an error naming it.
    Its stylesheet is contextualToolbar/contextualToolbar.css. */
-const contextualToolbar = (() => {
+export const contextualToolbar = (() => {
   // pixels between the toolbar and its target, and kept clear inside the area's edges
   const GAP = 8,
     EDGE = 4;

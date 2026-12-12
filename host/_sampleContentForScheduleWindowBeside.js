@@ -1,7 +1,8 @@
 /* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
    (windowBeside/), with its own right-click menu (rightClickMenu/) and box for typing a length
    (inlineTextEdit/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
-   the kinds of component under the button pick the component. The window is closed when the page
+   the kinds of component under the button pick the component; the button beside Close detaches the
+   window (open on a press outside, moved by its title bar). The window is closed when the page
    loads. ?demo=<key> plays one of the editor's help demos instead (scheduleEditorHelpDemos.js). */
 import { scheduleEditor } from '../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../windowBeside/windowBeside.js';
@@ -12,6 +13,17 @@ import { $, icon } from './pageHelpers.js';
 import { sampleSchedule } from './sampleSchedule.js';
 import { sampleScheduleRun } from './sampleScheduleRun.js';
 import { playHelpDemo } from './scheduleEditorHelpDemos.js';
+// the title bar's button that detaches the window (keeping it open, moved by its title bar), and
+// puts it back beside its button
+const DETACH_ICON = icon('<path d="M14 4h6v6M20 4l-8 8M18 14v5H5V6h5"/>'),
+  ATTACH_ICON = icon('<path d="M10 20H4v-6M4 20l8-8M6 10V4h14v14h-6"/>');
+function showDetachButton() {
+  const b = scheduleWindow.button('detach'),
+    text = scheduleWindow.isDetached() ? 'Put back beside its button' : 'Keep open and movable';
+  b.innerHTML = scheduleWindow.isDetached() ? ATTACH_ICON : DETACH_ICON;
+  b.setAttribute('aria-label', text);
+  b.setAttribute('title', text);
+}
 export const scheduleWindow = windowBeside.create({
   id: 'scheduleWindow',
   parent: document.body,
@@ -50,6 +62,17 @@ export const scheduleWindow = windowBeside.create({
       onClick: () => changeHistory(sampleSchedule.redo)
     },
     {
+      name: 'detach',
+      label: 'Keep open and movable',
+      hint: 'Keep open and movable',
+      icon: DETACH_ICON,
+      onClick: () => {
+        if (scheduleWindow.isDetached()) scheduleWindow.attach();
+        else scheduleWindow.detach();
+        showDetachButton();
+      }
+    },
+    {
       name: 'close',
       label: 'Close',
       hint: 'Close',
@@ -73,7 +96,10 @@ export const scheduleWindow = windowBeside.create({
   },
   titleFont: '600 14px system-ui, sans-serif',
   onResize: size => editor.setHeight(size.bodyHeight),
-  onClose: () => editor.closePopups(),
+  onClose: () => {
+    editor.closePopups();
+    showDetachButton();
+  },
   // the type picker shows another component in the open window
   staysOpenFor: event => !!event.target.closest('#typePicker')
 });

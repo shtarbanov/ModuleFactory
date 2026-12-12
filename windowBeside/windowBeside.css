@@ -4,7 +4,8 @@
    drawn: the cursor shows them (the corner only when focused, as arrow keys resize it). Colors and
    the title font are the host's, set by the script as --windowBeside-… variables. Below a button
    (class windowBesideBelow) the arrow is on its top edge; a body that fits its content
-   (windowBesideFitsContent) scrolls when the screen is too short for it. */
+   (windowBesideFitsContent) scrolls when the screen is too short for it. A detached window
+   (windowBesideDetached) has no arrow, and its title bar drags it. */
 .windowBeside {
   position: fixed;
   z-index: 20;
@@ -158,4 +159,14 @@
   right: auto;
   left: -6px;
   cursor: nesw-resize;
+}
+/* detached: no arrow; its title bar moves it */
+.windowBesideDetached::before,
+.windowBesideDetached::after {
+  display: none;
+}
+.windowBesideDetached > .windowBesideHead {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
 }

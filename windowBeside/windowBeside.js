@@ -4,7 +4,10 @@
    at the button, a title bar of the host's buttons, a body the host fills,
    and areas on its far side (away from the arrow), its bottom and the corner between them that
    resize it. A press outside it or Escape closes it; each time it opens, it has its original size
-   again. Like every module it is a block: it knows nothing of the page and takes everything as
+   again. The host can detach it (detach(), say from a title bar button): it then loses its arrow,
+   stays where it is however its button moves, or with no button at all, is moved by dragging its
+   title bar, and stays open on a press outside it and on Escape, until it is closed or attached
+   again; it opens attached. Like every module it is a block: it knows nothing of the page and takes everything as
    inputs, with no defaults. A page can have any number of them.
 
    options:
@@ -43,7 +46,10 @@
                    (asked again each time it is placed: null closes it)
      close()       closes it (then onClose is called)
      isOpen()      whether it is open
-     place()       places it again beside its button, after the page around it moved
+     place()       places it again beside its button, after the page around it moved (a
+                   detached window only stays on the screen)
+     detach()      detaches it, where it is (see above); attach() puts it back beside its button,
+                   closing it if there is none; isDetached() whether it is detached
      setTitle(text)  changes its title
      button(name)  one of its title bar buttons, by name (to disable it)
    Every input is required: a missing one is an error naming it. An Escape something in the
@@ -151,7 +157,8 @@ export const windowBeside = (() => {
     options.parent.append(element);
 
     let anchor = () => null,
-      size = { ...options.size };
+      size = { ...options.size },
+      detached = false;
     const isOpen = () => !element.hidden;
 
     /* Beside the button (or below it), kept on the screen, with its arrow (--windowBeside-arrow-y,
@@ -159,6 +166,7 @@ export const windowBeside = (() => {
        it fits, so resizing it does not make it jump. Closes when there is no button to be beside. */
     function place() {
       if (!isOpen()) return;
+      if (detached) return keepOnScreen();
       const b = anchor();
       if (!b) return close();
       const r = b.getBoundingClientRect(),
@@ -195,6 +203,29 @@ export const windowBeside = (() => {
       element.style.left = left + 'px';
       element.style.top = top + 'px';
       element.style.setProperty(arrow[0], arrow[1] + 'px');
+    }
+    // a detached window: wholly on the screen where it fits, its title bar always
+    function keepOnScreen() {
+      const w = element.offsetWidth,
+        h = element.offsetHeight;
+      element.style.left =
+        Math.max(EDGE, Math.min(innerWidth - w - EDGE, element.offsetLeft)) + 'px';
+      element.style.top =
+        Math.max(EDGE, Math.min(innerHeight - h - EDGE, element.offsetTop)) + 'px';
+    }
+    function detach() {
+      if (!isOpen() || detached) return;
+      detached = true;
+      // no arrow, and it grows to the right and down
+      element.classList.remove('flip', 'windowBesideBelow');
+      element.classList.add('windowBesideDetached');
+      keepOnScreen();
+    }
+    function attach() {
+      if (!detached) return;
+      detached = false;
+      element.classList.remove('windowBesideDetached');
+      place();
     }
     /* The body's height: with bodyHeight 'content', as tall as what is in it ('content') until
        the window is made taller or shorter, then the height given. */
@@ -236,6 +267,8 @@ export const windowBeside = (() => {
        null closes it), at its original size, on the right if it fits. */
     function open(buttonNow) {
       anchor = buttonNow;
+      // open and detached already: it stays as it is, where it is
+      if (isOpen() && detached) return;
       element.classList.remove('flip');
       element.hidden = false;
       resize(options.size.width, options.size.bodyHeight);
@@ -243,26 +276,48 @@ export const windowBeside = (() => {
     function close() {
       if (!isOpen()) return;
       element.hidden = true;
+      detached = false;
+      element.classList.remove('windowBesideDetached');
       options.onClose();
     }
 
     /* A press outside closes it. Whether the press was inside is read from the event's path, kept
        as it was when the press began: what is pressed may redraw, and so leave the window. */
     document.addEventListener('pointerdown', event => {
-      if (!isOpen() || event.composedPath().includes(element)) return;
+      if (!isOpen() || detached || event.composedPath().includes(element)) return;
       const b = anchor();
       if ((b && b.contains(event.target)) || options.staysOpenFor(event)) return;
       close();
     });
     // Escape closes it, giving the focus back to its button if the focus was in it
     document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen()) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || detached) return;
       const focusInside = element.contains(document.activeElement),
         b = anchor();
       close();
       if (focusInside && b) b.focus();
     });
     addEventListener('resize', place);
+
+    /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. */
+    const head = element.querySelector('.windowBesideHead');
+    let moving = null;
+    head.addEventListener('pointerdown', event => {
+      if (!detached || event.button !== 0 || event.target.closest('button')) return;
+      event.preventDefault();
+      head.setPointerCapture(event.pointerId);
+      moving = { x: event.clientX - element.offsetLeft, y: event.clientY - element.offsetTop };
+    });
+    head.addEventListener('pointermove', event => {
+      if (!moving) return;
+      element.style.left = event.clientX - moving.x + 'px';
+      element.style.top = event.clientY - moving.y + 'px';
+      keepOnScreen();
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      head.addEventListener(type, () => {
+        moving = null;
+      });
 
     /* ---- resizing ----
        The side with the arrow stays beside the button, so the far side follows the pointer, as do
@@ -339,6 +394,9 @@ export const windowBeside = (() => {
       close,
       isOpen,
       place,
+      detach,
+      attach,
+      isDetached: () => detached,
       setTitle: text => {
         titleElement.textContent = text;
       },

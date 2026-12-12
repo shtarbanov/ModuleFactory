@@ -48,8 +48,9 @@
      isOpen()      whether it is open
      place()       places it again beside its button, after the page around it moved (a
                    detached window only stays on the screen)
-     detach()      detaches it, where it is (see above); attach() puts it back beside its button,
-                   closing it if there is none; isDetached() whether it is detached
+     detach()      detaches it, where it is (see above)
+     attach()      puts a detached window back beside its button, closing it if there is none
+     isDetached()  whether it is detached
      setTitle(text)  changes its title
      button(name)  one of its title bar buttons, by name (to disable it)
    Every input is required: a missing one is an error naming it. An Escape something in the

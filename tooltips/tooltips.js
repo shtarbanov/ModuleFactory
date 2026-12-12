@@ -17,6 +17,8 @@
      noHintsInside  a CSS selector for areas where nothing shows a hint ('' for none)
      hintOnFocus    a CSS selector for elements that show their hint when the keyboard reaches
                     them ('' for none)
+     picture        called with (element) as its hint shows: markup for a picture above the hint
+                    (an animated SVG, say; the host trusts it), or '' for none
      delay          milliseconds the pointer rests before a hint shows
      againWithin    milliseconds after a hint closes during which the next shows at once
      colors         background, text; any CSS colors
@@ -40,6 +42,7 @@ export const tooltips = (() => {
     for (const key of ['noHintsInside', 'hintOnFocus'])
       if (typeof options[key] !== 'string') needs(key + ", a CSS selector ('' for none)");
     if (!(options.parent instanceof Element)) needs('parent, an element');
+    if (typeof options.picture !== 'function') needs("picture, a function giving markup or ''");
     if (typeof options.readTitles !== 'boolean') needs('readTitles, true or false');
     for (const key of ['delay', 'againWithin'])
       if (!(options[key] >= 0)) needs(key + ', in milliseconds');
@@ -91,7 +94,14 @@ export const tooltips = (() => {
     function show(on) {
       const text = on.getAttribute(attribute);
       if (!text || !on.isConnected || on.getAttribute('aria-expanded') === 'true') return;
+      const picture = options.picture(on);
       element.textContent = text;
+      if (picture) {
+        const place = document.createElement('div');
+        place.className = 'tooltipPicture';
+        place.innerHTML = picture;
+        element.prepend(place);
+      }
       element.hidden = false;
       // opened again each time, so it is above a modal window opened since
       if (element.matches(':popover-open')) element.hidePopover();

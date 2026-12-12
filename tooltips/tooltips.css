@@ -18,6 +18,13 @@
   overflow: visible;
   pointer-events: none;
 }
+/* a picture the host gives, above the hint */
+.tooltipPicture {
+  margin: 3px 0 6px;
+}
+.tooltipPicture > svg {
+  display: block;
+}
 .tooltip[hidden] {
   display: none;
 }

@@ -49,7 +49,11 @@
      slider    steps, value, place: a slider over the steps, the step's title beside it; steps
                are { value, title }, smallest first; a change is told while the slider moves
      toggle    value (true or false), place: an on/off switch
-     button    look ('plain' or 'danger'): a button as wide as the form, its title its text
+     button    look ('plain', 'danger' or 'menu'): a button as wide as the form, its title its
+               text; 'menu' is an entry opening a menu of its own, as in a right-click menu: its
+               title on the left and › on the right, with no border or fill, filled with the
+               selected color when hovered and while aria-expanded is true (the host sets it
+               while its menu is open)
    place is 'beside' (the control on the title's right), 'aligned' (the control right after the
    title, which is alignedTitleWidth wide: the controls of aligned rows line up), 'below' (under it), 'after' (the row,
    its title then its control, on the line of the row before's control, to its right; that row
@@ -110,7 +114,8 @@ export const fieldForm = (() => {
     if (!KINDS.includes(row.kind)) lacks('kind, one of ' + KINDS.join(', '));
     if (typeof row.title !== 'string') lacks('title, a text');
     if (row.kind === 'button') {
-      if (!['plain', 'danger'].includes(row.look)) lacks("look, 'plain' or 'danger'");
+      if (!['plain', 'danger', 'menu'].includes(row.look))
+        lacks("look, 'plain', 'danger' or 'menu'");
       return;
     }
     if (!['beside', 'aligned', 'below', 'after', 'column'].includes(row.place))
@@ -296,7 +301,11 @@ export const fieldForm = (() => {
           '"' +
           hint(row.hint) +
           '>' +
-          escapeText(row.title) +
+          (row.look === 'menu'
+            ? '<span>' +
+              escapeText(row.title) +
+              '</span><span class="fieldFormButtonArrow" aria-hidden="true">›</span>'
+            : escapeText(row.title)) +
           '</button>' +
           noteMarkup(row) +
           '</div>'

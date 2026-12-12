@@ -151,6 +151,9 @@ sampleFieldForm.show([
   {
     heading: null,
     line: true,
-    rows: [{ name: 'clear', kind: 'button', title: 'Clear saved data…', look: 'danger' }]
+    rows: [
+      { name: 'more', kind: 'button', title: 'More settings', look: 'menu' },
+      { name: 'clear', kind: 'button', title: 'Clear saved data…', look: 'danger' }
+    ]
   }
 ]);

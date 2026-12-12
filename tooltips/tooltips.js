@@ -18,7 +18,11 @@
      hintOnFocus    a CSS selector for elements that show their hint when the keyboard reaches
                     them ('' for none)
      picture        called with (element) as its hint shows: markup for a picture above the hint
-                    (an animated SVG, say; the host trusts it), or '' for none
+                    (an animated SVG, say; the host trusts it), or '' for none; a hint with a
+                    picture is as wide as the picture, its text wrapping under it
+     above          a CSS selector for elements whose hint shows centered above them, over what
+                    is above, rather than near the pointer (below them when there is no room
+                    above; '' for none)
      delay          milliseconds the pointer rests before a hint shows
      againWithin    milliseconds after a hint closes during which the next shows at once
      colors         background, text; any CSS colors
@@ -39,7 +43,7 @@ export const tooltips = (() => {
     };
     for (const key of ['id', 'attribute', 'font'])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
-    for (const key of ['noHintsInside', 'hintOnFocus'])
+    for (const key of ['noHintsInside', 'hintOnFocus', 'above'])
       if (typeof options[key] !== 'string') needs(key + ", a CSS selector ('' for none)");
     if (!(options.parent instanceof Element)) needs('parent, an element');
     if (typeof options.picture !== 'function') needs("picture, a function giving markup or ''");
@@ -109,7 +113,12 @@ export const tooltips = (() => {
       const w = element.offsetWidth,
         h = element.offsetHeight;
       let x, y;
-      if (fromKeyboard) {
+      if (options.above && on.matches(options.above)) {
+        const r = on.getBoundingClientRect();
+        x = r.left + r.width / 2 - w / 2;
+        y = r.top - h - 6;
+        if (y < EDGE) y = r.bottom + 6;
+      } else if (fromKeyboard) {
         const r = on.getBoundingClientRect();
         x = r.left + r.width / 2 - w / 2;
         y = r.bottom + 6;

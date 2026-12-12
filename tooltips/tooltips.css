@@ -18,7 +18,10 @@
   overflow: visible;
   pointer-events: none;
 }
-/* a picture the host gives, above the hint */
+/* a picture the host gives, above the hint, which is then as wide as the picture */
+.tooltip:has(.tooltipPicture) {
+  width: min-content;
+}
 .tooltipPicture {
   margin: 3px 0 6px;
 }

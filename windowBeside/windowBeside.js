@@ -6,8 +6,8 @@
    resize it. A press outside it or Escape closes it; each time it opens, it has its original size
    again. The host can detach it (detach(), say from a title bar button): it then loses its arrow,
    stays where it is however its button moves, or with no button at all, is moved by dragging its
-   title bar, and stays open on a press outside it and on Escape, until it is closed or attached
-   again; it opens attached. Like every module it is a block: it knows nothing of the page and takes everything as
+   title bar, is resized from any edge or corner, and stays open on a press outside it and on
+   Escape, until it is closed or attached again; it opens attached. Like every module it is a block: it knows nothing of the page and takes everything as
    inputs, with no defaults. A page can have any number of them.
 
    options:
@@ -128,6 +128,8 @@ export const windowBeside = (() => {
       '</div><div class="windowBesideBody"></div>' +
       resizeArea('side') +
       resizeArea('bottom') +
+      // a detached window's other edges and corners
+      ['left', 'top', 'topLeft', 'topRight', 'bottomLeft'].map(resizeArea).join('') +
       '<span class="windowBesideResize" data-resize="corner" role="button" tabindex="0"></span>';
     const colors = options.colors;
     for (const [name, value] of Object.entries({
@@ -322,7 +324,9 @@ export const windowBeside = (() => {
 
     /* ---- resizing ----
        The side with the arrow stays beside the button, so the far side follows the pointer, as do
-       the bottom and the corner. While dragging, the window stays on the screen and on its side. */
+       the bottom and the corner. A detached window has no arrow: every edge and corner follows the
+       pointer, the opposite ones staying put. While dragging, the window stays on the screen and
+       on its side. */
     function room() {
       const box = element.getBoundingClientRect(),
         flipped = element.classList.contains('flip');
@@ -332,35 +336,63 @@ export const windowBeside = (() => {
         height: innerHeight - EDGE - box.bottom
       };
     }
+    // which way a handle moves the window's edges: x -1 its left, 1 its right; y -1 its top, 1 its
+    // bottom
+    function edgesMovedBy(name) {
+      const far = room().farSide;
+      return {
+        side: { x: far, y: 0 },
+        bottom: { x: 0, y: 1 },
+        corner: { x: far, y: 1 },
+        left: { x: -1, y: 0 },
+        top: { x: 0, y: -1 },
+        topLeft: { x: -1, y: -1 },
+        topRight: { x: 1, y: -1 },
+        bottomLeft: { x: -1, y: 1 }
+      }[name];
+    }
     let resizing = null;
     for (const handle of element.querySelectorAll('[data-resize]')) {
-      const sideways = handle.dataset.resize !== 'bottom',
-        down = handle.dataset.resize !== 'side';
       handle.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
+        const edges = edgesMovedBy(handle.dataset.resize),
+          box = element.getBoundingClientRect();
         resizing = {
           handle,
+          edges,
           x: event.clientX,
           y: event.clientY,
+          left: element.offsetLeft,
+          top: element.offsetTop,
           size: sizeNow(),
-          room: room(),
+          // how far each edge can go out, staying on the screen
+          room: {
+            left: box.left - EDGE,
+            right: innerWidth - EDGE - box.right,
+            top: box.top - EDGE,
+            bottom: innerHeight - EDGE - box.bottom
+          },
           // only wider or narrower: a body that fits its content goes on fitting it
-          keepsContentHeight: !down && isFittingContent()
+          keepsContentHeight: edges.y === 0 && isFittingContent()
         };
       });
       handle.addEventListener('pointermove', event => {
         const r = resizing;
         if (!r || r.handle !== handle) return;
-        const outward = sideways
-            ? Math.min(r.room.width, (event.clientX - r.x) * r.room.farSide)
-            : 0,
-          downward = down ? Math.min(r.room.height, event.clientY - r.y) : 0;
+        const { x, y } = r.edges,
+          outward = x ? Math.min(x < 0 ? r.room.left : r.room.right, (event.clientX - r.x) * x) : 0,
+          downward = y
+            ? Math.min(y < 0 ? r.room.top : r.room.bottom, (event.clientY - r.y) * y)
+            : 0;
         resize(
           r.size.width + outward,
           r.keepsContentHeight ? 'content' : r.size.bodyHeight + downward
         );
+        // the left or top edge moved: the right or bottom one stays where it was
+        if (x < 0) element.style.left = r.left + r.size.width - size.width + 'px';
+        if (y < 0) element.style.top = r.top + r.size.bodyHeight - size.bodyHeight + 'px';
       });
       for (const type of ['pointerup', 'pointercancel'])
         handle.addEventListener(type, () => {

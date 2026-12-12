@@ -160,7 +160,7 @@
   left: -6px;
   cursor: nesw-resize;
 }
-/* detached: no arrow; its title bar moves it */
+/* detached: no arrow; its title bar moves it; every edge and corner resizes it */
 .windowBesideDetached::before,
 .windowBesideDetached::after {
   display: none;
@@ -169,4 +169,51 @@
   cursor: move;
   touch-action: none;
   user-select: none;
+}
+/* the edges and corners only a detached window has, over the title bar's edge */
+.windowBesideResize[data-resize='left'],
+.windowBesideResize[data-resize='top'],
+.windowBesideResize[data-resize='topLeft'],
+.windowBesideResize[data-resize='topRight'],
+.windowBesideResize[data-resize='bottomLeft'] {
+  display: none;
+  z-index: 1;
+}
+.windowBesideDetached > .windowBesideResize[data-resize] {
+  display: block;
+}
+.windowBesideResize[data-resize='left'] {
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: ew-resize;
+}
+.windowBesideResize[data-resize='top'] {
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 8px;
+  cursor: ns-resize;
+}
+.windowBesideResize[data-resize='topLeft'],
+.windowBesideResize[data-resize='topRight'],
+.windowBesideResize[data-resize='bottomLeft'] {
+  width: 16px;
+  height: 16px;
+}
+.windowBesideResize[data-resize='topLeft'] {
+  left: -6px;
+  top: -6px;
+  cursor: nwse-resize;
+}
+.windowBesideResize[data-resize='topRight'] {
+  right: -6px;
+  top: -6px;
+  cursor: nesw-resize;
+}
+.windowBesideResize[data-resize='bottomLeft'] {
+  left: -6px;
+  bottom: -6px;
+  cursor: nesw-resize;
 }

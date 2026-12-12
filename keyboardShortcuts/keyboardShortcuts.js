@@ -20,8 +20,10 @@
                      it by; keys its keys, the first the one shown; the description for a help page;
                      run(event) when one of its keys is pressed, or null for a shortcut only listed
                      (one the browser carries out, Ctrl+C); run returns false to let the key go on
-                     to the browser (nothing to do now) and calls event.preventDefault() itself when
-                     the browser should not act; release(event) when the key that ran it is let go
+                     to the browser (nothing to do now). Once an editable shortcut ran, the browser
+                     does nothing more with its key (its keys may be any, Ctrl+R or F5 among them);
+                     a shortcut not editable calls event.preventDefault() itself when the browser
+                     should not act; release(event) when the key that ran it is let go
                      or the page loses the keys (Space held to pan), or null; everywhere true for a
                      shortcut that also works while typing in a field (Ctrl+S); editable false for
                      one whose keys a person may not change (one the browser carries out, or a key
@@ -195,6 +197,7 @@ export const keyboardShortcuts = (() => {
       for (const s of shortcuts) {
         if (!s.run || (typing && !s.everywhere) || !s.parsed.some(p => matches(p, event))) continue;
         if (s.run(event) === false) continue;
+        if (s.editable) event.preventDefault();
         if (s.release) held.set(key, s);
         options.onRun(s.name, event);
         return;

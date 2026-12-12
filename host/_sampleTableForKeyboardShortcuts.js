@@ -44,10 +44,7 @@ export const SAMPLE_SHORTCUTS = [
     name: 'reset',
     keys: ['Ctrl+K'],
     description: 'Put the square back, also while typing',
-    run(event) {
-      event.preventDefault();
-      resetSampleSquare();
-    },
+    run: () => resetSampleSquare(),
     release: null,
     everywhere: true,
     editable: true

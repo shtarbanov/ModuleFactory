@@ -1,28 +1,31 @@
 /* Keyboard shortcuts: the one thing a host page uses. keyboardShortcuts.create(options) runs the
    page's commands from the keys pressed, from one table of shortcuts, which also gives the text of
    each key to show beside a command (in a menu) and the list for a help page
-   (keyboardShortcuts.list, which needs no page around it). Keys typed into a field are left to the
-   field, but those of shortcuts meant to work everywhere; in the fields the page names, Ctrl
+   (keyboardShortcuts.list, which needs no page around it). A person may change a shortcut's keys
+   (setKeys, with keyboardShortcuts.keyOf(event) to read the keys pressed): a key belongs to one
+   shortcut, so a key another shortcut has is refused (clashOf says whose). Keys typed into a field
+   are left to the field, but those of shortcuts meant to work everywhere; in the fields the page names, Ctrl
    shortcuts still work (a slider's arrow keys move it, Ctrl+Z still undoes). Like every module it
    is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
 
    A key is written as on a keyboard, with its modifiers first: 'R', 'Shift+R', 'Ctrl+Shift+Z',
-   'F2', 'Del', 'Backspace', 'Esc', 'Space', 'Enter', 'Tab', 'Up', 'Down', 'Left', 'Right'. Ctrl
-   is Ctrl or Cmd (on a Mac), and shown as the page says (commandKeyText); a key matches only with
-   exactly its modifiers (Ctrl+R is not R).
+   'F2', 'Del', 'Backspace', 'Esc', 'Space', 'Enter', 'Tab', 'Up', 'Down', 'Left', 'Right', 'Plus'
+   (the + key). Ctrl is Ctrl or Cmd (on a Mac), and shown as the page says (commandKeyText); a key
+   matches only with exactly its modifiers (Ctrl+R is not R).
 
    options:
      target          the element taking the keys (the document)
-     shortcuts       the table, in order; a key runs the first shortcut with that key whose run does
-                     not return false. Each is { name, keys, description, run(event), release(event),
-                     everywhere }: name to find it by; keys its keys, the first the one shown; the
-                     description for a help page; run(event) when one of its keys is pressed, or
-                     null for a shortcut only listed (one the browser carries out, Ctrl+C); run
-                     returns false to let the key go on (nothing to do now) and calls
-                     event.preventDefault() itself when the browser should not act; release(event)
-                     when the key that ran it is let go or the page loses the keys (Space held
-                     to pan), or null; everywhere
-                     true for a shortcut that also works while typing in a field (Ctrl+S)
+     shortcuts       the table, in order; each key in one shortcut only. Each is { name, keys,
+                     description, run(event), release(event), everywhere, editable }: name to find
+                     it by; keys its keys, the first the one shown; the description for a help page;
+                     run(event) when one of its keys is pressed, or null for a shortcut only listed
+                     (one the browser carries out, Ctrl+C); run returns false to let the key go on
+                     to the browser (nothing to do now) and calls event.preventDefault() itself when
+                     the browser should not act; release(event) when the key that ran it is let go
+                     or the page loses the keys (Space held to pan), or null; everywhere true for a
+                     shortcut that also works while typing in a field (Ctrl+S); editable false for
+                     one whose keys a person may not change (one the browser carries out, or a key
+                     other parts of the page also answer, Esc)
      typingFields    a CSS selector of where keys are typed, left alone ('input, textarea, select')
      commandKeyFields  a CSS selector of the typing fields where Ctrl shortcuts still work
                      ('input[type=range]'), or '' for none
@@ -31,9 +34,17 @@
    returns:
      textFor(name)   the first key of the shortcut `name` as shown, 'Ctrl+Z' or 'Cmd+Z' (for a
                      menu)
-     list()          the table for a help page: [{ name, keys (each as shown), description }]
+     keysOf(name)    the keys of the shortcut `name` now, as written ('Ctrl+Z')
+     setKeys(changes)  gives shortcuts new keys, all at once: changes is { name: keys, … }, keys a
+                     list as in the table; an error, changing nothing, for a shortcut not editable,
+                     a key not written as one, or a key two shortcuts would have
+     clashOf(name, key)  the name of the other shortcut having the key `key` now, or null
+     list()          the shortcuts as they are now, for a help page: [{ name, keys (each as
+                     shown), description, editable }]
    keyboardShortcuts.list(shortcuts, commandKeyText): the same list from a table alone, for a page
-   that only shows it (a help page). Every input is required: a missing one is an error naming it.
+   that only shows it (a help page). keyboardShortcuts.keyOf(event): the key a keydown event is, as
+   written ('Ctrl+Shift+Z'), or null for a modifier pressed alone (to read a new key for setKeys).
+   Every input is required: a missing one is an error naming it.
    It has no stylesheet. */
 export const keyboardShortcuts = (() => {
   // the names written in a key, and the event.key each stands for (lowercase)
@@ -44,8 +55,12 @@ export const keyboardShortcuts = (() => {
     up: 'arrowup',
     down: 'arrowdown',
     left: 'arrowleft',
-    right: 'arrowright'
+    right: 'arrowright',
+    plus: '+'
   };
+  // the keys pressed alone that are no key of their own: modifiers, and keys still being composed
+  const NOT_KEYS = ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'Process'];
+  NOT_KEYS.push('Unidentified', 'Fn', 'OS');
   const MODIFIERS = ['ctrl', 'shift', 'alt'];
 
   /* A key as written ('Ctrl+Shift+Z') → { ctrl, shift, alt, key }, key as event.key lowercased. */
@@ -61,6 +76,42 @@ export const keyboardShortcuts = (() => {
       alt: modifiers.includes('alt'),
       key: KEY_NAMES[main] || main
     };
+  }
+  // one text for a key however it is written ('ctrl+shift+z' and 'Ctrl+Shift+Z' alike)
+  const keyId = written => {
+    const p = parseKey(written);
+    return (p.ctrl ? 'c' : '') + (p.shift ? 's' : '') + (p.alt ? 'a' : '') + '+' + p.key;
+  };
+  /* The key a keydown event is, as written, or null for a modifier alone. */
+  function keyOf(event) {
+    if (NOT_KEYS.includes(event.key)) return null;
+    const lower = event.key.toLowerCase(),
+      named = Object.keys(KEY_NAMES).find(name => KEY_NAMES[name] === lower),
+      main = named
+        ? named[0].toUpperCase() + named.slice(1)
+        : event.key.length === 1
+          ? event.key.toUpperCase()
+          : event.key;
+    return (
+      (event.ctrlKey || event.metaKey ? 'Ctrl+' : '') +
+      (event.shiftKey ? 'Shift+' : '') +
+      (event.altKey ? 'Alt+' : '') +
+      main
+    );
+  }
+  /* The keys two shortcuts of `shortcuts` share: an error naming the first. */
+  function checkOneShortcutEach(shortcuts) {
+    const owners = new Map();
+    for (const s of shortcuts)
+      for (const key of s.keys) {
+        const id = keyId(key),
+          owner = owners.get(id);
+        if (owner && owner !== s.name)
+          throw new Error(
+            'Keyboard shortcuts: ' + key + ' is a key of both "' + owner + '" and "' + s.name + '"'
+          );
+        owners.set(id, s.name);
+      }
   }
   // a key as shown: Ctrl as the page calls it (Ctrl comes first, before any other modifier)
   const shownKey = (written, commandKeyText) => written.replace(/^Ctrl\+/, commandKeyText + '+');
@@ -80,7 +131,9 @@ export const keyboardShortcuts = (() => {
         if (s[key] !== null && typeof s[key] !== 'function')
           needs(key + ' for ' + which + ', a function or null');
       if (typeof s.everywhere !== 'boolean') needs('everywhere for ' + which + ', true or false');
+      if (typeof s.editable !== 'boolean') needs('editable for ' + which + ', true or false');
     }
+    checkOneShortcutEach(shortcuts);
   }
   function list(shortcuts, commandKeyText) {
     checkShortcuts(shortcuts);
@@ -89,7 +142,8 @@ export const keyboardShortcuts = (() => {
     return shortcuts.map(s => ({
       name: s.name,
       keys: s.keys.map(k => shownKey(k, commandKeyText)),
-      description: s.description
+      description: s.description,
+      editable: s.editable
     }));
   }
 
@@ -106,7 +160,17 @@ export const keyboardShortcuts = (() => {
     if (typeof options.commandKeyText !== 'string' || !options.commandKeyText)
       needs("commandKeyText, 'Ctrl' or 'Cmd'");
     if (typeof options.onRun !== 'function') needs('onRun, a function');
-    const shortcuts = options.shortcuts.map(s => ({ ...s, parsed: s.keys.map(parseKey) }));
+    // each shortcut with its keys now (keys and parsed), which setKeys changes
+    const shortcuts = options.shortcuts.map(s => ({
+      ...s,
+      keys: [...s.keys],
+      parsed: s.keys.map(parseKey)
+    }));
+    const shortcutNamed = name => {
+      const s = shortcuts.find(item => item.name === name);
+      if (!s) throw new Error('Keyboard shortcuts: no shortcut named "' + name + '"');
+      return s;
+    };
     // the keys held that ran a shortcut with a release: event.key lowercased → the shortcut
     const held = new Map();
 
@@ -150,14 +214,35 @@ export const keyboardShortcuts = (() => {
     });
 
     return {
-      textFor(name) {
-        const s = shortcuts.find(item => item.name === name);
-        if (!s) throw new Error('Keyboard shortcuts: no shortcut named "' + name + '"');
-        return shownKey(s.keys[0], options.commandKeyText);
+      textFor: name => shownKey(shortcutNamed(name).keys[0], options.commandKeyText),
+      keysOf: name => [...shortcutNamed(name).keys],
+      setKeys(changes) {
+        const changed = shortcuts.map(s => {
+          if (!Object.hasOwn(changes, s.name)) return s;
+          const keys = changes[s.name];
+          if (!s.editable)
+            throw new Error('Keyboard shortcuts: the keys of "' + s.name + '" are not editable');
+          if (!Array.isArray(keys) || !keys.length || keys.some(k => typeof k !== 'string'))
+            throw new Error('Keyboard shortcuts: keys for "' + s.name + '" are a list of keys');
+          keys.forEach(parseKey);
+          return { ...s, keys: [...keys] };
+        });
+        for (const name of Object.keys(changes)) shortcutNamed(name);
+        checkOneShortcutEach(changed);
+        changed.forEach((s, i) => {
+          shortcuts[i].keys = s.keys;
+          shortcuts[i].parsed = s.keys.map(parseKey);
+        });
       },
-      list: () => list(options.shortcuts, options.commandKeyText)
+      clashOf(name, key) {
+        shortcutNamed(name);
+        const id = keyId(key),
+          other = shortcuts.find(s => s.name !== name && s.keys.some(k => keyId(k) === id));
+        return other ? other.name : null;
+      },
+      list: () => list(shortcuts, options.commandKeyText)
     };
   }
 
-  return { create, list };
+  return { create, list, keyOf };
 })();

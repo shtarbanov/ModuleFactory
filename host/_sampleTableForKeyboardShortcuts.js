@@ -1,7 +1,8 @@
 /* A sample of keyboard shortcuts (keyboardShortcuts/): R and Shift+R turn the square, holding B
    marks it while held, Ctrl+K (Cmd+K on a Mac) puts it back. Typed into the text field, R and B
    are only letters, but Ctrl+K still works there. The table under it is the module's list, and a
-   line says which shortcut ran. */
+   line says which shortcut ran. Pressing a key in the list waits for a new key for that shortcut
+   (Esc: keep it); a key another shortcut has is refused, the line saying whose. */
 import { keyboardShortcuts } from '../keyboardShortcuts/keyboardShortcuts.js';
 import { $ } from './pageHelpers.js';
 export const sampleSquare = $('sampleShortcutSquare');
@@ -18,7 +19,8 @@ export const SAMPLE_SHORTCUTS = [
     description: 'Turn the square right',
     run: () => turnSampleSquare(90),
     release: null,
-    everywhere: false
+    everywhere: false,
+    editable: true
   },
   {
     name: 'turnLeft',
@@ -26,7 +28,8 @@ export const SAMPLE_SHORTCUTS = [
     description: 'Turn the square left',
     run: () => turnSampleSquare(-90),
     release: null,
-    everywhere: false
+    everywhere: false,
+    editable: true
   },
   {
     name: 'mark',
@@ -34,7 +37,8 @@ export const SAMPLE_SHORTCUTS = [
     description: 'Mark the square while held',
     run: () => sampleSquare.classList.add('marked'),
     release: () => sampleSquare.classList.remove('marked'),
-    everywhere: false
+    everywhere: false,
+    editable: true
   },
   {
     name: 'reset',
@@ -45,7 +49,8 @@ export const SAMPLE_SHORTCUTS = [
       resetSampleSquare();
     },
     release: null,
-    everywhere: true
+    everywhere: true,
+    editable: true
   }
 ];
 export const sampleOnMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -60,14 +65,45 @@ export const sampleShortcuts = keyboardShortcuts.create({
       'Ran ' + name + ' (' + sampleShortcuts.textFor(name) + ')';
   }
 });
-$('sampleShortcutList').innerHTML = sampleShortcuts
-  .list()
-  .map(
-    shortcut =>
-      '<tr><td>' +
-      shortcut.keys.map(key => '<kbd>' + key + '</kbd>').join(' or ') +
-      '</td><td>' +
-      shortcut.description +
-      '</td></tr>'
-  )
-  .join('');
+/* Fills the list: each shortcut's keys, a button that waits for a new key. */
+function showSampleList() {
+  $('sampleShortcutList').innerHTML = sampleShortcuts
+    .list()
+    .map(
+      shortcut =>
+        '<tr><td><button type="button" data-name="' +
+        shortcut.name +
+        '">' +
+        shortcut.keys.map(key => '<kbd>' + key + '</kbd>').join(' or ') +
+        '</button></td><td>' +
+        shortcut.description +
+        '</td></tr>'
+    )
+    .join('');
+}
+showSampleList();
+// the shortcut waiting for a new key, or null
+let sampleWaiting = null;
+$('sampleShortcutList').addEventListener('click', event => {
+  const button = /** @type {Element} */ (event.target).closest('button');
+  if (!button) return;
+  sampleWaiting = button.getAttribute('data-name');
+  button.textContent = 'Press a key…';
+});
+window.addEventListener(
+  'keydown',
+  event => {
+    if (!sampleWaiting) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const key = keyboardShortcuts.keyOf(event);
+    if (!key) return;
+    const name = sampleWaiting,
+      clash = key === 'Esc' ? null : sampleShortcuts.clashOf(name, key);
+    sampleWaiting = null;
+    if (clash) $('keyboardShortcutsOutput').textContent = key + ' is ' + clash + "'s key";
+    else if (key !== 'Esc') sampleShortcuts.setKeys({ [name]: [key] });
+    showSampleList();
+  },
+  true
+);

@@ -306,6 +306,17 @@ body.loading {
 .sampleCardGalleryArea {
   align-self: stretch;
 }
+/* the schedule overview sample: wide, with room for its four rows */
+.sampleScheduleOverview {
+  width: min(640px, 100%);
+}
+.sampleScheduleOverviewArea {
+  align-self: stretch;
+  height: 210px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
 /* the file drop sample's box to drop a file on */
 .sampleFileDropArea {
   align-self: stretch;

@@ -33,6 +33,7 @@ import { inlineTextEdit } from '../../inlineTextEdit/inlineTextEdit.js';
 import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js';
 import { fieldForm } from '../../fieldForm/fieldForm.js';
 import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.js';
+import { scheduleOverview } from '../../scheduleOverview/scheduleOverview.js';
 import { demoPlayer } from '../../demoPlayer/demoPlayer.js';
 // each module watched, by its name (a new module goes here, and in moduleSwitches.js)
 export const MODULE_OBJECTS = {
@@ -56,6 +57,7 @@ export const MODULE_OBJECTS = {
   keyboardShortcuts,
   fieldForm,
   flowRepresentation,
+  scheduleOverview,
   demoPlayer
 };
 export const moduleRecorder = (() => {

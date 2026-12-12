@@ -1,0 +1,141 @@
+/* Schedule overview (scheduleOverview.js): the time axis over the rows, each row a label (name,
+   tag, state) beside its plot, and the text shown when there are no rows. Its colors, font and
+   sizes are the host's, set by the script. */
+.scheduleOverview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--scheduleOverview-font);
+  color: var(--scheduleOverview-text);
+}
+.scheduleOverviewHead,
+.scheduleOverviewRow {
+  display: grid;
+  grid-template-columns: var(--scheduleOverview-label-width) minmax(0, 1fr);
+}
+.scheduleOverviewHead {
+  border-bottom: 1px solid var(--scheduleOverview-line);
+}
+.scheduleOverviewAxis {
+  display: block;
+  width: 100%;
+  height: 24px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.scheduleOverviewAxis.stretching {
+  cursor: grabbing;
+}
+.scheduleOverviewAxis text {
+  font-size: 10px;
+  fill: var(--scheduleOverview-muted-text);
+}
+.scheduleOverviewAxisLine {
+  stroke: var(--scheduleOverview-line);
+}
+.scheduleOverviewRows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.scheduleOverviewRow {
+  height: var(--scheduleOverview-row-height);
+  border-bottom: 1px solid var(--scheduleOverview-line);
+}
+.scheduleOverviewLabel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 6px;
+  row-gap: 2px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.scheduleOverviewLabel:hover .scheduleOverviewName,
+.scheduleOverviewLabel:focus-visible .scheduleOverviewName {
+  text-decoration: underline;
+}
+.scheduleOverviewName {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scheduleOverviewTag {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--scheduleOverview-line);
+  color: var(--scheduleOverview-muted-text);
+  white-space: nowrap;
+}
+.scheduleOverviewTag.active {
+  background: var(--scheduleOverview-accent);
+  border-color: var(--scheduleOverview-accent);
+  color: var(--scheduleOverview-text-on-accent);
+  font-weight: 600;
+}
+.scheduleOverviewState {
+  font-size: 11px;
+  color: var(--scheduleOverview-muted-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scheduleOverviewPlot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--scheduleOverview-background);
+}
+.scheduleOverviewPast {
+  fill: var(--scheduleOverview-past);
+}
+.scheduleOverviewBase {
+  stroke: var(--scheduleOverview-line);
+}
+.scheduleOverviewSteps rect {
+  fill-opacity: 0.3;
+}
+.scheduleOverviewWave {
+  fill: none;
+  stroke: var(--scheduleOverview-text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.scheduleOverviewDelay {
+  stroke: var(--scheduleOverview-muted-text);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+.scheduleOverviewSteps.notRunning {
+  opacity: 0.45;
+}
+.scheduleOverviewSteps.notRunning .scheduleOverviewWave {
+  stroke: var(--scheduleOverview-muted-text);
+  stroke-dasharray: 4 3;
+}
+.scheduleOverviewNow {
+  stroke: var(--scheduleOverview-now);
+  stroke-width: 2;
+}
+.scheduleOverviewNowMark {
+  fill: var(--scheduleOverview-now);
+}
+.scheduleOverviewEmpty {
+  margin: 12px;
+  color: var(--scheduleOverview-muted-text);
+  font-size: 13px;
+}

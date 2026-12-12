@@ -1,0 +1,104 @@
+/* A sample schedule overview (scheduleOverview/): the four sample component types (a pump, a
+   reversible pump, a valve and a syringe), each with its starting steps, on one clock that Play
+   runs and Pause stops. A press on a row's label starts its schedule now, or stops it; the line
+   under the overview says what happened. */
+import { scheduleOverview } from '../scheduleOverview/scheduleOverview.js';
+import { COMPONENT_TYPES } from './sampleComponentTypes.js';
+import { $ } from './pageHelpers.js';
+// each row's schedule, and when it started on the clock (null: stopped)
+const sampleRows = Object.entries(COMPONENT_TYPES).map(([key, type], i) => ({
+  key,
+  type,
+  schedule: {
+    delay: i * 0.5,
+    steps: type.start.map(([state, seconds]) => ({ state, seconds })),
+    cycles: 3,
+    repeatForever: key === 'pump'
+  },
+  start: i < 2 ? 0 : null
+}));
+let clock = 0,
+  playing = null;
+// where a started schedule is now: its step's state, or null when it is waiting or done
+function stateNow(row) {
+  if (row.start === null) return null;
+  const s = row.schedule,
+    period = s.steps.reduce((sum, step) => sum + step.seconds, 0);
+  let t = clock - row.start - s.delay;
+  if (t < 0 || (!s.repeatForever && t >= period * s.cycles)) return null;
+  t %= period;
+  for (const step of s.steps) {
+    if (t < step.seconds) return step.state;
+    t -= step.seconds;
+  }
+  return null;
+}
+const rowsNow = () =>
+  sampleRows.map(row => {
+    const state = stateNow(row) || row.type.states.find(x => x.color === null).name;
+    return {
+      key: row.key,
+      label: row.type.label,
+      labelHint: 'Start or stop its schedule',
+      tag:
+        row.start === null
+          ? { text: 'By hand', active: false }
+          : { text: 'On schedule', active: true },
+      stateText: row.type.states.find(x => x.name === state).title,
+      states: row.type.states,
+      schedule: row.schedule,
+      start: row.start
+    };
+  });
+export const sampleScheduleOverview = scheduleOverview.create({
+  id: 'sampleScheduleOverview',
+  parent: $('sampleScheduleOverviewArea'),
+  colors: {
+    text: 'var(--text)',
+    mutedText: 'var(--muted)',
+    line: 'var(--line)',
+    background: 'var(--bg)',
+    past: 'color-mix(in srgb, var(--muted) 10%, transparent)',
+    now: 'var(--accent)',
+    accent: 'var(--go)',
+    textOnAccent: 'var(--bg)'
+  },
+  font: 'system-ui, sans-serif',
+  rowHeight: 44,
+  labelWidth: 150,
+  secondsShown: 20,
+  secondsLimits: { min: 2, max: 600 },
+  nowPosition: 0.75,
+  emptyText: 'Nothing here runs on a schedule.',
+  axisHint: 'Drag to stretch or squeeze the time axis. Double-click: 20 seconds',
+  hintAttribute: 'title',
+  onRowPress(key) {
+    const row = sampleRows.find(x => x.key === key);
+    row.start = row.start === null ? clock : null;
+    $('scheduleOverviewOutput').textContent =
+      row.type.label +
+      (row.start === null ? ': stopped' : ': started at ' + clock.toFixed(1) + ' s');
+    sampleScheduleOverview.show(rowsNow(), clock);
+  }
+});
+sampleScheduleOverview.show(rowsNow(), clock);
+function frame(time) {
+  clock += (time - playing.last) / 1000;
+  playing.last = time;
+  sampleScheduleOverview.show(rowsNow(), clock);
+  playing.frame = requestAnimationFrame(frame);
+}
+$('playSampleClock').addEventListener('click', () => {
+  if (playing) return;
+  playing = { last: performance.now() };
+  playing.frame = requestAnimationFrame(frame);
+});
+$('pauseSampleClock').addEventListener('click', () => {
+  if (playing) cancelAnimationFrame(playing.frame);
+  playing = null;
+});
+$('resetSampleClock').addEventListener('click', () => {
+  clock = 0;
+  for (const [i, row] of sampleRows.entries()) row.start = i < 2 ? 0 : null;
+  sampleScheduleOverview.show(rowsNow(), clock);
+});

@@ -40,8 +40,10 @@
                { value, title, icon, hint, disabled }, icon SVG markup shown instead of the title
                (which is then its label) or null, hint and disabled optional. Icons on every
                choice or none: icon buttons stand apart, the chosen one outlined, and the row
-               has iconSize (the icons' width and height in pixels); text buttons are joined in
-               a bar, the chosen one filled
+               has iconSize (the icons' width and height in pixels) and titlesUnderIcons (true:
+               each title small under its icon, as in a right-click menu's row: the buttons
+               share the row's width, with no border, the chosen one in accent on a faint wash
+               of it; false: icons only); text buttons are joined in a bar, the chosen one filled
      radio     choices, value, place: radio buttons, each choice { value, title, hint, disabled }
      number    value, min, max, step, unit, place: a number box; min and max a number or null,
                step a number or 'any', unit a text ('' for none). A box left empty or not a number
@@ -131,6 +133,8 @@ export const fieldForm = (() => {
         lacks('icons on every choice or none');
       if (row.kind === 'choice' && row.choices[0].icon && !(row.iconSize > 0))
         lacks('iconSize, in pixels, for its icons');
+      if (row.kind === 'choice' && row.choices[0].icon && typeof row.titlesUnderIcons !== 'boolean')
+        lacks('titlesUnderIcons, true or false, for its icons');
       if (!row.choices.some(choice => choice.value === row.value))
         lacks('a value among its choices');
     }
@@ -209,7 +213,14 @@ export const fieldForm = (() => {
       hint(choice.hint) +
       disabled(choice.disabled) +
       '>' +
-      (choice.icon || escapeText(choice.title)) +
+      (choice.icon
+        ? choice.icon +
+          (row.titlesUnderIcons
+            ? '<span class="fieldFormChoiceTitle" aria-hidden="true">' +
+              escapeText(choice.title) +
+              '</span>'
+            : '')
+        : escapeText(choice.title)) +
       '</button>';
     const radioButton = (row, choice, i) =>
       '<label class="fieldFormRadio' +
@@ -261,7 +272,11 @@ export const fieldForm = (() => {
       choice: row =>
         '<div class="fieldFormChoices ' +
         (row.choices[0].icon
-          ? 'apart" style="--fieldForm-iconSize: ' + row.iconSize + 'px'
+          ? 'apart' +
+            (row.titlesUnderIcons ? ' titled' : '') +
+            '" style="--fieldForm-iconSize: ' +
+            row.iconSize +
+            'px'
           : 'joined') +
         '" role="group" aria-label="' +
         escapeText(controlName(row)) +

@@ -136,6 +136,40 @@
   display: grid;
   place-items: center;
 }
+/* with titles under the icons, as in a right-click menu's row: the buttons sharing the row's width
+   (each as wide as its title needs, at least), with no border; the chosen one in accent on a faint
+   wash of it (no outline, which crowds the row) */
+.fieldFormChoices.apart.titled {
+  gap: 2px;
+}
+.apart.titled .fieldFormChoice {
+  flex: 1 1 0;
+  min-width: max-content;
+  width: auto;
+  height: auto;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border-color: transparent;
+  background: none;
+}
+.apart.titled .fieldFormChoice:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fieldForm-selected);
+}
+.apart.titled .fieldFormChoice[aria-pressed='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--fieldForm-accent) 14%, transparent);
+  box-shadow: none;
+}
+.fieldFormChoiceTitle {
+  font: var(--fieldForm-font);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .apart .fieldFormChoice:hover:not(:disabled),
 .apart .fieldFormChoice[aria-pressed='true'] {
   color: var(--fieldForm-accent);

@@ -63,6 +63,7 @@ sampleFieldForm.show([
         place: 'below',
         value: 'light',
         iconSize: 22,
+        titlesUnderIcons: true,
         choices: [
           {
             value: 'light',

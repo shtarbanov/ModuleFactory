@@ -46,6 +46,8 @@
    keyboardShortcuts.list(shortcuts, commandKeyText): the same list from a table alone, for a page
    that only shows it (a help page). keyboardShortcuts.keyOf(event): the key a keydown event is, as
    written ('Ctrl+Shift+Z'), or null for a modifier pressed alone (to read a new key for setKeys).
+   A letter or digit key is the letter or digit on it, whatever it types with Option or Shift
+   ('Alt+R', not 'Alt+®'; 'Shift+1', not 'Shift+!'), in keyOf and when matching alike.
    Every input is required: a missing one is an error naming it.
    It has no stylesheet. */
 export const keyboardShortcuts = (() => {
@@ -65,7 +67,19 @@ export const keyboardShortcuts = (() => {
   NOT_KEYS.push('Unidentified', 'Fn', 'OS');
   const MODIFIERS = ['ctrl', 'shift', 'alt'];
 
-  /* A key as written ('Ctrl+Shift+Z') → { ctrl, shift, alt, key }, key as event.key lowercased. */
+  /* The key a keydown or keyup event is, lowercased, without its modifiers: event.key, but for a
+     letter or digit key typing something else (Option+R typing ® on a Mac, Shift+1 typing !, a
+     letter of another alphabet, or an accent begun) the letter or digit on the key (event.code:
+     'r', '1'). */
+  function pressedKey(event) {
+    const key = event.key.toLowerCase(),
+      onKey = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(event.code || '');
+    // a dead key too: Option+E starting an accent on a Mac
+    if (onKey && (key === 'dead' || (key.length === 1 && !/[a-z0-9]/.test(key))))
+      return (onKey[1] || onKey[2]).toLowerCase();
+    return key;
+  }
+  /* A key as written ('Ctrl+Shift+Z') → { ctrl, shift, alt, key }, key as pressedKey gives it. */
   function parseKey(written) {
     const parts = written.split('+'),
       main = parts.pop().toLowerCase(),
@@ -86,13 +100,13 @@ export const keyboardShortcuts = (() => {
   };
   /* The key a keydown event is, as written, or null for a modifier alone. */
   function keyOf(event) {
-    if (NOT_KEYS.includes(event.key)) return null;
-    const lower = event.key.toLowerCase(),
-      named = Object.keys(KEY_NAMES).find(name => KEY_NAMES[name] === lower),
+    const lower = pressedKey(event);
+    if (NOT_KEYS.includes(event.key) && lower === event.key.toLowerCase()) return null;
+    const named = Object.keys(KEY_NAMES).find(name => KEY_NAMES[name] === lower),
       main = named
         ? named[0].toUpperCase() + named.slice(1)
-        : event.key.length === 1
-          ? event.key.toUpperCase()
+        : lower.length === 1
+          ? lower.toUpperCase()
           : event.key;
     return (
       (event.ctrlKey || event.metaKey ? 'Ctrl+' : '') +
@@ -173,11 +187,11 @@ export const keyboardShortcuts = (() => {
       if (!s) throw new Error('Keyboard shortcuts: no shortcut named "' + name + '"');
       return s;
     };
-    // the keys held that ran a shortcut with a release: event.key lowercased → the shortcut
+    // the keys held that ran a shortcut with a release: pressedKey → the shortcut
     const held = new Map();
 
     const matches = (parsed, event) =>
-      parsed.key === event.key.toLowerCase() &&
+      parsed.key === pressedKey(event) &&
       parsed.ctrl === (event.ctrlKey || event.metaKey) &&
       parsed.shift === event.shiftKey &&
       parsed.alt === event.altKey;
@@ -187,7 +201,7 @@ export const keyboardShortcuts = (() => {
       return !(commandKey && options.commandKeyFields && target.matches(options.commandKeyFields));
     }
     options.target.addEventListener('keydown', event => {
-      const key = event.key.toLowerCase();
+      const key = pressedKey(event);
       if (held.has(key)) {
         // a held key repeating: still its shortcut's, run once
         event.preventDefault();
@@ -204,7 +218,7 @@ export const keyboardShortcuts = (() => {
       }
     });
     options.target.addEventListener('keyup', event => {
-      const key = event.key.toLowerCase(),
+      const key = pressedKey(event),
         s = held.get(key);
       if (!s) return;
       held.delete(key);

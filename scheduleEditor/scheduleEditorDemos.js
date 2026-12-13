@@ -1,7 +1,7 @@
 /* Help demos of the schedule editor: one for each thing a person does on the timeline, each with
    its caption and its script for the demo player (PneumaticStudio's demoPlayer.loop). Like the
    rest of the editor it knows nothing of the page: a host plays a demo with the editor's controls
-   (what scheduleEditor.create() returned) and the Start button it gave the editor, after loading
+   (what scheduleEditor.create() returned) and the run button it gave the editor, after loading
    a schedule of at least three steps, and shows the captions in its help.
      scheduleEditorDemos            [{ key, caption, play(pointer, { editor }), roomBelow }]
    A caption is HTML. roomBelow, when there is one, is the pixels the demo needs under the editor
@@ -118,7 +118,7 @@ export const scheduleEditorDemos = (() => {
       // the Repeat dropdown opens downward
       roomBelow: 66,
       caption:
-        '<b>Cycles to repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. <b>Start</b> plays the schedule, and a line shows where it is in the cycle.',
+        '<b>Cycles to repeat.</b> The line marked Period under the timeline shows the part that repeats and how long it is (hidden while zoomed in). Pick ×10, ×20, Custom… or ∞ Forever in the Repeat dropdown; Runtime under it shows how long the whole run takes. The button under it starts and stops following the schedule; while the schedule plays, a line shows where it is in the cycle.',
       async play(pointer, { editor }) {
         await pointer.move(pointer.spot('[data-repeat]'));
         await pointer.press();

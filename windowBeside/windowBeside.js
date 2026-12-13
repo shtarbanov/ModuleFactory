@@ -3,7 +3,9 @@
    below it when there is room on neither side, as on a phone) or below it (going right from the
    button, or left when there is no room), with an arrow aiming at the button, a title bar of the
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
-   bottom and the corner between them that resize it. A press outside it or Escape closes it (one
+   bottom and the corner between them that resize it. Beside a button in another window beside a
+   button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
+   A press outside it or Escape closes it (one
    Escape closes only the window opened last, of those beside their buttons); each time it opens,
    it has its original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
@@ -194,6 +196,9 @@ export const windowBeside = (() => {
       if (!b) return close();
       limitBody(EDGE);
       const r = b.getBoundingClientRect(),
+        // the window the button is in, if any: beside it, the window goes outside that one
+        outer = b.closest('.windowBeside'),
+        o = outer && outer !== element ? outer.getBoundingClientRect() : r,
         w = element.offsetWidth,
         h = element.offsetHeight,
         wasFlipped = element.classList.contains('flip');
@@ -201,7 +206,7 @@ export const windowBeside = (() => {
       // beside it when one side has room, else below it
       const below =
         options.placement === 'below' ||
-        (r.right + GAP + w > innerWidth - EDGE && r.left - w - GAP < EDGE);
+        (o.right + GAP + w > innerWidth - EDGE && o.left - w - GAP < EDGE);
       element.classList.toggle('windowBesideBelow', below);
       if (below) {
         // going right from the button's middle, or left from it (flip)
@@ -216,11 +221,11 @@ export const windowBeside = (() => {
         arrow = ['--windowBeside-arrow-x', mid - left];
         element.classList.toggle('flip', flip);
       } else {
-        const fitsRight = r.right + GAP + w <= innerWidth - EDGE,
-          fitsLeft = r.left - w - GAP >= EDGE,
+        const fitsRight = o.right + GAP + w <= innerWidth - EDGE,
+          fitsLeft = o.left - w - GAP >= EDGE,
           flip = wasFlipped ? fitsLeft || !fitsRight : !fitsRight,
           mid = r.top + r.height / 2;
-        left = flip ? Math.max(EDGE, r.left - w - GAP) : r.right + GAP;
+        left = flip ? Math.max(EDGE, o.left - w - GAP) : o.right + GAP;
         top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, mid - ARROW));
         arrow = ['--windowBeside-arrow-y', mid - top];
         element.classList.toggle('flip', flip);

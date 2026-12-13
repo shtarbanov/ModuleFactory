@@ -50,6 +50,8 @@
      fitRows(fits)    true: as tall as its axis and all its rows, up to its parent's max-height,
                       past which its rows scroll (for a parent as tall as what is in it); false:
                       as tall as its parent, as it is at first
+     rowElement(key)  the row element with that key, or null when there is none (for a window
+                      beside it, say)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is scheduleViewer/scheduleViewer.css. */
 export const scheduleViewer = (() => {
@@ -394,7 +396,11 @@ export const scheduleViewer = (() => {
       },
       secondsShown: () => span,
       redraw: draw,
-      fitRows: fits => element.classList.toggle('fitsRows', fits)
+      fitRows: fits => element.classList.toggle('fitsRows', fits),
+      rowElement: key =>
+        [...rowsElement.children].find(
+          row => row instanceof HTMLElement && row.dataset.key === key
+        ) || null
     };
   }
 

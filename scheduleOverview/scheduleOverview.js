@@ -1,6 +1,6 @@
 /* Schedule overview: the one thing a host page uses. scheduleOverview.create(options) makes a list
    of rows, one per thing that runs on a schedule, each with its label, a tag (whether it runs on
-   its schedule now), its state now, and its schedule drawn as a step wave on one time axis shared
+   its schedule now) and its schedule drawn as a step wave on one time axis shared
    by every row, the host's clock. A line marks now and moves as the host tells the time
    (showTime); once it reaches nowPosition across the plot, the axis moves on with it. What has
    gone by is shaded and drawn from what really happened (each row's past, from the host), what
@@ -17,7 +17,7 @@
    options:
      id               the overview element's id
      parent           the element it is put in
-     colors           text, mutedText (state texts, the axis, schedules not running), line (borders
+     colors           text, mutedText (the axis, schedules not running), line (borders
                       and the axis), background (the plots), past (shading over what has gone by),
                       now (the line marking now), accent (the tag of a row running on its
                       schedule) and textOnAccent (its text); any CSS colors
@@ -36,7 +36,7 @@
    returns:
      element          the overview element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
-                      { key, label, labelHint, tag: { text, active }, stateText, states, schedule,
+                      { key, label, labelHint, tag: { text, active }, states, schedule,
                       start, past }: states the schedule's states top to bottom, { name, color }
                       (color null for the rest state, drawn on the base line); schedule { delay,
                       steps: [{ state, seconds }], cycles, repeatForever }, or null for none
@@ -171,7 +171,7 @@ export const scheduleOverview = (() => {
       return (
         `<div class="scheduleOverviewRow" data-key="${escapeText(row.key)}">` +
         `<button type="button" class="scheduleOverviewLabel"><span class="scheduleOverviewName"></span>` +
-        '<span class="scheduleOverviewTag"></span><span class="scheduleOverviewState"></span></button>' +
+        '<span class="scheduleOverviewTag"></span></button>' +
         '<svg class="scheduleOverviewPlot"></svg></div>'
       );
     }
@@ -192,7 +192,6 @@ export const scheduleOverview = (() => {
           .setAttribute(options.hintAttribute, row.labelHint);
         tag.textContent = row.tag.text;
         tag.classList.toggle('active', !!row.tag.active);
-        rowElement.querySelector('.scheduleOverviewState').textContent = row.stateText;
       });
     }
 

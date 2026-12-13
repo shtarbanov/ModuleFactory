@@ -59,7 +59,6 @@ const rowsNow = () =>
         row.start === null
           ? { text: 'By hand', active: false }
           : { text: 'On schedule', active: true },
-      stateText: row.type.states.find(x => x.name === state).title,
       states: row.type.states,
       schedule: row.given ? row.schedule : null,
       start: row.start,

@@ -1,4 +1,6 @@
-/* Schedule viewer (scheduleViewer.js): the time axis over the rows, each row its label beside its plot, and the text shown when there are no rows. One grid holds them
+/* Schedule viewer (scheduleViewer.js), a timeline like a video editor's: the ruler over the
+   tracks, each track its header (its label) beside its lane of clips, the playhead, and the text
+   shown when there are no tracks. One grid holds them
    all (the head, the rows and each row share its columns), so the labels' column is as wide as
    the widest label needs, up to the host's limit. Its colors, font and sizes are the host's, set
    by the script. */
@@ -34,7 +36,8 @@
 .scheduleViewerAxis {
   display: block;
   width: 100%;
-  height: 24px;
+  height: 30px;
+  overflow: visible;
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
@@ -63,7 +66,8 @@
   align-items: center;
   padding: 0 8px 0 4px;
   border: 0;
-  background: none;
+  border-right: 1px solid var(--scheduleViewer-line);
+  background: var(--scheduleViewer-past);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -90,36 +94,34 @@
 .scheduleViewerPast {
   fill: var(--scheduleViewer-past);
 }
-.scheduleViewerBase {
-  stroke: var(--scheduleViewer-line);
-}
-.scheduleViewerSteps rect {
-  fill-opacity: 0.3;
-}
-.scheduleViewerWave {
-  fill: none;
-  stroke: var(--scheduleViewer-text);
+.scheduleViewerClip {
+  fill: var(--clip);
+  fill-opacity: 0.35;
+  stroke: var(--clip);
   stroke-width: 1.5;
-  stroke-linejoin: round;
+}
+.scheduleViewerClipText {
+  font-size: 11px;
+  fill: var(--scheduleViewer-text);
+  dominant-baseline: central;
+  pointer-events: none;
 }
 .scheduleViewerDelay {
   stroke: var(--scheduleViewer-muted-text);
   stroke-width: 2;
   stroke-dasharray: 3 3;
 }
-/* cycles too short to draw apart: one band, outlined as the wave */
+/* cycles too short to draw apart: one band */
 .scheduleViewerDense {
-  fill: var(--scheduleViewer-muted-text);
-  stroke: var(--scheduleViewer-text);
-  stroke-width: 1;
+  fill-opacity: 0.2;
 }
-.scheduleViewerSteps.notRunning {
+.scheduleViewerClips.notRunning {
   opacity: 0.45;
 }
-.scheduleViewerSteps.notRunning .scheduleViewerWave {
-  stroke: var(--scheduleViewer-muted-text);
+.scheduleViewerClips.notRunning .scheduleViewerClip {
   stroke-dasharray: 4 3;
 }
+/* the playhead, across the ruler and every track */
 .scheduleViewerNow {
   stroke: var(--scheduleViewer-now);
   stroke-width: 2;

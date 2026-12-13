@@ -5,9 +5,10 @@
    (showTime); once it reaches nowPosition across the plot, the axis moves on with it. What has
    gone by is shaded. A schedule that is not running is drawn muted, as it would run if started
    now. Dragging the axis stretches it like a video editor's ruler: the time grabbed stays under
-   the pointer, dragging left shows more time; a double-click on it shows secondsShown again. It
-   only shows: the host edits and runs the schedules. Like every module it is a block: it knows
-   nothing of the page and takes everything as inputs, with no defaults.
+   the pointer, dragging left shows more time; while it is held the axis does not move on (the
+   line at now does), catching up with now when let go; a double-click on it shows secondsShown
+   again. It only shows: the host edits and runs the schedules. Like every module it is a block:
+   it knows nothing of the page and takes everything as inputs, with no defaults.
 
    options:
      id               the overview element's id
@@ -146,8 +147,10 @@ export const scheduleOverview = (() => {
     const X = t => ((t - viewStart) / span) * plotWidth();
 
     /* The axis moves on with now once now reaches nowPosition, and comes back when now is before
-       its start (the clock started again), never starting before 0. */
+       its start (the clock started again), never starting before 0. While the axis is held it
+       stays where it is, so the time grabbed stays under the pointer. */
     function follow() {
+      if (grabbed !== null) return;
       const behind = now - options.nowPosition * span;
       viewStart = now < viewStart ? Math.max(0, behind) : Math.max(viewStart, behind);
     }
@@ -284,9 +287,13 @@ export const scheduleOverview = (() => {
       follow();
       draw();
     });
+    // let go: the axis catches up with now
     const release = () => {
+      if (grabbed === null) return;
       grabbed = null;
       axis.classList.remove('stretching');
+      follow();
+      draw();
     };
     axis.addEventListener('pointerup', release);
     axis.addEventListener('pointercancel', release);

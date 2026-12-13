@@ -5,12 +5,13 @@
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
    bottom and the corner between them that resize it. A press outside it or Escape closes it (one
    Escape closes only the window opened last, of those beside their buttons); each time it opens,
-   it has its original size again. The host can detach it (detach(), say from a
-   title bar button): it then loses its arrow, stays where it is however its button moves, or with
-   no button at all, is moved by dragging its title bar, is resized from any edge or corner, and
-   stays open on a press outside it and on Escape, until it is closed or attached again; it opens
-   attached. Like every module it is a block: it knows nothing of the page and takes everything as
-   inputs, with no defaults. A page can have any number of them.
+   it has its original size again. The host can detach it (detach(), say from a title bar button,
+   or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
+   it is however its button moves, or with no button at all, is moved by dragging its title bar,
+   is resized from any edge or corner, and stays open on a press outside it and on Escape, until
+   it is closed or attached again; it opens attached. Like every module it is a block: it knows
+   nothing of the page and takes everything as inputs, with no defaults. A page can have any
+   number of them.
 
    options:
      id            the window element's id
@@ -41,6 +42,9 @@
      onClose()     after it closes
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
+     onDragDetach  null: dragging the title bar of a window beside its button does nothing; or a
+                   function: dragging it (over 4 pixels) detaches the window, which follows the
+                   pointer, and then onDragDetach() is called (the host shows it detached)
    returns:
      element       the window element
      body          its body, which the host fills
@@ -63,7 +67,9 @@ export const windowBeside = (() => {
   const GAP = 12,
     EDGE = 8,
     // pixels from the arrow to the near end of the window's side (or top, below a button)
-    ARROW = 28;
+    ARROW = 28,
+    // pixels a title bar is dragged before the drag detaches the window (a click does not)
+    DRAG_DETACH = 4;
   // every open window of the page, the one opened last at the end; and the Escapes that closed one
   const openOrder = [],
     escapesUsed = new WeakSet();
@@ -94,6 +100,8 @@ export const windowBeside = (() => {
     if (options.placement !== 'side' && options.placement !== 'below')
       needs("placement, 'side' or 'below'");
     if (!Array.isArray(options.buttons)) needs('buttons, a list');
+    if (options.onDragDetach !== null && typeof options.onDragDetach !== 'function')
+      needs('onDragDetach, null or a function');
     for (const b of options.buttons)
       for (const key of ['name', 'label', 'icon', 'hint'])
         if (typeof b[key] !== 'string' || typeof b.onClick !== 'function')
@@ -128,6 +136,7 @@ export const windowBeside = (() => {
     element.className =
       'windowBeside' +
       (fitsContent ? ' windowBesideFitsContent' : '') +
+      (options.onDragDetach ? ' windowBesideDragDetach' : '') +
       (options.showTitle ? '' : ' windowBesideNoTitle');
     element.hidden = true;
     element.setAttribute('role', 'dialog');
@@ -320,17 +329,30 @@ export const windowBeside = (() => {
     });
     addEventListener('resize', place);
 
-    /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. */
+    /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With
+       onDragDetach, dragging an attached one over DRAG_DETACH pixels detaches it first. */
     const head = element.querySelector('.windowBesideHead');
     let moving = null;
     head.addEventListener('pointerdown', event => {
-      if (!detached || event.button !== 0 || event.target.closest('button')) return;
+      if (event.button !== 0 || event.target.closest('button')) return;
+      if (!detached && !options.onDragDetach) return;
       event.preventDefault();
       head.setPointerCapture(event.pointerId);
-      moving = { x: event.clientX - element.offsetLeft, y: event.clientY - element.offsetTop };
+      moving = {
+        x: event.clientX - element.offsetLeft,
+        y: event.clientY - element.offsetTop,
+        startX: event.clientX,
+        startY: event.clientY
+      };
     });
     head.addEventListener('pointermove', event => {
       if (!moving) return;
+      if (!detached) {
+        if (Math.hypot(event.clientX - moving.startX, event.clientY - moving.startY) <= DRAG_DETACH)
+          return;
+        detach();
+        options.onDragDetach();
+      }
       element.style.left = event.clientX - moving.x + 'px';
       element.style.top = event.clientY - moving.y + 'px';
       keepOnScreen();

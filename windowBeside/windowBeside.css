@@ -160,12 +160,14 @@
   left: -6px;
   cursor: nesw-resize;
 }
-/* detached: no arrow; its title bar moves it; every edge and corner resizes it */
+/* detached: no arrow; its title bar moves it (and detaches it, with onDragDetach); every edge and
+   corner resizes it */
 .windowBesideDetached::before,
 .windowBesideDetached::after {
   display: none;
 }
-.windowBesideDetached > .windowBesideHead {
+.windowBesideDetached > .windowBesideHead,
+.windowBesideDragDetach > .windowBesideHead {
   cursor: move;
   touch-action: none;
   user-select: none;

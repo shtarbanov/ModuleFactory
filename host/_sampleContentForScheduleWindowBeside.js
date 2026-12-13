@@ -1,9 +1,10 @@
 /* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
    (windowBeside/), with its own right-click menu (rightClickMenu/) and box for typing a length
    (inlineTextEdit/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
-   the kinds of component under the button pick the component; the button beside Close detaches the
-   window (open on a press outside, moved by its title bar). The window is closed when the page
-   loads. ?demo=<key> plays one of the editor's help demos instead (scheduleEditorHelpDemos.js). */
+   the kinds of component under the button pick the component; the button beside Close, or
+   dragging the title bar, detaches the window (open on a press outside, moved by its title bar).
+   The window is closed when the page loads. ?demo=<key> plays one of the editor's help demos
+   instead (scheduleEditorHelpDemos.js). */
 import { scheduleEditor } from '../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../windowBeside/windowBeside.js';
 import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
@@ -100,6 +101,7 @@ export const scheduleWindow = windowBeside.create({
     editor.closePopups();
     showDetachButton();
   },
+  onDragDetach: () => showDetachButton(),
   // the type picker shows another component in the open window
   staysOpenFor: event => !!event.target.closest('#typePicker')
 });

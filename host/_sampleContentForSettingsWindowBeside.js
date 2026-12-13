@@ -44,7 +44,8 @@ export const windowBelow = windowBeside.create({
   titleFont: '600 14px system-ui, sans-serif',
   onResize: () => {},
   onClose: () => $('openWindowBelow').setAttribute('aria-expanded', 'false'),
-  staysOpenFor: () => false
+  staysOpenFor: () => false,
+  onDragDetach: null
 });
 windowBelow.body.innerHTML =
   '<p>A window below its button, as tall as what is in it.</p><p>More adds a line.</p>';

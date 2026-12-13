@@ -81,7 +81,7 @@ export const sampleScheduleOverview = scheduleOverview.create({
   },
   font: 'system-ui, sans-serif',
   rowHeight: 44,
-  labelWidth: 150,
+  maxLabelWidth: 150,
   secondsShown: 20,
   secondsLimits: { min: 2, max: 600 },
   nowPosition: 0.75,

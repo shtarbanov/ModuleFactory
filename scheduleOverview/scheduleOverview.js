@@ -23,7 +23,8 @@
                       schedule) and textOnAccent (its text); any CSS colors
      font             the CSS font family of all its text, for example 'system-ui, sans-serif'
      rowHeight        a row's height in pixels
-     labelWidth       the width of the rows' labels, in pixels
+     maxLabelWidth    the most width the rows' labels take, in pixels: they take only what the
+                      widest needs
      secondsShown     the seconds the plot spans at first, and after a double-click on the axis
      secondsLimits    { min, max }: the fewest and most seconds the axis can be stretched to span
      nowPosition      how far across the plot (0 to 1) the line marking now stays once the axis
@@ -68,7 +69,7 @@ export const scheduleOverview = (() => {
     for (const key of ['id', 'font', 'emptyText', 'axisHint', 'hintAttribute'])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
-    for (const key of ['rowHeight', 'labelWidth', 'secondsShown'])
+    for (const key of ['rowHeight', 'maxLabelWidth', 'secondsShown'])
       if (!(options[key] > 0)) needs(key + ', a number above 0');
     const limits = options.secondsLimits;
     if (!(limits && limits.min > 0 && limits.max >= limits.min))
@@ -127,7 +128,7 @@ export const scheduleOverview = (() => {
       ...options.colors,
       font: options.font,
       'row-height': options.rowHeight + 'px',
-      'label-width': options.labelWidth + 'px'
+      'max-label-width': options.maxLabelWidth + 'px'
     }))
       element.style.setProperty(
         '--scheduleOverview-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),

@@ -1,18 +1,28 @@
 /* Schedule overview (scheduleOverview.js): the time axis over the rows, each row a label (name,
-   tag, state) beside its plot, and the text shown when there are no rows. Its colors, font and
-   sizes are the host's, set by the script. */
+   tag, state) beside its plot, and the text shown when there are no rows. One grid holds them
+   all (the head, the rows and each row share its columns), so the labels' column is as wide as
+   the widest label needs, up to the host's limit. Its colors, font and sizes are the host's, set
+   by the script. */
 .scheduleOverview {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: fit-content(var(--scheduleOverview-max-label-width)) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   font-family: var(--scheduleOverview-font);
   color: var(--scheduleOverview-text);
 }
 .scheduleOverviewHead,
+.scheduleOverviewRows,
+.scheduleOverviewRow,
+.scheduleOverviewEmpty {
+  grid-column: 1 / -1;
+}
+.scheduleOverviewHead,
+.scheduleOverviewRows,
 .scheduleOverviewRow {
   display: grid;
-  grid-template-columns: var(--scheduleOverview-label-width) minmax(0, 1fr);
+  grid-template-columns: subgrid;
 }
 .scheduleOverviewHead {
   border-bottom: 1px solid var(--scheduleOverview-line);
@@ -36,12 +46,12 @@
   stroke: var(--scheduleOverview-line);
 }
 .scheduleOverviewRows {
-  flex: 1;
+  grid-auto-rows: var(--scheduleOverview-row-height);
+  align-content: start;
   min-height: 0;
   overflow-y: auto;
 }
 .scheduleOverviewRow {
-  height: var(--scheduleOverview-row-height);
   border-bottom: 1px solid var(--scheduleOverview-line);
 }
 .scheduleOverviewLabel {

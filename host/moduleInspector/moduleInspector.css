@@ -57,6 +57,12 @@
 body.moduleInspectorOpen {
   padding-right: calc(min(460px, 45vw) + 20px);
 }
+/* The samples' notices and toast, centered on the page, are centered left of the panel while it
+   is open, so it does not cover them (or their buttons). */
+body.moduleInspectorOpen :is(#sampleIdleTimeout, #sampleNewVersionNotice, #sampleToast) {
+  left: calc((100vw - min(460px, 45vw)) / 2);
+  max-width: calc(100vw - min(460px, 45vw) - 24px);
+}
 .moduleInspectorBar {
   display: flex;
   align-items: center;

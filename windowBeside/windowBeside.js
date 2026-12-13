@@ -3,8 +3,9 @@
    below it when there is room on neither side, as on a phone) or below it (going right from the
    button, or left when there is no room), with an arrow aiming at the button, a title bar of the
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
-   bottom and the corner between them that resize it. A press outside it or Escape closes it; each
-   time it opens, it has its original size again. The host can detach it (detach(), say from a
+   bottom and the corner between them that resize it. A press outside it or Escape closes it (one
+   Escape closes only the window opened last, of those beside their buttons); each time it opens,
+   it has its original size again. The host can detach it (detach(), say from a
    title bar button): it then loses its arrow, stays where it is however its button moves, or with
    no button at all, is moved by dragging its title bar, is resized from any edge or corner, and
    stays open on a press outside it and on Escape, until it is closed or attached again; it opens
@@ -63,6 +64,13 @@ export const windowBeside = (() => {
     EDGE = 8,
     // pixels from the arrow to the near end of the window's side (or top, below a button)
     ARROW = 28;
+  // every open window of the page, the one opened last at the end; and the Escapes that closed one
+  const openOrder = [],
+    escapesUsed = new WeakSet();
+  const forget = element => {
+    const i = openOrder.indexOf(element);
+    if (i >= 0) openOrder.splice(i, 1);
+  };
   const button = b =>
     '<button class="windowBesideButton" data-name="' +
     b.name +
@@ -276,11 +284,14 @@ export const windowBeside = (() => {
       if (isOpen() && detached) return;
       element.classList.remove('flip');
       element.hidden = false;
+      forget(element);
+      openOrder.push(element);
       resize(options.size.width, options.size.bodyHeight);
     }
     function close() {
       if (!isOpen()) return;
       element.hidden = true;
+      forget(element);
       detached = false;
       element.classList.remove('windowBesideDetached');
       options.onClose();
@@ -294,9 +305,14 @@ export const windowBeside = (() => {
       if ((b && b.contains(event.target)) || options.staysOpenFor(event)) return;
       close();
     });
-    // Escape closes it, giving the focus back to its button if the focus was in it
+    /* Escape closes it, giving the focus back to its button if the focus was in it; only when it
+       is the window opened last of those beside their buttons (a detached one stays open), and
+       only one window for each Escape. */
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || detached) return;
+      const last = openOrder.findLast(w => !w.classList.contains('windowBesideDetached'));
+      if (last !== element || escapesUsed.has(event)) return;
+      escapesUsed.add(event);
       const focusInside = element.contains(document.activeElement),
         b = anchor();
       close();

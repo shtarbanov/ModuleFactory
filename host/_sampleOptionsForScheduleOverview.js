@@ -55,10 +55,6 @@ const rowsNow = () =>
       key: row.key,
       label: row.type.label,
       labelHint: 'Start or stop its schedule',
-      tag:
-        row.start === null
-          ? { text: 'By hand', active: false }
-          : { text: 'On schedule', active: true },
       states: row.type.states,
       schedule: row.given ? row.schedule : null,
       start: row.start,
@@ -74,9 +70,7 @@ export const sampleScheduleOverview = scheduleOverview.create({
     line: 'var(--line)',
     background: 'var(--bg)',
     past: 'color-mix(in srgb, var(--muted) 10%, transparent)',
-    now: 'var(--accent)',
-    accent: 'var(--go)',
-    textOnAccent: 'var(--bg)'
+    now: 'var(--accent)'
   },
   font: 'system-ui, sans-serif',
   rowHeight: 44,

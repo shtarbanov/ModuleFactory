@@ -1,5 +1,4 @@
-/* Schedule overview (scheduleOverview.js): the time axis over the rows, each row a label (name and
-   tag) beside its plot, and the text shown when there are no rows. One grid holds them
+/* Schedule overview (scheduleOverview.js): the time axis over the rows, each row its label beside its plot, and the text shown when there are no rows. One grid holds them
    all (the head, the rows and each row share its columns), so the labels' column is as wide as
    the widest label needs, up to the host's limit. Its colors, font and sizes are the host's, set
    by the script. */
@@ -55,10 +54,8 @@
   border-bottom: 1px solid var(--scheduleOverview-line);
 }
 .scheduleOverviewLabel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: 6px;
   padding: 0 8px 0 4px;
   border: 0;
   background: none;
@@ -78,20 +75,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.scheduleOverviewTag {
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 9px;
-  border: 1px solid var(--scheduleOverview-line);
-  color: var(--scheduleOverview-muted-text);
-  white-space: nowrap;
-}
-.scheduleOverviewTag.active {
-  background: var(--scheduleOverview-accent);
-  border-color: var(--scheduleOverview-accent);
-  color: var(--scheduleOverview-text-on-accent);
-  font-weight: 600;
 }
 .scheduleOverviewPlot {
   display: block;

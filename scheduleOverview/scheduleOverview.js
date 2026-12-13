@@ -1,6 +1,5 @@
 /* Schedule overview: the one thing a host page uses. scheduleOverview.create(options) makes a list
-   of rows, one per thing that runs on a schedule, each with its label, a tag (whether it runs on
-   its schedule now) and its schedule drawn as a step wave on one time axis shared
+   of rows, one per thing that runs on a schedule, each with its label and its schedule drawn as a step wave on one time axis shared
    by every row, the host's clock. A line marks now and moves as the host tells the time
    (showTime); once it reaches nowPosition across the plot, the axis moves on with it. What has
    gone by is shaded and drawn from what really happened (each row's past, from the host), what
@@ -18,9 +17,8 @@
      id               the overview element's id
      parent           the element it is put in
      colors           text, mutedText (the axis, schedules not running), line (borders
-                      and the axis), background (the plots), past (shading over what has gone by),
-                      now (the line marking now), accent (the tag of a row running on its
-                      schedule) and textOnAccent (its text); any CSS colors
+                      and the axis), background (the plots), past (shading over what has gone by)
+                      and now (the line marking now); any CSS colors
      font             the CSS font family of all its text, for example 'system-ui, sans-serif'
      rowHeight        a row's height in pixels
      maxLabelWidth    the most width the rows' labels take, in pixels: they take only what the
@@ -36,7 +34,7 @@
    returns:
      element          the overview element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
-                      { key, label, labelHint, tag: { text, active }, states, schedule,
+                      { key, label, labelHint, states, schedule,
                       start, past }: states the schedule's states top to bottom, { name, color }
                       (color null for the rest state, drawn on the base line); schedule { delay,
                       steps: [{ state, seconds }], cycles, repeatForever }, or null for none
@@ -52,16 +50,7 @@
    Every input is required: a missing one is an error naming it.
    Its stylesheet is scheduleOverview/scheduleOverview.css. */
 export const scheduleOverview = (() => {
-  const COLORS = [
-    'text',
-    'mutedText',
-    'line',
-    'background',
-    'past',
-    'now',
-    'accent',
-    'textOnAccent'
-  ];
+  const COLORS = ['text', 'mutedText', 'line', 'background', 'past', 'now'];
   function checkInputs(options) {
     const needs = name => {
       throw new Error('A schedule overview needs ' + name);
@@ -170,8 +159,7 @@ export const scheduleOverview = (() => {
     function rowMarkup(row) {
       return (
         `<div class="scheduleOverviewRow" data-key="${escapeText(row.key)}">` +
-        `<button type="button" class="scheduleOverviewLabel"><span class="scheduleOverviewName"></span>` +
-        '<span class="scheduleOverviewTag"></span></button>' +
+        `<button type="button" class="scheduleOverviewLabel"><span class="scheduleOverviewName"></span></button>` +
         '<svg class="scheduleOverviewPlot"></svg></div>'
       );
     }
@@ -184,14 +172,11 @@ export const scheduleOverview = (() => {
       }
       emptyElement.hidden = rows.length > 0;
       rows.forEach((row, i) => {
-        const rowElement = rowsElement.children[i],
-          tag = rowElement.querySelector('.scheduleOverviewTag');
+        const rowElement = rowsElement.children[i];
         rowElement.querySelector('.scheduleOverviewName').textContent = row.label;
         rowElement
           .querySelector('.scheduleOverviewLabel')
           .setAttribute(options.hintAttribute, row.labelHint);
-        tag.textContent = row.tag.text;
-        tag.classList.toggle('active', !!row.tag.active);
       });
     }
 

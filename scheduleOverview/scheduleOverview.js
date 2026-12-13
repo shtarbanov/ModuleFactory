@@ -4,11 +4,13 @@
    by every row, the host's clock. A line marks now and moves as the host tells the time
    (showTime); once it reaches nowPosition across the plot, the axis moves on with it. What has
    gone by is shaded. A schedule that is not running is drawn muted, as it would run if started
-   now. Dragging the axis stretches it like a video editor's ruler: the time grabbed stays under
-   the pointer, dragging left shows more time; while it is held the axis does not move on (the
-   line at now does), catching up with now when let go; a double-click on it shows secondsShown
-   again. It only shows: the host edits and runs the schedules. Like every module it is a block:
-   it knows nothing of the page and takes everything as inputs, with no defaults.
+   now; one whose cycles are too short to tell apart (under 3 pixels) is drawn as one band, between
+   the highest and lowest states it reaches. Dragging the axis stretches it like a video editor's
+   ruler: the time grabbed stays under the pointer, dragging left shows more time; while it is
+   held the axis does not move on (the line at now does), catching up with now when let go; a
+   double-click on it shows secondsShown again. It only shows: the host edits and runs the
+   schedules. Like every module it is a block: it knows nothing of the page and takes everything
+   as inputs, with no defaults.
 
    options:
      id               the overview element's id
@@ -144,7 +146,10 @@ export const scheduleOverview = (() => {
       grabbed = null;
 
     const plotWidth = () => axis.clientWidth;
-    const X = t => ((t - viewStart) / span) * plotWidth();
+    // where time t is drawn, in the width read once for each drawing (read here, a width would
+    // make the browser lay the page out again after each change)
+    let drawnWidth = 0;
+    const X = t => ((t - viewStart) / span) * drawnWidth;
 
     /* The axis moves on with now once now reaches nowPosition, and comes back when now is before
        its start (the clock started again), never starting before 0. While the axis is held it
@@ -184,9 +189,8 @@ export const scheduleOverview = (() => {
       });
     }
 
-    function drawAxis(width) {
-      const height = axis.clientHeight,
-        spacing = tickSpacing((60 / width) * span);
+    function drawAxis(width, height) {
+      const spacing = tickSpacing((60 / width) * span);
       let out = `<line x1="0" y1="${height - 0.5}" x2="${width}" y2="${height - 0.5}" class="scheduleOverviewAxisLine"/>`;
       for (let t = Math.ceil(viewStart / spacing - 1e-9) * spacing; X(t) <= width; t += spacing) {
         const x = X(t);
@@ -202,9 +206,8 @@ export const scheduleOverview = (() => {
       axis.innerHTML = out;
     }
 
-    function drawRow(row, svg, width) {
-      const height = svg.clientHeight,
-        top = 8,
+    function drawRow(row, svg, width, height) {
+      const top = 8,
         bottom = height - 6,
         n = row.states.length,
         y = name => {
@@ -218,7 +221,11 @@ export const scheduleOverview = (() => {
         start = running ? row.start : now,
         from = viewStart,
         to = viewStart + span,
-        steps = stepsOnClock(row.schedule, start, from, to),
+        schedule = row.schedule,
+        period = schedule.steps.reduce((sum, step) => sum + step.seconds, 0),
+        // cycles narrower than 3 pixels are drawn as one band: their steps can't be told apart
+        dense = period > 0 && (period / span) * width < 3,
+        steps = stepsOnClock(dense ? { ...schedule, steps: [] } : schedule, start, from, to),
         clipX = x => clamp(x, -2, width + 2);
       let fills = '',
         delays = '',
@@ -236,6 +243,18 @@ export const scheduleOverview = (() => {
           fills += `<rect x="${a}" y="${Math.min(level, base)}" width="${Math.max(0, b - a)}" height="${Math.abs(base - level)}" style="fill:${fill}"/>`;
         wave += `${wave ? 'L' : 'M'}${a} ${base}V${level}H${b}V${base}`;
       }
+      if (dense) {
+        const firstCycle = start + schedule.delay,
+          lastEnd = schedule.repeatForever ? Infinity : firstCycle + schedule.cycles * period,
+          a = clipX(X(Math.max(firstCycle, from))),
+          b = clipX(X(Math.min(lastEnd, to))),
+          levels = [base, ...schedule.steps.map(step => y(step.state))],
+          high = Math.min(...levels),
+          low = Math.max(...levels),
+          fill = schedule.steps.map(step => color(step.state)).find(c => c);
+        if (b > a)
+          fills += `<rect x="${a}" y="${high}" width="${b - a}" height="${low - high}" class="scheduleOverviewDense"${fill ? ` style="fill:${fill}"` : ''}/>`;
+      }
       const nowX = X(now);
       svg.innerHTML =
         (nowX > 0
@@ -250,14 +269,18 @@ export const scheduleOverview = (() => {
           : '');
     }
 
+    /* Every size is read before anything is drawn: a size read after a change would make the
+       browser lay the page out again, for each row. */
     function draw() {
       const width = plotWidth();
       // nothing to draw while it is not shown (it has no width)
       if (!width) return;
-      drawAxis(width);
-      rows.forEach((row, i) =>
-        drawRow(row, rowsElement.children[i].querySelector('.scheduleOverviewPlot'), width)
-      );
+      drawnWidth = width;
+      const plots = [...rowsElement.querySelectorAll('.scheduleOverviewPlot')],
+        axisHeight = axis.clientHeight,
+        plotHeight = plots.length ? plots[0].clientHeight : 0;
+      drawAxis(width, axisHeight);
+      rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 
     rowsElement.addEventListener('click', event => {

@@ -120,6 +120,12 @@
   stroke-width: 2;
   stroke-dasharray: 3 3;
 }
+/* cycles too short to draw apart: one band, outlined as the wave */
+.scheduleOverviewDense {
+  fill: var(--scheduleOverview-muted-text);
+  stroke: var(--scheduleOverview-text);
+  stroke-width: 1;
+}
 .scheduleOverviewSteps.notRunning {
   opacity: 0.45;
 }

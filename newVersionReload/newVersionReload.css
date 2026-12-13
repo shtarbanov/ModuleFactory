@@ -1,0 +1,38 @@
+/* New version reload (newVersionReload.js): the notice that a newer version is online, near the
+   bottom of the page, centered, never wider than the screen, with its reload and put-off buttons.
+   Its colors, fonts and place are the host's, set by the script. */
+.newVersionReload {
+  position: fixed;
+  left: 50%;
+  bottom: var(--newVersionReload-bottom);
+  transform: translateX(-50%);
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--newVersionReload-line);
+  border-left: 4px solid var(--newVersionReload-accent);
+  border-radius: 8px;
+  background: var(--newVersionReload-surface);
+  color: var(--newVersionReload-text);
+  box-shadow: var(--newVersionReload-shadow);
+}
+.newVersionReload[hidden] {
+  display: none;
+}
+.newVersionReloadButton {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--newVersionReload-line);
+  background: var(--newVersionReload-button-background);
+  color: var(--newVersionReload-text);
+  cursor: pointer;
+}
+.newVersionReloadButton:hover {
+  border-color: var(--newVersionReload-button-hover);
+}

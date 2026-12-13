@@ -1,33 +1,47 @@
-/* New version reload: the one thing a host page uses. newVersionReload.create(options) reloads the
-   page when the server has a newer one than the browser kept (a host such as GitHub Pages lets a
-   browser keep a page for minutes, so a reload can still show the old one). Each of the page's
-   scripts and stylesheets carries a fingerprint in its address (in its import map's text, each
-   script's src and each stylesheet's href: the addresses fingerprintPattern matches); the page on
-   the server is newer when it has a fingerprinted address the page does not (so scripts and
-   stylesheets the page adds as it runs do not count). It asks the server for pageUrl past
-   the browser's cache as it is made and each time the page comes back into view, and reloads when
-   the server's is newer and canReload() says yes. It reloads once for each version on the server:
-   the host remembers the last one (reloadedFor, rememberReload), so a cache that keeps giving the
-   old page cannot make it reload again and again. A page with no fingerprints to compare, or one
-   the server does not give, is left as it is. Like every module it is a block: it knows nothing
-   of the page and takes everything as inputs, with no defaults.
+/* New version reload: the one thing a host page uses. newVersionReload.create(options) tells a
+   person when the server has a newer page than the one their browser kept (a host such as GitHub
+   Pages lets a browser keep a page for minutes, so a reload can still show the old one), with a
+   button to reload and one to put it off; it never reloads by itself. Each of the page's scripts
+   and stylesheets carries a fingerprint in its address (in its import map's text, each script's
+   src and each stylesheet's href: the addresses fingerprintPattern matches); the page on the
+   server is newer when it has a fingerprinted address the page does not (so scripts and
+   stylesheets the page adds as it runs do not count). It asks the server for pageUrl past the
+   browser's cache as it is made and each time the page comes back into view, and shows the notice
+   near the bottom of the page when the server's is newer. Put off, the notice goes until the page
+   next comes back into view. It offers each version on the server until the person reloads for
+   it: the host remembers that one (reloadedFor, rememberReload), so a cache that keeps giving the
+   old page cannot make it offer the same version again and again. A page with no fingerprints to
+   compare, or one the server does not give, is left as it is. Like every module it is a block: it
+   knows nothing of the page and takes everything as inputs, with no defaults.
 
    options:
      page                the page whose fingerprints are compared (document)
      pageUrl             the address of the same page on the server, to ask for
      fingerprintPattern  a global regular expression matching one fingerprinted address, for
                          example /[\w./-]+\?v=[0-9a-f]+/g
-     canReload()         true when the page may reload now (asked each time it would)
-     reloadedFor()       the version (the server page's fingerprinted addresses, one string) it last
-                         reloaded for, as the host remembered it, or '' or null
-     rememberReload(version)  called just before it reloads, for the host to keep the version
+     reloadedFor()       the version (the server page's fingerprinted addresses, one string) the
+                         person last reloaded for, as the host remembered it, or '' or null
+     rememberReload(version)  called when the reload button is pressed, just before reload()
      reload()            reloads the page (location.reload(), say)
+     id                  the notice element's id
+     parent              the element the notice is put in (it is placed with position: fixed)
+     bottom              pixels from the bottom of the window to the notice
+     text                the notice's text, for example 'A newer version is online.'
+     reloadLabel         the reload button's text, for example 'Reload'
+     laterLabel          the put-off button's text, for example 'Not now'
+     colors              surface, line, accent (the stripe on the left), text, buttonBackground,
+                         buttonHover (a hovered button's border); any CSS colors; shadow, a CSS
+                         box-shadow
+     font                the notice's CSS font, for example '13.5px/1.45 system-ui, sans-serif'
+     buttonFont          the buttons' CSS font
    returns:
-     check()             asks the server now and reloads as above; a promise of the newer version
-                         on the server ('' when there is none or it cannot tell)
+     element             the notice element
+     check()             asks the server now and, as above, shows the notice; a promise of the
+                         newer version on the server ('' when there is none or it cannot tell)
      newerVersion()      only asks: a promise of the newer version on the server, or ''
-     stop()              stops checking when the page comes back into view
-   Every input is required: a missing one is an error naming it. It has no stylesheet. */
+     stop()              hides the notice and stops checking when the page comes back into view
+   Every input is required: a missing one is an error naming it.
+   Its stylesheet is newVersionReload/newVersionReload.css. */
 export const newVersionReload = (() => {
   function checkInputs(options) {
     const needs = name => {
@@ -39,8 +53,22 @@ export const newVersionReload = (() => {
     if (typeof options.pageUrl !== 'string' || !options.pageUrl) needs('pageUrl, an address');
     if (!(options.fingerprintPattern instanceof RegExp && options.fingerprintPattern.global))
       needs('fingerprintPattern, a global regular expression');
-    for (const key of ['canReload', 'reloadedFor', 'rememberReload', 'reload'])
+    for (const key of ['reloadedFor', 'rememberReload', 'reload'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
+    for (const key of ['id', 'text', 'reloadLabel', 'laterLabel', 'font', 'buttonFont'])
+      if (typeof options[key] !== 'string') needs(key + ', a text');
+    if (!(options.parent instanceof Element)) needs('parent, an element');
+    if (!(options.bottom >= 0)) needs('bottom, in pixels');
+    for (const key of [
+      'surface',
+      'line',
+      'accent',
+      'text',
+      'buttonBackground',
+      'buttonHover',
+      'shadow'
+    ])
+      if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
   /* The fingerprinted addresses of a page's scripts and stylesheets, in order. */
@@ -55,9 +83,42 @@ export const newVersionReload = (() => {
       .join('\n')
       .match(pattern) || [];
 
+  function makeNotice(options) {
+    const element = document.createElement('div');
+    element.id = options.id;
+    element.className = 'newVersionReload';
+    element.setAttribute('role', 'status');
+    element.hidden = true;
+    const text = document.createElement('span'),
+      button = (className, label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'newVersionReloadButton ' + className;
+        b.textContent = label;
+        b.style.font = options.buttonFont;
+        return b;
+      },
+      reloadButton = button('newVersionReloadNow', options.reloadLabel),
+      laterButton = button('newVersionReloadLater', options.laterLabel);
+    text.textContent = options.text;
+    element.append(text, reloadButton, laterButton);
+    for (const [name, value] of Object.entries({
+      ...options.colors,
+      bottom: options.bottom + 'px'
+    }))
+      element.style.setProperty(
+        '--newVersionReload-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
+        value
+      );
+    element.style.font = options.font;
+    options.parent.append(element);
+    return { element, reloadButton, laterButton };
+  }
+
   function create(options) {
     checkInputs(options);
     const { page, pageUrl, fingerprintPattern } = options;
+    const { element, reloadButton, laterButton } = makeNotice(options);
 
     async function newerVersion() {
       const here = new Set(fingerprintsOf(page, fingerprintPattern));
@@ -75,14 +136,23 @@ export const newVersionReload = (() => {
       }
     }
 
+    // the version the notice offers
+    let offered = '';
     async function check() {
       const version = await newerVersion();
-      if (!version || version === options.reloadedFor() || !options.canReload()) return version;
-      options.rememberReload(version);
-      options.reload();
+      if (version && version !== options.reloadedFor()) {
+        offered = version;
+        element.hidden = false;
+      }
       return version;
     }
 
+    reloadButton.addEventListener('click', () => {
+      element.hidden = true;
+      options.rememberReload(offered);
+      options.reload();
+    });
+    laterButton.addEventListener('click', () => (element.hidden = true));
     const onVisibility = () => {
       if (page.visibilityState === 'visible') check();
     };
@@ -90,9 +160,13 @@ export const newVersionReload = (() => {
     check();
 
     return {
+      element,
       check,
       newerVersion,
-      stop: () => page.removeEventListener('visibilitychange', onVisibility)
+      stop() {
+        element.hidden = true;
+        page.removeEventListener('visibilitychange', onVisibility);
+      }
     };
   }
 

@@ -36,9 +36,10 @@
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
                    (focus outlines), shadow (a CSS box-shadow); any CSS colors
      titleFont     the title's CSS font, for example "600 14px system-ui, sans-serif"
-     onResize({ width, bodyHeight })  each time its size changes (on opening too): the host sizes
-                   what is in the body to bodyHeight (with bodyHeight 'content' the window sizes
-                   its body itself)
+     onResize({ width, bodyHeight, fitsContent })  each time its size changes (on opening too):
+                   the host sizes what is in the body to bodyHeight; fitsContent is true while the
+                   body is as tall as what is in it (size.bodyHeight 'content', until resized),
+                   when the window sizes its body itself
      onClose()     after it closes
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
@@ -282,7 +283,7 @@ export const windowBeside = (() => {
         };
         setBodyHeight(size.bodyHeight);
       }
-      options.onResize({ ...size });
+      options.onResize({ ...size, fitsContent: isFittingContent() });
       place();
     }
     /* Opens beside the element that buttonNow() returns (asked again each time it is placed:

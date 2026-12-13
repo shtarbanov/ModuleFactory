@@ -1,13 +1,14 @@
 /* Window beside a button: the one thing a host page uses. windowBeside.create(options) makes a
    window that opens beside a button (to its right, or to its left when there is no room there;
-   below it when there is room on neither side, as on a phone) or below it (going right from the button, or left when there is no room), with an arrow aiming
-   at the button, a title bar of the host's buttons, a body the host fills,
-   and areas on its far side (away from the arrow), its bottom and the corner between them that
-   resize it. A press outside it or Escape closes it; each time it opens, it has its original size
-   again. The host can detach it (detach(), say from a title bar button): it then loses its arrow,
-   stays where it is however its button moves, or with no button at all, is moved by dragging its
-   title bar, is resized from any edge or corner, and stays open on a press outside it and on
-   Escape, until it is closed or attached again; it opens attached. Like every module it is a block: it knows nothing of the page and takes everything as
+   below it when there is room on neither side, as on a phone) or below it (going right from the
+   button, or left when there is no room), with an arrow aiming at the button, a title bar of the
+   host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
+   bottom and the corner between them that resize it. A press outside it or Escape closes it; each
+   time it opens, it has its original size again. The host can detach it (detach(), say from a
+   title bar button): it then loses its arrow, stays where it is however its button moves, or with
+   no button at all, is moved by dragging its title bar, is resized from any edge or corner, and
+   stays open on a press outside it and on Escape, until it is closed or attached again; it opens
+   attached. Like every module it is a block: it knows nothing of the page and takes everything as
    inputs, with no defaults. A page can have any number of them.
 
    options:
@@ -166,7 +167,8 @@ export const windowBeside = (() => {
 
     /* Beside the button (or below it), kept on the screen, with its arrow (--windowBeside-arrow-y,
        or -x below a button) aiming at the button's middle. A window on the left stays there while
-       it fits, so resizing it does not make it jump. Closes when there is no button to be beside. */
+       it fits, so resizing it does not make it jump. Closes when there is no button to be
+       beside. */
     function place() {
       if (!isOpen()) return;
       if (detached) return keepOnScreen();
@@ -327,19 +329,22 @@ export const windowBeside = (() => {
        the bottom and the corner. A detached window has no arrow: every edge and corner follows the
        pointer, the opposite ones staying put. While dragging, the window stays on the screen and
        on its side. */
+    // how far each edge can go out, staying on the screen
     function room() {
-      const box = element.getBoundingClientRect(),
-        flipped = element.classList.contains('flip');
+      const box = element.getBoundingClientRect();
       return {
-        farSide: flipped ? -1 : 1,
-        width: flipped ? box.left - EDGE : innerWidth - EDGE - box.right,
-        height: innerHeight - EDGE - box.bottom
+        left: box.left - EDGE,
+        right: innerWidth - EDGE - box.right,
+        top: box.top - EDGE,
+        bottom: innerHeight - EDGE - box.bottom
       };
     }
+    // the side away from the button: 1 the right, -1 the left (on the button's left, class flip)
+    const farSide = () => (element.classList.contains('flip') ? -1 : 1);
     // which way a handle moves the window's edges: x -1 its left, 1 its right; y -1 its top, 1 its
     // bottom
     function edgesMovedBy(name) {
-      const far = room().farSide;
+      const far = farSide();
       return {
         side: { x: far, y: 0 },
         bottom: { x: 0, y: 1 },
@@ -357,8 +362,7 @@ export const windowBeside = (() => {
         if (event.button !== 0) return;
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
-        const edges = edgesMovedBy(handle.dataset.resize),
-          box = element.getBoundingClientRect();
+        const edges = edgesMovedBy(handle.dataset.resize);
         resizing = {
           handle,
           edges,
@@ -367,13 +371,7 @@ export const windowBeside = (() => {
           left: element.offsetLeft,
           top: element.offsetTop,
           size: sizeNow(),
-          // how far each edge can go out, staying on the screen
-          room: {
-            left: box.left - EDGE,
-            right: innerWidth - EDGE - box.right,
-            top: box.top - EDGE,
-            bottom: innerHeight - EDGE - box.bottom
-          },
+          room: room(),
           // only wider or narrower: a body that fits its content goes on fitting it
           keepsContentHeight: edges.y === 0 && isFittingContent()
         };
@@ -412,11 +410,12 @@ export const windowBeside = (() => {
       if (!step) return;
       event.preventDefault();
       const r = room(),
+        far = farSide(),
         keepsContentHeight = step[1] === 0 && isFittingContent(),
         now = sizeNow();
       resize(
-        now.width + Math.min(r.width, step[0] * r.farSide),
-        keepsContentHeight ? 'content' : now.bodyHeight + Math.min(r.height, step[1])
+        now.width + Math.min(far < 0 ? r.left : r.right, step[0] * far),
+        keepsContentHeight ? 'content' : now.bodyHeight + Math.min(r.bottom, step[1])
       );
     });
 

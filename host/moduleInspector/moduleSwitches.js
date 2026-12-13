@@ -53,6 +53,7 @@ export const moduleSwitches = (() => {
     { name: 'fieldForm' },
     { name: 'flowRepresentation' },
     { name: 'scheduleViewer' },
+    { name: 'newVersionReload' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -158,6 +159,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForScheduleViewer.js',
       modules: ['scheduleViewer'],
       elements: ['scheduleViewerSample']
+    },
+    {
+      script: 'host/_sampleOptionsForNewVersionReload.js',
+      modules: ['newVersionReload'],
+      elements: ['newVersionReloadSample']
     },
     {
       script: 'host/_sampleOptionsForInlineTextEdit.js',

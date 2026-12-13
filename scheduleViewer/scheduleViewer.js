@@ -1,13 +1,15 @@
 /* Schedule viewer: the one thing a host page uses. scheduleViewer.create(options) makes a
    timeline like a video editor's: one track per thing that runs on a schedule, its label in the
-   track's header, its schedule drawn as a step wave, under a ruler of the host's clock (in
-   timecode) shared by every track. A playhead marks now, with its handle on the ruler, and moves
+   track's header, under a ruler of the host's clock (in timecode) shared by every track. Each
+   step in a state other than the rest state is a box from the track's base line up to its top
+   in its state's color, labeled with the state's title and its length when they fit; the rest
+   state leaves only the base line, and a delay is a dashed one. A playhead marks now, with its handle on the ruler, and moves
    as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
    moves on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
    drawn muted, as it would run if started now; a track with no schedule shows nothing to come;
-   one whose cycles are too short to tell apart (under 3 pixels) is drawn as one band, between
-   the highest and lowest states it reaches, as are past states that lasted under 3 pixels.
+   cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
+   lasted under 3 pixels.
    Dragging the axis stretches it like a video editor's
    ruler: the time grabbed stays under the pointer, dragging left shows more time; while it is
    held the axis does not move on (the line at now does), catching up with now when let go; a
@@ -37,8 +39,8 @@
      element          the viewer element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
                       { key, label, labelHint, states, schedule, start, past }: states the
-                      schedule's states top to bottom, { name, color } (color null for the
-                      rest state, drawn on the base line); schedule { delay, steps: [{ state,
+                      schedule's states, { name, title, color } (color null for the rest
+                      state, which leaves only the base line); schedule { delay, steps: [{ state,
                       seconds }], cycles, repeatForever }, or null for none (nothing is drawn
                       after now); start when it started
                       on the clock, or null when it is not running (drawn muted, from now); past
@@ -78,6 +80,7 @@ export const scheduleViewer = (() => {
     if (typeof options.onRowPress !== 'function') needs('onRowPress, a function');
   }
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+  const formatSeconds = v => String(Math.round(v * 100) / 100);
   const escapeText = text =>
     String(text).replace(
       /[&<>"]/g,
@@ -217,19 +220,29 @@ export const scheduleViewer = (() => {
       axis.innerHTML = out;
     }
 
+    /* A step from x a to b: a box from the base line up to the track's top in its state's
+       color, labeled with the state's title and its length (seconds) when they fit, else the
+       title alone, else nothing. */
+    function clipMarkup(a, b, top, height, fill, title, seconds) {
+      const width = b - a,
+        full = seconds === null ? title : `${title} · ${formatSeconds(seconds)} s`,
+        fits = text => text.length * 6.2 + 10 <= width,
+        text = fits(full) ? full : fits(title) ? title : '';
+      return (
+        `<rect x="${a}" y="${top}" width="${Math.max(0, width)}" height="${height}" class="scheduleViewerClip" style="--clip:${fill}"/>` +
+        (text
+          ? `<text x="${a + 5}" y="${top + height / 2}" class="scheduleViewerClipText">${escapeText(text)}</text>`
+          : '')
+      );
+    }
+
     function drawRow(row, svg, width, height) {
-      const top = 8,
-        bottom = height - 6,
-        n = row.states.length,
-        rest = row.states.find(state => state.color === null),
-        restIndex = rest ? row.states.indexOf(rest) : n - 1,
-        // a state the row does not list (none should be) is drawn on the base line
-        y = name => {
-          const i = row.states.findIndex(state => state.name === name);
-          return n > 1 ? top + ((i < 0 ? restIndex : i) * (bottom - top)) / (n - 1) : bottom;
-        },
-        base = y(rest ? rest.name : ''),
-        color = name => (row.states.find(state => state.name === name) || {}).color || null,
+      const top = 6,
+        base = height - 6,
+        laneHeight = base - top,
+        state = name => row.states.find(s => s.name === name) || null,
+        color = name => (state(name) || {}).color || null,
+        title = name => (state(name) || { title: name }).title,
         running = row.start !== null,
         start = running ? row.start : now,
         // the schedule is drawn from now on, the past from the record
@@ -242,54 +255,52 @@ export const scheduleViewer = (() => {
         dense = period > 0 && (period / span) * width < 3,
         steps = stepsOnClock(dense ? { ...schedule, steps: [] } : schedule, start, from, to),
         clipX = x => clamp(x, -2, width + 2);
-      let fills = '',
-        delays = '',
-        wave = '';
+      let clips = '';
       for (const step of steps) {
         const a = clipX(X(Math.max(step.begin, from))),
           b = clipX(X(step.end));
         if (step.state === null) {
-          delays += `<line x1="${a}" y1="${base}" x2="${b}" y2="${base}" class="scheduleViewerDelay"/>`;
+          clips += `<line x1="${a}" y1="${base}" x2="${b}" y2="${base}" class="scheduleViewerDelay"/>`;
           continue;
         }
-        const level = y(step.state),
-          fill = color(step.state);
+        const fill = color(step.state);
         if (fill)
-          fills += `<rect x="${a}" y="${Math.min(level, base)}" width="${Math.max(0, b - a)}" height="${Math.abs(base - level)}" style="fill:${fill}"/>`;
-        wave += `${wave ? 'L' : 'M'}${a} ${base}V${level}H${b}V${base}`;
+          clips += clipMarkup(
+            a + 0.5,
+            b - 0.5,
+            top,
+            laneHeight,
+            fill,
+            title(step.state),
+            step.end - step.begin
+          );
       }
       if (dense) {
         const firstCycle = start + schedule.delay,
           lastEnd = schedule.repeatForever ? Infinity : firstCycle + schedule.cycles * period,
           a = clipX(X(Math.max(firstCycle, from))),
           b = clipX(X(Math.min(lastEnd, to))),
-          levels = [base, ...schedule.steps.map(step => y(step.state))],
-          high = Math.min(...levels),
-          low = Math.max(...levels),
           fill = schedule.steps.map(step => color(step.state)).find(c => c);
-        if (b > a)
-          fills += `<rect x="${a}" y="${high}" width="${b - a}" height="${low - high}" class="scheduleViewerDense"${fill ? ` style="fill:${fill}"` : ''}/>`;
+        if (b > a && fill)
+          clips += `<rect x="${a}" y="${top}" width="${b - a}" height="${laneHeight}" class="scheduleViewerClip scheduleViewerDense" style="--clip:${fill}"/>`;
       }
       const nowX = X(now),
-        past = pastMarkup(row.past, y, base, color, clipX);
+        past = pastMarkup(row.past, top, laneHeight, color, title, clipX);
       svg.innerHTML =
         (nowX > 0
           ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
           : '') +
         `<line x1="0" y1="${base}" x2="${width}" y2="${base}" class="scheduleViewerBase"/>` +
-        past +
-        `<g class="scheduleViewerSteps${running ? '' : ' notRunning'}">${fills}${delays}` +
-        (wave ? `<path d="${wave}" class="scheduleViewerWave"/>` : '') +
-        '</g>' +
+        `<g class="scheduleViewerClips">${past}</g>` +
+        `<g class="scheduleViewerClips${running ? '' : ' notRunning'}">${clips}</g>` +
         (nowX >= 0 && nowX <= width
           ? `<line x1="${nowX}" y1="0" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>`
           : '');
     }
 
-    /* What really happened, in view: each state from its time to the next one's (or now), as the
-       schedule's steps are drawn; states lasting under 3 pixels together are one band between the
-       highest and lowest they reach. y, color and clipX as in drawRow. */
-    function pastMarkup(past, y, base, color, clipX) {
+    /* What really happened, in view: each state from its time to the next one's (or now) as a
+       clip; states lasting under 3 pixels together are one band. As in drawRow. */
+    function pastMarkup(past, top, laneHeight, color, title, clipX) {
       const end = Math.min(now, viewStart + span);
       // the first state still lasting at the plot's left edge
       let lo = 0,
@@ -299,12 +310,11 @@ export const scheduleViewer = (() => {
         if (past[mid].time <= viewStart) lo = mid;
         else hi = mid - 1;
       }
-      let fills = '',
-        wave = '',
+      let clips = '',
         band = null;
       const endBand = () => {
-        if (band && band.b > band.a)
-          fills += `<rect x="${band.a}" y="${band.high}" width="${band.b - band.a}" height="${band.low - band.high}" class="scheduleViewerDense"${band.fill ? ` style="fill:${band.fill}"` : ''}/>`;
+        if (band && band.b > band.a && band.fill)
+          clips += `<rect x="${band.a}" y="${top}" width="${band.b - band.a}" height="${laneHeight}" class="scheduleViewerClip scheduleViewerDense" style="--clip:${band.fill}"/>`;
         band = null;
       };
       for (let i = lo; i < past.length && past[i].time < end; i++) {
@@ -314,27 +324,28 @@ export const scheduleViewer = (() => {
         const a = clipX(X(begin)),
           b = clipX(X(stop)),
           state = past[i].state,
-          level = y(state),
           fill = color(state);
         if (b - a < 3) {
-          if (!band) band = { a, b, high: base, low: base, fill: null };
+          if (!band) band = { a, b, fill: null };
           band.b = b;
-          band.high = Math.min(band.high, level);
-          band.low = Math.max(band.low, level);
           band.fill = band.fill || fill;
           continue;
         }
         endBand();
+        // a state still lasting at now has no length yet: its title alone
         if (fill)
-          fills += `<rect x="${a}" y="${Math.min(level, base)}" width="${b - a}" height="${Math.abs(base - level)}" style="fill:${fill}"/>`;
-        wave += `${wave ? 'L' : 'M'}${a} ${base}V${level}H${b}V${base}`;
+          clips += clipMarkup(
+            a + 0.5,
+            b - 0.5,
+            top,
+            laneHeight,
+            fill,
+            title(state),
+            i + 1 < past.length ? past[i + 1].time - past[i].time : null
+          );
       }
       endBand();
-      return (
-        `<g class="scheduleViewerSteps">${fills}` +
-        (wave ? `<path d="${wave}" class="scheduleViewerWave"/>` : '') +
-        '</g>'
-      );
+      return clips;
     }
 
     /* Every size is read before anything is drawn: a size read after a change would make the
@@ -346,7 +357,9 @@ export const scheduleViewer = (() => {
       drawnWidth = width;
       const plots = [...rowsElement.querySelectorAll('.scheduleViewerPlot')],
         axisHeight = axis.clientHeight,
-        plotHeight = plots.length ? plots[0].clientHeight : 0;
+        // a track's height from its row, whose height is fixed: a plot's own can briefly be an
+        // SVG's default (150) while a host fits its window to the content
+        plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
       drawAxis(width, axisHeight);
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }

@@ -19,8 +19,9 @@
      pageUrl             the address of the same page on the server, to ask for
      fingerprintPattern  a global regular expression matching one fingerprinted address, for
                          example /[\w./-]+\?v=[0-9a-f]+/g
-     reloadedFor()       the version (the server page's fingerprinted addresses, one string) the
-                         person last reloaded for, as the host remembered it, or '' or null
+     reloadedFor()       the version (8 hex digits made from the server page's fingerprinted
+                         addresses, which tell its versions apart) the person last reloaded
+                         for, as the host remembered it, or '' or null
      rememberReloadedFor(version)  called when the reload button is pressed, just before reload()
      reload()            reloads the page (location.reload(), say)
      id                  the notice element's id
@@ -70,6 +71,13 @@ export const newVersionNotice = (() => {
     ])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
+
+  /* A version: 8 hex digits made from a page's fingerprinted addresses (FNV-1a), short to keep. */
+  const versionOf = addresses => {
+    let hash = 0x811c9dc5;
+    for (const c of addresses.join(' ')) hash = Math.imul(hash ^ c.charCodeAt(0), 0x01000193);
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  };
 
   /* The fingerprinted addresses of a page's scripts and stylesheets, in order. */
   const fingerprintsOf = (page, pattern) =>
@@ -130,7 +138,7 @@ export const newVersionNotice = (() => {
           new DOMParser().parseFromString(await response.text(), 'text/html'),
           fingerprintPattern
         );
-        return there.some(address => !here.has(address)) ? there.join(' ') : '';
+        return there.some(address => !here.has(address)) ? versionOf(there) : '';
       } catch {
         return '';
       }

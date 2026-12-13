@@ -1,4 +1,4 @@
-/* New version reload: the one thing a host page uses. newVersionReload.create(options) tells a
+/* New version notice: the one thing a host page uses. newVersionNotice.create(options) tells a
    person when the server has a newer page than the one their browser kept (a host such as GitHub
    Pages lets a browser keep a page for minutes, so a reload can still show the old one), with a
    button to reload and one to put it off; it never reloads by itself. Each of the page's scripts
@@ -9,10 +9,10 @@
    browser's cache as it is made and each time the page comes back into view, and shows the notice
    near the bottom of the page when the server's is newer. Put off, the notice goes until the page
    next comes back into view. It offers each version on the server until the person reloads for
-   it: the host remembers that one (reloadedFor, rememberReload), so a cache that keeps giving the
-   old page cannot make it offer the same version again and again. A page with no fingerprints to
-   compare, or one the server does not give, is left as it is. Like every module it is a block: it
-   knows nothing of the page and takes everything as inputs, with no defaults.
+   it: the host remembers that one (reloadedFor, rememberReloadedFor), so a cache that keeps
+   giving the old page cannot make it offer the same version again and again. A page with no
+   fingerprints to compare, or one the server does not give, is left as it is. Like every module
+   it is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
 
    options:
      page                the page whose fingerprints are compared (document)
@@ -21,7 +21,7 @@
                          example /[\w./-]+\?v=[0-9a-f]+/g
      reloadedFor()       the version (the server page's fingerprinted addresses, one string) the
                          person last reloaded for, as the host remembered it, or '' or null
-     rememberReload(version)  called when the reload button is pressed, just before reload()
+     rememberReloadedFor(version)  called when the reload button is pressed, just before reload()
      reload()            reloads the page (location.reload(), say)
      id                  the notice element's id
      parent              the element the notice is put in (it is placed with position: fixed)
@@ -41,11 +41,11 @@
      newerVersion()      only asks: a promise of the newer version on the server, or ''
      stop()              hides the notice and stops checking when the page comes back into view
    Every input is required: a missing one is an error naming it.
-   Its stylesheet is newVersionReload/newVersionReload.css. */
-export const newVersionReload = (() => {
+   Its stylesheet is newVersionNotice/newVersionNotice.css. */
+export const newVersionNotice = (() => {
   function checkInputs(options) {
     const needs = name => {
-      throw new Error('A new version reload needs ' + name);
+      throw new Error('A new version notice needs ' + name);
     };
     if (!options || typeof options !== 'object') needs('its options');
     if (!(options.page && typeof options.page.querySelectorAll === 'function'))
@@ -53,7 +53,7 @@ export const newVersionReload = (() => {
     if (typeof options.pageUrl !== 'string' || !options.pageUrl) needs('pageUrl, an address');
     if (!(options.fingerprintPattern instanceof RegExp && options.fingerprintPattern.global))
       needs('fingerprintPattern, a global regular expression');
-    for (const key of ['reloadedFor', 'rememberReload', 'reload'])
+    for (const key of ['reloadedFor', 'rememberReloadedFor', 'reload'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
     for (const key of ['id', 'text', 'reloadLabel', 'laterLabel', 'font', 'buttonFont'])
       if (typeof options[key] !== 'string') needs(key + ', a text');
@@ -86,20 +86,20 @@ export const newVersionReload = (() => {
   function makeNotice(options) {
     const element = document.createElement('div');
     element.id = options.id;
-    element.className = 'newVersionReload';
+    element.className = 'newVersionNotice';
     element.setAttribute('role', 'status');
     element.hidden = true;
     const text = document.createElement('span'),
       button = (className, label) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'newVersionReloadButton ' + className;
+        b.className = 'newVersionNoticeButton ' + className;
         b.textContent = label;
         b.style.font = options.buttonFont;
         return b;
       },
-      reloadButton = button('newVersionReloadNow', options.reloadLabel),
-      laterButton = button('newVersionReloadLater', options.laterLabel);
+      reloadButton = button('newVersionNoticeNow', options.reloadLabel),
+      laterButton = button('newVersionNoticeLater', options.laterLabel);
     text.textContent = options.text;
     element.append(text, reloadButton, laterButton);
     for (const [name, value] of Object.entries({
@@ -107,7 +107,7 @@ export const newVersionReload = (() => {
       bottom: options.bottom + 'px'
     }))
       element.style.setProperty(
-        '--newVersionReload-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
+        '--newVersionNotice-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
         value
       );
     element.style.font = options.font;
@@ -149,7 +149,7 @@ export const newVersionReload = (() => {
 
     reloadButton.addEventListener('click', () => {
       element.hidden = true;
-      options.rememberReload(offered);
+      options.rememberReloadedFor(offered);
       options.reload();
     });
     laterButton.addEventListener('click', () => (element.hidden = true));

@@ -34,7 +34,7 @@ import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js'
 import { fieldForm } from '../../fieldForm/fieldForm.js';
 import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.js';
 import { scheduleViewer } from '../../scheduleViewer/scheduleViewer.js';
-import { newVersionReload } from '../../newVersionReload/newVersionReload.js';
+import { newVersionNotice } from '../../newVersionNotice/newVersionNotice.js';
 import { demoPlayer } from '../../demoPlayer/demoPlayer.js';
 // each module watched, by its name (a new module goes here, and in moduleSwitches.js)
 export const MODULE_OBJECTS = {
@@ -59,7 +59,7 @@ export const MODULE_OBJECTS = {
   fieldForm,
   flowRepresentation,
   scheduleViewer,
-  newVersionReload,
+  newVersionNotice,
   demoPlayer
 };
 export const moduleRecorder = (() => {

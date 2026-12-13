@@ -1,17 +1,17 @@
-/* A sample new version reload (newVersionReload/): when the server has a newer page (as this one
+/* A sample new version notice (newVersionNotice/): when the server has a newer page (as this one
    opens and when its tab comes back into view), a notice at the bottom says so and asks to reload;
    it never reloads by itself. Check now asks the server again and says what it found. */
-import { newVersionReload } from '../newVersionReload/newVersionReload.js';
+import { newVersionNotice } from '../newVersionNotice/newVersionNotice.js';
 import { $ } from './pageHelpers.js';
 const REMEMBERED = 'moduleFactory.reloadedForVersion';
-export const sampleNewVersionReload = newVersionReload.create({
+export const sampleNewVersionNotice = newVersionNotice.create({
   page: document,
   pageUrl: location.pathname,
   fingerprintPattern: /[\w./-]+\?v=[0-9a-f]+/g,
   reloadedFor: () => localStorage.getItem(REMEMBERED),
-  rememberReload: version => localStorage.setItem(REMEMBERED, version),
+  rememberReloadedFor: version => localStorage.setItem(REMEMBERED, version),
   reload: () => location.reload(),
-  id: 'sampleNewVersionReload',
+  id: 'sampleNewVersionNotice',
   parent: document.body,
   bottom: 20,
   text: 'A newer version of this page is online.',
@@ -30,8 +30,8 @@ export const sampleNewVersionReload = newVersionReload.create({
   buttonFont: '500 14px system-ui, sans-serif'
 });
 $('checkNewVersion').addEventListener('click', async () => {
-  $('newVersionReloadOutput').textContent = 'Asking the server…';
-  $('newVersionReloadOutput').textContent = (await sampleNewVersionReload.check())
+  $('newVersionNoticeOutput').textContent = 'Asking the server…';
+  $('newVersionNoticeOutput').textContent = (await sampleNewVersionNotice.check())
     ? 'The server has a newer page: the notice at the bottom asks to reload.'
     : 'This page is the newest (or the server cannot tell).';
 });

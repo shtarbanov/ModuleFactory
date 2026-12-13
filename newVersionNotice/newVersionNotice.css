@@ -1,0 +1,38 @@
+/* New version notice (newVersionNotice.js): the notice that a newer version is online, near the
+   bottom of the page, centered, never wider than the screen, with its reload and put-off buttons.
+   Its colors, fonts and place are the host's, set by the script. */
+.newVersionNotice {
+  position: fixed;
+  left: 50%;
+  bottom: var(--newVersionNotice-bottom);
+  transform: translateX(-50%);
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--newVersionNotice-line);
+  border-left: 4px solid var(--newVersionNotice-accent);
+  border-radius: 8px;
+  background: var(--newVersionNotice-surface);
+  color: var(--newVersionNotice-text);
+  box-shadow: var(--newVersionNotice-shadow);
+}
+.newVersionNotice[hidden] {
+  display: none;
+}
+.newVersionNoticeButton {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--newVersionNotice-line);
+  background: var(--newVersionNotice-button-background);
+  color: var(--newVersionNotice-text);
+  cursor: pointer;
+}
+.newVersionNoticeButton:hover {
+  border-color: var(--newVersionNotice-button-hover);
+}

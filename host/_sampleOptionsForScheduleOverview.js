@@ -1,7 +1,8 @@
 /* A sample schedule overview (scheduleOverview/): the four sample component types (a pump, a
    reversible pump, a valve and a syringe), each with its starting steps, on one clock that Play
    runs and Pause stops. A press on a row's label starts its schedule now, or stops it; the line
-   under the overview says what happened. */
+   under the overview says what happened. Each row's past is what its state really was, recorded
+   as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. */
 import { scheduleOverview } from '../scheduleOverview/scheduleOverview.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
 import { $ } from './pageHelpers.js';
@@ -15,7 +16,9 @@ const sampleRows = Object.entries(COMPONENT_TYPES).map(([key, type], i) => ({
     cycles: 3,
     repeatForever: key === 'pump'
   },
-  start: i < 2 ? 0 : null
+  start: i < 2 ? 0 : null,
+  // what its state really was: [{ time, state }], a state each time it changed
+  past: []
 }));
 let clock = 0,
   playing = null;
@@ -33,9 +36,18 @@ function stateNow(row) {
   }
   return null;
 }
+// its state now, recorded in its past when it changed (one at the same time replaced)
+function recordState(row, state) {
+  const last = row.past[row.past.length - 1];
+  if (last && last.state === state) return;
+  if (last && last.time === clock) row.past.pop();
+  if (row.past.length && row.past[row.past.length - 1].state === state) return;
+  row.past.push({ time: clock, state });
+}
 const rowsNow = () =>
   sampleRows.map(row => {
     const state = stateNow(row) || row.type.states.find(x => x.color === null).name;
+    recordState(row, state);
     return {
       key: row.key,
       label: row.type.label,
@@ -47,7 +59,8 @@ const rowsNow = () =>
       stateText: row.type.states.find(x => x.name === state).title,
       states: row.type.states,
       schedule: row.schedule,
-      start: row.start
+      start: row.start,
+      past: row.past
     };
   });
 export const sampleScheduleOverview = scheduleOverview.create({
@@ -99,6 +112,9 @@ $('pauseSampleClock').addEventListener('click', () => {
 });
 $('resetSampleClock').addEventListener('click', () => {
   clock = 0;
-  for (const [i, row] of sampleRows.entries()) row.start = i < 2 ? 0 : null;
+  for (const [i, row] of sampleRows.entries()) {
+    row.start = i < 2 ? 0 : null;
+    row.past = [];
+  }
   sampleScheduleOverview.show(rowsNow(), clock);
 });

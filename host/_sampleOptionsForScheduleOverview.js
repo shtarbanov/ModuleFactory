@@ -2,7 +2,8 @@
    reversible pump, a valve and a syringe), each with its starting steps, on one clock that Play
    runs and Pause stops. A press on a row's label starts its schedule now, or stops it; the line
    under the overview says what happened. Each row's past is what its state really was, recorded
-   as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. */
+   as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. The
+   syringe has no schedule until its label is first pressed, so nothing is to come in its row. */
 import { scheduleOverview } from '../scheduleOverview/scheduleOverview.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
 import { $ } from './pageHelpers.js';
@@ -17,6 +18,8 @@ const sampleRows = Object.entries(COMPONENT_TYPES).map(([key, type], i) => ({
     repeatForever: key === 'pump'
   },
   start: i < 2 ? 0 : null,
+  // whether it has been given its schedule (the syringe not until it is first started)
+  given: key !== 'syringe',
   // what its state really was: [{ time, state }], a state each time it changed
   past: []
 }));
@@ -58,7 +61,7 @@ const rowsNow = () =>
           : { text: 'On schedule', active: true },
       stateText: row.type.states.find(x => x.name === state).title,
       states: row.type.states,
-      schedule: row.schedule,
+      schedule: row.given ? row.schedule : null,
       start: row.start,
       past: row.past
     };
@@ -88,6 +91,7 @@ export const sampleScheduleOverview = scheduleOverview.create({
   onRowPress(key) {
     const row = sampleRows.find(x => x.key === key);
     row.start = row.start === null ? clock : null;
+    row.given = true;
     $('scheduleOverviewOutput').textContent =
       row.type.label +
       (row.start === null ? ': stopped' : ': started at ' + clock.toFixed(1) + ' s');
@@ -114,6 +118,7 @@ $('resetSampleClock').addEventListener('click', () => {
   clock = 0;
   for (const [i, row] of sampleRows.entries()) {
     row.start = i < 2 ? 0 : null;
+    row.given = row.key !== 'syringe';
     row.past = [];
   }
   sampleScheduleOverview.show(rowsNow(), clock);

@@ -5,7 +5,7 @@
    (showTime); once it reaches nowPosition across the plot, the axis moves on with it. What has
    gone by is shaded and drawn from what really happened (each row's past, from the host), what
    is to come from the schedule. A schedule that is not running is drawn muted, as it would run if
-   started now; one whose cycles are too short to tell apart (under 3 pixels) is drawn as one band, between
+   started now; a row with no schedule shows nothing to come; one whose cycles are too short to tell apart (under 3 pixels) is drawn as one band, between
    the highest and lowest states it reaches, as are past states that lasted under 3 pixels.
    Dragging the axis stretches it like a video editor's
    ruler: the time grabbed stays under the pointer, dragging left shows more time; while it is
@@ -38,7 +38,8 @@
                       { key, label, labelHint, tag: { text, active }, stateText, states, schedule,
                       start, past }: states the schedule's states top to bottom, { name, color }
                       (color null for the rest state, drawn on the base line); schedule { delay,
-                      steps: [{ state, seconds }], cycles, repeatForever }; start when it started
+                      steps: [{ state, seconds }], cycles, repeatForever }, or null for none
+                      (nothing is drawn after now); start when it started
                       on the clock, or null when it is not running (drawn muted, from now); past
                       what really happened, [{ time, state }] in time order, each state lasting
                       from its time until the next one's or now (nothing is drawn before the
@@ -229,7 +230,8 @@ export const scheduleOverview = (() => {
         // the schedule is drawn from now on, the past from the record
         from = Math.max(viewStart, now),
         to = viewStart + span,
-        schedule = row.schedule,
+        // no schedule: nothing to come
+        schedule = row.schedule || { delay: 0, steps: [], cycles: 0, repeatForever: false },
         period = schedule.steps.reduce((sum, step) => sum + step.seconds, 0),
         // cycles narrower than 3 pixels are drawn as one band: their steps can't be told apart
         dense = period > 0 && (period / span) * width < 3,

@@ -47,9 +47,9 @@
                       nowPosition); a time before the axis's start brings the axis back to it
      secondsShown()   the seconds the plot spans now
      redraw()         draws it again
-     fitRows(count)   makes it as tall as its axis and its rows, up to count rows, past which its
-                      rows scroll (for a parent as tall as what is in it); fitRows(null): as tall
-                      as its parent, as it is at first
+     fitRows(fits)    true: as tall as its axis and all its rows, up to its parent's max-height,
+                      past which its rows scroll (for a parent as tall as what is in it); false:
+                      as tall as its parent, as it is at first
    Every input is required: a missing one is an error naming it.
    Its stylesheet is scheduleOverview/scheduleOverview.css. */
 export const scheduleOverview = (() => {
@@ -394,12 +394,7 @@ export const scheduleOverview = (() => {
       },
       secondsShown: () => span,
       redraw: draw,
-      fitRows(count) {
-        const head = element.querySelector('.scheduleOverviewHead');
-        element.style.height = count === null ? '' : 'auto';
-        element.style.maxHeight =
-          count === null ? '' : head.offsetHeight + count * options.rowHeight + 'px';
-      }
+      fitRows: fits => element.classList.toggle('fitsRows', fits)
     };
   }
 

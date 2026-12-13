@@ -70,8 +70,8 @@
   border-width: 0 9px 9px;
   border-color: transparent transparent var(--windowBeside-surface);
 }
+/* its max-height, set by the script, keeps it on the screen */
 .windowBesideFitsContent > .windowBesideBody {
-  max-height: calc(100vh - 100px);
   overflow: auto;
 }
 .windowBesideHead {

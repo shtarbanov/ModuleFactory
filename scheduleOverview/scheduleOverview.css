@@ -11,6 +11,11 @@
   font-family: var(--scheduleOverview-font);
   color: var(--scheduleOverview-text);
 }
+/* fitRows(true): as tall as its rows, up to its parent's max-height, then its rows scroll */
+.scheduleOverview.fitsRows {
+  height: auto;
+  max-height: inherit;
+}
 .scheduleOverviewHead,
 .scheduleOverviewRows,
 .scheduleOverviewRow,

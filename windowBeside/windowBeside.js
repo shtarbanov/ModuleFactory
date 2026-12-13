@@ -192,6 +192,7 @@ export const windowBeside = (() => {
       if (detached) return keepOnScreen();
       const b = anchor();
       if (!b) return close();
+      limitBody(EDGE);
       const r = b.getBoundingClientRect(),
         w = element.offsetWidth,
         h = element.offsetHeight,
@@ -211,6 +212,7 @@ export const windowBeside = (() => {
         left = flip ? Math.min(innerWidth - EDGE, mid + ARROW) - w : mid - ARROW;
         left = Math.max(EDGE, Math.min(innerWidth - w - EDGE, left));
         top = r.bottom + GAP;
+        limitBody(top);
         arrow = ['--windowBeside-arrow-x', mid - left];
         element.classList.toggle('flip', flip);
       } else {
@@ -227,8 +229,16 @@ export const windowBeside = (() => {
       element.style.top = top + 'px';
       element.style.setProperty(arrow[0], arrow[1] + 'px');
     }
+    /* A body as tall as what is in it ends EDGE above the screen's bottom with the window's top
+       at `top`, then scrolls. */
+    function limitBody(top) {
+      if (!fitsContent) return;
+      const around = element.offsetHeight - body.offsetHeight;
+      body.style.maxHeight = Math.max(0, innerHeight - EDGE - top - around) + 'px';
+    }
     // a detached window: wholly on the screen where it fits, its title bar always
     function keepOnScreen() {
+      limitBody(EDGE);
       const w = element.offsetWidth,
         h = element.offsetHeight;
       element.style.left =

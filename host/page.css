@@ -306,11 +306,11 @@ body.loading {
 .sampleCardGalleryArea {
   align-self: stretch;
 }
-/* the schedule overview sample: wide, with room for its four rows */
-.sampleScheduleOverview {
+/* the schedule viewer sample: wide, with room for its four rows */
+.sampleScheduleViewer {
   width: min(640px, 100%);
 }
-.sampleScheduleOverviewArea {
+.sampleScheduleViewerArea {
   align-self: stretch;
   height: 210px;
   border: 1px solid var(--line);

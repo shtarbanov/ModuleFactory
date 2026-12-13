@@ -1,16 +1,16 @@
 /* Help demos: with ?demo=<key> (one of scheduleEditorDemos, in scheduleEditor/) the page shows
-   only the schedule window's timeline and plays that demo over and over with the demo player
+   only the schedule editor window's timeline and plays that demo over and over with the demo player
    (demoPlayer/). ?type= picks the component (pump by default). scheduleEditorHelp.html shows each demo in a
-   frame. The schedule window's sample calls playHelpDemo with its window, editor and
+   frame. The schedule editor window's sample calls playHelpDemo with its window, editor and
    setComponentType. */
 import { scheduleEditorDemos } from '../scheduleEditor/scheduleEditorDemos.js';
 import { demoPlayer } from '../demoPlayer/demoPlayer.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
-export function playHelpDemo(key, { scheduleWindow, editor, setComponentType }) {
+export function playHelpDemo(key, { scheduleEditorWindow, editor, setComponentType }) {
   const demo = scheduleEditorDemos.find(d => d.key === key);
   if (!demo) return;
   document.documentElement.classList.add('demo');
-  scheduleWindow.element.hidden = false;
+  scheduleEditorWindow.element.hidden = false;
   const typeKey = new URLSearchParams(location.search).get('type');
   demoPlayer.loop(
     editor.elements().timeline,

@@ -1,10 +1,10 @@
-/* A sample schedule overview (scheduleOverview/): the four sample component types (a pump, a
+/* A sample schedule viewer (scheduleViewer/): the four sample component types (a pump, a
    reversible pump, a valve and a syringe), each with its starting steps, on one clock that Play
    runs and Pause stops. A press on a row's label starts its schedule now, or stops it; the line
-   under the overview says what happened. Each row's past is what its state really was, recorded
+   under the viewer says what happened. Each row's past is what its state really was, recorded
    as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. The
    syringe has no schedule until its label is first pressed, so nothing is to come in its row. */
-import { scheduleOverview } from '../scheduleOverview/scheduleOverview.js';
+import { scheduleViewer } from '../scheduleViewer/scheduleViewer.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
 import { $ } from './pageHelpers.js';
 // each row's schedule, and when it started on the clock (null: stopped)
@@ -61,9 +61,9 @@ const rowsNow = () =>
       past: row.past
     };
   });
-export const sampleScheduleOverview = scheduleOverview.create({
-  id: 'sampleScheduleOverview',
-  parent: $('sampleScheduleOverviewArea'),
+export const sampleScheduleViewer = scheduleViewer.create({
+  id: 'sampleScheduleViewer',
+  parent: $('sampleScheduleViewerArea'),
   colors: {
     text: 'var(--text)',
     mutedText: 'var(--muted)',
@@ -85,17 +85,17 @@ export const sampleScheduleOverview = scheduleOverview.create({
     const row = sampleRows.find(x => x.key === key);
     row.start = row.start === null ? clock : null;
     row.given = true;
-    $('scheduleOverviewOutput').textContent =
+    $('scheduleViewerOutput').textContent =
       row.type.label +
       (row.start === null ? ': stopped' : ': started at ' + clock.toFixed(1) + ' s');
-    sampleScheduleOverview.show(rowsNow(), clock);
+    sampleScheduleViewer.show(rowsNow(), clock);
   }
 });
-sampleScheduleOverview.show(rowsNow(), clock);
+sampleScheduleViewer.show(rowsNow(), clock);
 function frame(time) {
   clock += (time - playing.last) / 1000;
   playing.last = time;
-  sampleScheduleOverview.show(rowsNow(), clock);
+  sampleScheduleViewer.show(rowsNow(), clock);
   playing.frame = requestAnimationFrame(frame);
 }
 $('playSampleClock').addEventListener('click', () => {
@@ -114,5 +114,5 @@ $('resetSampleClock').addEventListener('click', () => {
     row.given = row.key !== 'syringe';
     row.past = [];
   }
-  sampleScheduleOverview.show(rowsNow(), clock);
+  sampleScheduleViewer.show(rowsNow(), clock);
 });

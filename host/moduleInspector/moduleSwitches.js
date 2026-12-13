@@ -52,7 +52,7 @@ export const moduleSwitches = (() => {
     { name: 'keyboardShortcuts' },
     { name: 'fieldForm' },
     { name: 'flowRepresentation' },
-    { name: 'scheduleOverview' },
+    { name: 'scheduleViewer' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
@@ -64,7 +64,7 @@ export const moduleSwitches = (() => {
       elements: []
     },
     {
-      script: 'host/_sampleContentForScheduleWindowBeside.js',
+      script: 'host/_sampleContentForScheduleEditorWindowBeside.js',
       modules: [
         'scheduleEditor',
         'windowBeside',
@@ -155,9 +155,9 @@ export const moduleSwitches = (() => {
       elements: ['flowRepresentationSample']
     },
     {
-      script: 'host/_sampleOptionsForScheduleOverview.js',
-      modules: ['scheduleOverview'],
-      elements: ['scheduleOverviewSample']
+      script: 'host/_sampleOptionsForScheduleViewer.js',
+      modules: ['scheduleViewer'],
+      elements: ['scheduleViewerSample']
     },
     {
       script: 'host/_sampleOptionsForInlineTextEdit.js',

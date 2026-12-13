@@ -1,4 +1,4 @@
-/* Schedule overview: the one thing a host page uses. scheduleOverview.create(options) makes a list
+/* Schedule viewer: the one thing a host page uses. scheduleViewer.create(options) makes a list
    of rows, one per thing that runs on a schedule, each with its label and its schedule drawn as a step wave on one time axis shared
    by every row, the host's clock. A line marks now and moves as the host tells the time
    (showTime); once it reaches nowPosition across the plot, the axis moves on with it. What has
@@ -14,7 +14,7 @@
    as inputs, with no defaults.
 
    options:
-     id               the overview element's id
+     id               the viewer element's id
      parent           the element it is put in
      colors           text, mutedText (the axis, schedules not running), line (borders
                       and the axis), background (the plots), past (shading over what has gone by)
@@ -32,7 +32,7 @@
      hintAttribute    the attribute that holds a hint: 'title', or the page's own
      onRowPress(key)  a row's label pressed, with the row's key
    returns:
-     element          the overview element
+     element          the viewer element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
                       { key, label, labelHint, states, schedule,
                       start, past }: states the schedule's states top to bottom, { name, color }
@@ -51,12 +51,12 @@
                       past which its rows scroll (for a parent as tall as what is in it); false:
                       as tall as its parent, as it is at first
    Every input is required: a missing one is an error naming it.
-   Its stylesheet is scheduleOverview/scheduleOverview.css. */
-export const scheduleOverview = (() => {
+   Its stylesheet is scheduleViewer/scheduleViewer.css. */
+export const scheduleViewer = (() => {
   const COLORS = ['text', 'mutedText', 'line', 'background', 'past', 'now'];
   function checkInputs(options) {
     const needs = name => {
-      throw new Error('A schedule overview needs ' + name);
+      throw new Error('A schedule viewer needs ' + name);
     };
     for (const key of ['id', 'font', 'emptyText', 'axisHint', 'hintAttribute'])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
@@ -115,7 +115,7 @@ export const scheduleOverview = (() => {
     checkInputs(options);
     const element = document.createElement('div');
     element.id = options.id;
-    element.className = 'scheduleOverview';
+    element.className = 'scheduleViewer';
     for (const [name, value] of Object.entries({
       ...options.colors,
       font: options.font,
@@ -123,17 +123,17 @@ export const scheduleOverview = (() => {
       'max-label-width': options.maxLabelWidth + 'px'
     }))
       element.style.setProperty(
-        '--scheduleOverview-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
+        '--scheduleViewer-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
         value
       );
     element.innerHTML =
-      '<div class="scheduleOverviewHead"><span></span><svg class="scheduleOverviewAxis"></svg></div>' +
-      '<div class="scheduleOverviewRows"></div>' +
-      `<p class="scheduleOverviewEmpty">${escapeText(options.emptyText)}</p>`;
+      '<div class="scheduleViewerHead"><span></span><svg class="scheduleViewerAxis"></svg></div>' +
+      '<div class="scheduleViewerRows"></div>' +
+      `<p class="scheduleViewerEmpty">${escapeText(options.emptyText)}</p>`;
     options.parent.append(element);
-    const axis = element.querySelector('.scheduleOverviewAxis'),
-      rowsElement = element.querySelector('.scheduleOverviewRows'),
-      emptyElement = element.querySelector('.scheduleOverviewEmpty');
+    const axis = element.querySelector('.scheduleViewerAxis'),
+      rowsElement = element.querySelector('.scheduleViewerRows'),
+      emptyElement = element.querySelector('.scheduleViewerEmpty');
     axis.setAttribute(options.hintAttribute, options.axisHint);
 
     let rows = [],
@@ -161,9 +161,9 @@ export const scheduleOverview = (() => {
 
     function rowMarkup(row) {
       return (
-        `<div class="scheduleOverviewRow" data-key="${escapeText(row.key)}">` +
-        `<button type="button" class="scheduleOverviewLabel"><span class="scheduleOverviewName"></span></button>` +
-        '<svg class="scheduleOverviewPlot"></svg></div>'
+        `<div class="scheduleViewerRow" data-key="${escapeText(row.key)}">` +
+        `<button type="button" class="scheduleViewerLabel"><span class="scheduleViewerName"></span></button>` +
+        '<svg class="scheduleViewerPlot"></svg></div>'
       );
     }
     // the rows' elements, made again only when the rows are others
@@ -176,27 +176,27 @@ export const scheduleOverview = (() => {
       emptyElement.hidden = rows.length > 0;
       rows.forEach((row, i) => {
         const rowElement = rowsElement.children[i];
-        rowElement.querySelector('.scheduleOverviewName').textContent = row.label;
+        rowElement.querySelector('.scheduleViewerName').textContent = row.label;
         rowElement
-          .querySelector('.scheduleOverviewLabel')
+          .querySelector('.scheduleViewerLabel')
           .setAttribute(options.hintAttribute, row.labelHint);
       });
     }
 
     function drawAxis(width, height) {
       const spacing = tickSpacing((60 / width) * span);
-      let out = `<line x1="0" y1="${height - 0.5}" x2="${width}" y2="${height - 0.5}" class="scheduleOverviewAxisLine"/>`;
+      let out = `<line x1="0" y1="${height - 0.5}" x2="${width}" y2="${height - 0.5}" class="scheduleViewerAxisLine"/>`;
       for (let t = Math.ceil(viewStart / spacing - 1e-9) * spacing; X(t) <= width; t += spacing) {
         const x = X(t);
         out +=
-          `<line x1="${x}" y1="${height - 6}" x2="${x}" y2="${height}" class="scheduleOverviewAxisLine"/>` +
+          `<line x1="${x}" y1="${height - 6}" x2="${x}" y2="${height}" class="scheduleViewerAxisLine"/>` +
           `<text x="${x + 3}" y="${height - 8}">${formatSeconds(t)} s</text>`;
       }
       const nowX = X(now);
       if (nowX >= 0 && nowX <= width)
         out +=
-          `<rect x="0" y="0" width="${nowX}" height="${height}" class="scheduleOverviewPast"/>` +
-          `<path d="M${nowX - 5} ${height - 7} h10 l-5 7z" class="scheduleOverviewNowMark"/>`;
+          `<rect x="0" y="0" width="${nowX}" height="${height}" class="scheduleViewerPast"/>` +
+          `<path d="M${nowX - 5} ${height - 7} h10 l-5 7z" class="scheduleViewerNowMark"/>`;
       axis.innerHTML = out;
     }
 
@@ -232,7 +232,7 @@ export const scheduleOverview = (() => {
         const a = clipX(X(Math.max(step.begin, from))),
           b = clipX(X(step.end));
         if (step.state === null) {
-          delays += `<line x1="${a}" y1="${base}" x2="${b}" y2="${base}" class="scheduleOverviewDelay"/>`;
+          delays += `<line x1="${a}" y1="${base}" x2="${b}" y2="${base}" class="scheduleViewerDelay"/>`;
           continue;
         }
         const level = y(step.state),
@@ -251,21 +251,21 @@ export const scheduleOverview = (() => {
           low = Math.max(...levels),
           fill = schedule.steps.map(step => color(step.state)).find(c => c);
         if (b > a)
-          fills += `<rect x="${a}" y="${high}" width="${b - a}" height="${low - high}" class="scheduleOverviewDense"${fill ? ` style="fill:${fill}"` : ''}/>`;
+          fills += `<rect x="${a}" y="${high}" width="${b - a}" height="${low - high}" class="scheduleViewerDense"${fill ? ` style="fill:${fill}"` : ''}/>`;
       }
       const nowX = X(now),
         past = pastMarkup(row.past, y, base, color, clipX);
       svg.innerHTML =
         (nowX > 0
-          ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleOverviewPast"/>`
+          ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
           : '') +
-        `<line x1="0" y1="${base}" x2="${width}" y2="${base}" class="scheduleOverviewBase"/>` +
+        `<line x1="0" y1="${base}" x2="${width}" y2="${base}" class="scheduleViewerBase"/>` +
         past +
-        `<g class="scheduleOverviewSteps${running ? '' : ' notRunning'}">${fills}${delays}` +
-        (wave ? `<path d="${wave}" class="scheduleOverviewWave"/>` : '') +
+        `<g class="scheduleViewerSteps${running ? '' : ' notRunning'}">${fills}${delays}` +
+        (wave ? `<path d="${wave}" class="scheduleViewerWave"/>` : '') +
         '</g>' +
         (nowX >= 0 && nowX <= width
-          ? `<line x1="${nowX}" y1="0" x2="${nowX}" y2="${height}" class="scheduleOverviewNow"/>`
+          ? `<line x1="${nowX}" y1="0" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>`
           : '');
     }
 
@@ -287,7 +287,7 @@ export const scheduleOverview = (() => {
         band = null;
       const endBand = () => {
         if (band && band.b > band.a)
-          fills += `<rect x="${band.a}" y="${band.high}" width="${band.b - band.a}" height="${band.low - band.high}" class="scheduleOverviewDense"${band.fill ? ` style="fill:${band.fill}"` : ''}/>`;
+          fills += `<rect x="${band.a}" y="${band.high}" width="${band.b - band.a}" height="${band.low - band.high}" class="scheduleViewerDense"${band.fill ? ` style="fill:${band.fill}"` : ''}/>`;
         band = null;
       };
       for (let i = lo; i < past.length && past[i].time < end; i++) {
@@ -314,8 +314,8 @@ export const scheduleOverview = (() => {
       }
       endBand();
       return (
-        `<g class="scheduleOverviewSteps">${fills}` +
-        (wave ? `<path d="${wave}" class="scheduleOverviewWave"/>` : '') +
+        `<g class="scheduleViewerSteps">${fills}` +
+        (wave ? `<path d="${wave}" class="scheduleViewerWave"/>` : '') +
         '</g>'
       );
     }
@@ -327,7 +327,7 @@ export const scheduleOverview = (() => {
       // nothing to draw while it is not shown (it has no width)
       if (!width) return;
       drawnWidth = width;
-      const plots = [...rowsElement.querySelectorAll('.scheduleOverviewPlot')],
+      const plots = [...rowsElement.querySelectorAll('.scheduleViewerPlot')],
         axisHeight = axis.clientHeight,
         plotHeight = plots.length ? plots[0].clientHeight : 0;
       drawAxis(width, axisHeight);
@@ -335,7 +335,7 @@ export const scheduleOverview = (() => {
     }
 
     rowsElement.addEventListener('click', event => {
-      const label = event.target.closest('.scheduleOverviewLabel');
+      const label = event.target.closest('.scheduleViewerLabel');
       if (label) options.onRowPress(label.parentElement.dataset.key);
     });
 

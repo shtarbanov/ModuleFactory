@@ -1,13 +1,13 @@
-/* Demo mode (?demo=<key>, shown in the help): only the schedule window's timeline, as wide as the
+/* Demo mode (?demo=<key>, shown in the help): only the schedule editor window's timeline, as wide as the
    page; the demo player (demoPlayer/) draws the pointer. */
 html.demo body {
   overflow: hidden;
   background: var(--pop);
 }
-html.demo body > :not(#scheduleWindow) {
+html.demo body > :not(#scheduleEditorWindow) {
   display: none;
 }
-html.demo #scheduleWindow {
+html.demo #scheduleEditorWindow {
   inset: 0 auto auto 0 !important;
   width: 100% !important; /* over the size the window sets */
   max-width: none;
@@ -16,8 +16,8 @@ html.demo #scheduleWindow {
   box-shadow: none;
   padding: 4px 10px;
 }
-html.demo #scheduleWindow::before,
-html.demo #scheduleWindow::after,
+html.demo #scheduleEditorWindow::before,
+html.demo #scheduleEditorWindow::after,
 html.demo .windowBesideHead,
 html.demo .windowBesideResize {
   display: none;

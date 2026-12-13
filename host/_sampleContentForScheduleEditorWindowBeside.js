@@ -19,14 +19,14 @@ import { playHelpDemo } from './scheduleEditorHelpDemos.js';
 const DETACH_ICON = icon('<path d="M14 4h6v6M20 4l-8 8M18 14v5H5V6h5"/>'),
   ATTACH_ICON = icon('<path d="M10 20H4v-6M4 20l8-8M6 10V4h14v14h-6"/>');
 function showDetachButton() {
-  const b = scheduleWindow.button('detach'),
-    text = scheduleWindow.isDetached() ? 'Put back beside its button' : 'Keep open and movable';
-  b.innerHTML = scheduleWindow.isDetached() ? ATTACH_ICON : DETACH_ICON;
+  const b = scheduleEditorWindow.button('detach'),
+    text = scheduleEditorWindow.isDetached() ? 'Put back beside its button' : 'Keep open and movable';
+  b.innerHTML = scheduleEditorWindow.isDetached() ? ATTACH_ICON : DETACH_ICON;
   b.setAttribute('aria-label', text);
   b.setAttribute('title', text);
 }
-export const scheduleWindow = windowBeside.create({
-  id: 'scheduleWindow',
+export const scheduleEditorWindow = windowBeside.create({
+  id: 'scheduleEditorWindow',
   parent: document.body,
   placement: 'side',
   title: '',
@@ -68,8 +68,8 @@ export const scheduleWindow = windowBeside.create({
       hint: 'Keep open and movable',
       icon: DETACH_ICON,
       onClick: () => {
-        if (scheduleWindow.isDetached()) scheduleWindow.attach();
-        else scheduleWindow.detach();
+        if (scheduleEditorWindow.isDetached()) scheduleEditorWindow.attach();
+        else scheduleEditorWindow.detach();
         showDetachButton();
       }
     },
@@ -78,7 +78,7 @@ export const scheduleWindow = windowBeside.create({
       label: 'Close',
       hint: 'Close',
       icon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
-      onClick: () => scheduleWindow.close()
+      onClick: () => scheduleEditorWindow.close()
     }
   ],
   hintAttribute: 'title',
@@ -108,7 +108,7 @@ export const scheduleWindow = windowBeside.create({
 // the editor's right-click menu, in the window, so pressing it is pressing inside the window
 export const scheduleMenu = rightClickMenu.create({
   id: 'scheduleMenu',
-  parent: scheduleWindow.element,
+  parent: scheduleEditorWindow.element,
   colors: {
     surface: 'var(--pop)',
     line: 'var(--popline)',
@@ -123,7 +123,7 @@ export const scheduleMenu = rightClickMenu.create({
 });
 // the box for typing a length in place, in the window, so pressing it is pressing inside the window
 export const scheduleLengthBox = inlineTextEdit.create({
-  parent: scheduleWindow.element,
+  parent: scheduleEditorWindow.element,
   id: 'scheduleLengthBox',
   type: 'number',
   ariaLabel: 'Length in seconds',
@@ -135,7 +135,7 @@ export const scheduleLengthBox = inlineTextEdit.create({
   colors: { background: 'var(--pop)', border: 'var(--accent)' },
   zIndex: 3
 });
-scheduleWindow.body.innerHTML = '<div id="scheduleEditor"></div>';
+scheduleEditorWindow.body.innerHTML = '<div id="scheduleEditor"></div>';
 
 export const editor = scheduleEditor.create($('scheduleEditor'), {
   limits: sampleSchedule.LIMITS,
@@ -165,7 +165,7 @@ export const editor = scheduleEditor.create($('scheduleEditor'), {
     render();
   },
   onViewChange(canFit) {
-    scheduleWindow.button('fit').disabled = !canFit;
+    scheduleEditorWindow.button('fit').disabled = !canFit;
   },
   runButton: {
     startLabel: 'Start',
@@ -208,8 +208,8 @@ export function render() {
   editor.showRunTime(
     running ? sampleSchedule.runPosition(sampleScheduleRun.time()).timelineTime : null
   );
-  scheduleWindow.button('undo').disabled = !sampleSchedule.canUndo();
-  scheduleWindow.button('redo').disabled = !sampleSchedule.canRedo();
+  scheduleEditorWindow.button('undo').disabled = !sampleSchedule.canUndo();
+  scheduleEditorWindow.button('redo').disabled = !sampleSchedule.canRedo();
   editor.showRunning(running);
 }
 // another component type: its starting schedule, the whole timeline in view, no run
@@ -218,7 +218,7 @@ export function setComponentType(key) {
   sampleScheduleRun.stop();
   editor.load(sampleSchedule.schedule(), sampleSchedule.componentType().states);
   for (const b of $('typePicker').children) b.setAttribute('aria-pressed', b.dataset.type === key);
-  scheduleWindow.setTitle(sampleSchedule.componentType().title + ' schedule');
+  scheduleEditorWindow.setTitle(sampleSchedule.componentType().title + ' schedule editor');
   render();
 }
 
@@ -228,11 +228,11 @@ $('typePicker').addEventListener('click', event => {
 });
 // the ScheduleEditor button opens the window beside it, or closes it
 $('openWindow').addEventListener('click', () => {
-  if (scheduleWindow.isOpen()) scheduleWindow.close();
-  else scheduleWindow.open(() => $('openWindow'));
+  if (scheduleEditorWindow.isOpen()) scheduleEditorWindow.close();
+  else scheduleEditorWindow.open(() => $('openWindow'));
 });
 
 setComponentType('pump');
 export const demoKey = new URLSearchParams(location.search).get('demo');
 // closed until the ScheduleEditor button is pressed (but on a help demo page)
-if (demoKey) playHelpDemo(demoKey, { scheduleWindow, editor, setComponentType });
+if (demoKey) playHelpDemo(demoKey, { scheduleEditorWindow, editor, setComponentType });

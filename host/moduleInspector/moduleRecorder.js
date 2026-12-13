@@ -33,7 +33,7 @@ import { inlineTextEdit } from '../../inlineTextEdit/inlineTextEdit.js';
 import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js';
 import { fieldForm } from '../../fieldForm/fieldForm.js';
 import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.js';
-import { scheduleOverview } from '../../scheduleOverview/scheduleOverview.js';
+import { scheduleViewer } from '../../scheduleViewer/scheduleViewer.js';
 import { demoPlayer } from '../../demoPlayer/demoPlayer.js';
 // each module watched, by its name (a new module goes here, and in moduleSwitches.js)
 export const MODULE_OBJECTS = {
@@ -57,7 +57,7 @@ export const MODULE_OBJECTS = {
   keyboardShortcuts,
   fieldForm,
   flowRepresentation,
-  scheduleOverview,
+  scheduleViewer,
   demoPlayer
 };
 export const moduleRecorder = (() => {
@@ -123,7 +123,7 @@ export const moduleRecorder = (() => {
      while it answered the event (but closing or hiding one, which a press elsewhere does). A
      press on the page's own control (in no module) engages only the modules it makes or shows
      (none of their elements seen before, one after): the Message button the modal window, but a
-     component type the schedule window loads none, open or not. The window's Undo button engages
+     component type the schedule editor window loads none, open or not. The window's Undo button engages
      the window and the editor in it. The events of one action that come before it is told (a
      quick click's press and click) are one action, at the first one's target. A module's elements
      are those it was given (but the page's own it is put in or only lays out, which hold others'

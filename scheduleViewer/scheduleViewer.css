@@ -1,0 +1,134 @@
+/* Schedule viewer (scheduleViewer.js): the time axis over the rows, each row its label beside its plot, and the text shown when there are no rows. One grid holds them
+   all (the head, the rows and each row share its columns), so the labels' column is as wide as
+   the widest label needs, up to the host's limit. Its colors, font and sizes are the host's, set
+   by the script. */
+.scheduleViewer {
+  display: grid;
+  grid-template-columns: fit-content(var(--scheduleViewer-max-label-width)) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  font-family: var(--scheduleViewer-font);
+  color: var(--scheduleViewer-text);
+}
+/* fitRows(true): as tall as its rows, up to its parent's max-height, then its rows scroll */
+.scheduleViewer.fitsRows {
+  height: auto;
+  max-height: inherit;
+}
+.scheduleViewerHead,
+.scheduleViewerRows,
+.scheduleViewerRow,
+.scheduleViewerEmpty {
+  grid-column: 1 / -1;
+}
+.scheduleViewerHead,
+.scheduleViewerRows,
+.scheduleViewerRow {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.scheduleViewerHead {
+  border-bottom: 1px solid var(--scheduleViewer-line);
+}
+.scheduleViewerAxis {
+  display: block;
+  width: 100%;
+  height: 24px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.scheduleViewerAxis.stretching {
+  cursor: grabbing;
+}
+.scheduleViewerAxis text {
+  font-size: 10px;
+  fill: var(--scheduleViewer-muted-text);
+}
+.scheduleViewerAxisLine {
+  stroke: var(--scheduleViewer-line);
+}
+.scheduleViewerRows {
+  grid-auto-rows: var(--scheduleViewer-row-height);
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+}
+.scheduleViewerRow {
+  border-bottom: 1px solid var(--scheduleViewer-line);
+}
+.scheduleViewerLabel {
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.scheduleViewerLabel:hover .scheduleViewerName,
+.scheduleViewerLabel:focus-visible .scheduleViewerName {
+  text-decoration: underline;
+}
+.scheduleViewerName {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scheduleViewerPlot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--scheduleViewer-background);
+}
+.scheduleViewerPast {
+  fill: var(--scheduleViewer-past);
+}
+.scheduleViewerBase {
+  stroke: var(--scheduleViewer-line);
+}
+.scheduleViewerSteps rect {
+  fill-opacity: 0.3;
+}
+.scheduleViewerWave {
+  fill: none;
+  stroke: var(--scheduleViewer-text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.scheduleViewerDelay {
+  stroke: var(--scheduleViewer-muted-text);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+/* cycles too short to draw apart: one band, outlined as the wave */
+.scheduleViewerDense {
+  fill: var(--scheduleViewer-muted-text);
+  stroke: var(--scheduleViewer-text);
+  stroke-width: 1;
+}
+.scheduleViewerSteps.notRunning {
+  opacity: 0.45;
+}
+.scheduleViewerSteps.notRunning .scheduleViewerWave {
+  stroke: var(--scheduleViewer-muted-text);
+  stroke-dasharray: 4 3;
+}
+.scheduleViewerNow {
+  stroke: var(--scheduleViewer-now);
+  stroke-width: 2;
+}
+.scheduleViewerNowMark {
+  fill: var(--scheduleViewer-now);
+}
+.scheduleViewerEmpty {
+  margin: 12px;
+  color: var(--scheduleViewer-muted-text);
+  font-size: 13px;
+}

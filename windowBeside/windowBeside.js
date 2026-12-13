@@ -69,7 +69,7 @@ export const windowBeside = (() => {
     // pixels from the arrow to the near end of the window's side (or top, below a button)
     ARROW = 28,
     // pixels a title bar is dragged before the drag detaches the window (a click does not)
-    DRAG_DETACH = 4;
+    DRAG_DETACH_PIXELS = 4;
   // every open window of the page, the one opened last at the end; and the Escapes that closed one
   const openOrder = [],
     escapesUsed = new WeakSet();
@@ -330,7 +330,7 @@ export const windowBeside = (() => {
     addEventListener('resize', place);
 
     /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With
-       onDragDetach, dragging an attached one over DRAG_DETACH pixels detaches it first. */
+       onDragDetach, dragging an attached one over DRAG_DETACH_PIXELS detaches it first. */
     const head = element.querySelector('.windowBesideHead');
     let moving = null;
     head.addEventListener('pointerdown', event => {
@@ -348,7 +348,10 @@ export const windowBeside = (() => {
     head.addEventListener('pointermove', event => {
       if (!moving) return;
       if (!detached) {
-        if (Math.hypot(event.clientX - moving.startX, event.clientY - moving.startY) <= DRAG_DETACH)
+        if (
+          Math.hypot(event.clientX - moving.startX, event.clientY - moving.startY) <=
+          DRAG_DETACH_PIXELS
+        )
           return;
         detach();
         options.onDragDetach();

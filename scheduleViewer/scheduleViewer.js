@@ -14,7 +14,10 @@
    host is asked to set its clock there (onSeek), and the axis stays put while the handle is
    held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
    stays under the pointer, dragging left shows more time; while it is held the axis does not
-   move on (the line at now does), catching up with now when let go. It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
+   move on (the line at now does), catching up with now when let go. The wheel over the ruler or
+   the tracks works as on the schedule editor's timeline: up and down zoom around the pointer,
+   sideways (or with Shift) move along the time; moved back from now, the ruler stays there until
+   moved forward to now again (over the labels the wheel scrolls the tracks). It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
    as inputs, with no defaults.
 
    options:
@@ -50,7 +53,8 @@
                       from its time until the next one's or now (nothing is drawn before the
                       first)
      showTime(now)    the time now, moving the line (and the axis once the line reaches
-                      nowPosition); a time before the axis's start brings the axis back to it
+                      nowPosition); a time earlier than the last and before the axis's start (the
+                      clock went back) brings the axis back to it
      secondsShown()   the seconds the plot spans now
      showSeconds(seconds)  the plot spans that many seconds (kept within secondsLimits)
      redraw()         draws it again
@@ -162,7 +166,9 @@ export const scheduleViewer = (() => {
       grabbed = null,
       // a press on the axis: where it began (x), whether it holds the playhead (seeking), and for
       // one that does not, the time under it and whether it has moved far enough to stretch
-      press = null;
+      press = null,
+      // the wheel moved the axis back from now, where it stays (follow)
+      lookingBack = false;
 
     const plotWidth = () => axis.clientWidth;
     // where time t is drawn, in the width read once for each drawing (read here, a width would
@@ -171,12 +177,21 @@ export const scheduleViewer = (() => {
     const X = t => ((t - viewStart) / span) * drawnWidth;
 
     /* The axis moves on with now once now reaches nowPosition, and comes back when now is before
-       its start (the clock started again), never starting before 0. While the axis is held it
-       stays where it is, so the time grabbed stays under the pointer. */
-    function follow() {
+       its start (the clock went back), never starting before 0. While the axis is held it stays
+       where it is, so the time grabbed stays under the pointer; moved back from now with the
+       wheel, it stays there until moved forward to now again. */
+    function follow(clockWentBack = false) {
       if (grabbed !== null || (press && press.seeking)) return;
       const behind = now - options.nowPosition * span;
-      viewStart = now < viewStart ? Math.max(0, behind) : Math.max(viewStart, behind);
+      if (clockWentBack && now < viewStart) {
+        viewStart = Math.max(0, behind);
+        lookingBack = false;
+        return;
+      }
+      // moved back with the wheel: it stays there until moved forward to now again
+      if (lookingBack && viewStart < behind) return;
+      lookingBack = false;
+      viewStart = Math.max(viewStart, behind);
     }
 
     function rowMarkup(row) {
@@ -449,20 +464,48 @@ export const scheduleViewer = (() => {
     axis.addEventListener('pointerup', () => release(false));
     axis.addEventListener('pointercancel', () => release(true));
     axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
+    /* The wheel over the axis or the tracks, as on the schedule editor's timeline: up and down
+       zoom around the pointer, sideways (or with Shift) move along the time. Over the labels it
+       scrolls the rows as usual. */
+    function wheel(event) {
+      if (press || event.target.closest('.scheduleViewerLabel')) return;
+      const width = plotWidth();
+      if (!width) return;
+      event.preventDefault();
+      const into = clamp(pointerX(event), 0, width),
+        lines = event.deltaMode === 1 ? 40 : 1,
+        dx = (event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX) * lines,
+        dy = (event.shiftKey ? 0 : event.deltaY) * lines;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        const timeUnderPointer = viewStart + (into / width) * span;
+        span = clamp(
+          span * Math.exp(dy * 0.0018),
+          options.secondsLimits.min,
+          options.secondsLimits.max
+        );
+        viewStart = Math.max(0, timeUnderPointer - (into / width) * span);
+      } else viewStart = Math.max(0, viewStart + (dx / width) * span);
+      lookingBack = true;
+      follow();
+      draw();
+    }
+    element.addEventListener('wheel', wheel, { passive: false });
     new ResizeObserver(draw).observe(axis);
 
     return {
       element,
       show(newRows, time) {
         rows = newRows;
+        const wentBack = time < now;
         now = time;
-        follow();
+        follow(wentBack);
         buildRows();
         draw();
       },
       showTime(time) {
+        const wentBack = time < now;
         now = time;
-        follow();
+        follow(wentBack);
         draw();
       },
       secondsShown: () => span,

@@ -1,5 +1,5 @@
 /* Schedule viewer (scheduleViewer.js), a timeline like a video editor's: the ruler over the
-   tracks, each track its label beside its steps over a base line, the playhead, and the text
+   tracks, each track its label beside its steps, the playhead, and the text
    shown when there are no tracks. One grid holds them
    all (the head, the rows and each row share its columns), so the labels' column is as wide as
    the widest label needs, up to the host's limit. Its colors, font and sizes are the host's, set
@@ -133,16 +133,12 @@
 .scheduleViewerPast {
   fill: var(--scheduleViewer-past);
 }
-.scheduleViewerBase {
-  stroke: var(--scheduleViewer-text);
-  stroke-width: 1.5;
-}
-/* a step in a state other than the rest state: from the base line to the track's top */
+/* a step in a state other than the rest state: from near the track's bottom to its top */
 .scheduleViewerClip rect {
   fill: var(--clip);
   fill-opacity: 0.35;
 }
-/* its top and sides: none along the base line */
+/* its top and sides: none along its bottom */
 .scheduleViewerClipEdge {
   fill: none;
   stroke: var(--clip);

@@ -1,9 +1,10 @@
 /* Schedule viewer: the one thing a host page uses. scheduleViewer.create(options) makes a
    timeline like a video editor's: one track per thing that runs on a schedule, its label at the
    track's left, under a ruler of the host's clock (in timecode) shared by every track. Each
-   step in a state other than the rest state is a box from the track's base line up to its top
-   in its state's color, labeled with the state's title and its length when they fit; the rest
-   state leaves only the base line, and a delay is a dashed one. A playhead marks now, with its handle on the ruler, and moves
+   step in a state other than the rest state is a box from near the track's bottom up to its top
+   in its state's color, open along its bottom, labeled with the state's title and its length
+   when they fit; the rest state leaves the track empty, and a delay is a dashed line along its
+   bottom. A playhead marks now, with its handle on the ruler, and moves
    as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
    moves on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
@@ -50,7 +51,7 @@
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
                       { key, label, labelHint, states, schedule, start, past }: states the
                       schedule's states, { name, title, color } (color null for the rest
-                      state, which leaves only the base line); schedule { delay, steps: [{ state,
+                      state, which leaves the track empty); schedule { delay, steps: [{ state,
                       seconds }], cycles, repeatForever }, or null for none (nothing is drawn
                       after now); start when it started
                       on the clock, or null when it is not running (drawn muted, from now); past
@@ -266,8 +267,8 @@ export const scheduleViewer = (() => {
       axis.innerHTML = out;
     }
 
-    /* A box from x a to b, from top down to the base line, in color fill: filled, with an edge on
-       its top and sides but none on the base line, which is drawn there already. */
+    /* A box from x a to b, from top down height, in color fill: filled, with an edge on its top
+       and sides but none along its bottom. */
     function boxMarkup(a, b, top, height, fill, extraClass) {
       const width = Math.max(0, b - a);
       return (
@@ -277,7 +278,7 @@ export const scheduleViewer = (() => {
       );
     }
 
-    /* A step from x a to b: a box from the base line up to the track's top in its state's
+    /* A step from x a to b: a box from near the track's bottom up to its top in its state's
        color, labeled with the state's title and its length (seconds) when they fit, else the
        title alone, else nothing. */
     function clipMarkup(a, b, top, height, fill, title, seconds) {
@@ -295,8 +296,8 @@ export const scheduleViewer = (() => {
 
     function drawRow(row, svg, width, height) {
       const top = 6,
-        base = height - 6,
-        laneHeight = base - top,
+        bottom = height - 6,
+        laneHeight = bottom - top,
         state = name => row.states.find(s => s.name === name) || null,
         color = name => (state(name) || {}).color || null,
         title = name => (state(name) || { title: name }).title,
@@ -317,7 +318,7 @@ export const scheduleViewer = (() => {
         const a = clipX(X(Math.max(step.begin, from))),
           b = clipX(X(step.end));
         if (step.state === null) {
-          clips += `<line x1="${a}" y1="${base}" x2="${b}" y2="${base}" class="scheduleViewerDelay"/>`;
+          clips += `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerDelay"/>`;
           continue;
         }
         const fill = color(step.state);
@@ -346,7 +347,6 @@ export const scheduleViewer = (() => {
         (nowX > 0
           ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
           : '') +
-        `<line x1="0" y1="${base}" x2="${width}" y2="${base}" class="scheduleViewerBase"/>` +
         `<g class="scheduleViewerClips">${past}</g>` +
         `<g class="scheduleViewerClips${running ? '' : ' notRunning'}">${clips}</g>` +
         (nowX >= 0 && nowX <= width

@@ -204,9 +204,10 @@ export const scheduleViewer = (() => {
     }
 
     /* The ruler: a labeled tick for each major spacing (timecode, as 1:05 or 0:02.5, centered over
-       it but kept inside the ruler at its ends), four
+       it, past the ruler's ends where the parent has room: room.left and room.right, in pixels;
+       moved in just enough where it has not), four
        small ticks between, the past shaded, and the playhead's handle at now. */
-    function drawAxis(width, height) {
+    function drawAxis(width, height, room) {
       const spacing = tickSpacing((64 / width) * span),
         minor = spacing / (String(spacing)[0] === '2' ? 4 : 5);
       let out = `<line x1="0" y1="${height - 0.5}" x2="${width}" y2="${height - 0.5}" class="scheduleViewerAxisLine"/>`;
@@ -220,10 +221,12 @@ export const scheduleViewer = (() => {
           x = X(t),
           major = i % perMajor === 0;
         out += `<line x1="${x}" y1="${height - (major ? 10 : 4)}" x2="${x}" y2="${height}" class="scheduleViewerAxisLine"/>`;
-        // centered over its tick, but kept inside the ruler at its ends
-        const anchor = x < 16 ? 'start' : x > width - 16 ? 'end' : 'middle';
-        if (major)
-          out += `<text x="${x}" y="${height - 12}" text-anchor="${anchor}">${timecode(t)}</text>`;
+        if (major) {
+          const label = timecode(t),
+            half = labelWidth(label) / 2 + 1,
+            at = clamp(x, half - room.left, width + room.right - half);
+          out += `<text x="${at}" y="${height - 12}" text-anchor="middle">${label}</text>`;
+        }
       }
       if (nowX >= -5 && nowX <= width + 5)
         out +=
@@ -360,6 +363,12 @@ export const scheduleViewer = (() => {
       return clips;
     }
 
+    // a ruler label's width in pixels (its 10px font, as the stylesheet sets it), measured without
+    // laying the page out
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = '10px ' + options.font;
+    const labelWidth = text => measure.measureText(text).width;
+
     /* Every size is read before anything is drawn: a size read after a change would make the
        browser lay the page out again, for each row. */
     function draw() {
@@ -369,10 +378,18 @@ export const scheduleViewer = (() => {
       drawnWidth = width;
       const plots = [...rowsElement.querySelectorAll('.scheduleViewerPlot')],
         axisHeight = axis.clientHeight,
+        // the room for ruler labels past the axis's ends, inside the parent (which may clip)
+        parentBox = options.parent.getBoundingClientRect(),
+        axisBox = axis.getBoundingClientRect(),
+        parentLeft = parentBox.left + options.parent.clientLeft,
+        room = {
+          left: Math.max(0, axisBox.left - parentLeft),
+          right: Math.max(0, parentLeft + options.parent.clientWidth - axisBox.right)
+        },
         // a track's height from its row, whose height is fixed: a plot's own can briefly be an
         // SVG's default (150) while a host fits its window to the content
         plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
-      drawAxis(width, axisHeight);
+      drawAxis(width, axisHeight, room);
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 

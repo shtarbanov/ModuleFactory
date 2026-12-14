@@ -82,6 +82,8 @@ export const sampleScheduleViewer = scheduleViewer.create({
   emptyText: 'Nothing here runs on a schedule.',
   axisHint:
     'Click to move the playhead there, or drag it. Drag elsewhere to stretch or squeeze the time axis.',
+  resetLabel: 'Reset',
+  resetHint: 'Show 20 seconds again, following the playhead',
   hintAttribute: 'title',
   onSeek(time) {
     clock = time;

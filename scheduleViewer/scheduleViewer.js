@@ -17,7 +17,8 @@
    move on (the line at now does), catching up with now when let go. The wheel over the ruler or
    the tracks works as on the schedule editor's timeline: up and down zoom around the pointer,
    sideways (or with Shift) move along the time; moved back from now, the ruler stays there until
-   moved forward to now again (over the labels the wheel scrolls the tracks). It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
+   moved forward to now again (over the labels the wheel scrolls the tracks). A button left of the ruler shows
+   secondsShown again, following now; it is off while that is what it shows. It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
    as inputs, with no defaults.
 
    options:
@@ -36,6 +37,8 @@
                       moves on with it
      emptyText        what it shows when it has no rows
      axisHint         the axis's hint, for example 'Drag to stretch the time axis'
+     resetLabel       the text of the button left of the ruler, for example 'Reset'
+     resetHint        its hint, for example 'Show 20 seconds again'
      hintAttribute    the attribute that holds a hint: 'title', or the page's own
      onRowPress(key)  a row's label pressed, with the row's key
      onSeek(time)     the playhead moved to a time on the ruler (seconds on the host's clock, 0 or
@@ -71,7 +74,15 @@ export const scheduleViewer = (() => {
     const needs = name => {
       throw new Error('A schedule viewer needs ' + name);
     };
-    for (const key of ['id', 'font', 'emptyText', 'axisHint', 'hintAttribute'])
+    for (const key of [
+      'id',
+      'font',
+      'emptyText',
+      'axisHint',
+      'resetLabel',
+      'resetHint',
+      'hintAttribute'
+    ])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of ['rowHeight', 'maxLabelWidth', 'secondsShown'])
@@ -148,7 +159,7 @@ export const scheduleViewer = (() => {
         value
       );
     element.innerHTML =
-      '<div class="scheduleViewerHead"><span></span><svg class="scheduleViewerAxis"></svg></div>' +
+      `<div class="scheduleViewerHead"><span class="scheduleViewerCorner"><button type="button" class="scheduleViewerReset">${escapeText(options.resetLabel)}</button></span><svg class="scheduleViewerAxis"></svg></div>` +
       '<div class="scheduleViewerRows"></div>' +
       `<p class="scheduleViewerEmpty">${escapeText(options.emptyText)}</p>`;
     options.parent.append(element);
@@ -156,6 +167,8 @@ export const scheduleViewer = (() => {
       rowsElement = element.querySelector('.scheduleViewerRows'),
       emptyElement = element.querySelector('.scheduleViewerEmpty');
     axis.setAttribute(options.hintAttribute, options.axisHint);
+    const resetButton = element.querySelector('.scheduleViewerReset');
+    resetButton.setAttribute(options.hintAttribute, options.resetHint);
 
     let rows = [],
       now = 0,
@@ -405,6 +418,7 @@ export const scheduleViewer = (() => {
         // SVG's default (150) while a host fits its window to the content
         plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
       drawAxis(width, axisHeight, room);
+      resetButton.disabled = span === options.secondsShown && viewStart === followingStart();
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 
@@ -464,6 +478,16 @@ export const scheduleViewer = (() => {
     axis.addEventListener('pointerup', () => release(false));
     axis.addEventListener('pointercancel', () => release(true));
     axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
+    // where the axis starts while it follows now
+    const followingStart = () => Math.max(0, now - options.nowPosition * span);
+    // the button left of the ruler: secondsShown again, following now
+    resetButton.addEventListener('click', () => {
+      span = options.secondsShown;
+      lookingBack = false;
+      viewStart = followingStart();
+      draw();
+    });
+
     /* The wheel over the axis or the tracks, as on the schedule editor's timeline: up and down
        zoom around the pointer, sideways (or with Shift) move along the time. Over the labels it
        scrolls the rows as usual. */

@@ -58,6 +58,32 @@
 .scheduleViewerAxisLine {
   stroke: var(--scheduleViewer-line);
 }
+/* the corner left of the ruler, holding the button that shows secondsShown again */
+.scheduleViewerCorner {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  min-width: 0;
+}
+.scheduleViewerReset {
+  padding: 1px 6px;
+  border: 1px solid var(--scheduleViewer-line);
+  border-radius: 4px;
+  background: none;
+  color: var(--scheduleViewer-text);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.scheduleViewerReset:hover:not(:disabled) {
+  border-color: var(--scheduleViewer-muted-text);
+}
+.scheduleViewerReset:disabled {
+  color: var(--scheduleViewer-muted-text);
+  opacity: 0.5;
+  cursor: default;
+}
 .scheduleViewerRows {
   grid-auto-rows: var(--scheduleViewer-row-height);
   align-content: start;

@@ -1,4 +1,5 @@
-/* Tooltips (tooltips.js): the hint, wrapping when long and never wider than the screen. Its
+/* Tooltips (tooltips.js): the hint, wrapping when long and never wider than the screen, a line
+   break in it starting a new line. Its
    colors and font are the host's, set by the script. */
 .tooltip {
   position: fixed;
@@ -10,7 +11,7 @@
   border-radius: 5px;
   background: var(--tooltip-background);
   color: var(--tooltip-text);
-  white-space: normal;
+  white-space: pre-line;
   /* not the popover's own place and frame */
   inset: auto;
   margin: 0;

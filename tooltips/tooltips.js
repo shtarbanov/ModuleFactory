@@ -12,7 +12,8 @@
    options:
      id             the tooltip element's id
      parent         the element it is put in (it is placed with position: fixed)
-     attribute      the attribute holding an element's hint, for example 'data-tooltip'
+     attribute      the attribute holding an element's hint, for example 'data-tooltip'; a line
+                    break in a hint starts a new line
      readTitles     true to also show title attributes (moved into attribute when reached)
      noHintsInside  a CSS selector for areas where nothing shows a hint ('' for none)
      hintOnFocus    a CSS selector for elements that show their hint when the keyboard reaches

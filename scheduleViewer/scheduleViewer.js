@@ -213,10 +213,10 @@ export const scheduleViewer = (() => {
         out += `<line x1="${x}" y1="${height - (major ? 10 : 4)}" x2="${x}" y2="${height}" class="scheduleViewerAxisLine"/>`;
         if (major) out += `<text x="${x + 3}" y="${height - 11}">${timecode(t)}</text>`;
       }
-      if (nowX >= -6 && nowX <= width + 6)
+      if (nowX >= -5 && nowX <= width + 5)
         out +=
-          `<line x1="${nowX}" y1="10" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>` +
-          `<path d="M${nowX - 6} 1h12v8l-6 6l-6 -6z" class="scheduleViewerNowMark"/>`;
+          `<line x1="${nowX}" y1="${height - 4}" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>` +
+          `<path d="M${nowX - 4.5} ${height - 10} h9 v5 l-4.5 4.5 l-4.5 -4.5z" class="scheduleViewerNowMark"/>`;
       axis.innerHTML = out;
     }
 

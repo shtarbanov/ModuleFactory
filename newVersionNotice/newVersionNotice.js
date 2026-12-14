@@ -27,7 +27,9 @@
      id                  the notice element's id
      parent              the element the notice is put in (it is placed with position: fixed)
      bottom              pixels from the bottom of the window to the notice
-     text                the notice's text, for example 'A newer version is online.'
+     textFor(serverPage) a promise of the notice's text, given the newer page on the server (a
+                         Document), so the host can name the version it holds; for example
+                         'A new version, v6.12.15.10, is online.'
      reloadLabel         the reload button's text, for example 'Reload'
      laterLabel          the put-off button's text, for example 'Not now'
      colors              surface, line, accent (the stripe on the left), text, buttonBackground,
@@ -54,9 +56,9 @@ export const newVersionNotice = (() => {
     if (typeof options.pageUrl !== 'string' || !options.pageUrl) needs('pageUrl, an address');
     if (!(options.fingerprintPattern instanceof RegExp && options.fingerprintPattern.global))
       needs('fingerprintPattern, a global regular expression');
-    for (const key of ['reloadedFor', 'rememberReloadedFor', 'reload'])
+    for (const key of ['reloadedFor', 'rememberReloadedFor', 'reload', 'textFor'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
-    for (const key of ['id', 'text', 'reloadLabel', 'laterLabel', 'font', 'buttonFont'])
+    for (const key of ['id', 'reloadLabel', 'laterLabel', 'font', 'buttonFont'])
       if (typeof options[key] !== 'string') needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
     if (!(options.bottom >= 0)) needs('bottom, in pixels');
@@ -98,6 +100,7 @@ export const newVersionNotice = (() => {
     element.setAttribute('role', 'status');
     element.hidden = true;
     const text = document.createElement('span'),
+      buttons = document.createElement('span'),
       button = (className, label) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -108,8 +111,10 @@ export const newVersionNotice = (() => {
       },
       reloadButton = button('newVersionNoticeNow', options.reloadLabel),
       laterButton = button('newVersionNoticeLater', options.laterLabel);
-    text.textContent = options.text;
-    element.append(text, reloadButton, laterButton);
+    text.className = 'newVersionNoticeText';
+    buttons.className = 'newVersionNoticeButtons';
+    buttons.append(reloadButton, laterButton);
+    element.append(text, buttons);
     for (const [name, value] of Object.entries({
       ...options.colors,
       bottom: options.bottom + 'px'
@@ -120,39 +125,43 @@ export const newVersionNotice = (() => {
       );
     element.style.font = options.font;
     options.parent.append(element);
-    return { element, reloadButton, laterButton };
+    return { element, text, reloadButton, laterButton };
   }
 
   function create(options) {
     checkInputs(options);
     const { page, pageUrl, fingerprintPattern } = options;
-    const { element, reloadButton, laterButton } = makeNotice(options);
+    const { element, text, reloadButton, laterButton } = makeNotice(options);
 
-    async function newerVersion() {
+    /* The newer page on the server and its version, or null. */
+    async function newerPage() {
       const here = new Set(fingerprintsOf(page, fingerprintPattern));
-      if (!here.size) return '';
+      if (!here.size) return null;
       try {
         const response = await fetch(pageUrl, { cache: 'no-store' });
-        if (!response.ok) return '';
-        const there = fingerprintsOf(
-          new DOMParser().parseFromString(await response.text(), 'text/html'),
-          fingerprintPattern
-        );
-        return there.some(address => !here.has(address)) ? versionOf(there) : '';
+        if (!response.ok) return null;
+        const serverPage = new DOMParser().parseFromString(await response.text(), 'text/html'),
+          there = fingerprintsOf(serverPage, fingerprintPattern);
+        return there.some(address => !here.has(address))
+          ? { serverPage, version: versionOf(there) }
+          : null;
       } catch {
-        return '';
+        return null;
       }
     }
+    const newerVersion = async () => (await newerPage())?.version || '';
 
     // the version the notice offers
     let offered = '';
     async function check() {
-      const version = await newerVersion();
-      if (version && version !== options.reloadedFor()) {
-        offered = version;
+      const newer = await newerPage();
+      if (!newer) return '';
+      if (newer.version !== options.reloadedFor()) {
+        text.textContent = await options.textFor(newer.serverPage);
+        offered = newer.version;
         element.hidden = false;
       }
-      return version;
+      return newer.version;
     }
 
     reloadButton.addEventListener('click', () => {

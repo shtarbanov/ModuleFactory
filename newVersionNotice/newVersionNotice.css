@@ -1,15 +1,21 @@
 /* New version notice (newVersionNotice.js): the notice that a newer version is online, near the
-   bottom of the page, centered, never wider than the screen, with its reload and put-off buttons.
+   bottom of the page, centered, never wider than the screen, with its reload and put-off buttons
+   beside its text, or below it, at the right, where the screen is too narrow for both on a line.
    Its colors, fonts and place are the host's, set by the script. */
 .newVersionNotice {
   position: fixed;
-  left: 50%;
+  /* centered by its margins, not by left: 50%, which would leave it only half the window's
+     width to fit in, wrapping its text on a phone */
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
   bottom: var(--newVersionNotice-bottom);
-  transform: translateX(-50%);
   z-index: 29;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   box-sizing: border-box;
   max-width: calc(100vw - 24px);
   padding: 8px 8px 8px 16px;
@@ -22,6 +28,15 @@
 }
 .newVersionNotice[hidden] {
   display: none;
+}
+/* the text keeps at least this much width beside the buttons, else they go below it */
+.newVersionNoticeText {
+  flex: 1 1 14em;
+}
+.newVersionNoticeButtons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 .newVersionNoticeButton {
   flex: none;

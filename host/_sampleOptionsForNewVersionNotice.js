@@ -14,7 +14,8 @@ export const sampleNewVersionNotice = newVersionNotice.create({
   id: 'sampleNewVersionNotice',
   parent: document.body,
   bottom: 20,
-  text: 'A newer version of this page is online.',
+  // the server's page holds no version to name: its title instead
+  textFor: async serverPage => `A new version of ${serverPage.title || 'this page'} is online.`,
   reloadLabel: 'Reload',
   laterLabel: 'Not now',
   colors: {

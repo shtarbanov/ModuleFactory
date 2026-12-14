@@ -266,6 +266,17 @@ export const scheduleViewer = (() => {
       axis.innerHTML = out;
     }
 
+    /* A box from x a to b, from top down to the base line, in color fill: filled, with an edge on
+       its top and sides but none on the base line, which is drawn there already. */
+    function boxMarkup(a, b, top, height, fill, extraClass) {
+      const width = Math.max(0, b - a);
+      return (
+        `<g class="scheduleViewerClip${extraClass}" style="--clip:${fill}">` +
+        `<rect x="${a}" y="${top}" width="${width}" height="${height}"/>` +
+        `<path d="M${a} ${top + height}V${top}H${a + width}V${top + height}" class="scheduleViewerClipEdge"/></g>`
+      );
+    }
+
     /* A step from x a to b: a box from the base line up to the track's top in its state's
        color, labeled with the state's title and its length (seconds) when they fit, else the
        title alone, else nothing. */
@@ -275,7 +286,7 @@ export const scheduleViewer = (() => {
         fits = text => text.length * 6.2 + 10 <= width,
         text = fits(full) ? full : fits(title) ? title : '';
       return (
-        `<rect x="${a}" y="${top}" width="${Math.max(0, width)}" height="${height}" class="scheduleViewerClip" style="--clip:${fill}"/>` +
+        boxMarkup(a, b, top, height, fill, '') +
         (text
           ? `<text x="${a + 5}" y="${top + height / 2}" class="scheduleViewerClipText">${escapeText(text)}</text>`
           : '')
@@ -327,8 +338,7 @@ export const scheduleViewer = (() => {
           a = clipX(X(Math.max(firstCycle, from))),
           b = clipX(X(Math.min(lastEnd, to))),
           fill = schedule.steps.map(step => color(step.state)).find(c => c);
-        if (b > a && fill)
-          clips += `<rect x="${a}" y="${top}" width="${b - a}" height="${laneHeight}" class="scheduleViewerClip scheduleViewerDense" style="--clip:${fill}"/>`;
+        if (b > a && fill) clips += boxMarkup(a, b, top, laneHeight, fill, ' scheduleViewerDense');
       }
       const nowX = X(now),
         past = pastMarkup(row.past, top, laneHeight, color, title, clipX);
@@ -360,7 +370,7 @@ export const scheduleViewer = (() => {
         band = null;
       const endBand = () => {
         if (band && band.b > band.a && band.fill)
-          clips += `<rect x="${band.a}" y="${top}" width="${band.b - band.a}" height="${laneHeight}" class="scheduleViewerClip scheduleViewerDense" style="--clip:${band.fill}"/>`;
+          clips += boxMarkup(band.a, band.b, top, laneHeight, band.fill, ' scheduleViewerDense');
         band = null;
       };
       for (let i = lo; i < past.length && past[i].time < end; i++) {

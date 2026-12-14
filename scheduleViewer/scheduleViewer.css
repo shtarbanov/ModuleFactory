@@ -138,9 +138,13 @@
   stroke-width: 1.5;
 }
 /* a step in a state other than the rest state: from the base line to the track's top */
-.scheduleViewerClip {
+.scheduleViewerClip rect {
   fill: var(--clip);
   fill-opacity: 0.35;
+}
+/* its top and sides: none along the base line */
+.scheduleViewerClipEdge {
+  fill: none;
   stroke: var(--clip);
   stroke-width: 1.5;
 }
@@ -156,13 +160,13 @@
   stroke-dasharray: 3 3;
 }
 /* cycles too short to draw apart: one band */
-.scheduleViewerDense {
+.scheduleViewerDense rect {
   fill-opacity: 0.2;
 }
 .scheduleViewerClips.notRunning {
   opacity: 0.45;
 }
-.scheduleViewerClips.notRunning .scheduleViewerClip {
+.scheduleViewerClips.notRunning .scheduleViewerClipEdge {
   stroke-dasharray: 4 3;
 }
 /* the playhead, across the ruler and every track */

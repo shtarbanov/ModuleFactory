@@ -37,7 +37,9 @@
                       moves on with it
      emptyText        what it shows when it has no rows
      axisHint         the axis's hint, for example 'Drag to stretch the time axis'
-     resetLabel       the text of the button left of the ruler, for example 'Reset'
+     resetIcon        the icon of the button left of the ruler: SVG markup (the host trusts it),
+                      drawn 14 pixels square, its lines in the text's color
+     resetLabel       that button's name, for screen readers, for example 'Reset'
      resetHint        its hint, for example 'Show 20 seconds again'
      hintAttribute    the attribute that holds a hint: 'title', or the page's own
      onRowPress(key)  a row's label pressed, with the row's key
@@ -79,6 +81,7 @@ export const scheduleViewer = (() => {
       'font',
       'emptyText',
       'axisHint',
+      'resetIcon',
       'resetLabel',
       'resetHint',
       'hintAttribute'
@@ -159,7 +162,7 @@ export const scheduleViewer = (() => {
         value
       );
     element.innerHTML =
-      `<div class="scheduleViewerHead"><span class="scheduleViewerCorner"><button type="button" class="scheduleViewerReset">${escapeText(options.resetLabel)}</button></span><svg class="scheduleViewerAxis"></svg></div>` +
+      `<div class="scheduleViewerHead"><span class="scheduleViewerCorner"><button type="button" class="scheduleViewerReset" aria-label="${escapeText(options.resetLabel)}">${options.resetIcon}</button></span><svg class="scheduleViewerAxis"></svg></div>` +
       '<div class="scheduleViewerRows"></div>' +
       `<p class="scheduleViewerEmpty">${escapeText(options.emptyText)}</p>`;
     options.parent.append(element);

@@ -66,15 +66,23 @@
   min-width: 0;
 }
 .scheduleViewerReset {
-  padding: 1px 6px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
   border: 1px solid var(--scheduleViewer-line);
   border-radius: 4px;
   background: none;
   color: var(--scheduleViewer-text);
-  font: inherit;
-  font-size: 11px;
-  white-space: nowrap;
   cursor: pointer;
+}
+.scheduleViewerReset svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .scheduleViewerReset:hover:not(:disabled) {
   border-color: var(--scheduleViewer-muted-text);

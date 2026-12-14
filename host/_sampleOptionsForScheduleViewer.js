@@ -82,9 +82,9 @@ export const sampleScheduleViewer = scheduleViewer.create({
   emptyText: 'Nothing here runs on a schedule.',
   axisHint:
     'Click to move the playhead there, or drag it. Drag elsewhere to stretch or squeeze the time axis.',
-  // an arrow going round to the left
+  // four corners, like a fit button
   resetIcon:
-    '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
+    '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   resetLabel: 'Reset',
   resetHint: 'Show 20 seconds again, following the playhead',
   hintAttribute: 'title',

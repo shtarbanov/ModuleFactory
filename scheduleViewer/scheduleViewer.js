@@ -15,7 +15,8 @@
    held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
    stays under the pointer, dragging left shows more time; while it is held the axis does not
    move on (the line at now does), catching up with now when let go; a double-click on it shows
-   secondsShown again. It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
+   secondsShown again, and only that: a click moves the playhead once no second click follows it
+   (DOUBLE_CLICK_TIME). It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
    as inputs, with no defaults.
 
    options:
@@ -83,6 +84,9 @@ export const scheduleViewer = (() => {
     for (const key of ['onRowPress', 'onSeek'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
+  // how long a click waits for a second one before moving the playhead (a double-click only
+  // stretches the axis back), in milliseconds
+  const DOUBLE_CLICK_TIME = 350;
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
   const formatSeconds = v => String(Math.round(v * 100) / 100);
   const escapeText = text =>
@@ -162,7 +166,11 @@ export const scheduleViewer = (() => {
       grabbed = null,
       // a press on the axis: where it began (x), whether it holds the playhead (seeking), and for
       // one that does not, the time under it and whether it has moved far enough to stretch
-      press = null;
+      press = null,
+      // a click's move of the playhead, waiting to see whether it is a double-click
+      clickTimer = 0,
+      // the last click on the axis: where (x) and when (at, an event's timeStamp)
+      lastClick = null;
 
     const plotWidth = () => axis.clientWidth;
     // where time t is drawn, in the width read once for each drawing (read here, a width would
@@ -377,7 +385,7 @@ export const scheduleViewer = (() => {
     });
 
     /* A press on the playhead's handle drags the playhead; a press elsewhere on the axis moves it
-       there when let go without moving, or stretches the axis once it moves 3 pixels: the time
+       there when let go without moving (once no second click follows), or stretches the axis once it moves 3 pixels: the time
        grabbed stays under the pointer. */
     const pointerX = event => event.clientX - axis.getBoundingClientRect().left;
     const timeAt = x => viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
@@ -387,6 +395,7 @@ export const scheduleViewer = (() => {
       if (event.button !== 0) return;
       const x = pointerX(event);
       event.preventDefault();
+      clearTimeout(clickTimer);
       axis.setPointerCapture(event.pointerId);
       press = { x, seeking: onPlayhead(x), time: timeAt(x), moved: false };
       if (press.seeking) axis.classList.add('seeking');
@@ -413,25 +422,38 @@ export const scheduleViewer = (() => {
       draw();
     });
     // let go: a press that did not move moves the playhead there; the axis catches up with now
-    const release = cancelled => {
+    /* Clicks are counted here, not left to the browser's dblclick, which the axis drawn again
+       under the pointer between its two clicks can keep from coming. */
+    const release = (event, cancelled) => {
       if (!press) return;
       const clicked = !press.seeking && !press.moved && !cancelled,
         x = press.x;
       press = null;
       grabbed = null;
       axis.classList.remove('stretching', 'seeking');
-      if (clicked) seek(x);
+      if (clicked) {
+        const second =
+          lastClick &&
+          event.timeStamp - lastClick.at < DOUBLE_CLICK_TIME &&
+          Math.abs(x - lastClick.x) < 6;
+        lastClick = second ? null : { x, at: event.timeStamp };
+        if (second) return showSecondsShown();
+        clickTimer = setTimeout(() => seek(x), DOUBLE_CLICK_TIME);
+      }
       follow();
       draw();
     };
-    axis.addEventListener('pointerup', () => release(false));
-    axis.addEventListener('pointercancel', () => release(true));
-    axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
-    axis.addEventListener('dblclick', () => {
+    // a double-click: secondsShown again, the playhead left where it was
+    function showSecondsShown() {
+      clearTimeout(clickTimer);
       span = options.secondsShown;
       follow();
       draw();
-    });
+    }
+    axis.addEventListener('pointerup', event => release(event, false));
+    axis.addEventListener('pointercancel', event => release(event, true));
+    axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
+    axis.addEventListener('dblclick', showSecondsShown);
     new ResizeObserver(draw).observe(axis);
 
     return {

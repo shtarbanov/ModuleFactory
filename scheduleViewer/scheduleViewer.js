@@ -1,6 +1,6 @@
 /* Schedule viewer: the one thing a host page uses. scheduleViewer.create(options) makes a
-   timeline like a video editor's: one track per thing that runs on a schedule, its label in the
-   track's header, under a ruler of the host's clock (in timecode) shared by every track. Each
+   timeline like a video editor's: one track per thing that runs on a schedule, its label at the
+   track's left, under a ruler of the host's clock (in timecode) shared by every track. Each
    step in a state other than the rest state is a box from the track's base line up to its top
    in its state's color, labeled with the state's title and its length when they fit; the rest
    state leaves only the base line, and a delay is a dashed one. A playhead marks now, with its handle on the ruler, and moves

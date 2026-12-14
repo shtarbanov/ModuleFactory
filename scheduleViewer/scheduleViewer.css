@@ -45,6 +45,12 @@
 .scheduleViewerAxis.stretching {
   cursor: grabbing;
 }
+.scheduleViewerAxis.overPlayhead {
+  cursor: grab;
+}
+.scheduleViewerAxis.seeking {
+  cursor: grabbing;
+}
 .scheduleViewerAxis text {
   font-size: 10px;
   fill: var(--scheduleViewer-muted-text);

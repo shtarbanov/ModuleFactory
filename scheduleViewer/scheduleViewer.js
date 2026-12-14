@@ -10,11 +10,12 @@
    drawn muted, as it would run if started now; a track with no schedule shows nothing to come;
    cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
    lasted under 3 pixels.
-   Dragging the axis stretches it like a video editor's
-   ruler: the time grabbed stays under the pointer, dragging left shows more time; while it is
-   held the axis does not move on (the line at now does), catching up with now when let go; a
-   double-click on it shows secondsShown again. It only shows: the host edits and runs the
-   schedules. Like every module it is a block: it knows nothing of the page and takes everything
+   A click on the ruler, or dragging the playhead's handle, moves the playhead to a time: the
+   host is asked to set its clock there (onSeek), and the axis stays put while the handle is
+   held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
+   stays under the pointer, dragging left shows more time; while it is held the axis does not
+   move on (the line at now does), catching up with now when let go; a double-click on it shows
+   secondsShown again. It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
    as inputs, with no defaults.
 
    options:
@@ -35,6 +36,8 @@
      axisHint         the axis's hint, for example 'Drag to stretch the time axis'
      hintAttribute    the attribute that holds a hint: 'title', or the page's own
      onRowPress(key)  a row's label pressed, with the row's key
+     onSeek(time)     the playhead moved to a time on the ruler (seconds on the host's clock, 0 or
+                      more): the host sets its clock there and shows the rows at that time
    returns:
      element          the viewer element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
@@ -77,7 +80,8 @@ export const scheduleViewer = (() => {
     if (!(options.nowPosition > 0 && options.nowPosition <= 1)) needs('nowPosition, 0 to 1');
     for (const key of COLORS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    if (typeof options.onRowPress !== 'function') needs('onRowPress, a function');
+    for (const key of ['onRowPress', 'onSeek'])
+      if (typeof options[key] !== 'function') needs(key + ', a function');
   }
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
   const formatSeconds = v => String(Math.round(v * 100) / 100);
@@ -154,8 +158,11 @@ export const scheduleViewer = (() => {
       // the clock time at the plot's left edge, and the seconds it spans
       viewStart = 0,
       span = options.secondsShown,
-      // the axis being dragged: the time grabbed
-      grabbed = null;
+      // the axis being dragged to stretch it: the time grabbed
+      grabbed = null,
+      // a press on the axis: where it began (x), whether it holds the playhead (seeking), and for
+      // one that does not, the time under it and whether it has moved far enough to stretch
+      press = null;
 
     const plotWidth = () => axis.clientWidth;
     // where time t is drawn, in the width read once for each drawing (read here, a width would
@@ -167,7 +174,7 @@ export const scheduleViewer = (() => {
        its start (the clock started again), never starting before 0. While the axis is held it
        stays where it is, so the time grabbed stays under the pointer. */
     function follow() {
-      if (grabbed !== null) return;
+      if (grabbed !== null || (press && press.seeking)) return;
       const behind = now - options.nowPosition * span;
       viewStart = now < viewStart ? Math.max(0, behind) : Math.max(viewStart, behind);
     }
@@ -369,38 +376,57 @@ export const scheduleViewer = (() => {
       if (label) options.onRowPress(label.parentElement.dataset.key);
     });
 
-    // dragging the axis stretches it: the time grabbed stays under the pointer
+    /* A press on the playhead's handle drags the playhead; a press elsewhere on the axis moves it
+       there when let go without moving, or stretches the axis once it moves 3 pixels: the time
+       grabbed stays under the pointer. */
     const pointerX = event => event.clientX - axis.getBoundingClientRect().left;
+    const timeAt = x => viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
+    const onPlayhead = x => Math.abs(x - X(now)) <= 8;
+    const seek = x => options.onSeek(Math.max(0, timeAt(x)));
     axis.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
-      const t = viewStart + (pointerX(event) / plotWidth()) * span;
-      if (!(t - viewStart > 1e-6)) return;
+      const x = pointerX(event);
       event.preventDefault();
-      grabbed = t;
       axis.setPointerCapture(event.pointerId);
-      axis.classList.add('stretching');
+      press = { x, seeking: onPlayhead(x), time: timeAt(x), moved: false };
+      if (press.seeking) axis.classList.add('seeking');
     });
     axis.addEventListener('pointermove', event => {
-      if (grabbed === null) return;
-      const x = Math.max(1, pointerX(event));
+      const x = pointerX(event);
+      if (!press) {
+        axis.classList.toggle('overPlayhead', onPlayhead(x));
+        return;
+      }
+      if (press.seeking) return seek(x);
+      if (!press.moved) {
+        if (Math.abs(x - press.x) < 3 || !(press.time - viewStart > 1e-6)) return;
+        press.moved = true;
+        grabbed = press.time;
+        axis.classList.add('stretching');
+      }
       span = clamp(
-        ((grabbed - viewStart) * plotWidth()) / x,
+        ((grabbed - viewStart) * plotWidth()) / Math.max(1, x),
         options.secondsLimits.min,
         options.secondsLimits.max
       );
       follow();
       draw();
     });
-    // let go: the axis catches up with now
-    const release = () => {
-      if (grabbed === null) return;
+    // let go: a press that did not move moves the playhead there; the axis catches up with now
+    const release = cancelled => {
+      if (!press) return;
+      const clicked = !press.seeking && !press.moved && !cancelled,
+        x = press.x;
+      press = null;
       grabbed = null;
-      axis.classList.remove('stretching');
+      axis.classList.remove('stretching', 'seeking');
+      if (clicked) seek(x);
       follow();
       draw();
     };
-    axis.addEventListener('pointerup', release);
-    axis.addEventListener('pointercancel', release);
+    axis.addEventListener('pointerup', () => release(false));
+    axis.addEventListener('pointercancel', () => release(true));
+    axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
     axis.addEventListener('dblclick', () => {
       span = options.secondsShown;
       follow();

@@ -3,7 +3,8 @@
    runs and Pause stops. A press on a row's label starts its schedule now, or stops it; the line
    under the viewer says what happened. Each row's past is what its state really was, recorded
    as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. The
-   syringe has no schedule until its label is first pressed, so nothing is to come in its row. */
+   syringe has no schedule until its label is first pressed, so nothing is to come in its row.
+   Moving the playhead sets the clock there, forgetting what happened after it. */
 import { scheduleViewer } from '../scheduleViewer/scheduleViewer.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
 import { $ } from './pageHelpers.js';
@@ -79,8 +80,15 @@ export const sampleScheduleViewer = scheduleViewer.create({
   secondsLimits: { min: 2, max: 600 },
   nowPosition: 0.75,
   emptyText: 'Nothing here runs on a schedule.',
-  axisHint: 'Drag to stretch or squeeze the time axis. Double-click: 20 seconds',
+  axisHint:
+    'Click to move the playhead there, or drag it. Drag elsewhere to stretch or squeeze the time axis. Double-click: 20 seconds',
   hintAttribute: 'title',
+  onSeek(time) {
+    clock = time;
+    for (const row of sampleRows) row.past = row.past.filter(change => change.time <= time);
+    $('scheduleViewerOutput').textContent = 'Playhead moved to ' + time.toFixed(1) + ' s';
+    sampleScheduleViewer.show(rowsNow(), clock);
+  },
   onRowPress(key) {
     const row = sampleRows.find(x => x.key === key);
     row.start = row.start === null ? clock : null;

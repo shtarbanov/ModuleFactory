@@ -29,7 +29,7 @@
      bottom              pixels from the bottom of the window to the notice
      textFor(serverPage) a promise of the notice's text, given the newer page on the server (a
                          Document), so the host can name the version it holds; for example
-                         'A new version, v6.12.15.10, is online.'
+                         'New version available (6.12.15.10)'
      reloadLabel         the reload button's text, for example 'Reload'
      laterLabel          the put-off button's text, for example 'Not now'
      colors              surface, line, accent (the stripe on the left), text, buttonBackground,

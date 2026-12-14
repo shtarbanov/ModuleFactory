@@ -14,9 +14,7 @@
    host is asked to set its clock there (onSeek), and the axis stays put while the handle is
    held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
    stays under the pointer, dragging left shows more time; while it is held the axis does not
-   move on (the line at now does), catching up with now when let go; a double-click on it shows
-   secondsShown again, and only that: a click moves the playhead once no second click follows it
-   (DOUBLE_CLICK_TIME). It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
+   move on (the line at now does), catching up with now when let go. It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
    as inputs, with no defaults.
 
    options:
@@ -29,7 +27,7 @@
      rowHeight        a row's height in pixels
      maxLabelWidth    the most width the rows' labels take, in pixels: they take only what the
                       widest needs
-     secondsShown     the seconds the plot spans at first, and after a double-click on the axis
+     secondsShown     the seconds the plot spans at first
      secondsLimits    { min, max }: the fewest and most seconds the axis can be stretched to span
      nowPosition      how far across the plot (0 to 1) the line marking now stays once the axis
                       moves on with it
@@ -54,6 +52,7 @@
      showTime(now)    the time now, moving the line (and the axis once the line reaches
                       nowPosition); a time before the axis's start brings the axis back to it
      secondsShown()   the seconds the plot spans now
+     showSeconds(seconds)  the plot spans that many seconds (kept within secondsLimits)
      redraw()         draws it again
      fitRows(fits)    true: as tall as its axis and all its rows, up to its parent's max-height,
                       past which its rows scroll (for a parent as tall as what is in it); false:
@@ -84,9 +83,6 @@ export const scheduleViewer = (() => {
     for (const key of ['onRowPress', 'onSeek'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
-  // how long a click waits for a second one before moving the playhead (a double-click only
-  // stretches the axis back), in milliseconds
-  const DOUBLE_CLICK_TIME = 350;
   const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
   const formatSeconds = v => String(Math.round(v * 100) / 100);
   const escapeText = text =>
@@ -166,11 +162,7 @@ export const scheduleViewer = (() => {
       grabbed = null,
       // a press on the axis: where it began (x), whether it holds the playhead (seeking), and for
       // one that does not, the time under it and whether it has moved far enough to stretch
-      press = null,
-      // a click's move of the playhead, waiting to see whether it is a double-click
-      clickTimer = 0,
-      // the last click on the axis: where (x) and when (at, an event's timeStamp)
-      lastClick = null;
+      press = null;
 
     const plotWidth = () => axis.clientWidth;
     // where time t is drawn, in the width read once for each drawing (read here, a width would
@@ -385,7 +377,7 @@ export const scheduleViewer = (() => {
     });
 
     /* A press on the playhead's handle drags the playhead; a press elsewhere on the axis moves it
-       there when let go without moving (once no second click follows), or stretches the axis once it moves 3 pixels: the time
+       there when let go without moving, or stretches the axis once it moves 3 pixels: the time
        grabbed stays under the pointer. */
     const pointerX = event => event.clientX - axis.getBoundingClientRect().left;
     const timeAt = x => viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
@@ -395,7 +387,6 @@ export const scheduleViewer = (() => {
       if (event.button !== 0) return;
       const x = pointerX(event);
       event.preventDefault();
-      clearTimeout(clickTimer);
       axis.setPointerCapture(event.pointerId);
       press = { x, seeking: onPlayhead(x), time: timeAt(x), moved: false };
       if (press.seeking) axis.classList.add('seeking');
@@ -422,38 +413,20 @@ export const scheduleViewer = (() => {
       draw();
     });
     // let go: a press that did not move moves the playhead there; the axis catches up with now
-    /* Clicks are counted here, not left to the browser's dblclick, which the axis drawn again
-       under the pointer between its two clicks can keep from coming. */
-    const release = (event, cancelled) => {
+    const release = cancelled => {
       if (!press) return;
       const clicked = !press.seeking && !press.moved && !cancelled,
         x = press.x;
       press = null;
       grabbed = null;
       axis.classList.remove('stretching', 'seeking');
-      if (clicked) {
-        const second =
-          lastClick &&
-          event.timeStamp - lastClick.at < DOUBLE_CLICK_TIME &&
-          Math.abs(x - lastClick.x) < 6;
-        lastClick = second ? null : { x, at: event.timeStamp };
-        if (second) return showSecondsShown();
-        clickTimer = setTimeout(() => seek(x), DOUBLE_CLICK_TIME);
-      }
+      if (clicked) seek(x);
       follow();
       draw();
     };
-    // a double-click: secondsShown again, the playhead left where it was
-    function showSecondsShown() {
-      clearTimeout(clickTimer);
-      span = options.secondsShown;
-      follow();
-      draw();
-    }
-    axis.addEventListener('pointerup', event => release(event, false));
-    axis.addEventListener('pointercancel', event => release(event, true));
+    axis.addEventListener('pointerup', () => release(false));
+    axis.addEventListener('pointercancel', () => release(true));
     axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
-    axis.addEventListener('dblclick', showSecondsShown);
     new ResizeObserver(draw).observe(axis);
 
     return {
@@ -471,6 +444,11 @@ export const scheduleViewer = (() => {
         draw();
       },
       secondsShown: () => span,
+      showSeconds(seconds) {
+        span = clamp(seconds, options.secondsLimits.min, options.secondsLimits.max);
+        follow();
+        draw();
+      },
       redraw: draw,
       fitRows: fits => element.classList.toggle('fitsRows', fits),
       rowElement: key =>

@@ -3,8 +3,8 @@
    track's left, under a ruler of the host's clock (in timecode) shared by every track. Each
    step in a state other than the rest state is a box from near the track's bottom up to its top
    in its state's color, open along its bottom, labeled with the state's title and its length
-   when they fit; the rest state leaves the track empty, and a delay is a dashed line along its
-   bottom. A playhead marks now, with its handle on the ruler, and moves
+   when they fit; the rest state during the schedule's cycles is a zero line along its bottom,
+   a delay a dashed one, and the track is empty where no schedule runs. A playhead marks now, with its handle on the ruler, and moves
    as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
    moves on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
@@ -51,13 +51,14 @@
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
                       { key, label, labelHint, states, schedule, start, past }: states the
                       schedule's states, { name, title, color } (color null for the rest
-                      state, which leaves the track empty); schedule { delay, steps: [{ state,
+                      state, a zero line in the schedule's cycles); schedule { delay, steps: [{ state,
                       seconds }], cycles, repeatForever }, or null for none (nothing is drawn
                       after now); start when it started
                       on the clock, or null when it is not running (drawn muted, from now); past
                       what really happened, [{ time, state }] in time order, each state lasting
                       from its time until the next one's or now (nothing is drawn before the
-                      first)
+                      first; a rest state is a zero line where it falls in the running
+                      schedule's cycles)
      showTime(now)    the time now, moving the line (and the axis once the line reaches
                       nowPosition); a time earlier than the last and before the axis's start (the
                       clock went back) brings the axis back to it
@@ -312,7 +313,19 @@ export const scheduleViewer = (() => {
         // cycles narrower than 3 pixels are drawn as one band: their steps can't be told apart
         dense = period > 0 && (period / span) * width < 3,
         steps = stepsOnClock(dense ? { ...schedule, steps: [] } : schedule, start, from, to),
-        clipX = x => clamp(x, -2, width + 2);
+        clipX = x => clamp(x, -2, width + 2),
+        // the running schedule's cycles, on the clock: the past's rest states in them are a zero
+        // line, but for slivers under 3 pixels (a state recorded a step after the schedule
+        // switched it)
+        cyclesFrom = start + schedule.delay,
+        cyclesTo = schedule.repeatForever ? Infinity : cyclesFrom + schedule.cycles * period,
+        zeroLine = (begin, end) => {
+          const a = clipX(X(Math.max(begin, cyclesFrom))),
+            b = clipX(X(Math.min(end, cyclesTo)));
+          return running && period > 0 && b - a >= 3
+            ? `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerZero"/>`
+            : '';
+        };
       let clips = '';
       for (const step of steps) {
         const a = clipX(X(Math.max(step.begin, from))),
@@ -322,7 +335,9 @@ export const scheduleViewer = (() => {
           continue;
         }
         const fill = color(step.state);
-        if (fill)
+        if (!fill)
+          clips += `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerZero"/>`;
+        else
           clips += clipMarkup(
             a + 0.5,
             b - 0.5,
@@ -342,7 +357,7 @@ export const scheduleViewer = (() => {
         if (b > a && fill) clips += boxMarkup(a, b, top, laneHeight, fill, ' scheduleViewerDense');
       }
       const nowX = X(now),
-        past = pastMarkup(row.past, top, laneHeight, color, title, clipX);
+        past = pastMarkup(row.past, top, laneHeight, color, title, clipX, zeroLine);
       svg.innerHTML =
         (nowX > 0
           ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
@@ -355,8 +370,9 @@ export const scheduleViewer = (() => {
     }
 
     /* What really happened, in view: each state from its time to the next one's (or now) as a
-       clip; states lasting under 3 pixels together are one band. As in drawRow. */
-    function pastMarkup(past, top, laneHeight, color, title, clipX) {
+       clip, a rest state the zero line zeroLine(begin, end) draws; states lasting under 3 pixels
+       together are one band. As in drawRow. */
+    function pastMarkup(past, top, laneHeight, color, title, clipX, zeroLine) {
       const end = Math.min(now, viewStart + span);
       // the first state still lasting at the plot's left edge
       let lo = 0,
@@ -388,8 +404,9 @@ export const scheduleViewer = (() => {
           continue;
         }
         endBand();
+        if (!fill) clips += zeroLine(begin, stop);
         // a state still lasting at now has no length yet: its title alone
-        if (fill)
+        else
           clips += clipMarkup(
             a + 0.5,
             b - 0.5,

@@ -150,6 +150,11 @@
   dominant-baseline: central;
   pointer-events: none;
 }
+/* the rest state while a schedule runs its cycles */
+.scheduleViewerZero {
+  stroke: var(--scheduleViewer-text);
+  stroke-width: 1.5;
+}
 .scheduleViewerDelay {
   stroke: var(--scheduleViewer-muted-text);
   stroke-width: 2;

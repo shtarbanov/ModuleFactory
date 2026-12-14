@@ -203,7 +203,8 @@ export const scheduleViewer = (() => {
       });
     }
 
-    /* The ruler: a labeled tick for each major spacing (timecode, as 1:05 or 0:02.5), four
+    /* The ruler: a labeled tick for each major spacing (timecode, as 1:05 or 0:02.5, centered over
+       it but kept inside the ruler at its ends), four
        small ticks between, the past shaded, and the playhead's handle at now. */
     function drawAxis(width, height) {
       const spacing = tickSpacing((64 / width) * span),
@@ -213,12 +214,16 @@ export const scheduleViewer = (() => {
       if (nowX > 0)
         out += `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`;
       const perMajor = Math.round(spacing / minor);
-      for (let i = Math.ceil(viewStart / minor - 1e-9); X(i * minor) <= width; i++) {
+      // the last tick may be at the right edge itself (0:20 of 20 seconds)
+      for (let i = Math.ceil(viewStart / minor - 1e-9); X(i * minor) <= width + 0.5; i++) {
         const t = i * minor,
           x = X(t),
           major = i % perMajor === 0;
         out += `<line x1="${x}" y1="${height - (major ? 10 : 4)}" x2="${x}" y2="${height}" class="scheduleViewerAxisLine"/>`;
-        if (major) out += `<text x="${x + 3}" y="${height - 11}">${timecode(t)}</text>`;
+        // centered over its tick, but kept inside the ruler at its ends
+        const anchor = x < 16 ? 'start' : x > width - 16 ? 'end' : 'middle';
+        if (major)
+          out += `<text x="${x}" y="${height - 12}" text-anchor="${anchor}">${timecode(t)}</text>`;
       }
       if (nowX >= -5 && nowX <= width + 5)
         out +=

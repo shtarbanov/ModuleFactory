@@ -80,8 +80,9 @@ export const sampleScheduleViewer = scheduleViewer.create({
   secondsLimits: { min: 2, max: 600 },
   nowPosition: 0.75,
   emptyText: 'Nothing here runs on a schedule.',
-  axisHint: 'Click: move the playhead here\nDrag or scroll: zoom in or out',
-  playheadHint: 'Drag: move the playhead',
+  axisHint:
+    '[Click] - move the playhead here\n[Drag] - see more or less time\n[Scroll] - zoom in or out',
+  playheadHint: '[Drag] - move the playhead',
   // four corners, like a fit button
   resetIcon: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   resetLabel: 'Reset',

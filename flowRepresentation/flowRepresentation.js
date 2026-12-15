@@ -62,7 +62,9 @@
      ringWidth   the width of the ring round each sphere, in the background color, setting it apart
                  from the lines; a CSS length ('0' for none)
    returns:
-     draw(lines, stalls, seconds)  draws the flow at this time (seconds since the flow started):
+     draw(lines, stalls, seconds)  draws the flow at this time (seconds since the flow started; a
+                 piece of line drawn the last time too runs on from where it was, so its flow
+                 can change from one draw to the next without its spheres or dashes jumping):
                  lines   pieces of line the fluid runs along, each { start, end, len, startOffset,
                          flow, pressureLevel, suction }: start and end points { x, y }, len the
                          piece's length, startOffset how far along its whole path the piece
@@ -280,6 +282,28 @@ export const flowRepresentation = (() => {
       for (const layer of [overLayer, underLayer])
         layer.style.setProperty('--flowRepresentation-' + name, value);
 
+    /* How far the flow has run along a piece of line by this time, at this speed: on from where
+       it was at the last draw, so a piece whose flow changes speeds up or slows down without a
+       jump; a piece not drawn before (or after time went back) as if it had always run at this
+       speed. Kept for the pieces drawn at the last draw, by where they are. */
+    let runFrom = new Map(),
+      runTo = new Map();
+    function distanceRun(line, seconds, speed) {
+      const key = [line.start.x, line.start.y, line.end.x, line.end.y, line.suction].join(),
+        last = runFrom.get(key),
+        distance =
+          last && seconds >= last.seconds
+            ? last.distance + (seconds - last.seconds) * speed
+            : seconds * speed;
+      runTo.set(key, { distance, seconds });
+      return distance;
+    }
+    // after a draw: what it ran to is where the next draw runs on from
+    function keepDistancesRun() {
+      runFrom = runTo;
+      runTo = new Map();
+    }
+
     // how much a sphere (or a moving dash's width) grows at this pressure level
     const growth = pressureLevel =>
       Math.min(spheres.largest, 1 + spheres.growthPerLevel * ((pressureLevel || 1) - 1));
@@ -300,7 +324,7 @@ export const flowRepresentation = (() => {
     function lineSpheres(line, seconds) {
       const speed = spheres.speed * Math.min(spheres.fastest, Math.max(spheres.slowest, line.flow)),
         spacing = spheres.spacing,
-        phase = (seconds * speed) % spacing;
+        phase = distanceRun(line, seconds, speed) % spacing;
       let markup = '';
       for (
         let d = (((phase - line.startOffset) % spacing) + spacing) % spacing;
@@ -497,7 +521,7 @@ export const flowRepresentation = (() => {
       const speed =
           movingDashes.speed *
           Math.min(movingDashes.fastest, Math.max(movingDashes.slowest, line.flow)),
-        offset = (line.startOffset - seconds * speed) % dashPeriod;
+        offset = (line.startOffset - distanceRun(line, seconds, speed)) % dashPeriod;
       return (offset + dashPeriod) % dashPeriod;
     }
 
@@ -538,10 +562,12 @@ export const flowRepresentation = (() => {
         overLayer.innerHTML = drawSpheres(lines, stalls, seconds);
       }
       drawn = { look, lines, stalls };
+      keepDistancesRun();
     }
     function clear() {
       overLayer.innerHTML = underLayer.innerHTML = '';
       drawn = null;
+      runFrom = new Map();
     }
     function setLook(newLook) {
       if (!LOOKS.includes(newLook))

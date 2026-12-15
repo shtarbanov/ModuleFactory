@@ -125,7 +125,7 @@ export const scheduleEditorDrawing = (() => {
   // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
   function rulerGrip(f) {
     if (scheduleEditorView.isFrozen()) return '';
-    return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:ew-resize"><title>Drag left to see more time, right to see less</title></rect>`;
+    return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:${f.drag && f.drag.ruler ? 'grabbing' : 'grab'}"><title>Drag left to see more time, right to see less</title></rect>`;
   }
   // each state's title, right-aligned beside its level: one line, or two centered on the level
   const STATE_LINE_HEIGHT = 12;

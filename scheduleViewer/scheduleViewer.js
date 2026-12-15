@@ -8,7 +8,7 @@
    as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
    moves on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
-   drawn muted, as it would run if started now; a track with no schedule shows nothing to come;
+   drawn muted, as it would run if started now, and so is what its track really did; a track with no schedule shows nothing to come;
    cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
    lasted under 3 pixels.
    A click on the ruler, or dragging the playhead (its handle, or its line over any track), moves
@@ -56,7 +56,8 @@
                       state, a zero line in the schedule's cycles); schedule { delay, steps: [{ state,
                       seconds }], cycles, repeatForever }, or null for none (nothing is drawn
                       after now); start when it started
-                      on the clock, or null when it is not running (drawn muted, from now); past
+                      on the clock, or null when it is not running (drawn muted, from now, and
+                      its past muted too); past
                       what really happened, [{ time, state }] in time order, each state lasting
                       from its time until the next one's or now (nothing is drawn before the
                       first; a rest state is a zero line where it falls in the running
@@ -392,7 +393,8 @@ export const scheduleViewer = (() => {
         (nowX > 0
           ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
           : '') +
-        `<g class="scheduleViewerClips">${past}</g>` +
+        // a row whose schedule is not running is muted, what it did too
+        `<g class="scheduleViewerClips scheduleViewerHappened${running ? '' : ' notRunning'}">${past}</g>` +
         `<g class="scheduleViewerClips${running ? '' : ' notRunning'}">${clips}</g>` +
         (nowX >= 0 && nowX <= width
           ? `<line x1="${nowX}" y1="0" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>`

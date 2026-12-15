@@ -4,22 +4,25 @@
    step in a state other than the rest state is a box from near the track's bottom up to its top
    in its state's color, open along its bottom, labeled with the state's title and its length
    when they fit; the rest state during the schedule's cycles is a zero line along its bottom,
-   a delay a dashed one, and the track is empty where no schedule runs. A playhead marks now, with its handle on the ruler, and moves
-   as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
-   moves on with it. What has gone by is shaded and drawn from what really happened (each track's
+   a delay a dashed one. A playhead marks now, with its handle on the ruler, and moves as the
+   host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler moves
+   on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
-   drawn muted, as it would run if started now, and so is what its track really did; a track with no schedule shows its state now going on (the rest state as a zero line);
-   cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
-   lasted under 3 pixels.
+   drawn muted, as it would run if started now, and so is what its track really did; a track
+   with no schedule shows its state now going on (the rest state as a zero line). Cycles too
+   short to tell apart (under 3 pixels) are drawn as one band, as are past states that lasted
+   under 3 pixels.
    A click on the ruler, or dragging the playhead (its handle, or its line over any track), moves
    the playhead to a time: the host is asked to set its clock there (onSeek), and the axis stays
-   put while the playhead is held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
-   stays under the pointer, dragging left shows more time; while it is held the axis does not
-   move on (the line at now does), catching up with now when let go. The wheel over the ruler or
-   the tracks works as on the schedule editor's timeline: up and down zoom around the pointer,
-   sideways (or with Shift) move along the time; moved back from now, the ruler stays there until
-   moved forward to now again (over the labels the wheel scrolls the tracks). A button left of the ruler shows
-   secondsShown again, following now; it is off while that is what it shows. It only shows: the host edits and runs the schedules and keeps the clock. Like every module it is a block: it knows nothing of the page and takes everything
+   put while the playhead is held. Dragging the ruler elsewhere stretches it like a video
+   editor's ruler: the time grabbed stays under the pointer, dragging left shows more time; while
+   it is held the axis does not move on (the line at now does), catching up with now when let
+   go. The wheel over the ruler or the tracks works as on the schedule editor's timeline: up and
+   down zoom around the pointer, sideways (or with Shift) move along the time; moved back from
+   now, the ruler stays there until moved forward to now again (over the labels the wheel scrolls
+   the tracks). A button left of the ruler shows secondsShown again, following now; it is off
+   while that is what it shows. It only shows: the host edits and runs the schedules and keeps
+   the clock. Like every module it is a block: it knows nothing of the page and takes everything
    as inputs, with no defaults.
 
    options:
@@ -51,18 +54,15 @@
    returns:
      element          the viewer element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
-                      { key, label, labelHint, states, state, schedule, start, past }: states the
-                      schedule's states, { name, title, color } (color null for the rest
-                      state, a zero line in the schedule's cycles); state the name of its state
-                      now; schedule { delay, steps: [{ state,
-                      seconds }], cycles, repeatForever }, or null for none (its state now goes on after
-                      now: the rest state a zero line); start when it started
-                      on the clock, or null when it is not running (drawn muted, from now, and
-                      its past muted too); past
-                      what really happened, [{ time, state }] in time order, each state lasting
-                      from its time until the next one's or now (nothing is drawn before the
-                      first; a rest state is a zero line where it falls in the running
-                      schedule's cycles)
+                      { key, label, labelHint, states, state, schedule, start, past }:
+                      states the schedule's states, { name, title, color } (color null for the
+                      rest state); state the name of its state now; schedule { delay, steps:
+                      [{ state, seconds }], cycles, repeatForever }, or null for none (its state
+                      now goes on after now); start when it started on the clock, or null when it
+                      is not running (drawn muted, from now, and its past muted too); past what
+                      really happened, [{ time, state }] in time order, each state lasting from
+                      its time until the next one's or now (nothing is drawn before the first; a
+                      rest state is a zero line where it falls in the running schedule's cycles)
      showTime(now)    the time now, moving the line (and the axis once the line reaches
                       nowPosition); a time earlier than the last and before the axis's start (the
                       clock went back) brings the axis back to it
@@ -244,6 +244,12 @@ export const scheduleViewer = (() => {
       });
     }
 
+    // what has gone by, left of now at x nowX, shaded across a plot or the axis
+    const pastShade = (nowX, width, height) =>
+      nowX > 0
+        ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
+        : '';
+
     /* The ruler: a labeled tick for each major spacing (timecode, as 1:05 or 0:02.5, centered over
        it, past the ruler's ends where the parent has room: room.left and room.right, in pixels;
        moved in just enough where it has not), four
@@ -253,8 +259,7 @@ export const scheduleViewer = (() => {
         minor = spacing / (String(spacing)[0] === '2' ? 4 : 5);
       let out = `<line x1="0" y1="${height - 0.5}" x2="${width}" y2="${height - 0.5}" class="scheduleViewerAxisLine"/>`;
       const nowX = X(now);
-      if (nowX > 0)
-        out += `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`;
+      out += pastShade(nowX, width, height);
       const perMajor = Math.round(spacing / minor);
       // the last tick may be at the right edge itself (0:20 of 20 seconds)
       for (let i = Math.ceil(viewStart / minor - 1e-9); X(i * minor) <= width + 0.5; i++) {
@@ -307,11 +312,14 @@ export const scheduleViewer = (() => {
         : `M${right} ${up}V${down}H${left}Z`;
     }
 
-    /* A step from x a to b: a box from near the track's bottom up to its top in its state's
-       color, labeled with the state's title and its length (seconds) when they fit, else the
-       title alone, else nothing. */
-    function clipMarkup(a, b, top, height, fill, title, seconds) {
-      const width = b - a,
+    /* A step from x a to b: a box half a pixel in from each end (so steps side by side do not
+       touch), from near the track's bottom up to its top in its state's color, labeled with the
+       state's title and its length (seconds, null for none) when they fit, else the title alone,
+       else nothing. */
+    function clipMarkup(stepA, stepB, top, height, fill, title, seconds) {
+      const a = stepA + 0.5,
+        b = stepB - 0.5,
+        width = b - a,
         full = seconds === null ? title : `${title} · ${formatSeconds(seconds)} s`,
         fits = text => text.length * 6.2 + 10 <= width,
         text = fits(full) ? full : fits(title) ? title : '';
@@ -342,15 +350,14 @@ export const scheduleViewer = (() => {
         dense = period > 0 && (period / span) * width < 3,
         steps = stepsOnClock(dense ? { ...schedule, steps: [] } : schedule, start, from, to),
         clipX = x => clamp(x, -2, width + 2),
-        // the running schedule's cycles, on the clock: the past's rest states in them are a zero
-        // line, but for slivers under 3 pixels (a state recorded a step after the schedule
-        // switched it)
+        // the schedule's cycles, on the clock: drawn as one band when dense; the past's rest
+        // states in them are a zero line while it runs, but for slivers under 3 pixels (a state
+        // recorded a step after the schedule switched it)
         cyclesFrom = start + schedule.delay,
         cyclesTo = schedule.repeatForever ? Infinity : cyclesFrom + schedule.cycles * period,
-        // a zero line from x a to b, reaching the sides of the boxes beside it (drawn half a pixel
-        // in) and, with its square ends, their corners
-        // the boxes' sides are half a pixel in from the steps' ends: the zero line runs between
-        // the squares where it meets them, and fills its half of each
+        // a zero line for a step from x a to b: it runs between the squares where it meets the
+        // sides of the boxes beside it (half a pixel in from the steps' ends), and fills its half
+        // of each
         zeroMarkup = (a, b) =>
           `<line x1="${a - 0.5 + EDGE / 2}" y1="${bottom}" x2="${b + 0.5 - EDGE / 2}" y2="${bottom}" class="scheduleViewerZero"/>` +
           `<path d="${cornerHalf(a - 0.5, bottom, 'zero', 'right')}${cornerHalf(b + 0.5, bottom, 'zero', 'left')}" class="scheduleViewerZeroCorner"/>`,
@@ -371,8 +378,8 @@ export const scheduleViewer = (() => {
         if (!fill) clips += zeroMarkup(a, b);
         else
           clips += clipMarkup(
-            a + 0.5,
-            b - 0.5,
+            a,
+            b,
             top,
             laneHeight,
             fill,
@@ -380,35 +387,26 @@ export const scheduleViewer = (() => {
             step.end - step.begin
           );
       }
-      // with no schedule its state now goes on, labeled with the state alone (it has no end); the
-      // rest state as a zero line
-      if (!row.schedule && !color(row.state) && to > from)
-        clips += zeroMarkup(clipX(X(from)), clipX(X(to) + 3));
-      else if (!row.schedule && to > from)
-        clips += clipMarkup(
-          clipX(X(from)) + 0.5,
-          // its right side past the plot's edge: it goes on
-          clipX(X(to) + 3),
-          top,
-          laneHeight,
-          color(row.state),
-          title(row.state),
-          null
-        );
+      // with no schedule its state now goes on, labeled with the state alone (it has no end), its
+      // right end past the plot's edge; the rest state as a zero line
+      if (!row.schedule && to > from) {
+        const a = clipX(X(from)),
+          b = clipX(X(to) + 3),
+          fill = color(row.state);
+        clips += fill
+          ? clipMarkup(a, b, top, laneHeight, fill, title(row.state), null)
+          : zeroMarkup(a, b);
+      }
       if (dense) {
-        const firstCycle = start + schedule.delay,
-          lastEnd = schedule.repeatForever ? Infinity : firstCycle + schedule.cycles * period,
-          a = clipX(X(Math.max(firstCycle, from))),
-          b = clipX(X(Math.min(lastEnd, to))),
+        const a = clipX(X(Math.max(cyclesFrom, from))),
+          b = clipX(X(Math.min(cyclesTo, to))),
           fill = schedule.steps.map(step => color(step.state)).find(c => c);
         if (b > a && fill) clips += boxMarkup(a, b, top, laneHeight, fill, ' scheduleViewerDense');
       }
       const nowX = X(now),
         past = pastMarkup(row.past, top, laneHeight, color, title, clipX, zeroLine);
       svg.innerHTML =
-        (nowX > 0
-          ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
-          : '') +
+        pastShade(nowX, width, height) +
         // a row whose schedule is not running is muted, what it did too
         `<g class="scheduleViewerClips scheduleViewerHappened${running ? '' : ' notRunning'}">${past}</g>` +
         `<g class="scheduleViewerClips${running ? '' : ' notRunning'}">${clips}</g>` +
@@ -456,8 +454,8 @@ export const scheduleViewer = (() => {
         // a state still lasting at now has no length yet: its title alone
         else
           clips += clipMarkup(
-            a + 0.5,
-            b - 0.5,
+            a,
+            b,
             top,
             laneHeight,
             fill,
@@ -492,8 +490,7 @@ export const scheduleViewer = (() => {
           left: Math.max(0, axisBox.left - parentLeft),
           right: Math.max(0, parentLeft + options.parent.clientWidth - axisBox.right)
         },
-        // a track's height from its row, whose height is fixed: a plot's own can briefly be an
-        // SVG's default (150) while a host fits its window to the content
+        // a track's height, the same for every row
         plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
       drawAxis(width, axisHeight, room);
       resetButton.disabled = span === options.secondsShown && viewStart === followingStart();
@@ -512,6 +509,14 @@ export const scheduleViewer = (() => {
     const timeAt = x => viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
     const onPlayhead = x => Math.abs(x - X(now)) <= 8;
     const seek = x => options.onSeek(Math.max(0, timeAt(x)));
+    /* The axis or a plot with the pointer over the playhead or not: its cursor (the class
+       overPlayhead) and its hint, the playhead's there, else offHint (null for none). */
+    function markPlayhead(target, over, offHint) {
+      target.classList.toggle('overPlayhead', over);
+      const hint = over ? options.playheadHint : offHint;
+      if (hint) target.setAttribute(options.hintAttribute, hint);
+      else target.removeAttribute(options.hintAttribute);
+    }
     axis.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
       const x = pointerX(event);
@@ -522,12 +527,7 @@ export const scheduleViewer = (() => {
     });
     axis.addEventListener('pointermove', event => {
       const x = pointerX(event);
-      if (!press) {
-        const over = onPlayhead(x);
-        axis.classList.toggle('overPlayhead', over);
-        axis.setAttribute(options.hintAttribute, over ? options.playheadHint : options.axisHint);
-        return;
-      }
+      if (!press) return markPlayhead(axis, onPlayhead(x), options.axisHint);
       if (press.seeking) return seek(x);
       if (!press.moved) {
         if (Math.abs(x - press.x) < 3 || !(press.time - viewStart > 1e-6)) return;
@@ -557,10 +557,7 @@ export const scheduleViewer = (() => {
     };
     axis.addEventListener('pointerup', () => release(false));
     axis.addEventListener('pointercancel', () => release(true));
-    axis.addEventListener('pointerleave', () => {
-      axis.classList.remove('overPlayhead');
-      axis.setAttribute(options.hintAttribute, options.axisHint);
-    });
+    axis.addEventListener('pointerleave', () => markPlayhead(axis, false, options.axisHint));
 
     /* Over the tracks, a press on the playhead's line drags the playhead, as its handle does. The
        tracks share the axis's columns, so a pointer's x is read against the axis. */
@@ -577,12 +574,8 @@ export const scheduleViewer = (() => {
       const x = pointerX(event);
       if (press && press.plot) return seek(x);
       const plot = event.target.closest('.scheduleViewerPlot');
-      if (!plot) return;
       // the playhead's line has its hint; the rest of the track none
-      const over = onPlayhead(x);
-      plot.classList.toggle('overPlayhead', over);
-      if (over) plot.setAttribute(options.hintAttribute, options.playheadHint);
-      else plot.removeAttribute(options.hintAttribute);
+      if (plot) markPlayhead(plot, onPlayhead(x), null);
     });
     const releasePlot = cancelled => {
       if (!press || !press.plot) return;
@@ -594,9 +587,7 @@ export const scheduleViewer = (() => {
     // leaving a track (not just moving within it)
     rowsElement.addEventListener('pointerout', event => {
       const plot = event.target.closest('.scheduleViewerPlot');
-      if (!plot || plot.contains(event.relatedTarget)) return;
-      plot.classList.remove('overPlayhead');
-      plot.removeAttribute(options.hintAttribute);
+      if (plot && !plot.contains(event.relatedTarget)) markPlayhead(plot, false, null);
     });
     // where the axis starts while it follows now
     const followingStart = () => Math.max(0, now - options.nowPosition * span);
@@ -634,24 +625,23 @@ export const scheduleViewer = (() => {
       draw();
     }
     element.addEventListener('wheel', wheel, { passive: false });
+
+    function showTime(time) {
+      const wentBack = time < now;
+      now = time;
+      follow(wentBack);
+      draw();
+    }
     new ResizeObserver(draw).observe(axis);
 
     return {
       element,
       show(newRows, time) {
         rows = newRows;
-        const wentBack = time < now;
-        now = time;
-        follow(wentBack);
         buildRows();
-        draw();
+        showTime(time);
       },
-      showTime(time) {
-        const wentBack = time < now;
-        now = time;
-        follow(wentBack);
-        draw();
-      },
+      showTime,
       secondsShown: () => span,
       showSeconds(seconds) {
         span = clamp(seconds, options.secondsLimits.min, options.secondsLimits.max);

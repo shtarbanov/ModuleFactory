@@ -11,9 +11,9 @@
    drawn muted, as it would run if started now; a track with no schedule shows nothing to come;
    cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
    lasted under 3 pixels.
-   A click on the ruler, or dragging the playhead's handle, moves the playhead to a time: the
-   host is asked to set its clock there (onSeek), and the axis stays put while the handle is
-   held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
+   A click on the ruler, or dragging the playhead (its handle, or its line over any track), moves
+   the playhead to a time: the host is asked to set its clock there (onSeek), and the axis stays
+   put while the playhead is held. Dragging the ruler elsewhere stretches it like a video editor's ruler: the time grabbed
    stays under the pointer, dragging left shows more time; while it is held the axis does not
    move on (the line at now does), catching up with now when let go. The wheel over the ruler or
    the tracks works as on the schedule editor's timeline: up and down zoom around the pointer,
@@ -183,7 +183,8 @@ export const scheduleViewer = (() => {
       // the axis being dragged to stretch it: the time grabbed
       grabbed = null,
       // a press on the axis: where it began (x), whether it holds the playhead (seeking), and for
-      // one that does not, the time under it and whether it has moved far enough to stretch
+      // one that does not, the time under it and whether it has moved far enough to stretch; on
+      // the playhead's line over a track, also that track's plot
       press = null,
       // the wheel moved the axis back from now, where it stays (follow)
       lookingBack = false;
@@ -508,6 +509,34 @@ export const scheduleViewer = (() => {
     axis.addEventListener('pointerup', () => release(false));
     axis.addEventListener('pointercancel', () => release(true));
     axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
+
+    /* Over the tracks, a press on the playhead's line drags the playhead, as its handle does. The
+       tracks share the axis's columns, so a pointer's x is read against the axis. */
+    rowsElement.addEventListener('pointerdown', event => {
+      const plot = event.target.closest('.scheduleViewerPlot'),
+        x = pointerX(event);
+      if (event.button !== 0 || !plot || !onPlayhead(x)) return;
+      event.preventDefault();
+      plot.setPointerCapture(event.pointerId);
+      press = { x, seeking: true, time: timeAt(x), moved: false, plot };
+      plot.classList.add('seeking');
+    });
+    rowsElement.addEventListener('pointermove', event => {
+      const x = pointerX(event);
+      if (press && press.plot) return seek(x);
+      const plot = event.target.closest('.scheduleViewerPlot');
+      if (plot) plot.classList.toggle('overPlayhead', onPlayhead(x));
+    });
+    const releasePlot = cancelled => {
+      if (!press || !press.plot) return;
+      press.plot.classList.remove('seeking');
+      release(cancelled);
+    };
+    rowsElement.addEventListener('pointerup', () => releasePlot(false));
+    rowsElement.addEventListener('pointercancel', () => releasePlot(true));
+    rowsElement.addEventListener('pointerout', event =>
+      event.target.closest('.scheduleViewerPlot')?.classList.remove('overPlayhead')
+    );
     // where the axis starts while it follows now
     const followingStart = () => Math.max(0, now - options.nowPosition * span);
     // the button left of the ruler: secondsShown again, following now

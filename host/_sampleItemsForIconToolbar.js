@@ -1,10 +1,9 @@
-/* A sample icon toolbar (iconToolbar/): New, Open and Save; Undo and Redo; a Select and Pan choice;
-   Start, an on/off button that the page turns on and off when pressed; Settings and Help at the
-   end. The box around it can be dragged narrower (its bottom right corner): to keep one row the
-   space between items narrows, then the buttons shrink, down to 24 pixels; narrower still the main
-   items wrap while Settings and Help stay on the first row. Smaller and Larger change the buttons'
-   size; Redo is disabled until Undo is pressed. Each item carries its own action; a line under it
-   says what was pressed. */
+/* A sample icon toolbar (iconToolbar/): New, Open and Save; Undo and Redo; Start, an on/off button
+   that the page turns on and off when pressed; Settings and Help at the end. The box around it can
+   be dragged narrower (its bottom right corner): to keep one row the space between items narrows,
+   then the buttons shrink, down to 24 pixels; narrower still the main items wrap while Settings and
+   Help stay on the first row. Smaller and Larger change the buttons' size; Redo is disabled until
+   Undo is pressed. Each item carries its own action; a line under it says what was pressed. */
 import { iconToolbar } from '../iconToolbar/iconToolbar.js';
 import { $ } from './pageHelpers.js';
 export const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
@@ -63,28 +62,6 @@ export const sampleIconToolbar = iconToolbar.create({
     ),
     { kind: 'separator' },
     {
-      kind: 'choice',
-      id: 'sampleMode',
-      label: 'Cursor mode',
-      chosen: 'select',
-      buttons: [
-        {
-          value: 'select',
-          label: 'Select mode',
-          icon: '<path d="M6 3l12 7.5-5.5 1.3L10 17.5z"/><path d="M13 12l4 6"/>',
-          hint: 'Select'
-        },
-        {
-          value: 'pan',
-          label: 'Pan mode',
-          icon: '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-4.6-2.2L3.6 16a1.5 1.5 0 0 1 2.3-1.9L8 16"/>',
-          hint: 'Pan'
-        }
-      ],
-      onChoose: value => showSamplePress('Chose ' + value)
-    },
-    { kind: 'separator' },
-    {
       kind: 'onOff',
       id: 'sampleStart',
       on: false,
@@ -126,8 +103,6 @@ export const sampleIconToolbar = iconToolbar.create({
     hover: 'var(--panel)',
     accent: 'var(--accent)',
     line: 'var(--line)',
-    choiceBackground: 'var(--panel)',
-    chosenBackground: 'var(--bg)',
     offBackground: 'var(--go)',
     onBackground: 'var(--stop)',
     onOffText: '#fff'

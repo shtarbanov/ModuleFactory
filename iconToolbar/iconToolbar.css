@@ -1,5 +1,5 @@
 /* Icon toolbar (iconToolbar.js): the bar, its main items wrapping in the free width so the end
-   items stay at the right end of the first row, the buttons, separators, choice groups and on/off
+   items stay at the right end of the first row, the buttons, separators and on/off
    buttons. Its colors, font, button size and icon size are the host's, set by the script; the
    space between items goes with the button size, times the spacing the script sets (1, less on a
    narrow screen to keep one row). */
@@ -24,7 +24,6 @@
 }
 .iconToolbarEnd {
   align-self: flex-start;
-  padding: 2px 0; /* as a choice group, so the first row's buttons line up */
 }
 .iconToolbarButton {
   display: inline-grid;
@@ -63,18 +62,6 @@
   height: calc(var(--iconToolbar-button-size) * 0.7);
   margin: 0 calc(var(--iconToolbar-button-size) * 0.18 * var(--iconToolbar-spacing));
   background: var(--iconToolbar-line);
-}
-.iconToolbarChoice {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--iconToolbar-choice-background);
-}
-.iconToolbarChoice .iconToolbarButton[aria-pressed='true'] {
-  background: var(--iconToolbar-chosen-background);
-  color: var(--iconToolbar-accent);
-  box-shadow: 0 0 0 1px var(--iconToolbar-line);
 }
 .iconToolbarButton[data-on-off],
 .iconToolbarButton[data-on-off]:hover {

@@ -1,6 +1,5 @@
 /* Icon toolbar: the one thing a host page uses. iconToolbar.create(options) makes a bar of icon
-   buttons across the top of a page, from a table: buttons, thin separators between groups, a group
-   of buttons of which one is chosen (modes such as Select and Pan), and on/off buttons that change
+   buttons across the top of a page, from a table: buttons, thin separators between groups, and on/off buttons that change
    their icon, hint and color when on (Start and Stop). On a narrow screen the bar keeps one row:
    first the space between items narrows (down to a quarter), then the buttons shrink (down to
    minButtonSize), keeping their icons' size while there is room around them; narrower still, the main items wrap onto more rows, while the end items (such as Settings and Help) stay at the
@@ -13,14 +12,11 @@
      items            the main items, left to right, each one of:
                         { kind: 'button', id, label, icon, hint, onPress() }
                         { kind: 'separator' }
-                        { kind: 'choice', id, label, chosen, buttons: [{ value, label, icon, hint }],
-                          onChoose(value) }
                         { kind: 'onOff', id, on, looks: { off: { label, icon, hint }, on: … },
                           onPress() }
-                      id is the button's (or group's) element id; label its accessible name;
-                      icon the inside of a 24 by 24 SVG (paths, shapes); hint its hint. A
-                      button's onPress is called when it is pressed; a choice's onChoose with
-                      the value of the button pressed, once it is chosen; an on/off button's
+                      id is the button's element id; label its accessible name; icon the inside
+                      of a 24 by 24 SVG (paths, shapes); hint its hint. A button's onPress is
+                      called when it is pressed; an on/off button's
                       onPress does not turn it on or off: the page answers with setOn (on is
                       true or false, looks the look for each). Other fields of an item (the
                       page's own, such as its help text) are left alone
@@ -29,17 +25,14 @@
      buttonSize       a button's width and height in pixels when the row has room
                       (setButtonSize changes it)
      minButtonSize    the smallest the buttons shrink to keep one row, in pixels
-     colors           text, hover (a hovered button's background), accent (a hovered icon and the
-                      chosen button's icon), line (separators, the chosen button's outline),
-                      choiceBackground (behind a choice group), chosenBackground, offBackground and
-                      onBackground (an on/off button's, off and on), onOffText; any CSS colors
+     colors           text, hover (a hovered button's background), accent (a hovered icon), line
+                      (separators), offBackground and onBackground (an on/off button's, off and
+                      on), onOffText; any CSS colors
      font             the toolbar's CSS font, for example '500 14px system-ui, sans-serif'
    returns:
      element          the toolbar element
      button(id)       a button's element, by id (to disable it, or set aria-expanded)
      setDisabled(id, disabled)  disables a button, or enables it again
-     setChosen(id, value)  chooses a choice group's button, without calling onChoose
-     chosen(id)       a choice group's chosen value
      setOn(id, on)    turns an on/off button on or off: its look, hint and aria-pressed
      isOn(id)         whether an on/off button is on
      setButtonSize(pixels)  every button's size when the row has room
@@ -47,7 +40,7 @@
    Every input is required: a missing one is an error naming it.
    Its stylesheet is iconToolbar/iconToolbar.css. */
 export const iconToolbar = (() => {
-  const KINDS = ['button', 'separator', 'choice', 'onOff'];
+  const KINDS = ['button', 'separator', 'onOff'];
   // the least space between items, as a part of the full space, before the buttons shrink
   const LEAST_SPACING = 0.25;
   // an icon is this part of the button the host asked for, and at most ICON_MOST of a shrunk one
@@ -62,17 +55,8 @@ export const iconToolbar = (() => {
     if (!item || !KINDS.includes(item.kind)) needs(where + '.kind, one of ' + KINDS.join(', '));
     if (item.kind === 'separator') return;
     texts(item, ['id'], where);
-    const action = item.kind === 'choice' ? 'onChoose' : 'onPress';
-    if (typeof item[action] !== 'function') needs(where + '.' + action + ', a function');
+    if (typeof item.onPress !== 'function') needs(where + '.onPress, a function');
     if (item.kind === 'button') texts(item, ['label', 'icon', 'hint'], where);
-    if (item.kind === 'choice') {
-      texts(item, ['label'], where);
-      if (!Array.isArray(item.buttons) || !item.buttons.length) needs(where + '.buttons, a list');
-      item.buttons.forEach((b, i) =>
-        texts(b, ['value', 'label', 'icon', 'hint'], where + '.buttons[' + i + ']')
-      );
-      if (!item.buttons.some(b => b.value === item.chosen)) needs(where + '.chosen, a value');
-    }
     if (item.kind === 'onOff') {
       if (typeof item.on !== 'boolean') needs(where + '.on, true or false');
       texts(item.looks && item.looks.off, ['label', 'icon', 'hint'], where + '.looks.off');
@@ -99,8 +83,6 @@ export const iconToolbar = (() => {
       'hover',
       'accent',
       'line',
-      'choiceBackground',
-      'chosenBackground',
       'offBackground',
       'onBackground',
       'onOffText'
@@ -131,30 +113,9 @@ export const iconToolbar = (() => {
     const itemMarkup = item => {
       if (item.kind === 'separator') return '<span class="iconToolbarSeparator"></span>';
       if (item.kind === 'button') return buttonMarkup(' id="' + escaped(item.id) + '"', item);
-      if (item.kind === 'onOff')
-        return buttonMarkup(
-          ' id="' + escaped(item.id) + '" data-on-off aria-pressed="' + item.on + '"',
-          item.looks[item.on ? 'on' : 'off']
-        );
-      return (
-        '<div class="iconToolbarChoice" role="group" id="' +
-        escaped(item.id) +
-        '" aria-label="' +
-        escaped(item.label) +
-        '">' +
-        item.buttons
-          .map(b =>
-            buttonMarkup(
-              ' data-value="' +
-                escaped(b.value) +
-                '" aria-pressed="' +
-                (b.value === item.chosen) +
-                '"',
-              b
-            )
-          )
-          .join('') +
-        '</div>'
+      return buttonMarkup(
+        ' id="' + escaped(item.id) + '" data-on-off aria-pressed="' + item.on + '"',
+        item.looks[item.on ? 'on' : 'off']
       );
     };
     const groupMarkup = (items, className) =>
@@ -175,31 +136,18 @@ export const iconToolbar = (() => {
     element.style.font = options.font;
     options.parent.append(element);
 
-    // the items by id, each with its own onPress or onChoose
+    // the items by id, each with its own onPress
     const itemsById = Object.fromEntries(
       [...options.items, ...options.endItems]
         .filter(item => item.kind !== 'separator')
         .map(item => [item.id, item])
     );
-    const groupOf = id => {
-      const group = element.querySelector('#' + CSS.escape(id) + '.iconToolbarChoice');
-      if (!group) throw new Error('No choice group ' + id + ' in the icon toolbar');
-      return group;
-    };
 
     function button(id) {
       return element.querySelector('#' + CSS.escape(id));
     }
     function setDisabled(id, disabled) {
       button(id).disabled = disabled;
-    }
-    function setChosen(id, value) {
-      for (const b of groupOf(id).querySelectorAll('button'))
-        b.setAttribute('aria-pressed', String(b.dataset.value === value));
-    }
-    function chosen(id) {
-      const b = groupOf(id).querySelector('button[aria-pressed="true"]');
-      return b ? b.dataset.value : '';
     }
     function setOn(id, on) {
       const look = itemsById[id].looks[on ? 'on' : 'off'],
@@ -282,19 +230,13 @@ export const iconToolbar = (() => {
     element.addEventListener('click', event => {
       const b = event.target.closest('.iconToolbarButton');
       if (!b || b.disabled) return;
-      const group = b.closest('.iconToolbarChoice');
-      if (group) {
-        setChosen(group.id, b.dataset.value);
-        itemsById[group.id].onChoose(b.dataset.value);
-      } else itemsById[b.id].onPress();
+      itemsById[b.id].onPress();
     });
 
     return {
       element,
       button,
       setDisabled,
-      setChosen,
-      chosen,
       setOn,
       isOn,
       setButtonSize,

@@ -100,7 +100,7 @@ export const scheduleEditorDrawing = (() => {
 
   function background(f) {
     const zoomed = scheduleEditorView.isZoomedIn();
-    return `<rect x="${f.margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (f.drag && f.drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? 'Drag to pan, scroll to zoom' : 'Scroll to zoom'}</title></rect>`;
+    return `<rect x="${f.margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (f.drag && f.drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? '[drag] or [shift] + [scroll] go back or forward in time\n[scroll] zoom in or out' : '[scroll] zoom in'}</title></rect>`;
   }
   function rulerLine(f) {
     return `<line x1="${f.X(0)}" y1="${f.rulerY}" x2="${Math.max(f.X(f.T), f.edgeX)}" y2="${f.rulerY}" stroke="var(--scheduleEditorLine)"/>`;
@@ -125,7 +125,7 @@ export const scheduleEditorDrawing = (() => {
   // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
   function rulerGrip(f) {
     if (scheduleEditorView.isFrozen()) return '';
-    return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:${f.drag && f.drag.ruler ? 'grabbing' : 'grab'}"><title>Drag left to see more time, right to see less</title></rect>`;
+    return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:${f.drag && f.drag.ruler ? 'grabbing' : 'grab'}"><title>[drag] left to see more time, right to see less\n[scroll] zoom in or out\n[shift] + [scroll] go back or forward in time</title></rect>`;
   }
   // each state's title, right-aligned beside its level: one line, or two centered on the level
   const STATE_LINE_HEIGHT = 12;

@@ -146,21 +146,21 @@
   fill: var(--scheduleViewer-past);
 }
 /* a step in a state other than the rest state: from near the track's bottom to its top */
-.scheduleViewerClip rect {
-  fill: var(--clip);
+.scheduleViewerStep rect {
+  fill: var(--step-color);
   fill-opacity: 0.35;
 }
 /* its top and sides: none along its bottom; its half of the squares where they meet a zero
    line */
-.scheduleViewerClipCorner {
-  fill: var(--clip);
+.scheduleViewerStepCorner {
+  fill: var(--step-color);
 }
-.scheduleViewerClipEdge {
+.scheduleViewerStepEdge {
   fill: none;
-  stroke: var(--clip);
+  stroke: var(--step-color);
   stroke-width: 1.5;
 }
-.scheduleViewerClipText {
+.scheduleViewerStepText {
   font-size: 11px;
   fill: var(--scheduleViewer-text);
   dominant-baseline: central;
@@ -184,10 +184,10 @@
 .scheduleViewerDense rect {
   fill-opacity: 0.2;
 }
-.scheduleViewerClips.notRunning {
+.scheduleViewerSteps.notRunning {
   opacity: 0.45;
 }
-.scheduleViewerClips.notRunning .scheduleViewerClipEdge {
+.scheduleViewerSteps.notRunning .scheduleViewerStepEdge {
   stroke-dasharray: 4 3;
 }
 /* the playhead, across the ruler and every track */

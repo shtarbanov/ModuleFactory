@@ -288,10 +288,10 @@ export const scheduleViewer = (() => {
         bottom = top + height;
       // its sides stop at the square where a zero line may meet them, filled by half (cornerJoin)
       return (
-        `<g class="scheduleViewerClip${extraClass}" style="--clip:${fill}">` +
+        `<g class="scheduleViewerStep${extraClass}" style="--step-color:${fill}">` +
         `<rect x="${a}" y="${top}" width="${width}" height="${height}"/>` +
-        `<path d="M${a} ${bottom - EDGE / 2}V${top}H${a + width}V${bottom - EDGE / 2}" class="scheduleViewerClipEdge"/>` +
-        `<path d="${cornerJoin(a, bottom, 'box', 'left')}${cornerJoin(a + width, bottom, 'box', 'right')}" class="scheduleViewerClipCorner"/></g>`
+        `<path d="M${a} ${bottom - EDGE / 2}V${top}H${a + width}V${bottom - EDGE / 2}" class="scheduleViewerStepEdge"/>` +
+        `<path d="${cornerJoin(a, bottom, 'box', 'left')}${cornerJoin(a + width, bottom, 'box', 'right')}" class="scheduleViewerStepCorner"/></g>`
       );
     }
 
@@ -326,7 +326,7 @@ export const scheduleViewer = (() => {
       return (
         boxMarkup(a, b, top, height, fill, '') +
         (text
-          ? `<text x="${a + 5}" y="${top + height / 2}" class="scheduleViewerClipText">${escapeText(text)}</text>`
+          ? `<text x="${a + 5}" y="${top + height / 2}" class="scheduleViewerStepText">${escapeText(text)}</text>`
           : '')
       );
     }
@@ -366,18 +366,18 @@ export const scheduleViewer = (() => {
             b = clipX(X(Math.min(end, cyclesTo)));
           return running && period > 0 && b - a >= 3 ? zeroMarkup(a, b) : '';
         };
-      let clips = '';
+      let marks = '';
       for (const step of steps) {
         const a = clipX(X(Math.max(step.begin, from))),
           b = clipX(X(step.end));
         if (step.state === null) {
-          clips += `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerDelay"/>`;
+          marks += `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerDelay"/>`;
           continue;
         }
         const fill = color(step.state);
-        if (!fill) clips += zeroMarkup(a, b);
+        if (!fill) marks += zeroMarkup(a, b);
         else
-          clips += stepMarkup(
+          marks += stepMarkup(
             a,
             b,
             top,
@@ -393,7 +393,7 @@ export const scheduleViewer = (() => {
         const a = clipX(X(from)),
           b = clipX(X(to) + 3),
           fill = color(row.state);
-        clips += fill
+        marks += fill
           ? stepMarkup(a, b, top, laneHeight, fill, title(row.state), null)
           : zeroMarkup(a, b);
       }
@@ -401,22 +401,22 @@ export const scheduleViewer = (() => {
         const a = clipX(X(Math.max(cyclesFrom, from))),
           b = clipX(X(Math.min(cyclesTo, to))),
           fill = schedule.steps.map(step => color(step.state)).find(c => c);
-        if (b > a && fill) clips += boxMarkup(a, b, top, laneHeight, fill, ' scheduleViewerDense');
+        if (b > a && fill) marks += boxMarkup(a, b, top, laneHeight, fill, ' scheduleViewerDense');
       }
       const nowX = X(now),
         past = pastMarkup(row.past, top, laneHeight, color, title, clipX, zeroLine);
       svg.innerHTML =
         pastShade(nowX, width, height) +
         // a row whose schedule is not running is muted, what it did too
-        `<g class="scheduleViewerClips scheduleViewerPastSteps${running ? '' : ' notRunning'}">${past}</g>` +
-        `<g class="scheduleViewerClips${running ? '' : ' notRunning'}">${clips}</g>` +
+        `<g class="scheduleViewerSteps scheduleViewerPastSteps${running ? '' : ' notRunning'}">${past}</g>` +
+        `<g class="scheduleViewerSteps${running ? '' : ' notRunning'}">${marks}</g>` +
         (nowX >= 0 && nowX <= width
           ? `<line x1="${nowX}" y1="0" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>`
           : '');
     }
 
     /* What really happened, in view: each state from its time to the next one's (or now) as a
-       clip, a rest state the zero line zeroLine(begin, end) draws; states lasting under 3 pixels
+       step, a rest state the zero line zeroLine(begin, end) draws; states lasting under 3 pixels
        together are one band. As in drawRow. */
     function pastMarkup(past, top, laneHeight, color, title, clipX, zeroLine) {
       const end = Math.min(now, viewStart + span);
@@ -428,11 +428,11 @@ export const scheduleViewer = (() => {
         if (past[mid].time <= viewStart) lo = mid;
         else hi = mid - 1;
       }
-      let clips = '',
+      let marks = '',
         band = null;
       const endBand = () => {
         if (band && band.b > band.a && band.fill)
-          clips += boxMarkup(band.a, band.b, top, laneHeight, band.fill, ' scheduleViewerDense');
+          marks += boxMarkup(band.a, band.b, top, laneHeight, band.fill, ' scheduleViewerDense');
         band = null;
       };
       for (let i = lo; i < past.length && past[i].time < end; i++) {
@@ -450,10 +450,10 @@ export const scheduleViewer = (() => {
           continue;
         }
         endBand();
-        if (!fill) clips += zeroLine(begin, stop);
+        if (!fill) marks += zeroLine(begin, stop);
         // a state still lasting at now has no length yet: its title alone
         else
-          clips += stepMarkup(
+          marks += stepMarkup(
             a,
             b,
             top,
@@ -464,7 +464,7 @@ export const scheduleViewer = (() => {
           );
       }
       endBand();
-      return clips;
+      return marks;
     }
 
     // a ruler label's width in pixels (its 10px font, as the stylesheet sets it), measured without

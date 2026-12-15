@@ -516,13 +516,20 @@ export const scheduleViewer = (() => {
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 
-    // a press that dragged the playhead's line over a track, whose click does not press the row
-    let playheadDragged = false;
+    /* A row pressed: the pointer let go over the row it went down on, unless it dragged the
+       playhead's line. Not its click: while the host's clock runs, each show() draws the tracks
+       again, so the shape the pointer went down on is gone when it is let go, and the browser
+       sends no click. A click with no pointer (Enter or Space on a label) presses its row. */
+    let pressedRow = null;
+    const rowAt = event => event.target.closest('.scheduleViewerRow');
+    rowsElement.addEventListener('pointerup', event => {
+      const row = rowAt(event);
+      if (row && row === pressedRow) options.onRowPress(row.dataset.key);
+      pressedRow = null;
+    });
     rowsElement.addEventListener('click', event => {
-      const row = event.target.closest('.scheduleViewerRow'),
-        dragged = playheadDragged;
-      playheadDragged = false;
-      if (row && !dragged) options.onRowPress(row.dataset.key);
+      const row = rowAt(event);
+      if (row && event.detail === 0) options.onRowPress(row.dataset.key);
     });
 
     /* A press on the playhead's handle drags the playhead; a press elsewhere on the axis moves it
@@ -594,9 +601,12 @@ export const scheduleViewer = (() => {
     rowsElement.addEventListener('pointerdown', event => {
       const plot = event.target.closest('.scheduleViewerPlot'),
         x = pointerX(event);
-      playheadDragged = false;
-      if (event.button !== 0 || !plot || !onPlayhead(x)) return;
-      playheadDragged = true;
+      pressedRow = null;
+      if (event.button !== 0) return;
+      if (!plot || !onPlayhead(x)) {
+        pressedRow = rowAt(event);
+        return;
+      }
       event.preventDefault();
       plot.setPointerCapture(event.pointerId);
       press = { x, seeking: true, time: timeAt(x), moved: false, plot };

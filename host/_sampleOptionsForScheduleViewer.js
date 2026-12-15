@@ -1,6 +1,6 @@
 /* A sample schedule viewer (scheduleViewer/): the four sample component types (a pump, a
    reversible pump, a valve and a syringe), each with its starting steps, on one clock that Play
-   runs and Pause stops. A press on a row's label starts its schedule now, or stops it; the line
+   runs and Pause stops. A press on a row (its label or its track) starts its schedule now, or stops it; the line
    under the viewer says what happened. Each row's past is what its state really was, recorded
    as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. The
    syringe has no schedule until its label is first pressed, so nothing is to come in its row.

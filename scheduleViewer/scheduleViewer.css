@@ -136,6 +136,8 @@
   touch-action: pan-y;
   min-height: 0;
   background: var(--scheduleViewer-background);
+  /* a click presses the row, as its label does */
+  cursor: pointer;
 }
 /* over the playhead's line, which can be dragged left and right */
 .scheduleViewerPlot.overPlayhead,

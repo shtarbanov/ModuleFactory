@@ -48,7 +48,8 @@
      fitTimeLabel       that button's name, for screen readers, for example 'Reset'
      fitTimeHint        its hint, for example 'Show 20 seconds again'
      hintAttribute    the attribute that holds a hint: 'title', or the page's own
-     onRowPress(key)  a row's label pressed, with the row's key
+     onRowPress(key)  a row pressed, its label or its track (a click there that does not drag the
+                      playhead), with the row's key
      onSeek(time)     the playhead moved to a time on the ruler (seconds on the host's clock, 0 or
                       more): the host sets its clock there and shows the rows at that time
    returns:
@@ -497,9 +498,13 @@ export const scheduleViewer = (() => {
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 
+    // a press that dragged the playhead's line over a track, whose click does not press the row
+    let playheadDragged = false;
     rowsElement.addEventListener('click', event => {
-      const label = event.target.closest('.scheduleViewerLabel');
-      if (label) options.onRowPress(label.parentElement.dataset.key);
+      const row = event.target.closest('.scheduleViewerRow'),
+        dragged = playheadDragged;
+      playheadDragged = false;
+      if (row && !dragged) options.onRowPress(row.dataset.key);
     });
 
     /* A press on the playhead's handle drags the playhead; a press elsewhere on the axis moves it
@@ -564,7 +569,9 @@ export const scheduleViewer = (() => {
     rowsElement.addEventListener('pointerdown', event => {
       const plot = event.target.closest('.scheduleViewerPlot'),
         x = pointerX(event);
+      playheadDragged = false;
       if (event.button !== 0 || !plot || !onPlayhead(x)) return;
+      playheadDragged = true;
       event.preventDefault();
       plot.setPointerCapture(event.pointerId);
       press = { x, seeking: true, time: timeAt(x), moved: false, plot };

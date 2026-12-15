@@ -13,8 +13,8 @@
   font-family: var(--scheduleViewer-font);
   color: var(--scheduleViewer-text);
 }
-/* fitRows(true): as tall as its rows, up to its parent's max-height, then its rows scroll */
-.scheduleViewer.fitsRows {
+/* sizeToRows(true): as tall as its rows, up to its parent's max-height, then its rows scroll */
+.scheduleViewer.sizedToRows {
   height: auto;
   max-height: inherit;
 }
@@ -65,7 +65,7 @@
   padding: 0 4px;
   min-width: 0;
 }
-.scheduleViewerReset {
+.scheduleViewerFitTime {
   display: grid;
   place-items: center;
   padding: 3px;
@@ -75,7 +75,7 @@
   color: var(--scheduleViewer-text);
   cursor: pointer;
 }
-.scheduleViewerReset svg {
+.scheduleViewerFitTime svg {
   width: 14px;
   height: 14px;
   fill: none;
@@ -84,10 +84,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.scheduleViewerReset:hover:not(:disabled) {
+.scheduleViewerFitTime:hover:not(:disabled) {
   border-color: var(--scheduleViewer-muted-text);
 }
-.scheduleViewerReset:disabled {
+.scheduleViewerFitTime:disabled {
   color: var(--scheduleViewer-muted-text);
   opacity: 0.5;
   cursor: default;

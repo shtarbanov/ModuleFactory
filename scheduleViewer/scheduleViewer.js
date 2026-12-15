@@ -43,10 +43,10 @@
      axisHint         the axis's hint, for example 'Drag to stretch the time axis'
      playheadHint     the hint over the playhead's handle and its line over the tracks, for
                       example 'Drag to move the playhead'
-     resetIcon        the icon of the button left of the ruler: SVG markup (the host trusts it),
+     fitTimeIcon        the icon of the button left of the ruler: SVG markup (the host trusts it),
                       drawn 14 pixels square, its lines in the text's color
-     resetLabel       that button's name, for screen readers, for example 'Reset'
-     resetHint        its hint, for example 'Show 20 seconds again'
+     fitTimeLabel       that button's name, for screen readers, for example 'Reset'
+     fitTimeHint        its hint, for example 'Show 20 seconds again'
      hintAttribute    the attribute that holds a hint: 'title', or the page's own
      onRowPress(key)  a row's label pressed, with the row's key
      onSeek(time)     the playhead moved to a time on the ruler (seconds on the host's clock, 0 or
@@ -69,7 +69,7 @@
      secondsShown()   the seconds the plot spans now
      showSeconds(seconds)  the plot spans that many seconds (kept within secondsLimits)
      redraw()         draws it again
-     fitRows(fits)    true: as tall as its axis and all its rows, up to its parent's max-height,
+     sizeToRows(fits)    true: as tall as its axis and all its rows, up to its parent's max-height,
                       past which its rows scroll (for a parent as tall as what is in it); false:
                       as tall as its parent, as it is at first
      rowElement(key)  the row element with that key, or null when there is none (for a window
@@ -90,9 +90,9 @@ export const scheduleViewer = (() => {
       'emptyText',
       'axisHint',
       'playheadHint',
-      'resetIcon',
-      'resetLabel',
-      'resetHint',
+      'fitTimeIcon',
+      'fitTimeLabel',
+      'fitTimeHint',
       'hintAttribute'
     ])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
@@ -171,7 +171,7 @@ export const scheduleViewer = (() => {
         value
       );
     element.innerHTML =
-      `<div class="scheduleViewerHead"><span class="scheduleViewerCorner"><button type="button" class="scheduleViewerReset" aria-label="${escapeText(options.resetLabel)}">${options.resetIcon}</button></span><svg class="scheduleViewerAxis"></svg></div>` +
+      `<div class="scheduleViewerHead"><span class="scheduleViewerCorner"><button type="button" class="scheduleViewerFitTime" aria-label="${escapeText(options.fitTimeLabel)}">${options.fitTimeIcon}</button></span><svg class="scheduleViewerAxis"></svg></div>` +
       '<div class="scheduleViewerRows"></div>' +
       `<p class="scheduleViewerEmpty">${escapeText(options.emptyText)}</p>`;
     options.parent.append(element);
@@ -179,8 +179,8 @@ export const scheduleViewer = (() => {
       rowsElement = element.querySelector('.scheduleViewerRows'),
       emptyElement = element.querySelector('.scheduleViewerEmpty');
     axis.setAttribute(options.hintAttribute, options.axisHint);
-    const resetButton = element.querySelector('.scheduleViewerReset');
-    resetButton.setAttribute(options.hintAttribute, options.resetHint);
+    const fitTimeButton = element.querySelector('.scheduleViewerFitTime');
+    fitTimeButton.setAttribute(options.hintAttribute, options.fitTimeHint);
 
     let rows = [],
       now = 0,
@@ -286,19 +286,19 @@ export const scheduleViewer = (() => {
     function boxMarkup(a, b, top, height, fill, extraClass) {
       const width = Math.max(0, b - a),
         bottom = top + height;
-      // its sides stop at the square where a zero line may meet them, filled by half (cornerHalf)
+      // its sides stop at the square where a zero line may meet them, filled by half (cornerJoin)
       return (
         `<g class="scheduleViewerClip${extraClass}" style="--clip:${fill}">` +
         `<rect x="${a}" y="${top}" width="${width}" height="${height}"/>` +
         `<path d="M${a} ${bottom - EDGE / 2}V${top}H${a + width}V${bottom - EDGE / 2}" class="scheduleViewerClipEdge"/>` +
-        `<path d="${cornerHalf(a, bottom, 'box', 'left')}${cornerHalf(a + width, bottom, 'box', 'right')}" class="scheduleViewerClipCorner"/></g>`
+        `<path d="${cornerJoin(a, bottom, 'box', 'left')}${cornerJoin(a + width, bottom, 'box', 'right')}" class="scheduleViewerClipCorner"/></g>`
       );
     }
 
     /* A box's side and a zero line meet in a square EDGE wide, centered at (x, y), cut corner to
        corner at 45 degrees like a picture frame: the box's half (its side comes down into it) or
        the zero line's (it comes in from the side), at a box's left or right side, as a path. */
-    function cornerHalf(x, y, half, side) {
+    function cornerJoin(x, y, half, side) {
       const h = EDGE / 2,
         [left, right, up, down] = [x - h, x + h, y - h, y + h];
       // at a box's left side the cut runs from its upper left to its lower right, at its right
@@ -316,7 +316,7 @@ export const scheduleViewer = (() => {
        touch), from near the track's bottom up to its top in its state's color, labeled with the
        state's title and its length (seconds, null for none) when they fit, else the title alone,
        else nothing. */
-    function clipMarkup(stepA, stepB, top, height, fill, title, seconds) {
+    function stepMarkup(stepA, stepB, top, height, fill, title, seconds) {
       const a = stepA + 0.5,
         b = stepB - 0.5,
         width = b - a,
@@ -360,7 +360,7 @@ export const scheduleViewer = (() => {
         // of each
         zeroMarkup = (a, b) =>
           `<line x1="${a - 0.5 + EDGE / 2}" y1="${bottom}" x2="${b + 0.5 - EDGE / 2}" y2="${bottom}" class="scheduleViewerZero"/>` +
-          `<path d="${cornerHalf(a - 0.5, bottom, 'zero', 'right')}${cornerHalf(b + 0.5, bottom, 'zero', 'left')}" class="scheduleViewerZeroCorner"/>`,
+          `<path d="${cornerJoin(a - 0.5, bottom, 'zero', 'right')}${cornerJoin(b + 0.5, bottom, 'zero', 'left')}" class="scheduleViewerZeroCorner"/>`,
         zeroLine = (begin, end) => {
           const a = clipX(X(Math.max(begin, cyclesFrom))),
             b = clipX(X(Math.min(end, cyclesTo)));
@@ -377,7 +377,7 @@ export const scheduleViewer = (() => {
         const fill = color(step.state);
         if (!fill) clips += zeroMarkup(a, b);
         else
-          clips += clipMarkup(
+          clips += stepMarkup(
             a,
             b,
             top,
@@ -394,7 +394,7 @@ export const scheduleViewer = (() => {
           b = clipX(X(to) + 3),
           fill = color(row.state);
         clips += fill
-          ? clipMarkup(a, b, top, laneHeight, fill, title(row.state), null)
+          ? stepMarkup(a, b, top, laneHeight, fill, title(row.state), null)
           : zeroMarkup(a, b);
       }
       if (dense) {
@@ -408,7 +408,7 @@ export const scheduleViewer = (() => {
       svg.innerHTML =
         pastShade(nowX, width, height) +
         // a row whose schedule is not running is muted, what it did too
-        `<g class="scheduleViewerClips scheduleViewerHappened${running ? '' : ' notRunning'}">${past}</g>` +
+        `<g class="scheduleViewerClips scheduleViewerPastSteps${running ? '' : ' notRunning'}">${past}</g>` +
         `<g class="scheduleViewerClips${running ? '' : ' notRunning'}">${clips}</g>` +
         (nowX >= 0 && nowX <= width
           ? `<line x1="${nowX}" y1="0" x2="${nowX}" y2="${height}" class="scheduleViewerNow"/>`
@@ -453,7 +453,7 @@ export const scheduleViewer = (() => {
         if (!fill) clips += zeroLine(begin, stop);
         // a state still lasting at now has no length yet: its title alone
         else
-          clips += clipMarkup(
+          clips += stepMarkup(
             a,
             b,
             top,
@@ -493,7 +493,7 @@ export const scheduleViewer = (() => {
         // a track's height, the same for every row
         plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
       drawAxis(width, axisHeight, room);
-      resetButton.disabled = span === options.secondsShown && viewStart === followingStart();
+      fitTimeButton.disabled = span === options.secondsShown && viewStart === followingStart();
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 
@@ -592,7 +592,7 @@ export const scheduleViewer = (() => {
     // where the axis starts while it follows now
     const followingStart = () => Math.max(0, now - options.nowPosition * span);
     // the button left of the ruler: secondsShown again, following now
-    resetButton.addEventListener('click', () => {
+    fitTimeButton.addEventListener('click', () => {
       span = options.secondsShown;
       lookingBack = false;
       viewStart = followingStart();
@@ -649,7 +649,7 @@ export const scheduleViewer = (() => {
         draw();
       },
       redraw: draw,
-      fitRows: fits => element.classList.toggle('fitsRows', fits),
+      sizeToRows: fits => element.classList.toggle('sizedToRows', fits),
       rowElement: key =>
         [...rowsElement.children].find(
           row => row instanceof HTMLElement && row.dataset.key === key

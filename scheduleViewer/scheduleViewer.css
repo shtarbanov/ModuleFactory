@@ -163,6 +163,7 @@
 .scheduleViewerZero {
   stroke: var(--scheduleViewer-text);
   stroke-width: 1.5;
+  stroke-linecap: square;
 }
 .scheduleViewerDelay {
   stroke: var(--scheduleViewer-muted-text);

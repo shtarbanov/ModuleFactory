@@ -320,12 +320,14 @@ export const scheduleViewer = (() => {
         // switched it)
         cyclesFrom = start + schedule.delay,
         cyclesTo = schedule.repeatForever ? Infinity : cyclesFrom + schedule.cycles * period,
+        // a zero line from x a to b, reaching the sides of the boxes beside it (drawn half a pixel
+        // in) and, with its square ends, their corners
+        zeroMarkup = (a, b) =>
+          `<line x1="${a - 0.5}" y1="${bottom}" x2="${b + 0.5}" y2="${bottom}" class="scheduleViewerZero"/>`,
         zeroLine = (begin, end) => {
           const a = clipX(X(Math.max(begin, cyclesFrom))),
             b = clipX(X(Math.min(end, cyclesTo)));
-          return running && period > 0 && b - a >= 3
-            ? `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerZero"/>`
-            : '';
+          return running && period > 0 && b - a >= 3 ? zeroMarkup(a, b) : '';
         };
       let clips = '';
       for (const step of steps) {
@@ -336,8 +338,7 @@ export const scheduleViewer = (() => {
           continue;
         }
         const fill = color(step.state);
-        if (!fill)
-          clips += `<line x1="${a}" y1="${bottom}" x2="${b}" y2="${bottom}" class="scheduleViewerZero"/>`;
+        if (!fill) clips += zeroMarkup(a, b);
         else
           clips += clipMarkup(
             a + 0.5,

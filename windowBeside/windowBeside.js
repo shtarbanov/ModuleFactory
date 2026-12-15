@@ -10,7 +10,8 @@
    it has its original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
-   is resized from any edge or corner, and stays open on a press outside it and on Escape, until
+   is resized from any edge or corner (a double-click on a corner: its original size, the corner
+   across from it staying put), and stays open on a press outside it and on Escape, until
    it is closed or attached again; it opens attached. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults. A page can have any
    number of them.
@@ -454,8 +455,19 @@ export const windowBeside = (() => {
           resizing = null;
         });
     }
-    // double-clicking the corner: the original size
-    corner.addEventListener('dblclick', () => resize(options.size.width, options.size.bodyHeight));
+    // double-clicking a corner: the original size, the corner across from it staying where it was
+    for (const handle of element.querySelectorAll(
+      '[data-resize=corner], [data-resize=topLeft], [data-resize=topRight], [data-resize=bottomLeft]'
+    ))
+      handle.addEventListener('dblclick', () => {
+        const { x, y } = edgesMovedBy(handle.dataset.resize),
+          { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = element;
+        resize(options.size.width, options.size.bodyHeight);
+        // measured as it now is: a body fitting its content only settles once the host has
+        // sized what is in it (onResize)
+        if (x < 0) element.style.left = left + width - element.offsetWidth + 'px';
+        if (y < 0) element.style.top = top + height - element.offsetHeight + 'px';
+      });
     // arrow keys on the corner: left and right move the far side, up and down the bottom
     corner.addEventListener('keydown', event => {
       const step = {

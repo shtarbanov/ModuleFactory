@@ -61,12 +61,13 @@
                       states the schedule's states, { name, title, color } (color null for the
                       rest state); state the name of its state now; schedule { delay, steps:
                       [{ state, seconds }], cycles, repeatForever }, or null for none (its state
-                      now goes on after now); start when it started on the clock, or null when it
+                      now goes on after now; a schedule that ends leaves the rest state going
+                      on, a zero line); start when it started on the clock, or null when it
                       is not running (drawn muted, from now, and its past muted too); past what
                       really happened, [{ time, state }] in time order, each state lasting from
                       its time until the next one's or now (nothing is drawn before the first; a
-                      rest state is a zero line where it falls in the running schedule's cycles,
-                      or everywhere with no schedule)
+                      rest state is a zero line where it falls in the running schedule's cycles
+                      or after them, or everywhere with no schedule)
      showTime(now)    the time now, moving the line (and the axis once the line reaches
                       nowPosition); a time earlier than the last and before the axis's start (the
                       clock went back) brings the axis back to it
@@ -378,8 +379,9 @@ export const scheduleViewer = (() => {
               b = clipX(X(end));
             return b - a >= 3 ? zeroMarkup(a, b) : '';
           }
+          // in its cycles, and after them (it rests once it ends)
           const a = clipX(X(Math.max(begin, cyclesFrom))),
-            b = clipX(X(Math.min(end, cyclesTo)));
+            b = clipX(X(end));
           return running && period > 0 && b - a >= 3 ? zeroMarkup(a, b) : '';
         };
       let marks = '';
@@ -412,6 +414,13 @@ export const scheduleViewer = (() => {
         marks += fill
           ? stepMarkup(a, b, top, laneHeight, fill, title(row.state), null)
           : zeroMarkup(a, b);
+      }
+      // a running schedule that ends in view: the rest state goes on after it, a zero line to
+      // past the plot's edge
+      if (row.schedule && running && cyclesTo < to) {
+        const a = clipX(X(Math.max(cyclesTo, from))),
+          b = clipX(X(to) + 3);
+        if (b > a) marks += zeroMarkup(a, b);
       }
       if (dense) {
         const a = clipX(X(Math.max(cyclesFrom, from))),

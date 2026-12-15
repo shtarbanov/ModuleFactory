@@ -8,7 +8,7 @@
    as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
    moves on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
-   drawn muted, as it would run if started now, and so is what its track really did; a track with no schedule shows its state now going on;
+   drawn muted, as it would run if started now, and so is what its track really did; a track with no schedule shows its state now going on (the rest state as a zero line);
    cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
    lasted under 3 pixels.
    A click on the ruler, or dragging the playhead (its handle, or its line over any track), moves
@@ -55,7 +55,7 @@
                       schedule's states, { name, title, color } (color null for the rest
                       state, a zero line in the schedule's cycles); schedule { delay, steps: [{ state,
                       seconds }], cycles, repeatForever }, or null for none (its state now, the
-                      past's last, goes on after now); start when it started
+                      past's last, goes on after now: the rest state a zero line); start when it started
                       on the clock, or null when it is not running (drawn muted, from now, and
                       its past muted too); past
                       what really happened, [{ time, state }] in time order, each state lasting
@@ -379,9 +379,12 @@ export const scheduleViewer = (() => {
             step.end - step.begin
           );
       }
-      // with no schedule its state now goes on, labeled with the state alone (it has no end)
+      // with no schedule its state now goes on, labeled with the state alone (it has no end); the
+      // rest state as a zero line
       const last = row.past[row.past.length - 1];
-      if (!row.schedule && last && color(last.state) && to > from)
+      if (!row.schedule && last && !color(last.state) && to > from)
+        clips += zeroMarkup(clipX(X(from)), clipX(X(to) + 3));
+      else if (!row.schedule && last && to > from)
         clips += clipMarkup(
           clipX(X(from)) + 0.5,
           // its right side past the plot's edge: it goes on

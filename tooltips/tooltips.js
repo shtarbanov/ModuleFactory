@@ -1,7 +1,8 @@
 /* Tooltips: the one thing a host page uses. tooltips.create(options) shows a hint near the
    pointer when it rests on an element that has one, after a delay (at once when another hint
    has just closed), and beside the element when the keyboard reaches one of those that show
-   their hint on focus. It hides on a press, a key, scrolling, or the pointer leaving. It shows
+   their hint on focus. A hint that changes, or appears, under a resting pointer (an element
+   giving one hint for one part of it and another for another) shows anew. It hides on a press, a key, scrolling, or the pointer leaving. It shows
    no hint for a button whose window is open (aria-expanded="true"), which it would cover, and
    none for a finger. It is shown in the browser's top layer (a popover), so it is above modal
    windows too. The browser's own title hints are slow and unreliable after a press, so a
@@ -86,7 +87,9 @@ export const tooltips = (() => {
       hiddenAt = 0,
       pointerX = 0,
       pointerY = 0,
-      fromKeyboard = false;
+      fromKeyboard = false,
+      // the hint shown, to tell when the element's hint changes under the pointer
+      shownText = '';
     function hide() {
       clearTimeout(timer);
       timer = null;
@@ -101,6 +104,7 @@ export const tooltips = (() => {
       if (!text || !on.isConnected || on.getAttribute('aria-expanded') === 'true') return;
       const picture = options.picture(on);
       element.textContent = text;
+      shownText = text;
       if (picture) {
         const place = document.createElement('div');
         place.className = 'tooltipPicture';
@@ -139,10 +143,17 @@ export const tooltips = (() => {
       event => {
         pointerX = event.clientX;
         pointerY = event.clientY;
+        if (event.pointerType === 'touch' || !event.target.closest) return;
+        const on = event.target.closest(withHint);
+        // a hint that appeared under the pointer, changed while shown, or went
+        if (on && on !== target) reach(event);
+        else if (on && !element.hidden && on.getAttribute(attribute) !== shownText) show(on);
+        else if (!on && target) hide();
       },
       true
     );
-    document.addEventListener('pointerover', event => {
+    document.addEventListener('pointerover', reach);
+    function reach(event) {
       if (event.pointerType === 'touch') return;
       const on = event.target.closest && event.target.closest(withHint);
       if (!on || (options.noHintsInside && on.closest(options.noHintsInside))) {
@@ -160,7 +171,7 @@ export const tooltips = (() => {
         () => show(on),
         Date.now() - hiddenAt < options.againWithin ? 0 : options.delay
       );
-    });
+    }
     document.addEventListener('pointerout', event => {
       if (target && !(event.relatedTarget && target.contains(event.relatedTarget))) hide();
     });

@@ -38,6 +38,8 @@
                       moves on with it
      emptyText        what it shows when it has no rows
      axisHint         the axis's hint, for example 'Drag to stretch the time axis'
+     playheadHint     the hint over the playhead's handle and its line over the tracks, for
+                      example 'Drag to move the playhead'
      resetIcon        the icon of the button left of the ruler: SVG markup (the host trusts it),
                       drawn 14 pixels square, its lines in the text's color
      resetLabel       that button's name, for screen readers, for example 'Reset'
@@ -85,6 +87,7 @@ export const scheduleViewer = (() => {
       'font',
       'emptyText',
       'axisHint',
+      'playheadHint',
       'resetIcon',
       'resetLabel',
       'resetHint',
@@ -502,7 +505,9 @@ export const scheduleViewer = (() => {
     axis.addEventListener('pointermove', event => {
       const x = pointerX(event);
       if (!press) {
-        axis.classList.toggle('overPlayhead', onPlayhead(x));
+        const over = onPlayhead(x);
+        axis.classList.toggle('overPlayhead', over);
+        axis.setAttribute(options.hintAttribute, over ? options.playheadHint : options.axisHint);
         return;
       }
       if (press.seeking) return seek(x);
@@ -534,7 +539,10 @@ export const scheduleViewer = (() => {
     };
     axis.addEventListener('pointerup', () => release(false));
     axis.addEventListener('pointercancel', () => release(true));
-    axis.addEventListener('pointerleave', () => axis.classList.remove('overPlayhead'));
+    axis.addEventListener('pointerleave', () => {
+      axis.classList.remove('overPlayhead');
+      axis.setAttribute(options.hintAttribute, options.axisHint);
+    });
 
     /* Over the tracks, a press on the playhead's line drags the playhead, as its handle does. The
        tracks share the axis's columns, so a pointer's x is read against the axis. */
@@ -551,7 +559,12 @@ export const scheduleViewer = (() => {
       const x = pointerX(event);
       if (press && press.plot) return seek(x);
       const plot = event.target.closest('.scheduleViewerPlot');
-      if (plot) plot.classList.toggle('overPlayhead', onPlayhead(x));
+      if (!plot) return;
+      // the playhead's line has its hint; the rest of the track none
+      const over = onPlayhead(x);
+      plot.classList.toggle('overPlayhead', over);
+      if (over) plot.setAttribute(options.hintAttribute, options.playheadHint);
+      else plot.removeAttribute(options.hintAttribute);
     });
     const releasePlot = cancelled => {
       if (!press || !press.plot) return;
@@ -560,9 +573,13 @@ export const scheduleViewer = (() => {
     };
     rowsElement.addEventListener('pointerup', () => releasePlot(false));
     rowsElement.addEventListener('pointercancel', () => releasePlot(true));
-    rowsElement.addEventListener('pointerout', event =>
-      event.target.closest('.scheduleViewerPlot')?.classList.remove('overPlayhead')
-    );
+    // leaving a track (not just moving within it)
+    rowsElement.addEventListener('pointerout', event => {
+      const plot = event.target.closest('.scheduleViewerPlot');
+      if (!plot || plot.contains(event.relatedTarget)) return;
+      plot.classList.remove('overPlayhead');
+      plot.removeAttribute(options.hintAttribute);
+    });
     // where the axis starts while it follows now
     const followingStart = () => Math.max(0, now - options.nowPosition * span);
     // the button left of the ruler: secondsShown again, following now

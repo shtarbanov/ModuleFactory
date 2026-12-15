@@ -73,6 +73,8 @@
    Every input is required: a missing one is an error naming it.
    Its stylesheet is scheduleViewer/scheduleViewer.css. */
 export const scheduleViewer = (() => {
+  // the width of the boxes' edges and the zero line, in pixels (as the stylesheet draws them)
+  const EDGE = 1.5;
   const COLORS = ['text', 'mutedText', 'line', 'background', 'past', 'now'];
   function checkInputs(options) {
     const needs = name => {
@@ -272,12 +274,32 @@ export const scheduleViewer = (() => {
     /* A box from x a to b, from top down height, in color fill: filled, with an edge on its top
        and sides but none along its bottom. */
     function boxMarkup(a, b, top, height, fill, extraClass) {
-      const width = Math.max(0, b - a);
+      const width = Math.max(0, b - a),
+        bottom = top + height;
+      // its sides stop at the square where a zero line may meet them, filled by half (cornerHalf)
       return (
         `<g class="scheduleViewerClip${extraClass}" style="--clip:${fill}">` +
         `<rect x="${a}" y="${top}" width="${width}" height="${height}"/>` +
-        `<path d="M${a} ${top + height}V${top}H${a + width}V${top + height}" class="scheduleViewerClipEdge"/></g>`
+        `<path d="M${a} ${bottom - EDGE / 2}V${top}H${a + width}V${bottom - EDGE / 2}" class="scheduleViewerClipEdge"/>` +
+        `<path d="${cornerHalf(a, bottom, 'box', 'left')}${cornerHalf(a + width, bottom, 'box', 'right')}" class="scheduleViewerClipCorner"/></g>`
       );
+    }
+
+    /* A box's side and a zero line meet in a square EDGE wide, centered at (x, y), cut corner to
+       corner at 45 degrees like a picture frame: the box's half (its side comes down into it) or
+       the zero line's (it comes in from the side), at a box's left or right side, as a path. */
+    function cornerHalf(x, y, half, side) {
+      const h = EDGE / 2,
+        [left, right, up, down] = [x - h, x + h, y - h, y + h];
+      // at a box's left side the cut runs from its upper left to its lower right, at its right
+      // side from its upper right to its lower left; the box keeps the half above the cut
+      if (side === 'left')
+        return half === 'box'
+          ? `M${left} ${up}H${right}V${down}Z`
+          : `M${left} ${up}V${down}H${right}Z`;
+      return half === 'box'
+        ? `M${right} ${up}H${left}V${down}Z`
+        : `M${right} ${up}V${down}H${left}Z`;
     }
 
     /* A step from x a to b: a box from near the track's bottom up to its top in its state's
@@ -322,8 +344,11 @@ export const scheduleViewer = (() => {
         cyclesTo = schedule.repeatForever ? Infinity : cyclesFrom + schedule.cycles * period,
         // a zero line from x a to b, reaching the sides of the boxes beside it (drawn half a pixel
         // in) and, with its square ends, their corners
+        // the boxes' sides are half a pixel in from the steps' ends: the zero line runs between
+        // the squares where it meets them, and fills its half of each
         zeroMarkup = (a, b) =>
-          `<line x1="${a - 0.5}" y1="${bottom}" x2="${b + 0.5}" y2="${bottom}" class="scheduleViewerZero"/>`,
+          `<line x1="${a - 0.5 + EDGE / 2}" y1="${bottom}" x2="${b + 0.5 - EDGE / 2}" y2="${bottom}" class="scheduleViewerZero"/>` +
+          `<path d="${cornerHalf(a - 0.5, bottom, 'zero', 'right')}${cornerHalf(b + 0.5, bottom, 'zero', 'left')}" class="scheduleViewerZeroCorner"/>`,
         zeroLine = (begin, end) => {
           const a = clipX(X(Math.max(begin, cyclesFrom))),
             b = clipX(X(Math.min(end, cyclesTo)));

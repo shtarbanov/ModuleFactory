@@ -145,7 +145,11 @@
   fill: var(--clip);
   fill-opacity: 0.35;
 }
-/* its top and sides: none along its bottom */
+/* its top and sides: none along its bottom; its half of the squares where they meet a zero
+   line */
+.scheduleViewerClipCorner {
+  fill: var(--clip);
+}
 .scheduleViewerClipEdge {
   fill: none;
   stroke: var(--clip);
@@ -161,7 +165,10 @@
 .scheduleViewerZero {
   stroke: var(--scheduleViewer-text);
   stroke-width: 1.5;
-  stroke-linecap: square;
+}
+/* the zero line's half of the squares where it meets a box's sides */
+.scheduleViewerZeroCorner {
+  fill: var(--scheduleViewer-text);
 }
 .scheduleViewerDelay {
   stroke: var(--scheduleViewer-muted-text);

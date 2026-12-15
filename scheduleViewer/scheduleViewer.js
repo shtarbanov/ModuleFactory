@@ -8,7 +8,7 @@
    as the host tells the time (showTime); once it reaches nowPosition across the tracks, the ruler
    moves on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
-   drawn muted, as it would run if started now, and so is what its track really did; a track with no schedule shows nothing to come;
+   drawn muted, as it would run if started now, and so is what its track really did; a track with no schedule shows its state now going on;
    cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states that
    lasted under 3 pixels.
    A click on the ruler, or dragging the playhead (its handle, or its line over any track), moves
@@ -54,8 +54,8 @@
                       { key, label, labelHint, states, schedule, start, past }: states the
                       schedule's states, { name, title, color } (color null for the rest
                       state, a zero line in the schedule's cycles); schedule { delay, steps: [{ state,
-                      seconds }], cycles, repeatForever }, or null for none (nothing is drawn
-                      after now); start when it started
+                      seconds }], cycles, repeatForever }, or null for none (its state now, the
+                      past's last, goes on after now); start when it started
                       on the clock, or null when it is not running (drawn muted, from now, and
                       its past muted too); past
                       what really happened, [{ time, state }] in time order, each state lasting
@@ -334,7 +334,7 @@ export const scheduleViewer = (() => {
         // the schedule is drawn from now on, the past from the record
         from = Math.max(viewStart, now),
         to = viewStart + span,
-        // no schedule: nothing to come
+        // no schedule: nothing to come but the state it is in
         schedule = row.schedule || { delay: 0, steps: [], cycles: 0, repeatForever: false },
         period = schedule.steps.reduce((sum, step) => sum + step.seconds, 0),
         // cycles narrower than 3 pixels are drawn as one band: their steps can't be told apart
@@ -379,6 +379,19 @@ export const scheduleViewer = (() => {
             step.end - step.begin
           );
       }
+      // with no schedule its state now goes on, labeled with the state alone (it has no end)
+      const last = row.past[row.past.length - 1];
+      if (!row.schedule && last && color(last.state) && to > from)
+        clips += clipMarkup(
+          clipX(X(from)) + 0.5,
+          // its right side past the plot's edge: it goes on
+          clipX(X(to) + 3),
+          top,
+          laneHeight,
+          color(last.state),
+          title(last.state),
+          null
+        );
       if (dense) {
         const firstCycle = start + schedule.delay,
           lastEnd = schedule.repeatForever ? Infinity : firstCycle + schedule.cycles * period,

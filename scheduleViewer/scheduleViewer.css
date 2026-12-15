@@ -38,18 +38,18 @@
   width: 100%;
   height: 24px;
   overflow: visible;
-  cursor: ew-resize;
+  /* a hand: the ruler is grabbed to stretch it */
+  cursor: grab;
   touch-action: none;
   user-select: none;
 }
 .scheduleViewerAxis.stretching {
   cursor: grabbing;
 }
-.scheduleViewerAxis.overPlayhead {
-  cursor: grab;
-}
+/* a double arrow over the playhead, which moves left and right */
+.scheduleViewerAxis.overPlayhead,
 .scheduleViewerAxis.seeking {
-  cursor: grabbing;
+  cursor: ew-resize;
 }
 .scheduleViewerAxis text {
   font-size: 10px;
@@ -132,12 +132,10 @@
   touch-action: pan-y;
   background: var(--scheduleViewer-background);
 }
-/* over the playhead's line, which can be dragged */
-.scheduleViewerPlot.overPlayhead {
-  cursor: grab;
-}
+/* over the playhead's line, which can be dragged left and right */
+.scheduleViewerPlot.overPlayhead,
 .scheduleViewerPlot.seeking {
-  cursor: grabbing;
+  cursor: ew-resize;
 }
 .scheduleViewerPast {
   fill: var(--scheduleViewer-past);

@@ -9,12 +9,13 @@
    on with it. What has gone by is shaded and drawn from what really happened (each track's
    past, from the host), what is to come from the schedule. A schedule that is not running is
    drawn muted, as it would run if started now, and so is what its track really did; a track
-   with no schedule shows its state now going on (the rest state as a zero line). Cycles too
-   short to tell apart (under 3 pixels) are drawn as one band, as are past states that lasted
-   under 3 pixels.
+   with no schedule shows its state now going on, and its rest state as a zero line before now
+   too. Cycles too short to tell apart (under 3 pixels) are drawn as one band, as are past states
+   that lasted under 3 pixels.
    A click on the ruler, or dragging the playhead (its handle, or its line over any track), moves
    the playhead to a time: the host is asked to set its clock there (onSeek), and the axis stays
-   put while the playhead is held. Dragging the ruler elsewhere stretches it like a video
+   put; moved right of nowPosition, the playhead stays there as the axis moves on with it, until
+   the button left of the ruler. Dragging the ruler elsewhere stretches it like a video
    editor's ruler: the time grabbed stays under the pointer, dragging left shows more time; while
    it is held the axis does not move on (the line at now does), catching up with now when let
    go. The wheel over the ruler or the tracks works as on the schedule editor's timeline: up and
@@ -38,7 +39,8 @@
      secondsShown     the seconds the plot spans at first
      secondsLimits    { min, max }: the fewest and most seconds the axis can be stretched to span
      nowPosition      how far across the plot (0 to 1) the line marking now stays once the axis
-                      moves on with it
+                      moves on with it (moved further right by the user, it stays where it was
+                      moved to)
      emptyText        what it shows when it has no rows
      axisHint         the axis's hint, for example 'Drag to stretch the time axis'
      playheadHint     the hint over the playhead's handle and its line over the tracks, for
@@ -63,13 +65,16 @@
                       is not running (drawn muted, from now, and its past muted too); past what
                       really happened, [{ time, state }] in time order, each state lasting from
                       its time until the next one's or now (nothing is drawn before the first; a
-                      rest state is a zero line where it falls in the running schedule's cycles)
+                      rest state is a zero line where it falls in the running schedule's cycles,
+                      or everywhere with no schedule)
      showTime(now)    the time now, moving the line (and the axis once the line reaches
                       nowPosition); a time earlier than the last and before the axis's start (the
                       clock went back) brings the axis back to it
      secondsShown()   the seconds the plot spans now
      showSeconds(seconds)  the plot spans that many seconds (kept within secondsLimits)
      redraw()         draws it again
+     movePlayheadBy(seconds)  the playhead moved that many seconds on (back when negative, not
+                      before 0), as dragging it does: onSeek is asked to move the clock there
      sizeToRows(fits)    true: as tall as its axis and all its rows, up to its parent's max-height,
                       past which its rows scroll (for a parent as tall as what is in it); false:
                       as tall as its parent, as it is at first
@@ -195,7 +200,11 @@ export const scheduleViewer = (() => {
       // the playhead's line over a track, also that track's plot
       press = null,
       // the wheel moved the axis back from now, where it stays (follow)
-      lookingBack = false;
+      lookingBack = false,
+      // how far across the plot (0 to 1) the line at now stays once the axis moves on with it:
+      // nowPosition, or where the playhead was moved to right of it (moving it leaves the axis
+      // put), until the button left of the ruler or the clock going back before the axis
+      followAt = options.nowPosition;
 
     const plotWidth = () => axis.clientWidth;
     // where time t is drawn, in the width read once for each drawing (read here, a width would
@@ -209,12 +218,13 @@ export const scheduleViewer = (() => {
        wheel, it stays there until moved forward to now again. */
     function follow(clockWentBack = false) {
       if (grabbed !== null || (press && press.seeking)) return;
-      const behind = now - options.nowPosition * span;
       if (clockWentBack && now < viewStart) {
-        viewStart = Math.max(0, behind);
+        followAt = options.nowPosition;
+        viewStart = Math.max(0, now - followAt * span);
         lookingBack = false;
         return;
       }
+      const behind = now - followAt * span;
       // moved back with the wheel: it stays there until moved forward to now again
       if (lookingBack && viewStart < behind) return;
       lookingBack = false;
@@ -352,8 +362,8 @@ export const scheduleViewer = (() => {
         steps = stepsOnClock(dense ? { ...schedule, steps: [] } : schedule, start, from, to),
         clipX = x => clamp(x, -2, width + 2),
         // the schedule's cycles, on the clock: drawn as one band when dense; the past's rest
-        // states in them are a zero line while it runs, but for slivers under 3 pixels (a state
-        // recorded a step after the schedule switched it)
+        // states in them are a zero line while it runs (with no schedule, all of them are), but
+        // for slivers under 3 pixels (a state recorded a step after the schedule switched it)
         cyclesFrom = start + schedule.delay,
         cyclesTo = schedule.repeatForever ? Infinity : cyclesFrom + schedule.cycles * period,
         // a zero line for a step from x a to b: it runs between the squares where it meets the
@@ -363,6 +373,11 @@ export const scheduleViewer = (() => {
           `<line x1="${a - 0.5 + EDGE / 2}" y1="${bottom}" x2="${b + 0.5 - EDGE / 2}" y2="${bottom}" class="scheduleViewerZero"/>` +
           `<path d="${cornerJoin(a - 0.5, bottom, 'zero', 'right')}${cornerJoin(b + 0.5, bottom, 'zero', 'left')}" class="scheduleViewerZeroCorner"/>`,
         zeroLine = (begin, end) => {
+          if (!row.schedule) {
+            const a = clipX(X(begin)),
+              b = clipX(X(end));
+            return b - a >= 3 ? zeroMarkup(a, b) : '';
+          }
           const a = clipX(X(Math.max(begin, cyclesFrom))),
             b = clipX(X(Math.min(end, cyclesTo)));
           return running && period > 0 && b - a >= 3 ? zeroMarkup(a, b) : '';
@@ -494,7 +509,10 @@ export const scheduleViewer = (() => {
         // a track's height, the same for every row
         plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
       drawAxis(width, axisHeight, room);
-      fitTimeButton.disabled = span === options.secondsShown && viewStart === followingStart();
+      fitTimeButton.disabled =
+        span === options.secondsShown &&
+        viewStart === followingStart() &&
+        followAt === options.nowPosition;
       rows.forEach((row, i) => drawRow(row, plots[i], width, plotHeight));
     }
 
@@ -513,7 +531,14 @@ export const scheduleViewer = (() => {
     const pointerX = event => event.clientX - axis.getBoundingClientRect().left;
     const timeAt = x => viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
     const onPlayhead = x => Math.abs(x - X(now)) <= 8;
-    const seek = x => options.onSeek(Math.max(0, timeAt(x)));
+    /* The playhead moved to a time, by the user: the axis stays put, the line at now staying where
+       it was moved to while the axis moves on with it (followAt), up to the plot's right edge. */
+    function seekTo(time) {
+      time = Math.max(0, time);
+      followAt = clamp((time - viewStart) / span, options.nowPosition, 1);
+      options.onSeek(time);
+    }
+    const seek = x => seekTo(timeAt(x));
     /* The axis or a plot with the pointer over the playhead or not: its cursor (the class
        overPlayhead) and its hint, the playhead's there, else offHint (null for none). */
     function markPlayhead(target, over, offHint) {
@@ -602,6 +627,7 @@ export const scheduleViewer = (() => {
     fitTimeButton.addEventListener('click', () => {
       span = options.secondsShown;
       lookingBack = false;
+      followAt = options.nowPosition;
       viewStart = followingStart();
       draw();
     });
@@ -656,6 +682,7 @@ export const scheduleViewer = (() => {
         draw();
       },
       redraw: draw,
+      movePlayheadBy: seconds => seekTo(now + seconds),
       sizeToRows: fits => element.classList.toggle('sizedToRows', fits),
       rowElement: key =>
         [...rowsElement.children].find(

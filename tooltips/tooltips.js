@@ -2,9 +2,9 @@
    pointer when it rests on an element that has one, after a delay (at once when another hint
    has just closed), and beside the element when the keyboard reaches one of those that show
    their hint on focus. A hint that changes, or appears, under a resting pointer (an element
-   giving one hint for one part of it and another for another) shows anew. It hides on a press, a key, scrolling, or the pointer leaving. It shows
-   no hint for a button whose window is open (aria-expanded="true"), which it would cover, and
-   none for a finger. It is shown in the browser's top layer (a popover), so it is above modal
+   giving one hint for one part of it and another for another) shows anew. It hides on a press,
+   a key, scrolling, or the pointer leaving. It shows no hint for a button whose window is open
+   (aria-expanded="true"), which it would cover, and none for a finger. It is shown in the browser's top layer (a popover), so it is above modal
    windows too. The browser's own title hints are slow and unreliable after a press, so a
    title attribute can be moved into the hint attribute as it is reached. Like every module it is
    a block: it knows nothing of the page and takes everything as inputs, with no defaults. One

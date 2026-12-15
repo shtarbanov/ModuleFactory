@@ -100,6 +100,10 @@
 }
 .scheduleViewerRow {
   border-bottom: 1px solid var(--scheduleViewer-line);
+  /* one row as tall as the track, so the plot's 100% is the track's height: else, once the
+     viewer is given a height, an SVG falls back to its own 150 pixels and spills over the
+     tracks below */
+  grid-template-rows: minmax(0, 1fr);
 }
 .scheduleViewerLabel {
   display: flex;
@@ -130,6 +134,7 @@
   height: 100%;
   /* a finger dragging the playhead's line moves it; up and down still scroll the tracks */
   touch-action: pan-y;
+  min-height: 0;
   background: var(--scheduleViewer-background);
 }
 /* over the playhead's line, which can be dragged left and right */

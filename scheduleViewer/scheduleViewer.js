@@ -51,11 +51,12 @@
    returns:
      element          the viewer element
      show(rows, now)  the rows, top to bottom, at time now (seconds on the host's clock): each
-                      { key, label, labelHint, states, schedule, start, past }: states the
+                      { key, label, labelHint, states, state, schedule, start, past }: states the
                       schedule's states, { name, title, color } (color null for the rest
-                      state, a zero line in the schedule's cycles); schedule { delay, steps: [{ state,
-                      seconds }], cycles, repeatForever }, or null for none (its state now, the
-                      past's last, goes on after now: the rest state a zero line); start when it started
+                      state, a zero line in the schedule's cycles); state the name of its state
+                      now; schedule { delay, steps: [{ state,
+                      seconds }], cycles, repeatForever }, or null for none (its state now goes on after
+                      now: the rest state a zero line); start when it started
                       on the clock, or null when it is not running (drawn muted, from now, and
                       its past muted too); past
                       what really happened, [{ time, state }] in time order, each state lasting
@@ -381,18 +382,17 @@ export const scheduleViewer = (() => {
       }
       // with no schedule its state now goes on, labeled with the state alone (it has no end); the
       // rest state as a zero line
-      const last = row.past[row.past.length - 1];
-      if (!row.schedule && last && !color(last.state) && to > from)
+      if (!row.schedule && !color(row.state) && to > from)
         clips += zeroMarkup(clipX(X(from)), clipX(X(to) + 3));
-      else if (!row.schedule && last && to > from)
+      else if (!row.schedule && to > from)
         clips += clipMarkup(
           clipX(X(from)) + 0.5,
           // its right side past the plot's edge: it goes on
           clipX(X(to) + 3),
           top,
           laneHeight,
-          color(last.state),
-          title(last.state),
+          color(row.state),
+          title(row.state),
           null
         );
       if (dense) {

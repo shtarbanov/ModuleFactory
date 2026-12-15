@@ -57,6 +57,7 @@ const rowsNow = () =>
       label: row.type.label,
       labelHint: 'Start or stop its schedule',
       states: row.type.states,
+      state,
       schedule: row.given ? row.schedule : null,
       start: row.start,
       past: row.past

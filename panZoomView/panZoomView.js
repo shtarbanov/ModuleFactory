@@ -127,13 +127,7 @@ export const panZoomView = (() => {
        it sees the pointer before the page does, and keeps from the page what it handles. */
     let pan = null,
       pinch = null;
-    const capture = event => {
-      try {
-        surface.setPointerCapture(event.pointerId);
-      } catch {
-        // a pointer already gone cannot be captured
-      }
-    };
+    const capture = event => surface.setPointerCapture(event.pointerId);
     const surfacePoint = (x, y) => {
       const r = surface.getBoundingClientRect();
       return { x: x - r.left, y: y - r.top };

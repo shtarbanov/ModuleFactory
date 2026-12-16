@@ -119,11 +119,7 @@ export const boxSelection = (() => {
           start: options.pointToLayer(event),
           box: null
         };
-        try {
-          surface.setPointerCapture(event.pointerId);
-        } catch {
-          // (a pointer the page made up, in a test, cannot be captured)
-        }
+        surface.setPointerCapture(event.pointerId);
         surface.addEventListener('pointermove', move);
         surface.addEventListener('pointerup', end);
         surface.addEventListener('pointercancel', end);

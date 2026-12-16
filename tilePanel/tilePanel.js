@@ -281,13 +281,7 @@ export const tilePanel = (() => {
         event.clientY <= r.bottom
       );
     };
-    const capture = (element, event) => {
-      try {
-        element.setPointerCapture(event.pointerId);
-      } catch {
-        // the pointer is already gone
-      }
-    };
+    const capture = (element, event) => element.setPointerCapture(event.pointerId);
     // the copy of a tile that follows the pointer while it is rearranged
     let ghost = null;
     const removeGhost = () => {

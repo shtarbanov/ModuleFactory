@@ -256,7 +256,7 @@ export const moduleSwitches = (() => {
     for (const other of list.querySelectorAll('input[value="' + event.target.value + '"]'))
       other.checked = event.target.checked;
     const nowOff = [
-      ...new Set([...list.querySelectorAll('input:not(:checked)')].map(box => box.value))
+      ...new Set([...list.querySelectorAll('input:not(:checked)')].map(input => input.value))
     ];
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
     location.reload();

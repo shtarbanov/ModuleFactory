@@ -8,6 +8,7 @@
                              'returned')
      descriptionsOf(name)    a promise of describe(key, where), a tile's description */
 import { PAGE_VERSION } from '../pageHelpers.js';
+/* global generatedPageSources -- made by host/generatedPageSources.js, a script loaded below */
 export const moduleSources = (() => {
   /* Each file read once from the served page; where the page cannot fetch its own files (the
      published artifact's frame), from host/generatedPageSources.js, made by

@@ -1,7 +1,9 @@
 /* Publish: what to send, and what to remove, when the Module Factory is republished to its
    claude.ai artifact.
-     node developerScripts/publish.mjs              writes host/generatedPageSources.js and the
-                                                    page's version, then lists the files
+     node developerScripts/publish.mjs              lints the page's scripts (lint.mjs: it stops
+                                                    here unless they are clean), writes
+                                                    host/generatedPageSources.js and the page's
+                                                    version, then lists the files
      node developerScripts/publish.mjs --published  after publishing: remembers the last commit
                                                     as published
    host/generatedPageSources.js holds the text of every script of the page (each module's and
@@ -10,7 +12,7 @@
    host/generatedPageSources.js with a script tag instead. The files listed are those changed since
    the last published commit (committed or not), kept in .lastPublishedCommit (not in git: it is
    about this machine's publishing). Every file of the page counts, but these developer scripts
-   (.mjs) and dotfiles.
+   (.mjs), the development tools (package.json, package-lock.json, node_modules) and dotfiles.
    The page's version (?v=3f9a1c2e) is a fingerprint of every script and stylesheet of the page,
    written after each file the pages (PAGES) load, and added to the files loaded from code
    (PAGE_VERSION, host/pageHelpers.js): a browser keeps files for a while (GitHub Pages: 10
@@ -68,7 +70,9 @@ function writeVersion() {
 }
 
 const isPageFile = file =>
-  !file.endsWith('.mjs') && !file.split('/').some(part => part.startsWith('.'));
+  !file.endsWith('.mjs') &&
+  !['package.json', 'package-lock.json'].includes(file) &&
+  !file.split('/').some(part => part.startsWith('.') || part === 'node_modules');
 
 /* The .js files of the page: in host/ and in each module's folder (any folder with a script of
    its own name), and in the folders inside them. */
@@ -111,6 +115,15 @@ if (process.argv.includes('--published')) {
   writeFileSync(RECORD, commit + '\n');
   console.log(`published: ${commit.slice(0, 7)} ${git('log', '-1', '--format=%s')}`);
 } else {
+  try {
+    execFileSync(process.execPath, [join(root, 'developerScripts', 'lint.mjs')], {
+      cwd: root,
+      stdio: 'inherit'
+    });
+  } catch {
+    console.log('stopped: the lint must pass first (once: npm install, for ESLint)');
+    process.exit(1);
+  }
   writeSources();
   writeVersion();
   if (!existsSync(RECORD)) {

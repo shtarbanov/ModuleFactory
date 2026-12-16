@@ -3,7 +3,8 @@
    a title bar with its title and a close button, a body the host fills (scrolling when the window
    is taller than the screen allows), a part under it the host fills that stays in view (not
    shown while empty), and a footer with a short note on the left and the host's
-   buttons on the right. The close button, Escape or a press on the dimmed page closes it. Like
+   buttons on the right. The close button or Escape closes it, and a press on the dimmed page
+   too when closeOnOutsidePress is true. Like
    every module it is a block: it knows nothing of the page and takes everything as inputs, with
    no defaults. A page can have any number of them.
 
@@ -22,6 +23,7 @@
      titleFont     the title's CSS font, for example "600 18px system-ui, sans-serif"
      buttonFont    the buttons' CSS font
      noteFont      the footer note's CSS font
+     closeOnOutsidePress  true: a press on the dimmed page outside it closes it; false: it stays
      onClose()     after it closes, however it was closed
    returns:
      element       the window element (a dialog)
@@ -75,6 +77,8 @@ export const windowModal = (() => {
       'shadow'
     ])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
+    if (typeof options.closeOnOutsidePress !== 'boolean')
+      needs('closeOnOutsidePress, true or false');
     if (typeof options.onClose !== 'function') needs('onClose, a function');
   }
   function checkButtons(buttons) {
@@ -147,9 +151,10 @@ export const windowModal = (() => {
     // Escape closes the dialog by itself; however it closes, the host hears of it
     element.addEventListener('close', () => options.onClose());
     closeButton.addEventListener('click', close);
-    // a press on the dimmed page: the dialog is what is clicked, outside its own box
+    // a press on the dimmed page, when it closes the window: the dialog is what is clicked,
+    // outside its own box
     element.addEventListener('click', event => {
-      if (event.target !== element) return;
+      if (!options.closeOnOutsidePress || event.target !== element) return;
       const r = element.getBoundingClientRect();
       if (
         event.clientX < r.left ||

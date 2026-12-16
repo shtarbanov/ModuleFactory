@@ -27,6 +27,7 @@ export const sampleModal = windowModal.create({
   titleFont: '600 18px system-ui, sans-serif',
   buttonFont: '500 14px system-ui, sans-serif',
   noteFont: '12px system-ui, sans-serif',
+  closeOnOutsidePress: true,
   onClose: () => {
     $('windowModalOutput').textContent = 'The modal window closed.';
   }

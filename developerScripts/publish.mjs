@@ -13,7 +13,7 @@
    host/generatedPageSources.js with a script tag instead. The files listed are those changed since
    the last published commit (committed or not), kept in .lastPublishedCommit (not in git: it is
    about this machine's publishing). Every file of the page counts, but these developer scripts
-   (.mjs), the development tools (package.json, package-lock.json, node_modules) and dotfiles.
+   (.mjs), the development tools (package.json, package-lock.json, jsconfig.json, node_modules) and dotfiles.
    The page's version (?v=3f9a1c2e) is a fingerprint of every script and stylesheet of the page,
    written after each file the pages (PAGES) load, and added to the files loaded from code
    (PAGE_VERSION, host/pageHelpers.js): a browser keeps files for a while (GitHub Pages: 10
@@ -72,7 +72,7 @@ function writeVersion() {
 
 const isPageFile = file =>
   !file.endsWith('.mjs') &&
-  !['package.json', 'package-lock.json'].includes(file) &&
+  !['package.json', 'package-lock.json', 'jsconfig.json'].includes(file) &&
   !file.split('/').some(part => part.startsWith('.') || part === 'node_modules');
 
 /* The .js files of the page: in host/ and in each module's folder (any folder with a script of

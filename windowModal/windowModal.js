@@ -42,11 +42,30 @@
      button(name)  one of the footer's buttons, by name (to change its label, disable or hide it)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is windowModal/windowModal.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} WindowModalOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {string} title
+ * @property {number} width
+ * @property {string} closeLabel
+ * @property {string} closeIcon
+ * @property {string} hintAttribute
+ * @property {{ surface: string, line: string, text: string, mutedText: string, hover: string, accent: string, textOnAccent: string, danger: string, buttonBackground: string, footerBackground: string, backdrop: string, shadow: string }} colors
+ * @property {string} titleFont
+ * @property {string} buttonFont
+ * @property {string} noteFont
+ * @property {boolean} closeOnOutsidePress
+ * @property {() => void} onClose */
+/** A footer button (setButtons).
+ * @typedef {{ name: string, label: string, kind: 'primary' | 'danger' | 'plain', onClick: () => void }} WindowModalButton */
 export const windowModal = (() => {
   const BUTTON_KINDS = ['primary', 'danger', 'plain'];
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A modal window needs ' + name);
     };
     for (const key of [
@@ -81,11 +100,12 @@ export const windowModal = (() => {
       needs('closeOnOutsidePress, true or false');
     if (typeof options.onClose !== 'function') needs('onClose, a function');
   }
+  /** @param {any} buttons what the host gave, checked here */
   function checkButtons(buttons) {
     const ok =
       Array.isArray(buttons) &&
       buttons.every(
-        b =>
+        (/** @type {any} */ b) =>
           b &&
           typeof b.name === 'string' &&
           typeof b.label === 'string' &&
@@ -98,6 +118,7 @@ export const windowModal = (() => {
       );
   }
 
+  /** @param {WindowModalOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('dialog');
@@ -129,12 +150,15 @@ export const windowModal = (() => {
       'note-font': options.noteFont
     }))
       element.style.setProperty('--windowModal-' + name, value);
-    const titleElement = element.querySelector('.windowModalTitle'),
-      body = element.querySelector('.windowModalBody'),
-      belowBody = element.querySelector('.windowModalBelowBody'),
-      note = element.querySelector('.windowModalNote'),
-      buttonsElement = element.querySelector('.windowModalButtons'),
-      closeButton = element.querySelector('.windowModalClose');
+    // the window's parts, each made just above
+    const part = (/** @type {string} */ selector) =>
+      /** @type {HTMLElement} */ (element.querySelector(selector));
+    const titleElement = part('.windowModalTitle'),
+      body = part('.windowModalBody'),
+      belowBody = part('.windowModalBelowBody'),
+      note = part('.windowModalNote'),
+      buttonsElement = part('.windowModalButtons'),
+      closeButton = part('.windowModalClose');
     titleElement.id = options.id + 'Title';
     element.setAttribute('aria-labelledby', titleElement.id);
     titleElement.textContent = options.title;
@@ -142,7 +166,8 @@ export const windowModal = (() => {
     closeButton.setAttribute(options.hintAttribute, options.closeLabel);
     options.parent.append(element);
 
-    const setWidth = width => element.style.setProperty('--windowModal-width', width + 'px');
+    const setWidth = (/** @type {number} */ width) =>
+      element.style.setProperty('--windowModal-width', width + 'px');
     setWidth(options.width);
     const isOpen = () => element.open;
     const close = () => {
@@ -165,10 +190,14 @@ export const windowModal = (() => {
         close();
     });
 
+    /** @type {Record<string, () => void>} each button's onClick, by its name */
     let handlers = {};
     buttonsElement.addEventListener('click', event => {
-      const b = event.target.closest('button[data-name]');
-      if (b && handlers[b.dataset.name]) handlers[b.dataset.name]();
+      const b = /** @type {HTMLElement | null} */ (
+        /** @type {Element} */ (event.target).closest('button[data-name]')
+      );
+      const onClick = b && handlers[/** @type {string} */ (b.dataset.name)];
+      if (onClick) onClick();
     });
 
     return {
@@ -180,15 +209,15 @@ export const windowModal = (() => {
       },
       close,
       isOpen,
-      setTitle: text => {
+      setTitle: (/** @type {string} */ text) => {
         titleElement.textContent = text;
       },
       setWidth,
-      setNote: content => {
+      setNote: (/** @type {string | Element} */ content) => {
         if (content instanceof Element) note.replaceChildren(content);
         else note.textContent = content;
       },
-      setButtons: buttons => {
+      setButtons: (/** @type {WindowModalButton[]} */ buttons) => {
         checkButtons(buttons);
         handlers = {};
         buttonsElement.replaceChildren(
@@ -202,7 +231,10 @@ export const windowModal = (() => {
           })
         );
       },
-      button: name => buttonsElement.querySelector(`[data-name="${name}"]`)
+      button: (/** @type {string} */ name) =>
+        /** @type {HTMLButtonElement | null} */ (
+          buttonsElement.querySelector(`[data-name="${name}"]`)
+        )
     };
   }
   return { create };

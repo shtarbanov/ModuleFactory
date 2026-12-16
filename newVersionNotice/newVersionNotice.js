@@ -45,9 +45,28 @@
      stop()              hides the notice and stops checking when the page comes back into view
    Every input is required: a missing one is an error naming it.
    Its stylesheet is newVersionNotice/newVersionNotice.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} NewVersionNoticeOptions
+ * @property {Document} page
+ * @property {string} pageUrl
+ * @property {RegExp} fingerprintPattern
+ * @property {() => string | null} reloadedFor
+ * @property {(version: string) => void} rememberReloadedFor
+ * @property {() => void} reload
+ * @property {string} id
+ * @property {Element} parent
+ * @property {number} bottom
+ * @property {(serverPage: Document) => Promise<string>} textFor
+ * @property {string} reloadLabel
+ * @property {string} laterLabel
+ * @property {{ surface: string, line: string, accent: string, text: string, buttonBackground: string, buttonHover: string, shadow: string }} colors
+ * @property {string} font
+ * @property {string} buttonFont */
 export const newVersionNotice = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A new version notice needs ' + name);
     };
     if (!options || typeof options !== 'object') needs('its options');
@@ -75,14 +94,14 @@ export const newVersionNotice = (() => {
   }
 
   /* A version: 8 hex digits made from a page's fingerprinted addresses (FNV-1a), short to keep. */
-  const versionOf = addresses => {
+  const versionOf = (/** @type {string[]} */ addresses) => {
     let hash = 0x811c9dc5;
     for (const c of addresses.join(' ')) hash = Math.imul(hash ^ c.charCodeAt(0), 0x01000193);
     return (hash >>> 0).toString(16).padStart(8, '0');
   };
 
   /* The fingerprinted addresses of a page's scripts and stylesheets, in order. */
-  const fingerprintsOf = (page, pattern) =>
+  const fingerprintsOf = (/** @type {Document} */ page, /** @type {RegExp} */ pattern) =>
     [
       ...[...page.querySelectorAll('script[type="importmap"]')].map(s => s.textContent || ''),
       ...[...page.querySelectorAll('script[src]')].map(s => s.getAttribute('src') || ''),
@@ -93,6 +112,7 @@ export const newVersionNotice = (() => {
       .join('\n')
       .match(pattern) || [];
 
+  /** @param {NewVersionNoticeOptions} options */
   function makeNotice(options) {
     const element = document.createElement('div');
     element.id = options.id;
@@ -101,7 +121,7 @@ export const newVersionNotice = (() => {
     element.hidden = true;
     const text = document.createElement('span'),
       buttons = document.createElement('span'),
-      button = (className, label) => {
+      button = (/** @type {string} */ className, /** @type {string} */ label) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'newVersionNoticeButton ' + className;
@@ -128,6 +148,7 @@ export const newVersionNotice = (() => {
     return { element, text, reloadButton, laterButton };
   }
 
+  /** @param {NewVersionNoticeOptions} options */
   function create(options) {
     checkInputs(options);
     const { page, pageUrl, fingerprintPattern } = options;

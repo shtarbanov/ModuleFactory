@@ -35,9 +35,28 @@
      isWatching()    whether it is watching
    Every input is required: a missing one is an error naming it.
    Its stylesheet is idleTimeout/idleTimeout.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} IdleTimeoutOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {Element | Document} watched
+ * @property {string[]} activityEvents
+ * @property {number} idleTime
+ * @property {number} countdownTime
+ * @property {number} checkEvery
+ * @property {number} bottom
+ * @property {string} textBefore
+ * @property {string} textAfter
+ * @property {string} keepLabel
+ * @property {{ surface: string, line: string, accent: string, text: string, buttonBackground: string, buttonHover: string, shadow: string }} colors
+ * @property {string} font
+ * @property {string} buttonFont
+ * @property {() => void} onTimeout */
 export const idleTimeout = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('An idle timeout needs ' + name);
     };
     for (const key of ['id', 'textBefore', 'textAfter', 'keepLabel', 'font', 'buttonFont'])
@@ -48,7 +67,7 @@ export const idleTimeout = (() => {
     if (
       !Array.isArray(options.activityEvents) ||
       !options.activityEvents.length ||
-      !options.activityEvents.every(name => typeof name === 'string')
+      !options.activityEvents.every((/** @type {unknown} */ name) => typeof name === 'string')
     )
       needs('activityEvents, a list of event names');
     for (const key of ['idleTime', 'countdownTime', 'checkEvery'])
@@ -67,6 +86,7 @@ export const idleTimeout = (() => {
     if (typeof options.onTimeout !== 'function') needs('onTimeout, a function');
   }
 
+  /** @param {IdleTimeoutOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -112,6 +132,7 @@ export const idleTimeout = (() => {
       timer = 0;
       hideNotice();
     }
+    /** @param {number} time */
     function updateAt(time) {
       if (!isWatching()) return hideNotice();
       const idle = time - lastInputTime;

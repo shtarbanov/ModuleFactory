@@ -19,9 +19,19 @@
      isHeldOver()  whether a file is held over the area now
    Every input is required: a missing one is an error naming it.
    Its stylesheet is fileDrop/fileDrop.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} FileDropOptions
+ * @property {HTMLElement} area
+ * @property {string} accept
+ * @property {string} label
+ * @property {{ line: string, background: string, text: string, labelBackground: string, shadow: string }} colors
+ * @property {string} font
+ * @property {(file: File) => void} onFile */
 export const fileDrop = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A file drop needs ' + name);
     };
     if (!(options.area instanceof Element)) needs('area, an element');
@@ -32,9 +42,10 @@ export const fileDrop = (() => {
     if (typeof options.onFile !== 'function') needs('onFile, a function');
   }
 
-  const holdsFiles = event =>
+  const holdsFiles = (/** @type {DragEvent} */ event) =>
     !!event.dataTransfer && [...event.dataTransfer.types].includes('Files');
 
+  /** @param {FileDropOptions} options */
   function create(options) {
     checkInputs(options);
     const { area } = options;
@@ -50,7 +61,8 @@ export const fileDrop = (() => {
       input.click();
     }
     input.addEventListener('change', () => {
-      if (input.files[0]) options.onFile(input.files[0]);
+      const file = input.files && input.files[0];
+      if (file) options.onFile(file);
     });
 
     // the outline over the area while a file is held over it, placed over the area's box
@@ -68,6 +80,7 @@ export const fileDrop = (() => {
       );
     outline.style.font = options.font;
     document.body.append(outline);
+    /** @param {boolean} shown */
     function showOutline(shown) {
       if (shown) {
         const box = area.getBoundingClientRect();
@@ -99,7 +112,8 @@ export const fileDrop = (() => {
     area.addEventListener('dragover', event => {
       if (!holdsFiles(event)) return;
       event.preventDefault();
-      event.dataTransfer.dropEffect = 'copy';
+      // holdsFiles: it has a dataTransfer
+      /** @type {DataTransfer} */ (event.dataTransfer).dropEffect = 'copy';
       if (!isHeldOver()) showOutline(true);
     });
     area.addEventListener('drop', event => {

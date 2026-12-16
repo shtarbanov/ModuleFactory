@@ -19,9 +19,19 @@
      hide()     fades out the message shown
    Every input is required: a missing one is an error naming it.
    Its stylesheet is toastMessage/toastMessage.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} ToastMessageOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {number} top
+ * @property {number} fadeTime
+ * @property {{ background: string, text: string, shadow: string }} colors
+ * @property {string} font */
 export const toastMessage = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A toast message needs ' + name);
     };
     for (const key of ['id', 'font'])
@@ -33,6 +43,7 @@ export const toastMessage = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
+  /** @param {ToastMessageOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -58,6 +69,7 @@ export const toastMessage = (() => {
       element.classList.add('fading');
       timer = setTimeout(() => (element.hidden = true), options.fadeTime);
     }
+    /** @param {string} text @param {number} duration */
     function show(text, duration) {
       if (!(typeof duration === 'number' && duration >= 0))
         throw new Error('A toast message is shown for a duration, in milliseconds');

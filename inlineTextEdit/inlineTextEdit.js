@@ -36,9 +36,35 @@
      isOpen()        whether it is open
    Every input is required: a missing one is an error naming it.
    Its stylesheet is inlineTextEdit/inlineTextEdit.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} InlineTextEditOptions
+ * @property {Element} parent
+ * @property {string} id
+ * @property {'text' | 'number'} type
+ * @property {string} ariaLabel
+ * @property {string} fontFamily
+ * @property {number} fontWeight
+ * @property {number} lineHeight
+ * @property {number} padding
+ * @property {number} borderWidth
+ * @property {{ background: string, border: string }} colors
+ * @property {number} zIndex */
+/** Where open() puts the box, and what it does with the result (above).
+ * @typedef {object} InlineTextEditPlace
+ * @property {number} x
+ * @property {number} y
+ * @property {'start' | 'middle' | 'end'} anchor
+ * @property {string} text
+ * @property {number} fontSize
+ * @property {string} color
+ * @property {number} minWidth
+ * @property {(HTMLElement | SVGElement)[]} hide
+ * @property {(text: string | null) => void} onDone */
 export const inlineTextEdit = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('An inline text edit needs ' + name);
     };
     if (!(options.parent instanceof Element)) needs('parent, an element');
@@ -50,8 +76,9 @@ export const inlineTextEdit = (() => {
     for (const key of ['background', 'border'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
+  /** @param {any} place what the host gave, checked here */
   function checkPlace(place) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('inlineTextEdit.open() needs ' + name);
     };
     for (const key of ['x', 'y', 'fontSize', 'minWidth'])
@@ -64,6 +91,7 @@ export const inlineTextEdit = (() => {
     if (typeof place.onDone !== 'function') needs('onDone, a function');
   }
 
+  /** @param {InlineTextEditOptions} options */
   function create(options) {
     checkInputs(options);
     const { padding, borderWidth } = options;
@@ -78,20 +106,25 @@ export const inlineTextEdit = (() => {
     element.hidden = true;
     Object.assign(element.style, {
       fontFamily: options.fontFamily,
-      fontWeight: options.fontWeight,
+      fontWeight: String(options.fontWeight),
       padding: '0 ' + padding + 'px',
       borderWidth: borderWidth + 'px',
       background: options.colors.background,
       borderColor: options.colors.border,
-      zIndex: options.zIndex
+      zIndex: String(options.zIndex)
     });
     options.parent.append(element);
-    const measure = document.createElement('canvas').getContext('2d');
+    // a 2D context is always given for a new canvas
+    const measure = /** @type {CanvasRenderingContext2D} */ (
+      document.createElement('canvas').getContext('2d')
+    );
 
     // the box open: where it is anchored, its place, and what was hidden under it
+    /** @type {InlineTextEditPlace | null} */
     let open = null;
 
     function fitWidth() {
+      if (!open) return;
       const textWidth = Math.ceil(measure.measureText(element.value || '0').width) + 2,
         width = Math.max(textWidth + 2 * (padding + borderWidth), open.minWidth),
         { x, anchor } = open;
@@ -103,6 +136,7 @@ export const inlineTextEdit = (() => {
             ? x - width + padding + borderWidth
             : x - width / 2) + 'px';
     }
+    /** @param {boolean} keep */
     function close(keep) {
       if (!open) return;
       const closing = open;
@@ -128,7 +162,7 @@ export const inlineTextEdit = (() => {
 
     return {
       element,
-      open(place) {
+      open(/** @type {InlineTextEditPlace} */ place) {
         checkPlace(place);
         close(true);
         open = { ...place };

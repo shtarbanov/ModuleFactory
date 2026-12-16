@@ -126,7 +126,9 @@ if (process.argv.includes('--published')) {
         stdio: 'inherit'
       });
     } catch {
-      console.log(`stopped: ${what} must pass first (once: npm install, for ESLint and TypeScript)`);
+      console.log(
+        `stopped: ${what} must pass first (once: npm install, for ESLint and TypeScript)`
+      );
       process.exit(1);
     }
   writeSources();

@@ -51,11 +51,34 @@
      side()           'left' or 'right'
    Every input is required: a missing one is an error naming it.
    Its stylesheet is sidePanel/sidePanel.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} SidePanelOptions
+ * @property {HTMLElement} container
+ * @property {HTMLElement} panel
+ * @property {HTMLElement} area
+ * @property {string} splitterId
+ * @property {string} splitterLabel
+ * @property {string} splitterHint
+ * @property {string} hintAttribute
+ * @property {string} side
+ * @property {number} width
+ * @property {boolean} collapsed
+ * @property {number} minWidth
+ * @property {number} maxWidth
+ * @property {number} areaMinWidth
+ * @property {number} collapsedWidth
+ * @property {number} splitterWidth
+ * @property {() => number} columnWidth
+ * @property {() => number} edgeWidth
+ * @property {{ line: string, active: string }} colors
+ * @property {(width: number, collapsed: boolean) => void} onResize */
 export const sidePanel = (() => {
   const SIDES = ['left', 'right'];
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A side panel needs ' + name);
     };
     if (!(options.container instanceof Element)) needs('container, an element');
@@ -81,6 +104,7 @@ export const sidePanel = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
+  /** @param {SidePanelOptions} options */
   function create(options) {
     checkInputs(options);
     const { container, panel, area } = options;
@@ -106,14 +130,15 @@ export const sidePanel = (() => {
         options.maxWidth,
         container.clientWidth - options.splitterWidth - options.areaMinWidth
       );
-    const clamp = width => Math.max(options.minWidth, Math.min(widest(), width));
-    const columnsIn = width =>
+    const clamp = (/** @type {number} */ width) =>
+      Math.max(options.minWidth, Math.min(widest(), width));
+    const columnsIn = (/** @type {number} */ width) =>
       Math.max(1, Math.round((width - options.edgeWidth()) / options.columnWidth()));
     // the most whole columns that fit in the widest panel (one at least)
     const mostColumns = () =>
       Math.max(1, Math.floor((widest() - options.edgeWidth() - 1) / options.columnWidth()));
     // a pixel to spare: a panel short by a fraction of a pixel would fit a column less
-    const widthFor = count =>
+    const widthFor = (/** @type {number} */ count) =>
       clamp(Math.min(count, mostColumns()) * options.columnWidth() + options.edgeWidth() + 1);
     let side = options.side,
       openWidth = widthFor(columnsIn(clamp(options.width))),
@@ -130,6 +155,7 @@ export const sidePanel = (() => {
     /* Opens at `width` (or collapses), telling the host when anything changed. Once open, the
        width is fitted to its columns again with the panel as it now is (a scroll bar it shows only
        when open, or one zooming made wider or narrower). */
+    /** @param {number} width @param {boolean} collapse */
     function change(width, collapse) {
       if (width === openWidth && collapse === collapsed) return;
       openWidth = width;
@@ -150,6 +176,7 @@ export const sidePanel = (() => {
       if (!collapsed) change(widthFor(columnsIn(openWidth)), false);
     });
 
+    /** @type {{ left: number, right: number } | null} */
     let drag = null;
     splitter.addEventListener('pointerdown', event => {
       const box = container.getBoundingClientRect();
@@ -185,10 +212,10 @@ export const sidePanel = (() => {
 
     return {
       element: splitter,
-      setWidth: pixels => change(widthFor(columnsIn(clamp(pixels))), false),
-      setColumns: count => change(widthFor(Math.max(1, count)), false),
-      setCollapsed: collapse => change(openWidth, !!collapse),
-      setSide(newSide) {
+      setWidth: (/** @type {number} */ pixels) => change(widthFor(columnsIn(clamp(pixels))), false),
+      setColumns: (/** @type {number} */ count) => change(widthFor(Math.max(1, count)), false),
+      setCollapsed: (/** @type {boolean} */ collapse) => change(openWidth, !!collapse),
+      setSide(/** @type {string} */ newSide) {
         if (!SIDES.includes(newSide)) throw new Error("A side panel's side is 'left' or 'right'");
         const before = area.getBoundingClientRect().left;
         side = newSide;

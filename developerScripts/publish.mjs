@@ -1,7 +1,8 @@
 /* Publish: what to send, and what to remove, when the Module Factory is republished to its
    claude.ai artifact.
-     node developerScripts/publish.mjs              lints the page's scripts (lint.mjs: it stops
-                                                    here unless they are clean), writes
+     node developerScripts/publish.mjs              lints the page's scripts and checks their types
+                                                    (lint.mjs, types.mjs: it stops here unless
+                                                    both pass), writes
                                                     host/generatedPageSources.js and the page's
                                                     version, then lists the files
      node developerScripts/publish.mjs --published  after publishing: remembers the last commit
@@ -115,15 +116,19 @@ if (process.argv.includes('--published')) {
   writeFileSync(RECORD, commit + '\n');
   console.log(`published: ${commit.slice(0, 7)} ${git('log', '-1', '--format=%s')}`);
 } else {
-  try {
-    execFileSync(process.execPath, [join(root, 'developerScripts', 'lint.mjs')], {
-      cwd: root,
-      stdio: 'inherit'
-    });
-  } catch {
-    console.log('stopped: the lint must pass first (once: npm install, for ESLint)');
-    process.exit(1);
-  }
+  for (const [script, what] of [
+    ['lint.mjs', 'the lint'],
+    ['types.mjs', 'the types']
+  ])
+    try {
+      execFileSync(process.execPath, [join(root, 'developerScripts', script)], {
+        cwd: root,
+        stdio: 'inherit'
+      });
+    } catch {
+      console.log(`stopped: ${what} must pass first (once: npm install, for ESLint and TypeScript)`);
+      process.exit(1);
+    }
   writeSources();
   writeVersion();
   if (!existsSync(RECORD)) {

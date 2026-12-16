@@ -1,12 +1,14 @@
 {
   "name": "pneumaticstudio-modules",
   "private": true,
-  "description": "Development tools only (the lint). The modules and their page need none of this: they are plain HTML and JavaScript.",
+  "description": "Development tools only (the lint and the type check). The modules and their page need none of this: they are plain HTML and JavaScript.",
   "scripts": {
-    "lint": "node developerScripts/lint.mjs"
+    "lint": "node developerScripts/lint.mjs",
+    "types": "node developerScripts/types.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.0",
-    "globals": "^17.0.0"
+    "globals": "^17.0.0",
+    "typescript": "^7.0.2"
   }
 }

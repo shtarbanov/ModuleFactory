@@ -50,9 +50,38 @@
                      (none, or a mouse or pen)
      fingerCount()   how many fingers are on the surface
    Every input is required: a missing one is an error naming it. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} TouchGesturesOptions
+ * @property {HTMLElement | SVGElement} surface
+ * @property {string} touchAction
+ * @property {number} holdTime
+ * @property {number} dragDistance
+ * @property {number} tapTime
+ * @property {number} tapDistance
+ * @property {(down: PointerEvent) => void} onHold
+ * @property {(drag: TouchGesturesDrag) => void} onDragStart
+ * @property {(middle: TouchGesturesPoint) => void} onPinchStart
+ * @property {(pinch: { scale: number, middle: TouchGesturesPoint }) => void} onPinchMove
+ * @property {() => void} onPinchEnd */
+/** A point on the screen, in pixels.
+ * @typedef {{ x: number, y: number }} TouchGesturesPoint */
+/** A drag beginning (onDragStart).
+ * @typedef {{ down: PointerEvent, event: PointerEvent, sideways: boolean, afterHold: boolean, afterTap: boolean }} TouchGesturesDrag */
+/** A finger on the surface: where it was pressed and is, and what it did.
+ * @typedef {object} TouchGesturesFinger
+ * @property {PointerEvent} down
+ * @property {TouchGesturesPoint} start
+ * @property {TouchGesturesPoint} at
+ * @property {boolean} moved
+ * @property {boolean} held
+ * @property {boolean} pinched
+ * @property {PointerEvent | null} afterTap
+ * @property {number} [timer] */
 export const touchGestures = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('Touch gestures need ' + name);
     };
     if (!(options.surface instanceof Element)) needs('surface, an element');
@@ -65,26 +94,41 @@ export const touchGestures = (() => {
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
+  /** @param {TouchGesturesOptions} options */
   function create(options) {
     checkInputs(options);
     const { surface } = options;
     surface.style.touchAction = options.touchAction;
-    surface.style.webkitTouchCallout = 'none';
+    surface.style.setProperty('-webkit-touch-callout', 'none');
     surface.style.webkitUserSelect = 'none';
     surface.style.userSelect = 'none';
 
     // the fingers on the surface, by pointer: where each was pressed and is, and what it did
-    const fingers = new Map();
-    let lastTap = null,
-      pinch = null;
-    const pointOf = event => ({ x: event.clientX, y: event.clientY });
-    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const middleOf = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const fingers = /** @type {Map<number, TouchGesturesFinger>} */ (new Map());
+    let lastTap = /** @type {{ x: number, y: number, down: PointerEvent, time: number } | null} */ (
+        null
+      ),
+      pinch = /** @type {{ startDistance: number } | null} */ (null);
+    const pointOf = (/** @type {PointerEvent} */ event) => ({ x: event.clientX, y: event.clientY });
+    const distance = (/** @type {TouchGesturesPoint} */ a, /** @type {TouchGesturesPoint} */ b) =>
+      Math.hypot(a.x - b.x, a.y - b.y);
+    const middleOf = (
+      /** @type {TouchGesturesPoint} */ a,
+      /** @type {TouchGesturesPoint} */ b
+    ) => ({
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2
+    });
+    // whether the event is on the surface
+    const onSurface = (/** @type {Event} */ event) =>
+      event.target instanceof Node && surface.contains(event.target);
     const twoFingers = () => [...fingers.values()].slice(0, 2).map(finger => finger.at);
 
+    /** @param {PointerEvent} event */
     function press(event) {
-      if (event.pointerType !== 'touch' || !surface.contains(event.target)) return;
+      if (event.pointerType !== 'touch' || !onSurface(event)) return;
       const at = pointOf(event),
+        /** @type {TouchGesturesFinger} */
         finger = {
           down: event,
           start: at,
@@ -103,12 +147,13 @@ export const touchGestures = (() => {
       fingers.set(event.pointerId, finger);
       if (fingers.size === 2) return startPinch();
       if (fingers.size > 2 || pinch) return (finger.pinched = true);
-      finger.timer = setTimeout(() => {
+      finger.timer = window.setTimeout(() => {
         if (finger.moved || finger.pinched || fingers.get(event.pointerId) !== finger) return;
         finger.held = true;
         options.onHold(finger.down);
       }, options.holdTime);
     }
+    /** @param {PointerEvent} event */
     function move(event) {
       const finger = fingers.get(event.pointerId);
       if (!finger) return;
@@ -139,6 +184,7 @@ export const touchGestures = (() => {
         afterTap: !!finger.afterTap
       });
     }
+    /** @param {PointerEvent} event */
     function end(event) {
       const finger = fingers.get(event.pointerId);
       if (!finger) return;
@@ -172,6 +218,7 @@ export const touchGestures = (() => {
     // click where it was let go, just after) do nothing
     const LIFT_EVENTS_TIME = 500;
     let heldFingerLiftedAt = -Infinity;
+    /** @param {Event} event */
     function swallowLiftEvent(event) {
       if (performance.now() - heldFingerLiftedAt > LIFT_EVENTS_TIME) return;
       event.preventDefault();
@@ -181,19 +228,21 @@ export const touchGestures = (() => {
     // the browser's own double-click that taps make (a mouse's is left to the page): its dblclick
     // and the second tap's mouse events (detail 2); a double tap is told by afterTap
     let fingerLiftedAt = -Infinity;
+    /** @param {MouseEvent} event */
     function blockTapDoubleClick(event) {
       if (
         (event.type !== 'dblclick' && event.detail < 2) ||
         performance.now() - fingerLiftedAt > LIFT_EVENTS_TIME ||
-        !surface.contains(event.target)
+        !onSurface(event)
       )
         return;
       event.preventDefault();
       event.stopImmediatePropagation();
     }
     // the browser's own long press, while a finger is on the surface: holds are told by onHold
+    /** @param {Event} event */
     function blockLongPress(event) {
-      if (fingers.size && surface.contains(event.target)) {
+      if (fingers.size && onSurface(event)) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
@@ -204,13 +253,14 @@ export const touchGestures = (() => {
     window.addEventListener('pointerup', end, true);
     window.addEventListener('pointercancel', end, true);
     window.addEventListener('contextmenu', blockLongPress, true);
-    for (const type of ['mousedown', 'mouseup', 'click', 'dblclick'])
+    for (const type of /** @type {const} */ (['mousedown', 'mouseup', 'click', 'dblclick']))
       window.addEventListener(type, blockTapDoubleClick, true);
     for (const type of ['mousedown', 'mouseup', 'click'])
       window.addEventListener(type, swallowLiftEvent, true);
 
     return {
-      afterTap: event => (fingers.get(event.pointerId) || {}).afterTap || null,
+      afterTap: (/** @type {PointerEvent} */ event) =>
+        fingers.get(event.pointerId)?.afterTap || null,
       fingerCount: () => fingers.size
     };
   }

@@ -39,6 +39,30 @@
      buttonSize()     the buttons' size now, in pixels (smaller when shrunk to keep one row)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is iconToolbar/iconToolbar.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} IconToolbarOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {IconToolbarItem[]} items
+ * @property {IconToolbarItem[]} endItems
+ * @property {string} hintAttribute
+ * @property {number} buttonSize
+ * @property {number} minButtonSize
+ * @property {{ text: string, hover: string, accent: string, line: string, offBackground: string, onBackground: string, onOffText: string }} colors
+ * @property {string} font */
+/** An item (options.items): which fields it has depends on its kind (above).
+ * @typedef {object} IconToolbarItem
+ * @property {'button' | 'separator' | 'onOff'} kind
+ * @property {string} [id]
+ * @property {string} [label]
+ * @property {string} [icon]
+ * @property {string} [hint]
+ * @property {boolean} [on]
+ * @property {{ off: IconToolbarLook, on: IconToolbarLook }} [looks]
+ * @property {() => void} [onPress] */
+/** How a button looks: its accessible name, icon and hint.
+ * @typedef {{ label: string, icon: string, hint: string }} IconToolbarLook */
 export const iconToolbar = (() => {
   const KINDS = ['button', 'separator', 'onOff'];
   // the least space between items, as a part of the full space, before the buttons shrink
@@ -47,8 +71,13 @@ export const iconToolbar = (() => {
   const ICON_PART = 0.62,
     ICON_MOST = 0.75;
 
+  /** @param {any} item what the host gave, checked here @param {(name: string) => never} needs @param {string} where */
   function checkItem(item, needs, where) {
-    const texts = (object, keys, what) => {
+    const texts = (
+      /** @type {any} */ object,
+      /** @type {string[]} */ keys,
+      /** @type {string} */ what
+    ) => {
       for (const key of keys)
         if (!(object && typeof object[key] === 'string')) needs(what + '.' + key + ', a text');
     };
@@ -64,8 +93,9 @@ export const iconToolbar = (() => {
     }
   }
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('An icon toolbar needs ' + name);
     };
     for (const key of ['id', 'hintAttribute', 'font'])
@@ -73,7 +103,9 @@ export const iconToolbar = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of ['items', 'endItems']) {
       if (!Array.isArray(options[key])) needs(key + ', a list');
-      options[key].forEach((item, i) => checkItem(item, needs, key + '[' + i + ']'));
+      options[key].forEach((/** @type {any} */ item, /** @type {number} */ i) =>
+        checkItem(item, needs, key + '[' + i + ']')
+      );
     }
     if (!(options.buttonSize > 0)) needs('buttonSize, in pixels');
     if (!(options.minButtonSize > 0 && options.minButtonSize <= options.buttonSize))
@@ -90,17 +122,23 @@ export const iconToolbar = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
-  const escaped = text =>
-    String(text).replace(
-      /[&<>"']/g,
-      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-    );
-  const iconMarkup = inside => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inside + '</svg>';
+  /** @type {Record<string, string>} */
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escaped = (/** @type {unknown} */ text) =>
+    String(text).replace(/[&<>"']/g, c => ENTITIES[c]);
+  const iconMarkup = (/** @type {string} */ inside) =>
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' + inside + '</svg>';
 
+  /* A button or on/off button with every field its kind needs (checkInputs made sure of them). */
+  const full = (/** @type {IconToolbarItem} */ item) =>
+    /** @type {Required<IconToolbarItem>} (checked) */ (item);
+
+  /** @param {IconToolbarOptions} options */
   function create(options) {
     checkInputs(options);
-    const hint = text => ' ' + options.hintAttribute + '="' + escaped(text) + '"';
-    const buttonMarkup = (attributes, look) =>
+    const hint = (/** @type {string} */ text) =>
+      ' ' + options.hintAttribute + '="' + escaped(text) + '"';
+    const buttonMarkup = (/** @type {string} */ attributes, /** @type {IconToolbarLook} */ look) =>
       '<button type="button" class="iconToolbarButton"' +
       attributes +
       ' aria-label="' +
@@ -110,15 +148,16 @@ export const iconToolbar = (() => {
       '>' +
       iconMarkup(look.icon) +
       '</button>';
-    const itemMarkup = item => {
-      if (item.kind === 'separator') return '<span class="iconToolbarSeparator"></span>';
+    const itemMarkup = (/** @type {IconToolbarItem} */ given) => {
+      if (given.kind === 'separator') return '<span class="iconToolbarSeparator"></span>';
+      const item = full(given);
       if (item.kind === 'button') return buttonMarkup(' id="' + escaped(item.id) + '"', item);
       return buttonMarkup(
         ' id="' + escaped(item.id) + '" data-on-off aria-pressed="' + item.on + '"',
         item.looks[item.on ? 'on' : 'off']
       );
     };
-    const groupMarkup = (items, className) =>
+    const groupMarkup = (/** @type {IconToolbarItem[]} */ items, /** @type {string} */ className) =>
       '<div class="' + className + '">' + items.map(itemMarkup).join('') + '</div>';
 
     const element = document.createElement('div');
@@ -140,25 +179,32 @@ export const iconToolbar = (() => {
     const itemsById = Object.fromEntries(
       [...options.items, ...options.endItems]
         .filter(item => item.kind !== 'separator')
-        .map(item => [item.id, item])
+        .map(item => [full(item).id, full(item)])
     );
 
+    /** @param {string} id */
     function button(id) {
-      return element.querySelector('#' + CSS.escape(id));
+      return /** @type {HTMLButtonElement | null} */ (element.querySelector('#' + CSS.escape(id)));
     }
+    // one of its own buttons, by id (the host names only those)
+    const own = (/** @type {string} */ id) =>
+      /** @type {HTMLButtonElement} (one of its buttons) */ (button(id));
+    /** @param {string} id @param {boolean} disabled */
     function setDisabled(id, disabled) {
-      button(id).disabled = disabled;
+      own(id).disabled = disabled;
     }
+    /** @param {string} id @param {boolean} on */
     function setOn(id, on) {
       const look = itemsById[id].looks[on ? 'on' : 'off'],
-        b = button(id);
+        b = own(id);
       b.setAttribute('aria-pressed', String(on));
       b.setAttribute('aria-label', look.label);
       b.setAttribute(options.hintAttribute, look.hint);
       b.innerHTML = iconMarkup(look.icon);
     }
+    /** @param {string} id */
     function isOn(id) {
-      return button(id).getAttribute('aria-pressed') === 'true';
+      return own(id).getAttribute('aria-pressed') === 'true';
     }
     /* The buttons' size and the space between items: the size asked for and the full space when
        one row has room for every item; else the space narrows, down to LEAST_SPACING of it, then
@@ -166,7 +212,7 @@ export const iconToolbar = (() => {
     let roomySize = options.buttonSize,
       size = 0,
       fittedWidth = -1;
-    const showLook = (pixels, spacing) => {
+    const showLook = (/** @type {number} */ pixels, /** @type {number} */ spacing) => {
       size = pixels;
       element.style.setProperty('--iconToolbar-button-size', pixels + 'px');
       // a shrunk button keeps its icon's size and loses the space around it
@@ -176,12 +222,12 @@ export const iconToolbar = (() => {
       );
       element.style.setProperty('--iconToolbar-spacing', String(spacing));
     };
-    const sideMargins = item => {
+    const sideMargins = (/** @type {Element} */ item) => {
       const style = getComputedStyle(item);
       return parseFloat(style.marginLeft) + parseFloat(style.marginRight);
     };
     // the width the items take side by side in one row
-    const groupWidth = group =>
+    const groupWidth = (/** @type {Element} */ group) =>
       [...group.children].reduce(
         (sum, item) => sum + item.getBoundingClientRect().width + sideMargins(item),
         parseFloat(getComputedStyle(group).columnGap) * Math.max(0, group.children.length - 1)
@@ -217,6 +263,7 @@ export const iconToolbar = (() => {
         );
       }
     }
+    /** @param {number} pixels */
     function setButtonSize(pixels) {
       roomySize = pixels;
       fit();
@@ -228,7 +275,9 @@ export const iconToolbar = (() => {
     }).observe(element);
 
     element.addEventListener('click', event => {
-      const b = event.target.closest('.iconToolbarButton');
+      const b = /** @type {HTMLButtonElement | null} */ (
+        /** @type {Element} (a click in the toolbar) */ (event.target).closest('.iconToolbarButton')
+      );
       if (!b || b.disabled) return;
       itemsById[b.id].onPress();
     });

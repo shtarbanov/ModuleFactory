@@ -32,9 +32,28 @@
      cardElements()   the cards' elements, in order (each has its key in data-key)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is cardGallery/cardGallery.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} CardGalleryOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {HTMLElement} keyArea
+ * @property {number} columns
+ * @property {number} narrowColumns
+ * @property {number} narrowWidth
+ * @property {number} gap
+ * @property {number} previewHeight
+ * @property {{ surface: string, line: string, text: string, mutedText: string, accent: string, previewBackground: string, pickedPreviewBackground: string }} colors
+ * @property {string} titleFont
+ * @property {string} textFont
+ * @property {(key: string) => void} onPick
+ * @property {(key: string) => void} onOpen */
+/** A card (show).
+ * @typedef {{ key: string, title: string, text: string, preview: string }} CardGalleryCard */
 export const cardGallery = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A card gallery needs ' + name);
     };
     for (const key of ['id', 'titleFont', 'textFont'])
@@ -59,19 +78,19 @@ export const cardGallery = (() => {
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
-  const escaped = text =>
-    String(text).replace(
-      /[&<>"']/g,
-      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
-    );
-  const previewMarkup = card => '<div class="cardGalleryPreview">' + card.preview + '</div>';
-  const textMarkup = card =>
+  /** @type {Record<string, string>} */
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escaped = (/** @type {unknown} */ text) =>
+    String(text).replace(/[&<>"']/g, c => ENTITIES[c]);
+  const previewMarkup = (/** @type {CardGalleryCard} */ card) =>
+    '<div class="cardGalleryPreview">' + card.preview + '</div>';
+  const textMarkup = (/** @type {CardGalleryCard} */ card) =>
     '<div class="cardGalleryText"><b>' +
     escaped(card.title) +
     '</b><span>' +
     escaped(card.text) +
     '</span></div>';
-  const cardMarkup = card =>
+  const cardMarkup = (/** @type {CardGalleryCard} */ card) =>
     '<button type="button" class="cardGalleryCard" aria-pressed="false" data-key="' +
     escaped(card.key) +
     '">' +
@@ -79,6 +98,15 @@ export const cardGallery = (() => {
     textMarkup(card) +
     '</button>';
 
+  // a card's key (each card element has one, in data-key)
+  const keyOf = (/** @type {HTMLElement} */ card) => /** @type {string} */ (card.dataset.key);
+  // the card an event is on, if any (events on the gallery are on elements in it)
+  const cardOf = (/** @type {Event} */ event) =>
+    /** @type {HTMLButtonElement | null} */ (
+      /** @type {Element} */ (event.target).closest('.cardGalleryCard')
+    );
+
+  /** @param {CardGalleryOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -107,41 +135,48 @@ export const cardGallery = (() => {
 
     let pickedKey = '';
     function cardElements() {
-      return [...element.querySelectorAll('.cardGalleryCard')];
+      return [
+        .../** @type {NodeListOf<HTMLButtonElement>} */ (
+          element.querySelectorAll('.cardGalleryCard')
+        )
+      ];
     }
+    /** @param {string} key */
     function pick(key) {
-      pickedKey = cardElements().some(card => card.dataset.key === key) ? key : '';
+      pickedKey = cardElements().some(card => keyOf(card) === key) ? key : '';
       for (const card of cardElements())
-        card.setAttribute('aria-pressed', String(card.dataset.key === pickedKey));
+        card.setAttribute('aria-pressed', String(keyOf(card) === pickedKey));
     }
     function picked() {
       return pickedKey;
     }
+    /** @param {CardGalleryCard[]} cards */
     function show(cards) {
       element.innerHTML = cards.map(cardMarkup).join('');
       pick('');
     }
-    const pickAndTell = key => {
+    const pickAndTell = (/** @type {string} */ key) => {
       pick(key);
       options.onPick(pickedKey);
     };
 
     element.addEventListener('click', event => {
       if (event.detail > 1) return;
-      const card = event.target.closest('.cardGalleryCard');
-      pickAndTell(card && card.dataset.key !== pickedKey ? card.dataset.key : '');
+      const card = cardOf(event);
+      pickAndTell(card && keyOf(card) !== pickedKey ? keyOf(card) : '');
     });
     element.addEventListener('dblclick', event => {
-      const card = event.target.closest('.cardGalleryCard');
-      if (card) options.onOpen(card.dataset.key);
+      const card = cardOf(event);
+      if (card) options.onOpen(keyOf(card));
     });
     element.addEventListener('keydown', event => {
-      const card = event.target.closest('.cardGalleryCard');
+      const card = cardOf(event);
       if (card && event.key === 'Enter') {
         event.preventDefault();
-        options.onOpen(card.dataset.key);
+        options.onOpen(keyOf(card));
       }
     });
+    /** @type {Record<string, number | 'up' | 'down' | 'first' | 'last' | undefined>} */
     const STEPS = {
       ArrowLeft: -1,
       ArrowRight: 1,
@@ -152,12 +187,16 @@ export const cardGallery = (() => {
     };
     options.keyArea.addEventListener('keydown', event => {
       const step = STEPS[event.key];
-      if (step === undefined || event.target.closest('input,textarea,select')) return;
+      if (
+        step === undefined ||
+        /** @type {Element} (a key in the area) */ (event.target).closest('input,textarea,select')
+      )
+        return;
       const cards = cardElements();
       if (!cards.length) return;
       event.preventDefault();
       const columns = getComputedStyle(element).gridTemplateColumns.split(' ').length || 1,
-        at = cards.findIndex(card => card.dataset.key === pickedKey);
+        at = cards.findIndex(card => keyOf(card) === pickedKey);
       let i;
       if (step === 'first') i = 0;
       else if (step === 'last') i = cards.length - 1;
@@ -165,7 +204,7 @@ export const cardGallery = (() => {
       else if (step === 'up') i = at - columns < 0 ? at : at - columns;
       else if (step === 'down') i = at + columns >= cards.length ? at : at + columns;
       else i = Math.min(cards.length - 1, Math.max(0, at + step));
-      pickAndTell(cards[i].dataset.key);
+      pickAndTell(keyOf(cards[i]));
       cards[i].focus({ preventScroll: true });
       cards[i].scrollIntoView({ block: 'nearest' });
     });

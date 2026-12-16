@@ -66,6 +66,32 @@
    Every input is required: a missing one is an error naming it. An Escape something in the
    window has used (calling preventDefault) leaves it open.
    Its stylesheet is windowBeside/windowBeside.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} WindowBesideOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {'side' | 'below'} placement
+ * @property {string} title
+ * @property {boolean} showTitle
+ * @property {WindowBesideButton[]} buttons
+ * @property {string} hintAttribute
+ * @property {string} resizeLabel
+ * @property {string} resizeHint
+ * @property {{ width: number | 'content', bodyHeight: number | 'content' }} size
+ * @property {{ width: number | 'content', bodyHeight: number }} minSize
+ * @property {{ surface: string, line: string, text: string, mutedText: string, hover: string, accent: string, shadow: string }} colors
+ * @property {string} titleFont
+ * @property {(size: WindowBesideSize & { fitsContent: boolean }) => void} onResize
+ * @property {() => void} onClose
+ * @property {(event: PointerEvent) => boolean} staysOpenFor
+ * @property {(() => void) | null} onDragDetach */
+/** A title bar button (options.buttons).
+ * @typedef {{ name: string, label: string, icon: string, hint: string, onClick: (event: MouseEvent) => void }} WindowBesideButton */
+/** A window's size in pixels.
+ * @typedef {{ width: number, bodyHeight: number }} WindowBesideSize */
+/** Which way a resize handle moves the window's edges (edgesMovedBy).
+ * @typedef {{ x: number, y: number }} WindowBesideEdges */
 export const windowBeside = (() => {
   // pixels between the window and the button, and kept clear around the screen's edges
   const GAP = 12,
@@ -75,13 +101,13 @@ export const windowBeside = (() => {
     // pixels a title bar is dragged before the drag detaches the window (a click does not)
     DRAG_DETACH_PIXELS = 4;
   // every open window of the page, the one opened last at the end; and the Escapes that closed one
-  const openOrder = [],
+  const openOrder = /** @type {HTMLElement[]} */ ([]),
     escapesUsed = new WeakSet();
-  const forget = element => {
+  const forget = (/** @type {HTMLElement} */ element) => {
     const i = openOrder.indexOf(element);
     if (i >= 0) openOrder.splice(i, 1);
   };
-  const button = b =>
+  const button = (/** @type {WindowBesideButton} */ b) =>
     '<button class="windowBesideButton" data-name="' +
     b.name +
     '" aria-label="' +
@@ -89,12 +115,13 @@ export const windowBeside = (() => {
     '">' +
     b.icon +
     '</button>';
-  const resizeArea = which =>
+  const resizeArea = (/** @type {string} */ which) =>
     '<span class="windowBesideResize" data-resize="' + which + '" aria-hidden="true"></span>';
 
   /* Every input is required: a missing one is an error naming it. */
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A window beside a button needs ' + name);
     };
     for (const key of ['id', 'title', 'hintAttribute', 'resizeLabel', 'resizeHint', 'titleFont'])
@@ -132,6 +159,7 @@ export const windowBeside = (() => {
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
+  /** @param {WindowBesideOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -165,9 +193,12 @@ export const windowBeside = (() => {
       'title-font': options.titleFont
     }))
       element.style.setProperty('--windowBeside-' + name, value);
-    const titleElement = element.querySelector('.windowBesideTitle'),
-      body = element.querySelector('.windowBesideBody'),
-      corner = element.querySelector('[data-resize=corner]');
+    // the window's parts, each made just above
+    const part = (/** @type {string} */ selector) =>
+      /** @type {HTMLElement} */ (element.querySelector(selector));
+    const titleElement = part('.windowBesideTitle'),
+      body = part('.windowBesideBody'),
+      corner = part('[data-resize=corner]');
     titleElement.id = options.id + 'Title';
     element.setAttribute('aria-labelledby', titleElement.id);
     titleElement.textContent = options.title;
@@ -175,14 +206,15 @@ export const windowBeside = (() => {
     corner.setAttribute('aria-label', options.resizeLabel);
     corner.setAttribute(options.hintAttribute, options.resizeHint);
     for (const b of options.buttons) {
-      const made = element.querySelector(`[data-name="${b.name}"]`);
+      const made = part(`[data-name="${b.name}"]`);
       made.setAttribute(options.hintAttribute, b.hint);
       made.addEventListener('click', b.onClick);
     }
     options.parent.append(element);
 
-    let anchor = () => null,
-      size = { ...options.size },
+    let anchor = /** @type {() => Element | null} */ (() => null),
+      // measured each time it opens (resize)
+      size = /** @type {WindowBesideSize} */ ({ width: 0, bodyHeight: 0 }),
       detached = false;
     const isOpen = () => !element.hidden;
 
@@ -203,7 +235,9 @@ export const windowBeside = (() => {
         w = element.offsetWidth,
         h = element.offsetHeight,
         wasFlipped = element.classList.contains('flip');
-      let left, top, arrow;
+      let left, top;
+      /** @type {[string, number]} */
+      let arrow;
       // beside it when one side has room, else below it
       const below =
         options.placement === 'below' ||
@@ -237,6 +271,7 @@ export const windowBeside = (() => {
     }
     /* A body as tall as what is in it ends EDGE above the screen's bottom with the window's top
        at `top`, then scrolls. */
+    /** @param {number} top */
     function limitBody(top) {
       if (!fitsContent) return;
       const around = element.offsetHeight - body.offsetHeight;
@@ -268,6 +303,7 @@ export const windowBeside = (() => {
     }
     /* The body's height: with bodyHeight 'content', as tall as what is in it ('content') until
        the window is made taller or shorter, then the height given. */
+    /** @param {number | 'content'} bodyHeight */
     function setBodyHeight(bodyHeight) {
       if (fitsContent) body.style.height = bodyHeight === 'content' ? '' : bodyHeight + 'px';
     }
@@ -285,6 +321,7 @@ export const windowBeside = (() => {
       element.style.width = 'max-content';
       return Math.ceil(element.getBoundingClientRect().width);
     }
+    /** @param {number | 'content'} width @param {number | 'content'} bodyHeight */
     function resize(width, bodyHeight) {
       const least = options.minSize.width === 'content' ? contentWidth() : options.minSize.width,
         newWidth = Math.max(least, width === 'content' ? contentWidth() : Math.floor(width));
@@ -304,6 +341,7 @@ export const windowBeside = (() => {
     }
     /* Opens beside the element that buttonNow() returns (asked again each time it is placed:
        null closes it), at its original size, on the right if it fits. */
+    /** @param {() => Element | null} buttonNow */
     function open(buttonNow) {
       anchor = buttonNow;
       // open and detached already: it stays as it is, where it is
@@ -328,7 +366,11 @@ export const windowBeside = (() => {
     document.addEventListener('pointerdown', event => {
       if (!isOpen() || detached || event.composedPath().includes(element)) return;
       const b = anchor();
-      if ((b && b.contains(event.target)) || options.staysOpenFor(event)) return;
+      if (
+        (b && event.target instanceof Node && b.contains(event.target)) ||
+        options.staysOpenFor(event)
+      )
+        return;
       close();
     });
     /* Escape closes it, giving the focus back to its button if the focus was in it; only when it
@@ -342,16 +384,21 @@ export const windowBeside = (() => {
       const focusInside = element.contains(document.activeElement),
         b = anchor();
       close();
-      if (focusInside && b) b.focus();
+      if (focusInside && b instanceof HTMLElement) b.focus();
     });
     addEventListener('resize', place);
 
     /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With
        onDragDetach, dragging an attached one over DRAG_DETACH_PIXELS detaches it first. */
-    const head = element.querySelector('.windowBesideHead');
+    const head = part('.windowBesideHead');
+    /** @type {{ x: number, y: number, startX: number, startY: number } | null} */
     let moving = null;
     head.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || event.target.closest('button')) return;
+      if (
+        event.button !== 0 ||
+        /** @type {Element} (a press in the title bar) */ (event.target).closest('button')
+      )
+        return;
       if (!detached && !options.onDragDetach) return;
       event.preventDefault();
       head.setPointerCapture(event.pointerId);
@@ -371,7 +418,8 @@ export const windowBeside = (() => {
         )
           return;
         detach();
-        options.onDragDetach();
+        // set: an attached window is only dragged with it
+        options.onDragDetach?.();
       }
       element.style.left = event.clientX - moving.x + 'px';
       element.style.top = event.clientY - moving.y + 'px';
@@ -401,9 +449,11 @@ export const windowBeside = (() => {
     const farSide = () => (element.classList.contains('flip') ? -1 : 1);
     // which way a handle moves the window's edges: x -1 its left, 1 its right; y -1 its top, 1 its
     // bottom
+    /** @param {string} name @returns {WindowBesideEdges} */
     function edgesMovedBy(name) {
       const far = farSide();
-      return {
+      /** @type {Record<string, WindowBesideEdges>} */
+      const edges = {
         side: { x: far, y: 0 },
         bottom: { x: 0, y: 1 },
         corner: { x: far, y: 1 },
@@ -412,15 +462,22 @@ export const windowBeside = (() => {
         topLeft: { x: -1, y: -1 },
         topRight: { x: 1, y: -1 },
         bottomLeft: { x: -1, y: 1 }
-      }[name];
+      };
+      return edges[name];
     }
+    /** @type {{ handle: HTMLElement, edges: WindowBesideEdges, x: number, y: number, left: number, top: number, size: WindowBesideSize, room: ReturnType<typeof room>, keepsContentHeight: boolean } | null} */
     let resizing = null;
-    for (const handle of element.querySelectorAll('[data-resize]')) {
+    // the handle's name, from data-resize (each handle has one)
+    const handleName = (/** @type {HTMLElement} */ handle) =>
+      /** @type {string} */ (handle.dataset.resize);
+    for (const handle of /** @type {NodeListOf<HTMLElement>} */ (
+      element.querySelectorAll('[data-resize]')
+    )) {
       handle.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
         event.preventDefault();
         handle.setPointerCapture(event.pointerId);
-        const edges = edgesMovedBy(handle.dataset.resize);
+        const edges = edgesMovedBy(handleName(handle));
         resizing = {
           handle,
           edges,
@@ -456,11 +513,13 @@ export const windowBeside = (() => {
         });
     }
     // double-clicking a corner: the original size, the corner across from it staying where it was
-    for (const handle of element.querySelectorAll(
-      '[data-resize=corner], [data-resize=topLeft], [data-resize=topRight], [data-resize=bottomLeft]'
+    for (const handle of /** @type {NodeListOf<HTMLElement>} */ (
+      element.querySelectorAll(
+        '[data-resize=corner], [data-resize=topLeft], [data-resize=topRight], [data-resize=bottomLeft]'
+      )
     ))
       handle.addEventListener('dblclick', () => {
-        const { x, y } = edgesMovedBy(handle.dataset.resize),
+        const { x, y } = edgesMovedBy(handleName(handle)),
           { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = element;
         resize(options.size.width, options.size.bodyHeight);
         // measured as it now is: a body fitting its content only settles once the host has
@@ -470,12 +529,14 @@ export const windowBeside = (() => {
       });
     // arrow keys on the corner: left and right move the far side, up and down the bottom
     corner.addEventListener('keydown', event => {
-      const step = {
+      /** @type {Record<string, [number, number] | undefined>} */
+      const steps = {
         ArrowLeft: [-10, 0],
         ArrowRight: [10, 0],
         ArrowUp: [0, -10],
         ArrowDown: [0, 10]
-      }[event.key];
+      };
+      const step = steps[event.key];
       if (!step) return;
       event.preventDefault();
       const r = room(),
@@ -498,11 +559,12 @@ export const windowBeside = (() => {
       detach,
       attach,
       isDetached: () => detached,
-      setTitle: text => {
+      setTitle: (/** @type {string} */ text) => {
         titleElement.textContent = text;
       },
       // a title bar button, by name (to disable it)
-      button: name => element.querySelector(`[data-name="${name}"]`)
+      button: (/** @type {string} */ name) =>
+        /** @type {HTMLButtonElement | null} */ (element.querySelector(`[data-name="${name}"]`))
     };
   }
   return { create };

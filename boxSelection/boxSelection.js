@@ -38,11 +38,24 @@
      isDrawing()     whether a box is drawn: started, and moved dragDistance
    Every input is required: a missing one is an error naming it.
    Its stylesheet is boxSelection/boxSelection.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} BoxSelectionOptions
+ * @property {Element} surface
+ * @property {SVGElement} layer
+ * @property {(event: PointerEvent) => { x: number, y: number }} pointToLayer
+ * @property {number} dragDistance
+ * @property {{ enclosing: string, crossing: string }} colors
+ * @property {(box: BoxSelectionBox) => void} onChange
+ * @property {(box: BoxSelectionBox | null) => void} onEnd */
+/** A box, in the layer's coordinates (onChange, onEnd).
+ * @typedef {{ x1: number, y1: number, x2: number, y2: number, crossing: boolean }} BoxSelectionBox */
 export const boxSelection = (() => {
   const SVG = 'http://www.w3.org/2000/svg';
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A box selection needs ' + name);
     };
     if (!(options.surface instanceof Element)) needs('surface, an element');
@@ -54,6 +67,7 @@ export const boxSelection = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
+  /** @param {BoxSelectionOptions} options */
   function create(options) {
     checkInputs(options);
     const { surface, layer } = options;
@@ -65,20 +79,23 @@ export const boxSelection = (() => {
     layer.append(element);
 
     // the box being drawn: the pointer, where it was pressed (on the screen and in the layer)
+    /** @type {{ pointerId: number, clientX: number, clientY: number, start: { x: number, y: number }, box: BoxSelectionBox | null } | null} */
     let press = null;
 
-    const boxTo = point => ({
-      x1: Math.min(press.start.x, point.x),
-      y1: Math.min(press.start.y, point.y),
-      x2: Math.max(press.start.x, point.x),
-      y2: Math.max(press.start.y, point.y),
-      crossing: point.x < press.start.x
+    /** @param {{ x: number, y: number }} start @param {{ x: number, y: number }} point @returns {BoxSelectionBox} */
+    const boxTo = (start, point) => ({
+      x1: Math.min(start.x, point.x),
+      y1: Math.min(start.y, point.y),
+      x2: Math.max(start.x, point.x),
+      y2: Math.max(start.y, point.y),
+      crossing: point.x < start.x
     });
+    /** @param {BoxSelectionBox} box */
     function draw(box) {
-      element.setAttribute('x', box.x1);
-      element.setAttribute('y', box.y1);
-      element.setAttribute('width', box.x2 - box.x1);
-      element.setAttribute('height', box.y2 - box.y1);
+      element.setAttribute('x', String(box.x1));
+      element.setAttribute('y', String(box.y1));
+      element.setAttribute('width', String(box.x2 - box.x1));
+      element.setAttribute('height', String(box.y2 - box.y1));
       element.classList.toggle('crossing', box.crossing);
       element.style.display = '';
     }
@@ -91,25 +108,31 @@ export const boxSelection = (() => {
       press = null;
       return ended;
     }
+    // the handlers below are only added while a box is started (press is set)
+    /** @param {PointerEvent} event */
     function move(event) {
-      if (event.pointerId !== press.pointerId) return;
+      if (!press || event.pointerId !== press.pointerId) return;
       if (
         !press.box &&
         Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <=
           options.dragDistance
       )
         return;
-      press.box = boxTo(options.pointToLayer(event));
+      press.box = boxTo(press.start, options.pointToLayer(event));
       draw(press.box);
       options.onChange(press.box);
     }
+    /** @param {PointerEvent} event */
     function end(event) {
-      if (event.pointerId !== press.pointerId) return;
-      options.onEnd(stop().box || null);
+      const ended = press;
+      if (!ended || event.pointerId !== ended.pointerId) return;
+      stop();
+      options.onEnd(ended.box || null);
     }
 
     return {
       element,
+      /** @param {PointerEvent} event */
       start(event) {
         if (press) stop();
         press = {

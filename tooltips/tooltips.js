@@ -34,13 +34,29 @@
      hide()         hides the hint shown, if any
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tooltips/tooltips.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} TooltipsOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {string} attribute
+ * @property {boolean} readTitles
+ * @property {string} noHintsInside
+ * @property {string} hintOnFocus
+ * @property {(element: Element) => string} picture
+ * @property {string} above
+ * @property {number} delay
+ * @property {number} againWithin
+ * @property {{ background: string, text: string }} colors
+ * @property {string} font */
 export const tooltips = (() => {
   // pixels between a hint and the pointer or element, and kept clear of the screen's edges
   const EDGE = 4;
   let created = false;
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('Tooltips need ' + name);
     };
     for (const key of ['id', 'attribute', 'font'])
@@ -56,6 +72,7 @@ export const tooltips = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
   }
 
+  /** @param {TooltipsOptions} options */
   function create(options) {
     if (created) throw new Error('One tooltips per page');
     checkInputs(options);
@@ -75,15 +92,16 @@ export const tooltips = (() => {
 
     const withHint = '[' + attribute + ']' + (options.readTitles ? ',[title]' : '');
     // a title moved into the hint attribute, so the browser's own hint does not show too
+    /** @param {Element} target */
     function takeTitle(target) {
-      if (options.readTitles && target.title) {
+      if (options.readTitles && target instanceof HTMLElement && target.title) {
         target.setAttribute(attribute, target.title);
         target.removeAttribute('title');
       }
     }
 
-    let timer = null,
-      target = null,
+    let timer = /** @type {number | undefined} */ (undefined),
+      target = /** @type {Element | null} */ (null),
       hiddenAt = 0,
       pointerX = 0,
       pointerY = 0,
@@ -92,13 +110,14 @@ export const tooltips = (() => {
       shownText = '';
     function hide() {
       clearTimeout(timer);
-      timer = null;
+      timer = undefined;
       if (!element.hidden) hiddenAt = Date.now();
       if (element.matches(':popover-open')) element.hidePopover();
       element.hidden = true;
       target = null;
     }
     // near the pointer (below and right, or wherever there is room), or under the element
+    /** @param {Element} on */
     function show(on) {
       const text = on.getAttribute(attribute);
       if (!text || !on.isConnected || on.getAttribute('aria-expanded') === 'true') return;
@@ -117,7 +136,10 @@ export const tooltips = (() => {
       element.showPopover();
       const w = element.offsetWidth,
         h = element.offsetHeight;
-      let x, y;
+      /** @type {number} */
+      let x;
+      /** @type {number} */
+      let y;
       if (options.above && on.matches(options.above)) {
         const r = on.getBoundingClientRect();
         x = r.left + r.width / 2 - w / 2;
@@ -143,7 +165,7 @@ export const tooltips = (() => {
       event => {
         pointerX = event.clientX;
         pointerY = event.clientY;
-        if (event.pointerType === 'touch' || !event.target.closest) return;
+        if (event.pointerType === 'touch' || !(event.target instanceof Element)) return;
         const on = event.target.closest(withHint);
         // a hint that appeared under the pointer, changed while shown, or went
         if (on && on !== target) reach(event);
@@ -153,9 +175,10 @@ export const tooltips = (() => {
       true
     );
     document.addEventListener('pointerover', reach);
+    /** @param {PointerEvent} event */
     function reach(event) {
       if (event.pointerType === 'touch') return;
-      const on = event.target.closest && event.target.closest(withHint);
+      const on = event.target instanceof Element && event.target.closest(withHint);
       if (!on || (options.noHintsInside && on.closest(options.noHintsInside))) {
         if (target && on !== target) hide();
         return;
@@ -173,7 +196,8 @@ export const tooltips = (() => {
       );
     }
     document.addEventListener('pointerout', event => {
-      if (target && !(event.relatedTarget && target.contains(event.relatedTarget))) hide();
+      if (target && !(event.relatedTarget instanceof Node && target.contains(event.relatedTarget)))
+        hide();
     });
     document.addEventListener('pointerdown', hide, true);
     document.addEventListener('keydown', hide, true);
@@ -182,7 +206,7 @@ export const tooltips = (() => {
       const on = event.target;
       if (
         !options.hintOnFocus ||
-        !(on.matches && on.matches(options.hintOnFocus) && on.matches(withHint)) ||
+        !(on instanceof Element && on.matches(options.hintOnFocus) && on.matches(withHint)) ||
         !on.matches(':focus-visible')
       )
         return;

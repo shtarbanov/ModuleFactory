@@ -48,6 +48,9 @@
    written ('Ctrl+Shift+Z'), or null for a modifier pressed alone (to read a new key for setKeys).
    A letter or digit key is the letter or digit on it, whatever it types with Option or Shift
    ('Alt+R', not 'Alt+®'; 'Shift+1', not 'Shift+!'), in keyOf and when matching alike.
+   keyboardShortcuts.keysProblem(shortcuts): what is wrong with a table's keys (a shortcut's keys
+   not a list of keys, a key not written as one, or a key two shortcuts share), or '' when
+   nothing is: to try keys (a person's, kept from before) without an error.
    Every input is required: a missing one is an error naming it.
    It has no stylesheet. */
 export const keyboardShortcuts = (() => {
@@ -79,19 +82,25 @@ export const keyboardShortcuts = (() => {
       return (onKey[1] || onKey[2]).toLowerCase();
     return key;
   }
-  /* A key as written ('Ctrl+Shift+Z') → { ctrl, shift, alt, key }, key as pressedKey gives it. */
-  function parseKey(written) {
+  /* A key as written ('Ctrl+Shift+Z') → { ctrl, shift, alt, key }, key as pressedKey gives it;
+     null for text that is not a key. */
+  function keyParts(written) {
     const parts = written.split('+'),
       main = parts.pop().toLowerCase(),
       modifiers = parts.map(part => part.toLowerCase());
-    if (!main || modifiers.some(m => !MODIFIERS.includes(m)))
-      throw new Error('Keyboard shortcuts: "' + written + '" is not a key');
+    if (!main || modifiers.some(m => !MODIFIERS.includes(m))) return null;
     return {
       ctrl: modifiers.includes('ctrl'),
       shift: modifiers.includes('shift'),
       alt: modifiers.includes('alt'),
       key: KEY_NAMES[main] || main
     };
+  }
+  /* keyParts, an error for text that is not a key. */
+  function parseKey(written) {
+    const parts = keyParts(written);
+    if (!parts) throw new Error('Keyboard shortcuts: "' + written + '" is not a key');
+    return parts;
   }
   // one text for a key however it is written ('ctrl+shift+z' and 'Ctrl+Shift+Z' alike)
   const keyId = written => {
@@ -115,19 +124,28 @@ export const keyboardShortcuts = (() => {
       main
     );
   }
-  /* The keys two shortcuts of `shortcuts` share: an error naming the first. */
-  function checkOneShortcutEach(shortcuts) {
+  /* What is wrong with the keys of `shortcuts` (a shortcut's keys not a list of keys, a key not
+     written as one, or a key two shortcuts share), or '' when nothing is. */
+  function keysProblem(shortcuts) {
     const owners = new Map();
-    for (const s of shortcuts)
+    for (const s of shortcuts) {
+      if (!Array.isArray(s.keys) || !s.keys.length || s.keys.some(k => typeof k !== 'string'))
+        return 'the keys of "' + s.name + '" are not a list of keys';
       for (const key of s.keys) {
+        if (!keyParts(key)) return '"' + key + '" is not a key';
         const id = keyId(key),
           owner = owners.get(id);
         if (owner && owner !== s.name)
-          throw new Error(
-            'Keyboard shortcuts: ' + key + ' is a key of both "' + owner + '" and "' + s.name + '"'
-          );
+          return key + ' is a key of both "' + owner + '" and "' + s.name + '"';
         owners.set(id, s.name);
       }
+    }
+    return '';
+  }
+  /* The keys two shortcuts of `shortcuts` share: an error naming the first. */
+  function checkOneShortcutEach(shortcuts) {
+    const problem = keysProblem(shortcuts);
+    if (problem) throw new Error('Keyboard shortcuts: ' + problem);
   }
   // a key as shown: Ctrl as the page calls it (Ctrl comes first, before any other modifier)
   const shownKey = (written, commandKeyText) => written.replace(/^Ctrl\+/, commandKeyText + '+');
@@ -261,5 +279,5 @@ export const keyboardShortcuts = (() => {
     };
   }
 
-  return { create, list, keyOf };
+  return { create, list, keyOf, keysProblem };
 })();

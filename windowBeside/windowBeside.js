@@ -5,14 +5,14 @@
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
-   A press outside it or Escape closes it (one
-   Escape closes only the window opened last, of those beside their buttons); each time it opens,
-   it has its original size again. The host can detach it (detach(), say from a title bar button,
+   A press outside it or Escape closes it (one Escape closes one window: the active one, else the
+   one opened last of those beside their buttons); each time it opens, it has its original size
+   again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
-   across from it staying put), and stays open on a press outside it and on Escape, until
-   it is closed or attached again; it opens attached. The host says which window is active (the
+   across from it staying put), and stays open on a press outside it, and on Escape unless it is
+   active, until it is closed or attached again; it opens attached. The host says which window is active (the
    one the page's keys go to: setActive), from the presses it is told of (onPress): an active
    window's frame is in its accent color, and it comes in front of the page's other windows,
    staying there after it is no longer active until another one is made active. Like every module
@@ -399,12 +399,15 @@ export const windowBeside = (() => {
       close();
     });
     /* Escape closes it, giving the focus back to its button if the focus was in it; only when it
-       is the window opened last of those beside their buttons (a detached one stays open), and
-       only one window for each Escape. */
+       is the active window (detached or not), or with none active the window opened last of those
+       beside their buttons, and only one window for each Escape. */
     document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || detached) return;
-      const last = openOrder.findLast(w => !w.classList.contains('windowBesideDetached'));
-      if (last !== element || escapesUsed.has(event)) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || escapesUsed.has(event))
+        return;
+      const closing =
+        openOrder.find(w => w.classList.contains('windowBesideActive')) ||
+        openOrder.findLast(w => !w.classList.contains('windowBesideDetached'));
+      if (closing !== element) return;
       escapesUsed.add(event);
       const focusInside = element.contains(document.activeElement),
         b = anchor();

@@ -46,9 +46,31 @@
      contentToScreen(x, y)  where content point (x, y) is on the screen
      surfaceCenter()  the content point in the middle of the surface
    Every input is required: a missing one is an error naming it. It has no stylesheet. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} PanZoomViewOptions
+ * @property {HTMLElement | SVGElement} surface
+ * @property {HTMLElement | SVGElement} content
+ * @property {PanZoomViewView} start
+ * @property {number} minZoom
+ * @property {number} maxZoom
+ * @property {number} wheelSpeed
+ * @property {number} pinchWheelSpeed
+ * @property {number} fitMargin
+ * @property {number} fitMaxZoom
+ * @property {string} panningClass
+ * @property {number} moveDistance
+ * @property {number} fingerMoveDistance
+ * @property {(view: PanZoomViewView) => void} onChange
+ * @property {(moved: boolean, event: PointerEvent) => void} onPanEnd */
+/** A view: where the content's origin is in the surface, in pixels, and its scale.
+ * @typedef {{ x: number, y: number, zoom: number }} PanZoomViewView */
+/** A point, in pixels.
+ * @typedef {{ x: number, y: number }} PanZoomViewPoint */
 export const panZoomView = (() => {
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A pan and zoom view needs ' + name);
     };
     for (const key of ['surface', 'content'])
@@ -66,10 +88,12 @@ export const panZoomView = (() => {
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
+  /** @param {PanZoomViewOptions} options */
   function create(options) {
     checkInputs(options);
     const { surface, content } = options;
-    const limited = zoom => Math.min(options.maxZoom, Math.max(options.minZoom, zoom));
+    const limited = (/** @type {number} */ zoom) =>
+      Math.min(options.maxZoom, Math.max(options.minZoom, zoom));
     let view = { ...options.start, zoom: limited(options.start.zoom) };
 
     function apply() {
@@ -81,10 +105,12 @@ export const panZoomView = (() => {
       }
       options.onChange({ ...view });
     }
+    /** @param {PanZoomViewView} view */
     function setView({ x, y, zoom }) {
       view = { x, y, zoom: limited(zoom) };
       apply();
     }
+    /** @param {number} mx @param {number} my @param {number} factor */
     function zoomAt(mx, my, factor) {
       const zoom = limited(view.zoom * factor);
       setView({
@@ -93,6 +119,7 @@ export const panZoomView = (() => {
         zoom
       });
     }
+    /** @param {{ x1: number, y1: number, x2: number, y2: number } | null} box */
     function fit(box) {
       const r = surface.getBoundingClientRect();
       if (!box) return setView({ x: r.width / 2, y: r.height / 2, zoom: 1 });
@@ -114,7 +141,7 @@ export const panZoomView = (() => {
     /* The wheel */
     surface.addEventListener(
       'wheel',
-      event => {
+      (/** @type {WheelEvent} */ event) => {
         event.preventDefault();
         const r = surface.getBoundingClientRect(),
           speed = event.ctrlKey ? options.pinchWheelSpeed : options.wheelSpeed;
@@ -125,13 +152,17 @@ export const panZoomView = (() => {
 
     /* A pan started by the page, and a pinch of two fingers. Listening in the capture phase,
        it sees the pointer before the page does, and keeps from the page what it handles. */
-    let pan = null,
-      pinch = null;
-    const capture = event => surface.setPointerCapture(event.pointerId);
-    const surfacePoint = (x, y) => {
+    /** @type {{ pointerId: number, startX: number, startY: number, moveDistance: number, viewAtStart: PanZoomViewView, moved: boolean } | null} */
+    let pan = null;
+    /** @type {{ startMiddle: PanZoomViewPoint, viewAtStart: PanZoomViewView } | null} */
+    let pinch = null;
+    const capture = (/** @type {PointerEvent} */ event) =>
+      surface.setPointerCapture(event.pointerId);
+    const surfacePoint = (/** @type {number} */ x, /** @type {number} */ y) => {
       const r = surface.getBoundingClientRect();
       return { x: x - r.left, y: y - r.top };
     };
+    /** @param {PointerEvent} event */
     function startPan(event) {
       pan = {
         pointerId: event.pointerId,
@@ -149,15 +180,19 @@ export const panZoomView = (() => {
       pan = null;
       surface.classList.remove(options.panningClass);
     }
+    /** @param {PointerEvent} event */
     function endPan(event) {
       const ended = pan;
+      if (!ended) return;
       stopPan();
       options.onPanEnd(ended.moved, event);
     }
+    /** @param {PanZoomViewPoint} middle */
     function pinchStart(middle) {
       if (pan) stopPan();
       pinch = { startMiddle: surfacePoint(middle.x, middle.y), viewAtStart: { ...view } };
     }
+    /** @param {{ scale: number, middle: PanZoomViewPoint }} pinch */
     function pinchMove({ scale, middle }) {
       if (!pinch) return;
       const start = pinch.viewAtStart,
@@ -169,11 +204,11 @@ export const panZoomView = (() => {
         zoom
       });
     }
-    const keepFromPage = event => event.stopImmediatePropagation();
+    const keepFromPage = (/** @type {Event} */ event) => event.stopImmediatePropagation();
 
     surface.addEventListener(
       'pointermove',
-      event => {
+      (/** @type {PointerEvent} */ event) => {
         if (!pan || event.pointerId !== pan.pointerId) return;
         keepFromPage(event);
         // still until it goes past its distance; then the view follows from there, with no jump
@@ -195,6 +230,7 @@ export const panZoomView = (() => {
       },
       true
     );
+    /** @param {PointerEvent} event */
     function pointerEnded(event) {
       if (pan && event.pointerId === pan.pointerId) {
         endPan(event);
@@ -220,10 +256,12 @@ export const panZoomView = (() => {
         pinch = null;
       },
       isMoving: () => !!pinch || !!(pan && pan.moved),
+      /** @param {{ clientX: number, clientY: number }} event */
       pointerToContent(event) {
         const point = surfacePoint(event.clientX, event.clientY);
         return { x: (point.x - view.x) / view.zoom, y: (point.y - view.y) / view.zoom };
       },
+      /** @param {number} x @param {number} y */
       contentToScreen(x, y) {
         const r = surface.getBoundingClientRect();
         return { x: r.left + view.x + x * view.zoom, y: r.top + view.y + y * view.zoom };

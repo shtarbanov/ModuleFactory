@@ -53,8 +53,31 @@
    nothing is: to try keys (a person's, kept from before) without an error.
    Every input is required: a missing one is an error naming it.
    It has no stylesheet. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} KeyboardShortcutsOptions
+ * @property {EventTarget} target
+ * @property {KeyboardShortcutsShortcut[]} shortcuts
+ * @property {string} typingFields
+ * @property {string} commandKeyFields
+ * @property {string} commandKeyText
+ * @property {(name: string, event: KeyboardEvent) => void} onRun */
+/** A shortcut of the table (above).
+ * @typedef {object} KeyboardShortcutsShortcut
+ * @property {string} name
+ * @property {string[]} keys
+ * @property {string} description
+ * @property {((event: KeyboardEvent) => boolean | void) | null} run
+ * @property {((event: Event) => void) | null} release
+ * @property {boolean} everywhere
+ * @property {boolean} editable */
+/** A shortcut as listed for a help page (list).
+ * @typedef {{ name: string, keys: string[], description: string, editable: boolean }} KeyboardShortcutsListed */
+/** A key as written, taken apart: its modifiers and its key, as pressedKey gives it.
+ * @typedef {{ ctrl: boolean, shift: boolean, alt: boolean, key: string }} KeyboardShortcutsKeyParts */
 export const keyboardShortcuts = (() => {
   // the names written in a key, and the event.key each stands for (lowercase)
+  /** @type {Record<string, string>} */
   const KEY_NAMES = {
     del: 'delete',
     esc: 'escape',
@@ -74,6 +97,7 @@ export const keyboardShortcuts = (() => {
      letter or digit key typing something else (Option+R typing ® on a Mac, Shift+1 typing !, a
      letter of another alphabet, or an accent begun) the letter or digit on the key (event.code:
      'r', '1'). */
+  /** @param {KeyboardEvent} event */
   function pressedKey(event) {
     const key = event.key.toLowerCase(),
       onKey = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(event.code || '');
@@ -84,9 +108,10 @@ export const keyboardShortcuts = (() => {
   }
   /* A key as written ('Ctrl+Shift+Z') → { ctrl, shift, alt, key }, key as pressedKey gives it;
      null for text that is not a key. */
+  /** @param {string} written @returns {KeyboardShortcutsKeyParts | null} */
   function keyParts(written) {
     const parts = written.split('+'),
-      main = parts.pop().toLowerCase(),
+      main = /** @type {string} (split gives one part at least) */ (parts.pop()).toLowerCase(),
       modifiers = parts.map(part => part.toLowerCase());
     if (!main || modifiers.some(m => !MODIFIERS.includes(m))) return null;
     return {
@@ -97,17 +122,19 @@ export const keyboardShortcuts = (() => {
     };
   }
   /* keyParts, an error for text that is not a key. */
+  /** @param {string} written */
   function parseKey(written) {
     const parts = keyParts(written);
     if (!parts) throw new Error('Keyboard shortcuts: "' + written + '" is not a key');
     return parts;
   }
   // one text for a key however it is written ('ctrl+shift+z' and 'Ctrl+Shift+Z' alike)
-  const keyId = written => {
+  const keyId = (/** @type {string} */ written) => {
     const p = parseKey(written);
     return (p.ctrl ? 'c' : '') + (p.shift ? 's' : '') + (p.alt ? 'a' : '') + '+' + p.key;
   };
   /* The key a keydown event is, as written, or null for a modifier alone. */
+  /** @param {KeyboardEvent} event */
   function keyOf(event) {
     const lower = pressedKey(event);
     if (NOT_KEYS.includes(event.key) && lower === event.key.toLowerCase()) return null;
@@ -126,10 +153,15 @@ export const keyboardShortcuts = (() => {
   }
   /* What is wrong with the keys of `shortcuts` (a shortcut's keys not a list of keys, a key not
      written as one, or a key two shortcuts share), or '' when nothing is. */
+  /** @param {{ name: string, keys: any }[]} shortcuts keys to try, not yet checked */
   function keysProblem(shortcuts) {
-    const owners = new Map();
+    const owners = /** @type {Map<string, string>} */ (new Map());
     for (const s of shortcuts) {
-      if (!Array.isArray(s.keys) || !s.keys.length || s.keys.some(k => typeof k !== 'string'))
+      if (
+        !Array.isArray(s.keys) ||
+        !s.keys.length ||
+        s.keys.some((/** @type {unknown} */ k) => typeof k !== 'string')
+      )
         return 'the keys of "' + s.name + '" are not a list of keys';
       for (const key of s.keys) {
         if (!keyParts(key)) return '"' + key + '" is not a key';
@@ -143,21 +175,28 @@ export const keyboardShortcuts = (() => {
     return '';
   }
   /* The keys two shortcuts of `shortcuts` share: an error naming the first. */
+  /** @param {{ name: string, keys: string[] }[]} shortcuts */
   function checkOneShortcutEach(shortcuts) {
     const problem = keysProblem(shortcuts);
     if (problem) throw new Error('Keyboard shortcuts: ' + problem);
   }
   // a key as shown: Ctrl as the page calls it (Ctrl comes first, before any other modifier)
-  const shownKey = (written, commandKeyText) => written.replace(/^Ctrl\+/, commandKeyText + '+');
+  const shownKey = (/** @type {string} */ written, /** @type {string} */ commandKeyText) =>
+    written.replace(/^Ctrl\+/, commandKeyText + '+');
+  /** @param {any} shortcuts what the host gave, checked here */
   function checkShortcuts(shortcuts) {
-    const needs = text => {
+    const needs = (/** @type {string} */ text) => {
       throw new Error('Keyboard shortcuts need ' + text);
     };
     if (!Array.isArray(shortcuts)) needs('shortcuts, a list');
     for (const s of shortcuts) {
       const which = 'shortcut ' + (s && s.name ? '"' + s.name + '"' : 'without a name');
       if (!s || typeof s.name !== 'string' || !s.name) needs('a name for every shortcut');
-      if (!Array.isArray(s.keys) || !s.keys.length || s.keys.some(k => typeof k !== 'string'))
+      if (
+        !Array.isArray(s.keys) ||
+        !s.keys.length ||
+        s.keys.some((/** @type {unknown} */ k) => typeof k !== 'string')
+      )
         needs('keys for ' + which);
       s.keys.forEach(parseKey);
       if (typeof s.description !== 'string') needs('a description for ' + which);
@@ -169,6 +208,7 @@ export const keyboardShortcuts = (() => {
     }
     checkOneShortcutEach(shortcuts);
   }
+  /** @param {KeyboardShortcutsShortcut[]} shortcuts @param {string} commandKeyText @returns {KeyboardShortcutsListed[]} */
   function list(shortcuts, commandKeyText) {
     checkShortcuts(shortcuts);
     if (typeof commandKeyText !== 'string' || !commandKeyText)
@@ -181,8 +221,9 @@ export const keyboardShortcuts = (() => {
     }));
   }
 
+  /** @param {KeyboardShortcutsOptions} options */
   function create(options) {
-    const needs = text => {
+    const needs = (/** @type {string} */ text) => {
       throw new Error('Keyboard shortcuts need ' + text);
     };
     if (!(options.target instanceof EventTarget)) needs('target, an element or the document');
@@ -200,25 +241,29 @@ export const keyboardShortcuts = (() => {
       keys: [...s.keys],
       parsed: s.keys.map(parseKey)
     }));
-    const shortcutNamed = name => {
+    const shortcutNamed = (/** @type {string} */ name) => {
       const s = shortcuts.find(item => item.name === name);
       if (!s) throw new Error('Keyboard shortcuts: no shortcut named "' + name + '"');
       return s;
     };
     // the keys held that ran a shortcut with a release: pressedKey → the shortcut
-    const held = new Map();
+    const held = /** @type {Map<string, (typeof shortcuts)[number]>} */ (new Map());
 
-    const matches = (parsed, event) =>
+    const matches = (
+      /** @type {KeyboardShortcutsKeyParts} */ parsed,
+      /** @type {KeyboardEvent} */ event
+    ) =>
       parsed.key === pressedKey(event) &&
       parsed.ctrl === (event.ctrlKey || event.metaKey) &&
       parsed.shift === event.shiftKey &&
       parsed.alt === event.altKey;
+    /** @param {KeyboardEvent} event @param {boolean} commandKey */
     function typingIn(event, commandKey) {
       const target = event.target instanceof Element ? event.target : null;
       if (!target || !target.closest(options.typingFields)) return false;
       return !(commandKey && options.commandKeyFields && target.matches(options.commandKeyFields));
     }
-    options.target.addEventListener('keydown', event => {
+    options.target.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
       const key = pressedKey(event);
       if (held.has(key)) {
         // a held key repeating: still its shortcut's, run once
@@ -235,22 +280,25 @@ export const keyboardShortcuts = (() => {
         return;
       }
     });
-    options.target.addEventListener('keyup', event => {
+    options.target.addEventListener('keyup', (/** @type {KeyboardEvent} */ event) => {
       const key = pressedKey(event),
         s = held.get(key);
       if (!s) return;
       held.delete(key);
-      s.release(event);
+      // held only with a release
+      s.release?.(event);
     });
     // the page left (another window, a dialog) with a key held: it is let go, so its key works again
     window.addEventListener('blur', event => {
-      for (const s of held.values()) s.release(event);
+      for (const s of held.values()) s.release?.(event);
       held.clear();
     });
 
     return {
-      textFor: name => shownKey(shortcutNamed(name).keys[0], options.commandKeyText),
-      keysOf: name => [...shortcutNamed(name).keys],
+      textFor: (/** @type {string} */ name) =>
+        shownKey(shortcutNamed(name).keys[0], options.commandKeyText),
+      keysOf: (/** @type {string} */ name) => [...shortcutNamed(name).keys],
+      /** @param {Record<string, string[]>} changes */
       setKeys(changes) {
         const changed = shortcuts.map(s => {
           if (!Object.hasOwn(changes, s.name)) return s;
@@ -269,6 +317,7 @@ export const keyboardShortcuts = (() => {
           shortcuts[i].parsed = s.keys.map(parseKey);
         });
       },
+      /** @param {string} name @param {string} key */
       clashOf(name, key) {
         shortcutNamed(name);
         const id = keyId(key),

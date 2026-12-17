@@ -41,11 +41,38 @@
      element        the toolbar element
    Every input is required: a missing one is an error naming it.
    Its stylesheet is contextualToolbar/contextualToolbar.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} ContextualToolbarOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {{ surface: string, line: string, text: string, mutedText: string, buttonBackground: string, buttonLine: string, accent: string, textOnAccent: string, pressedBackground: string, slider: string, shadow: string }} colors
+ * @property {string} fontFamily
+ * @property {string} hintAttribute
+ * @property {(action: string) => void} onPress
+ * @property {(name: string, value: number) => void} onSlide
+ * @property {(name: string) => void} onSlideEnd */
+/** What show() fills it with (above).
+ * @typedef {{ label: string, rows: ContextualToolbarRow[] }} ContextualToolbarContent */
+/** A row (above): a group of buttons, a single button or a slider.
+ * @typedef {{ kind: 'buttons', label: string, buttons: ContextualToolbarButton[] } | ({ kind: 'button' } & ContextualToolbarButton) | ContextualToolbarSlider} ContextualToolbarRow */
+/** A button, in a group or alone (above).
+ * @typedef {object} ContextualToolbarButton
+ * @property {string} action
+ * @property {string} label
+ * @property {string} [icon]
+ * @property {boolean} [iconOnly]
+ * @property {string} [hint]
+ * @property {boolean} [pressed] */
+/** A labeled slider (above).
+ * @typedef {{ kind: 'slider', name: string, label: string, min: number, max: number, step: number, value: number, valueText: string, reversed?: boolean }} ContextualToolbarSlider */
+/** A rectangle on the screen, in pixels (show's place).
+ * @typedef {{ left: number, top: number, right: number, bottom: number }} ContextualToolbarRect */
 export const contextualToolbar = (() => {
   // pixels between the toolbar and its target, and kept clear inside the area's edges
   const GAP = 8,
     EDGE = 4;
-  const COLOR_KEYS = [
+  const COLOR_KEYS = /** @type {const} */ ([
     'surface',
     'line',
     'text',
@@ -57,10 +84,11 @@ export const contextualToolbar = (() => {
     'pressedBackground',
     'slider',
     'shadow'
-  ];
+  ]);
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A contextual toolbar needs ' + name);
     };
     for (const key of ['id', 'fontFamily', 'hintAttribute'])
@@ -72,14 +100,16 @@ export const contextualToolbar = (() => {
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
-  const escapeText = text =>
-    String(text).replace(
-      /[&<>"]/g,
-      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]
-    );
-  const attribute = (name, value) => ' ' + name + '="' + escapeText(value) + '"';
-  const label = text => '<span class="contextualToolbarLabel">' + escapeText(text) + '</span>';
+  /** @type {Record<string, string>} */
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  const escapeText = (/** @type {unknown} */ text) =>
+    String(text).replace(/[&<>"]/g, ch => ENTITIES[ch]);
+  const attribute = (/** @type {string} */ name, /** @type {unknown} */ value) =>
+    ' ' + name + '="' + escapeText(value) + '"';
+  const label = (/** @type {string} */ text) =>
+    '<span class="contextualToolbarLabel">' + escapeText(text) + '</span>';
 
+  /** @param {ContextualToolbarOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -97,10 +127,13 @@ export const contextualToolbar = (() => {
     options.parent.append(element);
 
     // what the rows were built from, without what show() only updates
-    let structure = null,
-      slidingName = null;
+    let structure = /** @type {string | null} */ (null),
+      slidingName = /** @type {string | null} */ (null);
 
-    const buttonMarkup = (b, className) =>
+    const buttonMarkup = (
+      /** @type {ContextualToolbarButton} */ b,
+      /** @type {string} */ className
+    ) =>
       '<button type="button"' +
       attribute('class', className + (b.iconOnly ? ' iconOnly' : '')) +
       attribute('data-action', b.action) +
@@ -109,6 +142,7 @@ export const contextualToolbar = (() => {
       (b.icon || '') +
       (b.iconOnly ? '' : '<span>' + escapeText(b.label) + '</span>') +
       '</button>';
+    /** @param {ContextualToolbarRow} row */
     function rowMarkup(row) {
       if (row.kind === 'buttons')
         return (
@@ -142,12 +176,16 @@ export const contextualToolbar = (() => {
           '></span>'
         );
       throw new Error(
-        'A contextual toolbar row has kind buttons, button or slider, not ' + row.kind
+        'A contextual toolbar row has kind buttons, button or slider, not ' +
+          /** @type {{ kind: unknown }} (none of those) */ (row).kind
       );
     }
     // a row without what changes as the thing it belongs to changes (pressed, hints, values)
+    /** @param {ContextualToolbarContent} content */
     function structureOf(content) {
-      const steady = ({ pressed, hint, value, valueText, ...rest }) => rest;
+      const steady = (
+        /** @type {Record<string, unknown>} */ { pressed, hint, value, valueText, ...rest }
+      ) => rest;
       return JSON.stringify(
         content.rows.map(row =>
           row.kind === 'buttons'
@@ -157,11 +195,15 @@ export const contextualToolbar = (() => {
       );
     }
     // what is pressed, the hints and the values, in the rows as they are
+    /** @param {ContextualToolbarContent} content */
     function update(content) {
-      const showButton = b => {
-        const button = element.querySelector('[data-action="' + CSS.escape(b.action) + '"]');
+      // its elements, made by fill() from the same rows
+      const part = (/** @type {string} */ selector) =>
+        /** @type {HTMLElement} */ (element.querySelector(selector));
+      const showButton = (/** @type {ContextualToolbarButton} */ b) => {
+        const button = part('[data-action="' + CSS.escape(b.action) + '"]');
         button.classList.toggle('pressed', !!b.pressed);
-        if (b.pressed !== undefined) button.setAttribute('aria-pressed', !!b.pressed);
+        if (b.pressed !== undefined) button.setAttribute('aria-pressed', String(!!b.pressed));
         else button.removeAttribute('aria-pressed');
         if (b.hint) button.setAttribute(options.hintAttribute, b.hint);
         else button.removeAttribute(options.hintAttribute);
@@ -172,11 +214,14 @@ export const contextualToolbar = (() => {
         if (row.kind === 'slider') {
           const name = CSS.escape(row.name);
           if (row.name !== slidingName)
-            element.querySelector('[data-name="' + name + '"]').value = row.value;
-          element.querySelector('[data-value-of="' + name + '"]').textContent = row.valueText;
+            /** @type {HTMLInputElement} */ (part('[data-name="' + name + '"]')).value = String(
+              row.value
+            );
+          part('[data-value-of="' + name + '"]').textContent = row.valueText;
         }
       }
     }
+    /** @param {ContextualToolbarContent} content */
     function fill(content) {
       const s = structureOf(content);
       if (s !== structure) {
@@ -190,6 +235,7 @@ export const contextualToolbar = (() => {
     function hide() {
       element.hidden = true;
     }
+    /** @param {ContextualToolbarContent} content @param {{ target: ContextualToolbarRect, area: ContextualToolbarRect }} place */
     function show(content, { target, area }) {
       const onScreen =
         target.right > area.left &&
@@ -213,17 +259,21 @@ export const contextualToolbar = (() => {
     }
 
     element.addEventListener('click', event => {
-      const b = event.target.closest('[data-action]');
-      if (b) options.onPress(b.dataset.action);
+      const b = /** @type {HTMLElement | null} */ (
+        /** @type {Element} (a click in the toolbar) */ (event.target).closest('[data-action]')
+      );
+      if (b) options.onPress(/** @type {string} (found by it) */ (b.dataset.action));
     });
+    // a slider's input and change (its only elements that send them)
+    const sliderOf = (/** @type {Event} */ event) => /** @type {HTMLInputElement} */ (event.target);
     element.addEventListener('input', event => {
-      const name = event.target.dataset.name;
+      const name = sliderOf(event).dataset.name;
       if (name === undefined) return;
       slidingName = name;
-      options.onSlide(name, +event.target.value);
+      options.onSlide(name, +sliderOf(event).value);
     });
     element.addEventListener('change', event => {
-      const name = event.target.dataset.name;
+      const name = sliderOf(event).dataset.name;
       if (name === undefined) return;
       slidingName = null;
       options.onSlideEnd(name);
@@ -233,8 +283,12 @@ export const contextualToolbar = (() => {
       show,
       hide,
       isShown: () => !element.hidden,
-      button: action =>
-        element.hidden ? null : element.querySelector('[data-action="' + CSS.escape(action) + '"]'),
+      button: (/** @type {string} */ action) =>
+        element.hidden
+          ? null
+          : /** @type {HTMLButtonElement | null} */ (
+              element.querySelector('[data-action="' + CSS.escape(action) + '"]')
+            ),
       element
     };
   }

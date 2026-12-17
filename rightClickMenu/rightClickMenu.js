@@ -35,13 +35,37 @@
    icon, every entry keeps a slot for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} RightClickMenuOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {{ surface: string, line: string, text: string, mutedText: string, hover: string, accent: string, danger: string, shadow: string }} colors
+ * @property {string} font */
+/** An entry (above): a divider, a row of entries that go together, or an item.
+ * @typedef {'-' | { row: RightClickMenuItem[] } | RightClickMenuItem} RightClickMenuEntry */
+/** An entry that can be chosen, or opens its side menu (above); it is no row.
+ * @typedef {object} RightClickMenuItem
+ * @property {string} label
+ * @property {() => void} [onChoose]
+ * @property {string} [icon]
+ * @property {string} [shortcut]
+ * @property {boolean} [checked]
+ * @property {boolean} [disabled]
+ * @property {boolean} [danger]
+ * @property {RightClickMenuEntry[]} [sideMenu]
+ * @property {string} [shortLabel]
+ * @property {never} [row] */
+/** Which slots a menu keeps before its entries' labels.
+ * @typedef {{ tick: boolean, icon: boolean }} RightClickMenuSlots */
 export const rightClickMenu = (() => {
   // pixels kept clear around the screen's edges, and between a menu and its side menu
   const EDGE = 4,
     GAP = 2;
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A right-click menu needs ' + name);
     };
     for (const key of ['id', 'font']) if (typeof options[key] !== 'string') needs(key + ', a text');
@@ -60,9 +84,13 @@ export const rightClickMenu = (() => {
   }
 
   // its tick and its icon, each where the menu keeps a slot for one (slots: { tick, icon })
-  const lead = (entry, slots) =>
+  const lead = (
+    /** @type {RightClickMenuItem} */ entry,
+    /** @type {RightClickMenuSlots} */ slots
+  ) =>
     (slots.tick ? '<i class="rightClickMenuTick">' + (entry.checked ? '✓' : '') + '</i>' : '') +
     (slots.icon ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>' : '');
+  /** @param {RightClickMenuItem} entry @param {number} i @param {RightClickMenuSlots} slots @param {boolean} inRow */
   function entryMarkup(entry, i, slots, inRow) {
     return (
       '<button role="' +
@@ -98,15 +126,16 @@ export const rightClickMenu = (() => {
   }
   /* A menu's markup, and its entries in order with the rows' entries taken out of them (a
      button's data-index is its entry's place in that list). */
+  /** @param {RightClickMenuEntry[]} entries */
   function menuLayout(entries) {
-    const flat = [],
+    const flat = /** @type {RightClickMenuItem[]} */ ([]),
       listed = entries.filter(e => e !== '-' && !e.row),
       // (a row's entries have their icons apart, on top, and no ticks)
       slots = {
         tick: listed.some(e => e.checked !== undefined),
         icon: listed.some(e => e.icon)
       };
-    const markupOf = (entry, inRow) => {
+    const markupOf = (/** @type {RightClickMenuItem} */ entry, /** @type {boolean} */ inRow) => {
       flat.push(entry);
       return entryMarkup(
         entry,
@@ -129,9 +158,16 @@ export const rightClickMenu = (() => {
     return { markup, flat };
   }
 
+  // a button's entry's place (each button has one, in data-index)
+  const indexOf = (/** @type {HTMLElement} */ b) => +(/** @type {string} */ (b.dataset.index));
+  // the button an event is on, if any (events on a menu are on elements in it)
+  const buttonOf = (/** @type {Event} */ event) =>
+    /** @type {Element} */ (event.target).closest('button');
+
+  /** @param {RightClickMenuOptions} options */
   function create(options) {
     checkInputs(options);
-    const makeMenu = id => {
+    const makeMenu = (/** @type {string} */ id) => {
       const element = document.createElement('div');
       element.id = id;
       element.className = 'rightClickMenu';
@@ -158,20 +194,22 @@ export const rightClickMenu = (() => {
     const menu = makeMenu(options.id),
       side = makeMenu(options.id + 'Side');
     side.classList.add('side');
-    let entries = [],
-      sideEntries = [],
+    let entries = /** @type {RightClickMenuItem[]} */ ([]),
+      sideEntries = /** @type {RightClickMenuItem[]} */ ([]),
       sideIndex = -1;
     const isOpen = () => !menu.hidden;
     // a menu's lines of buttons, top to bottom: a row's buttons together, any other entry alone
-    const linesOf = (element, enabledOnly) =>
+    const linesOf = (/** @type {HTMLElement} */ element, /** @type {boolean} */ enabledOnly) =>
       [...element.children]
         .map(child =>
-          (child.matches('button') ? [child] : [...child.querySelectorAll('button')]).filter(
-            b => !enabledOnly || !b.disabled
-          )
+          (child instanceof HTMLButtonElement
+            ? [child]
+            : [...child.querySelectorAll('button')]
+          ).filter(b => !enabledOnly || !b.disabled)
         )
         .filter(line => line.length);
-    const firstButton = element => element.querySelector('button:not(:disabled)');
+    const firstButton = (/** @type {HTMLElement} */ element) =>
+      /** @type {HTMLButtonElement | null} */ (element.querySelector('button:not(:disabled)'));
 
     function closeSide() {
       side.hidden = true;
@@ -179,13 +217,18 @@ export const rightClickMenu = (() => {
       for (const b of menu.querySelectorAll('.sideMenuOpen')) b.classList.remove('sideMenuOpen');
     }
     // the side menu of the entry on button b, beside it (on its left when there is no room)
+    /** @param {HTMLButtonElement} b */
     function openSide(b) {
-      const i = +b.dataset.index;
+      const i = indexOf(b);
       if (sideIndex === i) return;
       closeSide();
       sideIndex = i;
       b.classList.add('sideMenuOpen'); // stays highlighted while its side menu is used
-      const layout = menuLayout(entries[i].sideMenu);
+      const layout = menuLayout(
+        /** @type {RightClickMenuEntry[]} (opened only for an entry with one) */ (
+          entries[i].sideMenu
+        )
+      );
       sideEntries = layout.flat;
       side.innerHTML = layout.markup;
       side.hidden = false;
@@ -201,6 +244,7 @@ export const rightClickMenu = (() => {
       menu.hidden = true;
       closeSide();
     }
+    /** @param {number} x @param {number} y @param {RightClickMenuEntry[]} newEntries */
     function open(x, y, newEntries) {
       const layout = menuLayout(newEntries);
       entries = layout.flat;
@@ -214,32 +258,39 @@ export const rightClickMenu = (() => {
       const b = firstButton(menu);
       if (b) b.focus({ preventScroll: true });
     }
+    /** @param {RightClickMenuItem | undefined} entry */
     function choose(entry) {
       close();
       if (entry && entry.onChoose) entry.onChoose();
     }
     // the entry under the pointer takes the focus, so only one entry is highlighted
-    const focusUnderPointer = (event, element) => {
-      const b = event.target.closest('button');
+    const focusUnderPointer = (/** @type {Event} */ event, /** @type {HTMLElement} */ element) => {
+      const b = buttonOf(event);
       (b && !b.disabled ? b : element).focus({ preventScroll: true });
     };
     // up and down move from line to line, round from one end to the other (into a row, to the
     // button in the same place, or its last); left and right move along a row, round its ends
+    /** @param {KeyboardEvent} event @param {HTMLElement} element @param {boolean} enabledOnly */
     function moveFocus(event, element, enabledOnly) {
-      const lines = linesOf(element, enabledOnly),
-        at = lines.findIndex(line => line.includes(document.activeElement)),
+      // looked for among the buttons only
+      const active = /** @type {HTMLButtonElement} */ (document.activeElement),
+        lines = linesOf(element, enabledOnly),
+        at = lines.findIndex(line => line.includes(active)),
         line = lines[at] || [],
-        place = Math.max(0, line.indexOf(document.activeElement)),
-        inLine = (l, i) => l[Math.min(i, l.length - 1)];
+        place = Math.max(0, line.indexOf(active)),
+        inLine = (/** @type {HTMLButtonElement[]} */ l, /** @type {number} */ i) =>
+          l[Math.min(i, l.length - 1)];
       if (event.key === 'ArrowDown') inLine(lines[at + 1] || lines[0], place).focus();
-      else if (event.key === 'ArrowUp') inLine(lines[at - 1] || lines.at(-1), place).focus();
+      else if (event.key === 'ArrowUp')
+        inLine(lines[at - 1] || lines[lines.length - 1], place).focus();
       else if (line.length > 1 && event.key === 'ArrowRight') (line[place + 1] || line[0]).focus();
       else if (line.length > 1 && event.key === 'ArrowLeft')
-        (line[place - 1] || line.at(-1)).focus();
+        (line[place - 1] || line[line.length - 1]).focus();
       else return false;
       event.preventDefault();
       return true;
     }
+    /** @param {HTMLButtonElement} b */
     function openSideAndFocus(b) {
       openSide(b);
       const f = side.querySelector('button');
@@ -248,22 +299,28 @@ export const rightClickMenu = (() => {
 
     menu.addEventListener('pointerover', event => {
       focusUnderPointer(event, menu);
-      const b = event.target.closest('button');
+      const b = buttonOf(event);
       if (!b) return;
-      if (entries[+b.dataset.index].sideMenu) openSide(b);
+      if (entries[indexOf(b)].sideMenu) openSide(b);
       else closeSide();
     });
     menu.addEventListener('click', event => {
-      const b = event.target.closest('button');
+      const b = buttonOf(event);
       if (!b || b.disabled) return;
-      const entry = entries[+b.dataset.index];
+      const entry = entries[indexOf(b)];
       if (entry.sideMenu) openSideAndFocus(b);
       else choose(entry);
     });
     menu.addEventListener('keydown', event => {
       if (moveFocus(event, menu, true)) return;
-      const b = document.activeElement;
-      if (event.key === 'ArrowRight' && b.dataset.index && entries[+b.dataset.index].sideMenu) {
+      // the menu or one of its buttons: what has the keys
+      const b = /** @type {HTMLElement} */ (document.activeElement);
+      if (
+        event.key === 'ArrowRight' &&
+        b instanceof HTMLButtonElement &&
+        b.dataset.index &&
+        entries[indexOf(b)].sideMenu
+      ) {
         event.preventDefault();
         openSideAndFocus(b);
       } else if (event.key === 'Escape') {
@@ -273,28 +330,33 @@ export const rightClickMenu = (() => {
     });
     side.addEventListener('pointerover', event => focusUnderPointer(event, side));
     side.addEventListener('click', event => {
-      const b = event.target.closest('button');
-      if (b && !b.disabled) choose(sideEntries[+b.dataset.index]);
+      const b = buttonOf(event);
+      if (b && !b.disabled) choose(sideEntries[indexOf(b)]);
     });
     side.addEventListener('keydown', event => {
       if (moveFocus(event, side, false)) return;
       if (event.key === 'ArrowLeft' || event.key === 'Escape') {
         event.preventDefault();
-        const entryButton = menu.querySelector(`[data-index="${sideIndex}"]`);
+        const entryButton = /** @type {HTMLElement | null} */ (
+          menu.querySelector(`[data-index="${sideIndex}"]`)
+        );
         closeSide();
         if (entryButton) entryButton.focus();
       }
     });
+    // an event in the menu or its side menu
+    const inside = (/** @type {Event} */ event) =>
+      event.target instanceof Node && (menu.contains(event.target) || side.contains(event.target));
     document.addEventListener(
       'pointerdown',
       event => {
-        if (isOpen() && !menu.contains(event.target) && !side.contains(event.target)) close();
+        if (isOpen() && !inside(event)) close();
       },
       true
     );
     // the wheel or a scroll outside the menu: what it was opened over moves away from it
-    const closeUnlessInside = event => {
-      if (isOpen() && !menu.contains(event.target) && !side.contains(event.target)) close();
+    const closeUnlessInside = (/** @type {Event} */ event) => {
+      if (isOpen() && !inside(event)) close();
     };
     addEventListener('wheel', closeUnlessInside, { capture: true, passive: true });
     addEventListener('scroll', closeUnlessInside, true);

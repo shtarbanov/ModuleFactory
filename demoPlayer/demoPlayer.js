@@ -25,9 +25,30 @@
                            middle, or dy pixels below its top
      by(point, dx, dy)     point moved by dx and dy
      sleep(ms)             waits */
+// @ts-check
+/** A point, in pixels from the area's top left.
+ * @typedef {[number, number]} DemoPlayerPoint */
+/** A demo (loop): start() puts the interface back as it was, play(pointer) plays it.
+ * @typedef {{ start?: () => void | Promise<void>, play: (pointer: DemoPlayerPointer) => Promise<void> }} DemoPlayerDemo */
+/** The pointer's colors (loop).
+ * @typedef {{ ink: string, outline: string, press: string }} DemoPlayerColors */
+/** The drawn pointer a demo plays with (above).
+ * @typedef {object} DemoPlayerPointer
+ * @property {(point: DemoPlayerPoint) => void} placeAt
+ * @property {(point: DemoPlayerPoint, ms?: number) => Promise<void>} move
+ * @property {() => Promise<void>} press
+ * @property {() => Promise<void>} release
+ * @property {() => Promise<void>} click
+ * @property {(deltaY: number, count: number) => Promise<void>} scroll
+ * @property {(on: boolean) => void} hand
+ * @property {(text: string) => void} hint
+ * @property {(target: string | Element, dy?: number) => DemoPlayerPoint} spot
+ * @property {(point: DemoPlayerPoint, dx: number, dy?: number) => DemoPlayerPoint} by
+ * @property {(ms: number) => Promise<void>} sleep */
 export const demoPlayer = (() => {
   const POINTER_ID = 1,
-    sleep = ms => new Promise(done => setTimeout(done, ms)),
+    sleep = (/** @type {number} */ ms) =>
+      /** @type {Promise<void>} */ (new Promise(done => setTimeout(done, ms))),
     nextFrame = () => new Promise(done => requestAnimationFrame(done));
   const POINTER_DRAWING =
     '<i></i>' +
@@ -38,6 +59,7 @@ export const demoPlayer = (() => {
 
   /* Pointer capture for the drawn pointer, as the browser keeps it for a real one: an element
      that captures it gets its moves and its release. */
+  /** @type {Element | null} */
   let captured = null;
   function takeOverPointerCapture() {
     const own = {
@@ -45,20 +67,24 @@ export const demoPlayer = (() => {
       release: Element.prototype.releasePointerCapture,
       has: Element.prototype.hasPointerCapture
     };
+    /** @this {Element} @param {number} pointerId */
     Element.prototype.setPointerCapture = function (pointerId) {
       if (pointerId === POINTER_ID) captured = this;
       else own.set.call(this, pointerId);
     };
+    /** @this {Element} @param {number} pointerId */
     Element.prototype.releasePointerCapture = function (pointerId) {
       if (pointerId !== POINTER_ID) own.release.call(this, pointerId);
       else if (captured === this) captured = null;
     };
+    /** @this {Element} @param {number} pointerId */
     Element.prototype.hasPointerCapture = function (pointerId) {
       return pointerId === POINTER_ID ? captured === this : own.has.call(this, pointerId);
     };
   }
 
-  const COLOR_KEYS = ['ink', 'outline', 'press'];
+  const COLOR_KEYS = /** @type {const} */ (['ink', 'outline', 'press']);
+  /** @param {HTMLElement} area @param {DemoPlayerColors} colors @returns {DemoPlayerPointer} */
   function makePointer(area, colors) {
     const drawing = document.createElement('div');
     drawing.className = 'demoPointer';
@@ -80,7 +106,7 @@ export const demoPlayer = (() => {
       const { clientX, clientY } = client();
       return document.elementFromPoint(clientX, clientY) || area;
     };
-    const fire = (type, target) =>
+    const fire = (/** @type {string} */ type, /** @type {Element} */ target) =>
       target.dispatchEvent(
         new PointerEvent(type, {
           bubbles: true,
@@ -94,6 +120,7 @@ export const demoPlayer = (() => {
           ...client()
         })
       );
+    /** @type {DemoPlayerPointer} */
     const pointer = {
       // where the pointer is, without moving it there (each round's start)
       placeAt([px, py]) {
@@ -149,10 +176,14 @@ export const demoPlayer = (() => {
       },
       hand: on => drawing.classList.toggle('hand', on),
       hint(text) {
-        drawing.querySelector('b').textContent = text || '';
+        /** @type {HTMLElement} (made with the drawing) */ (
+          drawing.querySelector('b')
+        ).textContent = text || '';
       },
       spot(target, dy) {
-        const element = typeof target === 'string' ? document.querySelector(target) : target,
+        const element = /** @type {Element} (the demo's: there) */ (
+            typeof target === 'string' ? document.querySelector(target) : target
+          ),
           r = element.getBoundingClientRect(),
           box = area.getBoundingClientRect();
         return [
@@ -166,6 +197,7 @@ export const demoPlayer = (() => {
     return pointer;
   }
 
+  /** @param {HTMLElement} area @param {DemoPlayerDemo} demo @param {DemoPlayerColors} colors */
   async function loop(area, demo, colors) {
     for (const key of COLOR_KEYS)
       if (!(colors && typeof colors[key] === 'string' && colors[key]))

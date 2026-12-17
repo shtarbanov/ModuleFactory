@@ -83,12 +83,54 @@
                       beside it, say)
    Every input is required: a missing one is an error naming it.
    Its stylesheet is scheduleViewer/scheduleViewer.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} ScheduleViewerOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {{ text: string, mutedText: string, line: string, background: string, past: string, now: string }} colors
+ * @property {string} font
+ * @property {number} rowHeight
+ * @property {number} maxLabelWidth
+ * @property {number} secondsShown
+ * @property {{ min: number, max: number }} secondsLimits
+ * @property {number} nowPosition
+ * @property {string} emptyText
+ * @property {string} axisHint
+ * @property {string} playheadHint
+ * @property {string} fitTimeIcon
+ * @property {string} fitTimeLabel
+ * @property {string} fitTimeHint
+ * @property {string} hintAttribute
+ * @property {(key: string) => void} onRowPress
+ * @property {(time: number) => void} onSeek */
+/** One of a schedule's states (color null for the rest state).
+ * @typedef {{ name: string, title: string, color: string | null }} ScheduleViewerState */
+/** A schedule: its delay, then its steps for some cycles or forever.
+ * @typedef {object} ScheduleViewerSchedule
+ * @property {number} delay
+ * @property {{ state: string, seconds: number }[]} steps
+ * @property {number} cycles
+ * @property {boolean} repeatForever */
+/** A state the track really went into, at a time on the host's clock.
+ * @typedef {{ time: number, state: string }} ScheduleViewerPastState */
+/** A row: one thing that runs on a schedule (show, above).
+ * @typedef {object} ScheduleViewerRow
+ * @property {string} key
+ * @property {string} label
+ * @property {string} labelHint
+ * @property {ScheduleViewerState[]} states
+ * @property {string} state
+ * @property {ScheduleViewerSchedule | null} schedule
+ * @property {number | null} start
+ * @property {ScheduleViewerPastState[]} past */
 export const scheduleViewer = (() => {
   // the width of the boxes' edges and the zero line, in pixels (as the stylesheet draws them)
   const EDGE = 1.5;
-  const COLORS = ['text', 'mutedText', 'line', 'background', 'past', 'now'];
+  const COLORS = /** @type {const} */ (['text', 'mutedText', 'line', 'background', 'past', 'now']);
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A schedule viewer needs ' + name);
     };
     for (const key of [
@@ -117,30 +159,31 @@ export const scheduleViewer = (() => {
     for (const key of ['onRowPress', 'onSeek'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
-  const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
-  const formatSeconds = v => String(Math.round(v * 100) / 100);
-  const escapeText = text =>
-    String(text).replace(
-      /[&<>"]/g,
-      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-    );
+  const clamp = (/** @type {number} */ x, /** @type {number} */ min, /** @type {number} */ max) =>
+    Math.max(min, Math.min(max, x));
+  const formatSeconds = (/** @type {number} */ v) => String(Math.round(v * 100) / 100);
+  /** @type {Record<string, string>} */
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  const escapeText = (/** @type {unknown} */ text) =>
+    String(text).replace(/[&<>"]/g, c => ENTITIES[c]);
   // a time on the ruler, as a video editor writes it: 1:05, or 0:02.5 between whole seconds
-  const timecode = t => {
+  const timecode = (/** @type {number} */ t) => {
     const tenths = Math.round(t * 10),
       minutes = Math.floor(tenths / 600),
       seconds = (tenths % 600) / 10;
     return minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
   };
   // tick spacing in seconds, at least minSpacing
-  const tickSpacing = minSpacing =>
+  const tickSpacing = (/** @type {number} */ minSpacing) =>
     [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600].find(
       v => v >= minSpacing
     ) || 7200;
 
   /* The steps of a schedule that started at `start`, laid out on the clock between `from` and
      `to`: [{ begin, end, state }], state null for its delay. */
+  /** @param {ScheduleViewerSchedule} schedule @param {number} start @param {number} from @param {number} to */
   function stepsOnClock(schedule, start, from, to) {
-    const out = [],
+    const out = /** @type {{ begin: number, end: number, state: string | null }[]} */ ([]),
       period = schedule.steps.reduce((sum, step) => sum + step.seconds, 0),
       firstCycle = start + schedule.delay;
     if (schedule.delay > 0 && start < to && firstCycle > from)
@@ -162,6 +205,7 @@ export const scheduleViewer = (() => {
     return out;
   }
 
+  /** @param {ScheduleViewerOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -182,24 +226,28 @@ export const scheduleViewer = (() => {
       '<div class="scheduleViewerRows"></div>' +
       `<p class="scheduleViewerEmpty">${escapeText(options.emptyText)}</p>`;
     options.parent.append(element);
-    const axis = element.querySelector('.scheduleViewerAxis'),
-      rowsElement = element.querySelector('.scheduleViewerRows'),
-      emptyElement = element.querySelector('.scheduleViewerEmpty');
+    // its parts, made just above
+    const axis = /** @type {SVGSVGElement} */ (element.querySelector('.scheduleViewerAxis')),
+      rowsElement = /** @type {HTMLElement} */ (element.querySelector('.scheduleViewerRows')),
+      emptyElement = /** @type {HTMLElement} */ (element.querySelector('.scheduleViewerEmpty'));
     axis.setAttribute(options.hintAttribute, options.axisHint);
-    const fitTimeButton = element.querySelector('.scheduleViewerFitTime');
+    const fitTimeButton = /** @type {HTMLButtonElement} */ (
+      element.querySelector('.scheduleViewerFitTime')
+    );
     fitTimeButton.setAttribute(options.hintAttribute, options.fitTimeHint);
 
-    let rows = [],
+    /** @typedef {{ x: number, seeking: boolean, time: number, moved: boolean, plot?: Element }} Press */
+    let rows = /** @type {ScheduleViewerRow[]} */ ([]),
       now = 0,
       // the clock time at the plot's left edge, and the seconds it spans
       viewStart = 0,
       span = options.secondsShown,
       // the axis being dragged to stretch it: the time grabbed
-      grabbed = null,
+      grabbed = /** @type {number | null} */ (null),
       // a press on the axis: where it began (x), whether it holds the playhead (seeking), and for
       // one that does not, the time under it and whether it has moved far enough to stretch; on
       // the playhead's line over a track, also that track's plot
-      press = null,
+      press = /** @type {Press | null} */ (null),
       // the wheel moved the axis back from now, where it stays (follow)
       lookingBack = false,
       // how far across the plot (0 to 1) the line at now stays once the axis moves on with it:
@@ -211,7 +259,7 @@ export const scheduleViewer = (() => {
     // where time t is drawn, in the width read once for each drawing (read here, a width would
     // make the browser lay the page out again after each change)
     let drawnWidth = 0;
-    const X = t => ((t - viewStart) / span) * drawnWidth;
+    const X = (/** @type {number} */ t) => ((t - viewStart) / span) * drawnWidth;
 
     /* The axis moves on with now once now reaches nowPosition, and comes back when now is before
        its start (the clock went back), never starting before 0. While the axis is held it stays
@@ -232,6 +280,7 @@ export const scheduleViewer = (() => {
       viewStart = Math.max(viewStart, behind);
     }
 
+    /** @param {ScheduleViewerRow} row */
     function rowMarkup(row) {
       return (
         `<div class="scheduleViewerRow" data-key="${escapeText(row.key)}">` +
@@ -248,16 +297,21 @@ export const scheduleViewer = (() => {
       }
       emptyElement.hidden = rows.length > 0;
       rows.forEach((row, i) => {
-        const rowElement = rowsElement.children[i];
-        rowElement.querySelector('.scheduleViewerName').textContent = row.label;
-        rowElement
-          .querySelector('.scheduleViewerLabel')
-          .setAttribute(options.hintAttribute, row.labelHint);
+        // the row's parts, made by rowMarkup
+        const rowElement = rowsElement.children[i],
+          part = (/** @type {string} */ selector) =>
+            /** @type {Element} */ (rowElement.querySelector(selector));
+        part('.scheduleViewerName').textContent = row.label;
+        part('.scheduleViewerLabel').setAttribute(options.hintAttribute, row.labelHint);
       });
     }
 
     // what has gone by, left of now at x nowX, shaded across a plot or the axis
-    const pastShade = (nowX, width, height) =>
+    const pastShade = (
+      /** @type {number} */ nowX,
+      /** @type {number} */ width,
+      /** @type {number} */ height
+    ) =>
       nowX > 0
         ? `<rect x="0" y="0" width="${clamp(nowX, 0, width)}" height="${height}" class="scheduleViewerPast"/>`
         : '';
@@ -266,6 +320,7 @@ export const scheduleViewer = (() => {
        it, past the ruler's ends where the parent has room: room.left and room.right, in pixels;
        moved in just enough where it has not), four
        small ticks between, the past shaded, and the playhead's handle at now. */
+    /** @param {number} width @param {number} height @param {{ left: number, right: number }} room */
     function drawAxis(width, height, room) {
       const spacing = tickSpacing((64 / width) * span),
         minor = spacing / (String(spacing)[0] === '2' ? 4 : 5);
@@ -295,6 +350,7 @@ export const scheduleViewer = (() => {
 
     /* A box from x a to b, from top down height, in color fill: filled, with an edge on its top
        and sides but none along its bottom. */
+    /** @param {number} a @param {number} b @param {number} top @param {number} height @param {string} fill @param {string} extraClass */
     function boxMarkup(a, b, top, height, fill, extraClass) {
       const width = Math.max(0, b - a),
         bottom = top + height;
@@ -310,6 +366,7 @@ export const scheduleViewer = (() => {
     /* A box's side and a zero line meet in a square EDGE wide, centered at (x, y), cut corner to
        corner at 45 degrees like a picture frame: the box's half (its side comes down into it) or
        the zero line's (it comes in from the side), at a box's left or right side, as a path. */
+    /** @param {number} x @param {number} y @param {'box' | 'zero'} half @param {'left' | 'right'} side */
     function cornerJoin(x, y, half, side) {
       const h = EDGE / 2,
         [left, right, up, down] = [x - h, x + h, y - h, y + h];
@@ -328,12 +385,13 @@ export const scheduleViewer = (() => {
        touch), from near the track's bottom up to its top in its state's color, labeled with the
        state's title and its length (seconds, null for none) when they fit, else the title alone,
        else nothing. */
+    /** @param {number} stepA @param {number} stepB @param {number} top @param {number} height @param {string} fill @param {string} title @param {number | null} seconds */
     function stepMarkup(stepA, stepB, top, height, fill, title, seconds) {
       const a = stepA + 0.5,
         b = stepB - 0.5,
         width = b - a,
         full = seconds === null ? title : `${title} · ${formatSeconds(seconds)} s`,
-        fits = text => text.length * 6.2 + 10 <= width,
+        fits = (/** @type {string} */ text) => text.length * 6.2 + 10 <= width,
         text = fits(full) ? full : fits(title) ? title : '';
       return (
         boxMarkup(a, b, top, height, fill, '') +
@@ -343,15 +401,16 @@ export const scheduleViewer = (() => {
       );
     }
 
+    /** @param {ScheduleViewerRow} row @param {Element} svg @param {number} width @param {number} height */
     function drawRow(row, svg, width, height) {
       const top = 6,
         bottom = height - 6,
         laneHeight = bottom - top,
-        state = name => row.states.find(s => s.name === name) || null,
-        color = name => (state(name) || {}).color || null,
-        title = name => (state(name) || { title: name }).title,
+        state = (/** @type {string} */ name) => row.states.find(s => s.name === name) || null,
+        color = (/** @type {string} */ name) => state(name)?.color || null,
+        title = (/** @type {string} */ name) => (state(name) || { title: name }).title,
         running = row.start !== null,
-        start = running ? row.start : now,
+        start = row.start ?? now,
         // the schedule is drawn from now on, the past from the record
         from = Math.max(viewStart, now),
         to = viewStart + span,
@@ -361,7 +420,7 @@ export const scheduleViewer = (() => {
         // cycles narrower than 3 pixels are drawn as one band: their steps can't be told apart
         dense = period > 0 && (period / span) * width < 3,
         steps = stepsOnClock(dense ? { ...schedule, steps: [] } : schedule, start, from, to),
-        clipX = x => clamp(x, -2, width + 2),
+        clipX = (/** @type {number} */ x) => clamp(x, -2, width + 2),
         // the schedule's cycles, on the clock: drawn as one band when dense; the past's rest
         // states in them are a zero line while it runs (with no schedule, all of them are), but
         // for slivers under 3 pixels (a state recorded a step after the schedule switched it)
@@ -370,10 +429,10 @@ export const scheduleViewer = (() => {
         // a zero line for a step from x a to b: it runs between the squares where it meets the
         // sides of the boxes beside it (half a pixel in from the steps' ends), and fills its half
         // of each
-        zeroMarkup = (a, b) =>
+        zeroMarkup = (/** @type {number} */ a, /** @type {number} */ b) =>
           `<line x1="${a - 0.5 + EDGE / 2}" y1="${bottom}" x2="${b + 0.5 - EDGE / 2}" y2="${bottom}" class="scheduleViewerZero"/>` +
           `<path d="${cornerJoin(a - 0.5, bottom, 'zero', 'right')}${cornerJoin(b + 0.5, bottom, 'zero', 'left')}" class="scheduleViewerZeroCorner"/>`,
-        zeroLine = (begin, end) => {
+        zeroLine = (/** @type {number} */ begin, /** @type {number} */ end) => {
           if (!row.schedule) {
             const a = clipX(X(begin)),
               b = clipX(X(end));
@@ -443,6 +502,11 @@ export const scheduleViewer = (() => {
     /* What really happened, in view: each state from its time to the next one's (or now) as a
        step, a rest state the zero line zeroLine(begin, end) draws; states lasting under 3 pixels
        together are one band. As in drawRow. */
+    /**
+     * @param {ScheduleViewerPastState[]} past @param {number} top @param {number} laneHeight
+     * @param {(name: string) => string | null} color @param {(name: string) => string} title
+     * @param {(x: number) => number} clipX @param {(begin: number, end: number) => string} zeroLine
+     */
     function pastMarkup(past, top, laneHeight, color, title, clipX, zeroLine) {
       const end = Math.min(now, viewStart + span);
       // the first state still lasting at the plot's left edge
@@ -454,7 +518,7 @@ export const scheduleViewer = (() => {
         else hi = mid - 1;
       }
       let marks = '',
-        band = null;
+        band = /** @type {{ a: number, b: number, fill: string | null } | null} */ (null);
       const endBand = () => {
         if (band && band.b > band.a && band.fill)
           marks += boxMarkup(band.a, band.b, top, laneHeight, band.fill, ' scheduleViewerDense');
@@ -494,9 +558,11 @@ export const scheduleViewer = (() => {
 
     // a ruler label's width in pixels (its 10px font, as the stylesheet sets it), measured without
     // laying the page out
-    const measure = document.createElement('canvas').getContext('2d');
+    const measure = /** @type {CanvasRenderingContext2D} (a canvas has one) */ (
+      document.createElement('canvas').getContext('2d')
+    );
     measure.font = '10px ' + options.font;
-    const labelWidth = text => measure.measureText(text).width;
+    const labelWidth = (/** @type {string} */ text) => measure.measureText(text).width;
 
     /* Every size is read before anything is drawn: a size read after a change would make the
        browser lay the page out again, for each row. */
@@ -516,7 +582,9 @@ export const scheduleViewer = (() => {
           right: Math.max(0, parentLeft + options.parent.clientWidth - axisBox.right)
         },
         // a track's height, the same for every row
-        plotHeight = plots.length ? plots[0].parentElement.clientHeight : 0;
+        plotHeight = plots.length
+          ? /** @type {HTMLElement} (its row) */ (plots[0].parentElement).clientHeight
+          : 0;
       drawAxis(width, axisHeight, room);
       fitTimeButton.disabled =
         span === options.secondsShown &&
@@ -529,34 +597,46 @@ export const scheduleViewer = (() => {
        playhead's line. Not its click: while the host's clock runs, each show() draws the tracks
        again, so the shape the pointer went down on is gone when it is let go, and the browser
        sends no click. A click with no pointer (Enter or Space on a label) presses its row. */
+    /** @type {HTMLElement | null} */
     let pressedRow = null;
-    const rowAt = event => event.target.closest('.scheduleViewerRow');
+    // the element an event in the viewer is on
+    const targetOf = (/** @type {Event} */ event) => /** @type {Element} */ (event.target);
+    const rowAt = (/** @type {Event} */ event) =>
+      /** @type {HTMLElement | null} (a row is a div) */ (
+        targetOf(event).closest('.scheduleViewerRow')
+      );
+    // a row's key (every row has one)
+    const keyOf = (/** @type {HTMLElement} */ row) => /** @type {string} */ (row.dataset.key);
     rowsElement.addEventListener('pointerup', event => {
       const row = rowAt(event);
-      if (row && row === pressedRow) options.onRowPress(row.dataset.key);
+      if (row && row === pressedRow) options.onRowPress(keyOf(row));
       pressedRow = null;
     });
     rowsElement.addEventListener('click', event => {
       const row = rowAt(event);
-      if (row && event.detail === 0) options.onRowPress(row.dataset.key);
+      if (row && event.detail === 0) options.onRowPress(keyOf(row));
     });
 
     /* A press on the playhead's handle drags the playhead; a press elsewhere on the axis moves it
        there when let go without moving, or stretches the axis once it moves 3 pixels: the time
        grabbed stays under the pointer. */
-    const pointerX = event => event.clientX - axis.getBoundingClientRect().left;
-    const timeAt = x => viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
-    const onPlayhead = x => Math.abs(x - X(now)) <= 8;
+    const pointerX = (/** @type {MouseEvent} */ event) =>
+      event.clientX - axis.getBoundingClientRect().left;
+    const timeAt = (/** @type {number} */ x) =>
+      viewStart + (clamp(x, 0, plotWidth()) / plotWidth()) * span;
+    const onPlayhead = (/** @type {number} */ x) => Math.abs(x - X(now)) <= 8;
     /* The playhead moved to a time, by the user: the axis stays put, the line at now staying where
        it was moved to while the axis moves on with it (followAt), up to the plot's right edge. */
+    /** @param {number} time */
     function seekTo(time) {
       time = Math.max(0, time);
       followAt = clamp((time - viewStart) / span, options.nowPosition, 1);
       options.onSeek(time);
     }
-    const seek = x => seekTo(timeAt(x));
+    const seek = (/** @type {number} */ x) => seekTo(timeAt(x));
     /* The axis or a plot with the pointer over the playhead or not: its cursor (the class
        overPlayhead) and its hint, the playhead's there, else offHint (null for none). */
+    /** @param {Element} target @param {boolean} over @param {string | null} offHint */
     function markPlayhead(target, over, offHint) {
       target.classList.toggle('overPlayhead', over);
       const hint = over ? options.playheadHint : offHint;
@@ -581,8 +661,9 @@ export const scheduleViewer = (() => {
         grabbed = press.time;
         axis.classList.add('stretching');
       }
+      const held = /** @type {number} (set once the press moved) */ (grabbed);
       span = clamp(
-        ((grabbed - viewStart) * plotWidth()) / Math.max(1, x),
+        ((held - viewStart) * plotWidth()) / Math.max(1, x),
         options.secondsLimits.min,
         options.secondsLimits.max
       );
@@ -590,7 +671,7 @@ export const scheduleViewer = (() => {
       draw();
     });
     // let go: a press that did not move moves the playhead there; the axis catches up with now
-    const release = cancelled => {
+    const release = (/** @type {boolean} */ cancelled) => {
       if (!press) return;
       const clicked = !press.seeking && !press.moved && !cancelled,
         x = press.x;
@@ -608,7 +689,7 @@ export const scheduleViewer = (() => {
     /* Over the tracks, a press on the playhead's line drags the playhead, as its handle does. The
        tracks share the axis's columns, so a pointer's x is read against the axis. */
     rowsElement.addEventListener('pointerdown', event => {
-      const plot = event.target.closest('.scheduleViewerPlot'),
+      const plot = targetOf(event).closest('.scheduleViewerPlot'),
         x = pointerX(event);
       pressedRow = null;
       if (event.button !== 0) return;
@@ -624,11 +705,11 @@ export const scheduleViewer = (() => {
     rowsElement.addEventListener('pointermove', event => {
       const x = pointerX(event);
       if (press && press.plot) return seek(x);
-      const plot = event.target.closest('.scheduleViewerPlot');
+      const plot = targetOf(event).closest('.scheduleViewerPlot');
       // the playhead's line has its hint; the rest of the track none
       if (plot) markPlayhead(plot, onPlayhead(x), null);
     });
-    const releasePlot = cancelled => {
+    const releasePlot = (/** @type {boolean} */ cancelled) => {
       if (!press || !press.plot) return;
       press.plot.classList.remove('seeking');
       release(cancelled);
@@ -637,8 +718,9 @@ export const scheduleViewer = (() => {
     rowsElement.addEventListener('pointercancel', () => releasePlot(true));
     // leaving a track (not just moving within it)
     rowsElement.addEventListener('pointerout', event => {
-      const plot = event.target.closest('.scheduleViewerPlot');
-      if (plot && !plot.contains(event.relatedTarget)) markPlayhead(plot, false, null);
+      const plot = targetOf(event).closest('.scheduleViewerPlot');
+      if (plot && !plot.contains(/** @type {Node | null} */ (event.relatedTarget)))
+        markPlayhead(plot, false, null);
     });
     // where the axis starts while it follows now
     const followingStart = () => Math.max(0, now - options.nowPosition * span);
@@ -654,8 +736,9 @@ export const scheduleViewer = (() => {
     /* The wheel over the axis or the tracks, as on the schedule editor's timeline: up and down
        zoom around the pointer, sideways (or with Shift) move along the time. Over the labels it
        scrolls the rows as usual. */
+    /** @param {WheelEvent} event */
     function wheel(event) {
-      if (press || event.target.closest('.scheduleViewerLabel')) return;
+      if (press || targetOf(event).closest('.scheduleViewerLabel')) return;
       const width = plotWidth();
       if (!width) return;
       event.preventDefault();
@@ -678,6 +761,7 @@ export const scheduleViewer = (() => {
     }
     element.addEventListener('wheel', wheel, { passive: false });
 
+    /** @param {number} time */
     function showTime(time) {
       const wentBack = time < now;
       now = time;
@@ -688,6 +772,7 @@ export const scheduleViewer = (() => {
 
     return {
       element,
+      /** @param {ScheduleViewerRow[]} newRows @param {number} time */
       show(newRows, time) {
         rows = newRows;
         buildRows();
@@ -695,15 +780,16 @@ export const scheduleViewer = (() => {
       },
       showTime,
       secondsShown: () => span,
+      /** @param {number} seconds */
       showSeconds(seconds) {
         span = clamp(seconds, options.secondsLimits.min, options.secondsLimits.max);
         follow();
         draw();
       },
       redraw: draw,
-      movePlayheadBy: seconds => seekTo(now + seconds),
-      sizeToRows: fits => element.classList.toggle('sizedToRows', fits),
-      rowElement: key =>
+      movePlayheadBy: (/** @type {number} */ seconds) => seekTo(now + seconds),
+      sizeToRows: (/** @type {boolean} */ fits) => element.classList.toggle('sizedToRows', fits),
+      rowElement: (/** @type {string} */ key) =>
         [...rowsElement.children].find(
           row => row instanceof HTMLElement && row.dataset.key === key
         ) || null

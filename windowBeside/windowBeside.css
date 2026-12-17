@@ -6,7 +6,7 @@
    (class windowBesideBelow) the arrow is on its top edge; a body that fits its content
    (windowBesideFitsContent) scrolls when the screen is too short for it. A detached window
    (windowBesideDetached) has no arrow, and its title bar drags it. The active window
-   (windowBesideActive) has its frame in the accent color; the one made active last
+   (windowBesideActive) has its frame in the accent color; the one opened or pressed in last
    (windowBesideFront) is in front of the others. */
 .windowBeside {
   position: fixed;

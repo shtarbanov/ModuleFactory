@@ -13,11 +13,10 @@
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
    across from it staying put), and stays open on a press outside it, and on Escape unless it is
-   active, until it is closed or attached again; it opens attached. The host says which window is active (the
-   one the page's keys go to: setActive), from the presses it is told of (onPress): an active
-   window's frame is in its accent color, and it comes in front of the page's other windows,
-   staying there after it is no longer active until another one is made active. Like every module
-   it is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
+   active, until it is closed or attached again; it opens attached. Opening it or a press in it
+   brings it in front of the page's other windows. The host says which window is active (the one
+   the page's keys go to: setActive), from the presses it is told of (onPress): an active
+   window's frame is in its accent color. Like every module it is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
    A page can have any number of them.
 
    options:
@@ -68,8 +67,8 @@
      detach()      detaches it, where it is (see above)
      attach()      puts a detached window back beside its button, closing it if there is none
      isDetached()  whether it is detached
-     setActive(active)  makes it the active window (true: its frame in the accent color, in front
-                   of the page's other windows) or not (false: its usual frame, still in front)
+     setActive(active)  makes it the active window (true: its frame in the accent color) or not
+                   (false: its usual frame)
      isActive()    whether it is active
      setTitle(text)  changes its title
      button(name)  one of its title bar buttons, by name (to disable it)
@@ -114,7 +113,7 @@ export const windowBeside = (() => {
   // every open window of the page, the one opened last at the end; and the Escapes that closed one
   const openOrder = /** @type {HTMLElement[]} */ ([]),
     escapesUsed = new WeakSet();
-  // the page's window made active last, in front of the others (class windowBesideFront)
+  // the page's window opened or pressed in last, in front of the others (class windowBesideFront)
   let front = /** @type {HTMLElement | null} */ (null);
   const forget = (/** @type {HTMLElement} */ element) => {
     const i = openOrder.indexOf(element);
@@ -363,6 +362,7 @@ export const windowBeside = (() => {
       element.hidden = false;
       forget(element);
       openOrder.push(element);
+      toFront();
       resize(options.size.width, options.size.bodyHeight);
     }
     function close() {
@@ -374,17 +374,27 @@ export const windowBeside = (() => {
       options.onClose();
     }
 
-    /* A press in it is told to the host, as it begins (captured, before what is pressed). */
-    element.addEventListener('pointerdown', event => options.onPress(event), true);
-    /* Active (the host's): its frame in the accent color, and in front of the page's other
-       windows, where it stays once no longer active, until another is made active. */
-    /** @param {boolean} active */
-    function setActive(active) {
-      element.classList.toggle('windowBesideActive', active);
-      if (!active || front === element) return;
+    /* In front of the page's other windows, until another is opened or pressed in. */
+    function toFront() {
+      if (front === element) return;
       if (front) front.classList.remove('windowBesideFront');
       front = element;
       element.classList.add('windowBesideFront');
+    }
+    /* A press in it brings it in front and is told to the host, as it begins (captured, before
+       what is pressed). */
+    element.addEventListener(
+      'pointerdown',
+      event => {
+        toFront();
+        options.onPress(event);
+      },
+      true
+    );
+    /* Active (the host's): its frame in the accent color. */
+    /** @param {boolean} active */
+    function setActive(active) {
+      element.classList.toggle('windowBesideActive', active);
     }
 
     /* A press outside closes it. Whether the press was inside is read from the event's path, kept

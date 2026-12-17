@@ -28,11 +28,14 @@
    with an icon, no side menu): one line of buttons, each its icon with its label (or its
    shortLabel) under it and its shortcut (only) as its hint (title), the one checked (if they have
    checked) tinted as chosen; with iconsOnly true, small buttons of their icons alone, their labels
-   only for screen readers (swatches of colors, say); or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }:
+   only for screen readers (swatches of colors, say); or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel,
+   keepsOpen }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
-   of entries opening beside it (instead of onChoose). In a menu where any entry has a tick, or an
+   of entries opening beside it (instead of onChoose), keepsOpen true for an entry in the menu
+   itself whose choosing leaves the menu open (a step that may be taken again, as a quarter turn;
+   or one of a row's choices, the chosen mark then moving to it). In a menu where any entry has a tick, or an
    icon, every entry keeps a slot for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
@@ -56,6 +59,7 @@
  * @property {boolean} [danger]
  * @property {RightClickMenuEntry[]} [sideMenu]
  * @property {string} [shortLabel]
+ * @property {boolean} [keepsOpen]
  * @property {never} [row] */
 /** Which slots a menu keeps before its entries' labels.
  * @typedef {{ tick: boolean, icon: boolean }} RightClickMenuSlots */
@@ -269,6 +273,22 @@ export const rightClickMenu = (() => {
       close();
       if (entry && entry.onChoose) entry.onChoose();
     }
+    /* Chooses the entry on button b of the menu itself, leaving the menu open: in a row of
+       choices, the chosen mark moves to it. */
+    /** @param {RightClickMenuItem} entry @param {HTMLButtonElement} b */
+    function chooseKeepingOpen(entry, b) {
+      const row = b.closest('.rightClickMenuRow');
+      if (row && entry.checked !== undefined)
+        for (const other of /** @type {NodeListOf<HTMLButtonElement>} */ (
+          row.querySelectorAll('button')
+        )) {
+          const chosen = other === b;
+          entries[indexOf(other)].checked = chosen;
+          other.setAttribute('aria-checked', String(chosen));
+          other.classList.toggle('chosen', chosen);
+        }
+      if (entry.onChoose) entry.onChoose();
+    }
     // the entry under the pointer takes the focus, so only one entry is highlighted
     const focusUnderPointer = (/** @type {Event} */ event, /** @type {HTMLElement} */ element) => {
       const b = buttonOf(event);
@@ -315,6 +335,7 @@ export const rightClickMenu = (() => {
       if (!b || b.disabled) return;
       const entry = entries[indexOf(b)];
       if (entry.sideMenu) openSideAndFocus(b);
+      else if (entry.keepsOpen) chooseKeepingOpen(entry, b);
       else choose(entry);
     });
     menu.addEventListener('keydown', event => {

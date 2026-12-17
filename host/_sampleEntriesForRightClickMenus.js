@@ -1,7 +1,7 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
    anywhere outside the schedule editor window for entries with icons, shortcuts, a disabled entry, a row
    (Copy and Paste: one line of icons with their names under them), a row that is a choice of one
-   (Align: the chosen one tinted), a row of swatches alone (iconsOnly), a side menu with ticks and icons and a danger entry; the line
+   (Align: the chosen one tinted), a row of swatches alone (iconsOnly) that keeps the menu open, a side menu with ticks and icons and a danger entry; the line
    in its section, under its heading, says what was chosen. */
 // @ts-check
 import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
@@ -77,6 +77,8 @@ document.addEventListener('contextmenu', event => {
         label: color,
         icon: icon(`<circle cx="12" cy="12" r="7" style="fill:${fill}"/>`),
         checked: color === sampleColor,
+        // the menu stays open, so another can be tried
+        keepsOpen: true,
         onChoose: () => {
           sampleColor = color;
           chosen('Color: ' + color)();

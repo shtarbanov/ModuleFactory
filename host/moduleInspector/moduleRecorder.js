@@ -146,12 +146,16 @@ export const moduleRecorder = (() => {
      (none of their elements seen before, one after): the Message button the modal window, but a
      component type the schedule editor window loads none, open or not. The window's Undo button engages
      the window and the editor in it. The events of one action that come before it is told (a
-     quick click's press and click) are one action, at the first one's target. A module's elements
+     quick click's press and click) are one action, at the first one's target; a press, key or
+     wheel starts the next one, telling the one before at once (two quick actions on a busy page
+     are two). A module's elements
      are those it was given (but the page's own it is put in or only lays out, which hold others'
      elements: a parent, the side panel's container and area), those it returns, and those added to the page while its own functions ran; an element
      keeps the first module that had it. A key also engages the modules that called one of the
      page's callbacks (on…) while answering it. */
   const ENGAGING_EVENTS = ['pointerdown', 'click', 'dblclick', 'keydown', 'wheel', 'contextmenu'];
+  // the events that start an action (the others follow a press: its click, double-click, menu)
+  const STARTING_EVENTS = ['pointerdown', 'keydown', 'wheel'];
   // the options naming elements of the page's that a module is put in or lays out, not its own
   const PAGE_ELEMENTS = ['parent', 'container', 'area'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
@@ -215,6 +219,27 @@ export const moduleRecorder = (() => {
       }
     };
   }
+  /** @type {Element | null} */
+  let actionTarget = null; // the target of the action not yet told
+  let actionTimer = 0;
+  /* Tells the action being answered: the modules it engaged. */
+  function tellAction() {
+    clearTimeout(actionTimer);
+    answering = false;
+    const owner = ownerAround(/** @type {Element} (set with changed) */ (actionTarget)),
+      // on the page's own control, only the modules it made or showed
+      counted = /** @type {{ name: string, shows: boolean }[]} (an action is being answered) */ (
+        changed
+      )
+        .filter(change => owner || change.shows)
+        .map(change => change.name),
+      engaged = /** @type {string[]} (the names, without a missing owner) */ ([
+        ...new Set([owner, ...counted].filter(Boolean))
+      ]);
+    changed = null;
+    actionTarget = null;
+    if (engaged.length) onEngaged(engaged);
+  }
   const ownerAround = (/** @type {Element} */ target) => {
     for (
       let element = /** @type {Element | null} */ (target);
@@ -234,24 +259,15 @@ export const moduleRecorder = (() => {
           target.closest('#moduleInspector, #showModuleInspector, .moduleBlocksDetails')
         )
           return;
+        // the events of one action (a press, then its click) arriving before it is told, one
+        // action; a new press, key or wheel tells the one before first
+        if (changed && STARTING_EVENTS.includes(type)) tellAction();
         answering = true;
         keyAction = type === 'keydown';
-        // the events of one action (a press, then its click) arriving before it is told, one action
         if (changed) return;
         changed = [];
-        setTimeout(() => {
-          answering = false;
-          const owner = ownerAround(target),
-            // on the page's own control, only the modules it made or showed
-            counted = /** @type {{ name: string, shows: boolean }[]} (set above) */ (changed)
-              .filter(change => owner || change.shows)
-              .map(change => change.name),
-            engaged = /** @type {string[]} (the names, without a missing owner) */ ([
-              ...new Set([owner, ...counted].filter(Boolean))
-            ]);
-          changed = null;
-          if (engaged.length) onEngaged(engaged);
-        });
+        actionTarget = target;
+        actionTimer = setTimeout(tellAction);
       },
       true
     );

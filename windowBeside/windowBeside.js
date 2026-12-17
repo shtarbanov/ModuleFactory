@@ -408,8 +408,9 @@ export const windowBeside = (() => {
         return;
       const activeAt = openOrder.findIndex(w => w.classList.contains('windowBesideActive')),
         closing =
-          openOrder.slice(activeAt + 1).findLast(w => !w.classList.contains('windowBesideDetached')) ||
-          openOrder[activeAt];
+          openOrder
+            .slice(activeAt + 1)
+            .findLast(w => !w.classList.contains('windowBesideDetached')) || openOrder[activeAt];
       if (closing !== element) return;
       escapesUsed.add(event);
       const focusInside = element.contains(document.activeElement),

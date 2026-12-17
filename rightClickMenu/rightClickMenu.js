@@ -24,10 +24,11 @@
      isOpen()    whether it is open
      element     the menu element
      sideElement  the side menu's element
-   An entry is '-' for a divider, { row: [entries] } for entries that go together (each with an
-   icon, no side menu): one line of buttons, each its icon with its label (or its shortLabel) under
-   it and its shortcut (only) as its hint (title), the one checked (if they have checked) tinted as
-   chosen, or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }:
+   An entry is '-' for a divider, { row: [entries], iconsOnly } for entries that go together (each
+   with an icon, no side menu): one line of buttons, each its icon with its label (or its
+   shortLabel) under it and its shortcut (only) as its hint (title), the one checked (if they have
+   checked) tinted as chosen; with iconsOnly true, small buttons of their icons alone, their labels
+   only for screen readers (swatches of colors, say); or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
@@ -43,7 +44,7 @@
  * @property {{ surface: string, line: string, text: string, mutedText: string, hover: string, accent: string, danger: string, shadow: string }} colors
  * @property {string} font */
 /** An entry (above): a divider, a row of entries that go together, or an item.
- * @typedef {'-' | { row: RightClickMenuItem[] } | RightClickMenuItem} RightClickMenuEntry */
+ * @typedef {'-' | { row: RightClickMenuItem[], iconsOnly?: boolean } | RightClickMenuItem} RightClickMenuEntry */
 /** An entry that can be chosen, or opens its side menu (above); it is no row.
  * @typedef {object} RightClickMenuItem
  * @property {string} label
@@ -90,8 +91,8 @@ export const rightClickMenu = (() => {
   ) =>
     (slots.tick ? '<i class="rightClickMenuTick">' + (entry.checked ? '✓' : '') + '</i>' : '') +
     (slots.icon ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>' : '');
-  /** @param {RightClickMenuItem} entry @param {number} i @param {RightClickMenuSlots} slots @param {boolean} inRow */
-  function entryMarkup(entry, i, slots, inRow) {
+  /** @param {RightClickMenuItem} entry @param {number} i @param {RightClickMenuSlots} slots @param {boolean} inRow @param {boolean} iconOnly (its label only in aria-label) */
+  function entryMarkup(entry, i, slots, inRow, iconOnly) {
     return (
       '<button role="' +
       // a row's entries with checked are a choice of one, the chosen one marked
@@ -110,10 +111,8 @@ export const rightClickMenu = (() => {
       (entry.danger ? ' class="danger"' : inRow && entry.checked ? ' class="chosen"' : '') +
       '><span>' +
       lead(entry, slots) +
-      '<span class="rightClickMenuLabel">' +
-      entry.label +
-      '</span>' +
-      (entry.shortLabel
+      (iconOnly ? '' : '<span class="rightClickMenuLabel">' + entry.label + '</span>') +
+      (entry.shortLabel && !iconOnly
         ? '<span class="rightClickMenuShortLabel" aria-hidden="true">' +
           entry.shortLabel +
           '</span>'
@@ -135,13 +134,18 @@ export const rightClickMenu = (() => {
         tick: listed.some(e => e.checked !== undefined),
         icon: listed.some(e => e.icon)
       };
-    const markupOf = (/** @type {RightClickMenuItem} */ entry, /** @type {boolean} */ inRow) => {
+    const markupOf = (
+      /** @type {RightClickMenuItem} */ entry,
+      /** @type {boolean} */ inRow,
+      iconOnly = false
+    ) => {
       flat.push(entry);
       return entryMarkup(
         entry,
         flat.length - 1,
         inRow ? { tick: false, icon: true } : slots,
-        inRow
+        inRow,
+        iconOnly
       );
     };
     const markup = entries
@@ -149,8 +153,10 @@ export const rightClickMenu = (() => {
         entry === '-'
           ? '<hr>'
           : entry.row
-            ? '<div class="rightClickMenuRow" role="group">' +
-              entry.row.map(rowEntry => markupOf(rowEntry, true)).join('') +
+            ? '<div class="rightClickMenuRow' +
+              (entry.iconsOnly ? ' iconsOnly' : '') +
+              '" role="group">' +
+              entry.row.map(rowEntry => markupOf(rowEntry, true, !!entry.iconsOnly)).join('') +
               '</div>'
             : markupOf(entry, false)
       )

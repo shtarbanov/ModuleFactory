@@ -1,7 +1,7 @@
 /* A sample right-click menu (rightClickMenu/) on the bare page: right-click (or long-press)
    anywhere outside the schedule editor window for entries with icons, shortcuts, a disabled entry, a row
    (Copy and Paste: one line of icons with their names under them), a row that is a choice of one
-   (Align: the chosen one tinted), a side menu with ticks and icons and a danger entry; the line
+   (Align: the chosen one tinted), a row of swatches alone (iconsOnly), a side menu with ticks and icons and a danger entry; the line
    in its section, under its heading, says what was chosen. */
 // @ts-check
 import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
@@ -22,7 +22,8 @@ export const sampleMenu = rightClickMenu.create({
   font: '14px system-ui, sans-serif'
 });
 export let sampleLabelPosition = 'Above',
-  sampleAlign = 'Left';
+  sampleAlign = 'Left',
+  sampleColor = 'Black';
 export const chosen = (/** @type {string} */ label) => () => {
   $('rightClickMenuOutput').textContent = 'Chose: ' + label;
 };
@@ -61,6 +62,24 @@ document.addEventListener('contextmenu', event => {
         onChoose: () => {
           sampleAlign = align;
           chosen('Align ' + align.toLowerCase())();
+        }
+      }))
+    },
+    '-',
+    {
+      // icons alone: swatches, named only for screen readers
+      iconsOnly: true,
+      row: [
+        ['Black', '#222'],
+        ['Red', '#c0392b'],
+        ['Green', '#2e8540']
+      ].map(([color, fill]) => ({
+        label: color,
+        icon: icon(`<circle cx="12" cy="12" r="7" style="fill:${fill}"/>`),
+        checked: color === sampleColor,
+        onChoose: () => {
+          sampleColor = color;
+          chosen('Color: ' + color)();
         }
       }))
     },

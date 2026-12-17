@@ -139,6 +139,11 @@
   width: 20px;
   height: 20px;
 }
+/* a row of icons alone (iconsOnly: swatches, say): small buttons, the icon all there is */
+.rightClickMenuRow.iconsOnly button {
+  min-width: 0;
+  padding: 4px;
+}
 /* a touch screen: entries a finger can hit, and no keyboard shortcuts */
 @media (pointer: coarse) {
   .rightClickMenu button {

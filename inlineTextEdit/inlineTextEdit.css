@@ -1,5 +1,6 @@
 /* Text editing in place (inlineTextEdit.js): the box typed in, placed on the screen over the text
-   it changes, with no outline but its border, and a number box without spin buttons. Its font,
+   it changes, with no outline but its border, a number box without spin buttons, and a box of
+   several lines that keeps them as typed, with no scroll bar or resize handle. Its font,
    size, place and colors are the host's, set by the script. */
 .inlineTextEdit {
   position: fixed;
@@ -14,6 +15,12 @@
 /* its border shows it has the keys: no page's focus ring (input:focus-visible) around it */
 .inlineTextEdit:focus-visible {
   outline: none;
+}
+textarea.inlineTextEdit {
+  display: block;
+  white-space: pre;
+  overflow: hidden;
+  resize: none;
 }
 .inlineTextEdit[hidden] {
   display: none;

@@ -187,6 +187,10 @@ body.loading {
   font-weight: 600;
   font-size: 12px;
 }
+.sampleInlineTextEditDrawing .sampleNote {
+  font-weight: 400;
+  font-size: 12px;
+}
 /* the sample side panel's side picker, in a row */
 .sidePanelSidePicker {
   flex-direction: row;

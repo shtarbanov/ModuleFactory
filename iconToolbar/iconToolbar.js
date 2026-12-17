@@ -1,6 +1,7 @@
 /* Icon toolbar: the one thing a host page uses. iconToolbar.create(options) makes a bar of icon
-   buttons across the top of a page, from a table: buttons, thin separators between groups, and on/off buttons that change
-   their icon, hint and color when on (Start and Stop). On a narrow screen the bar keeps one row:
+   buttons across the top of a page, from a table: buttons, thin separators between groups, on/off buttons that change
+   their icon, hint and color when on (Start and Stop), and toggle buttons, plain buttons shown
+   pressed while on (a mode the next click uses). On a narrow screen the bar keeps one row:
    first the space between items narrows (down to a quarter), then the buttons shrink (down to
    minButtonSize), keeping their icons' size while there is room around them; narrower still, the main items wrap onto more rows, while the end items (such as Settings and Help) stay at the
    right end of the first row. Like every module it is a block: it knows nothing of the page and takes everything as
@@ -14,11 +15,12 @@
                         { kind: 'separator' }
                         { kind: 'onOff', id, on, looks: { off: { label, icon, hint }, on: … },
                           onPress() }
+                        { kind: 'toggle', id, label, icon, hint, on, onPress() }
                       id is the button's element id; label its accessible name; icon the inside
                       of a 24 by 24 SVG (paths, shapes); hint its hint. A button's onPress is
-                      called when it is pressed; an on/off button's
+                      called when it is pressed; an on/off or toggle button's
                       onPress does not turn it on or off: the page answers with setOn (on is
-                      true or false, looks the look for each). Other fields of an item (the
+                      true or false; looks, an on/off button's look for each). Other fields of an item (the
                       page's own, such as its help text) are left alone
      endItems         the items kept at the right end of the first row, as items
      hintAttribute    the attribute that holds hints: 'title', or the page's own ('data-tooltip')
@@ -33,8 +35,9 @@
      element          the toolbar element
      button(id)       a button's element, by id (to disable it, or set aria-expanded)
      setDisabled(id, disabled)  disables a button, or enables it again
-     setOn(id, on)    turns an on/off button on or off: its look, hint and aria-pressed
-     isOn(id)         whether an on/off button is on
+     setOn(id, on)    turns an on/off button on or off (its look, hint and aria-pressed), or a
+                      toggle button (shown pressed: aria-pressed)
+     isOn(id)         whether an on/off or toggle button is on
      setButtonSize(pixels)  every button's size when the row has room
      buttonSize()     the buttons' size now, in pixels (smaller when shrunk to keep one row)
    Every input is required: a missing one is an error naming it.
@@ -53,7 +56,7 @@
  * @property {string} font */
 /** An item (options.items): which fields it has depends on its kind (above).
  * @typedef {object} IconToolbarItem
- * @property {'button' | 'separator' | 'onOff'} kind
+ * @property {'button' | 'separator' | 'onOff' | 'toggle'} kind
  * @property {string} [id]
  * @property {string} [label]
  * @property {string} [icon]
@@ -64,7 +67,7 @@
 /** How a button looks: its accessible name, icon and hint.
  * @typedef {{ label: string, icon: string, hint: string }} IconToolbarLook */
 export const iconToolbar = (() => {
-  const KINDS = ['button', 'separator', 'onOff'];
+  const KINDS = ['button', 'separator', 'onOff', 'toggle'];
   // the least space between items, as a part of the full space, before the buttons shrink
   const LEAST_SPACING = 0.25;
   // an icon is this part of the button the host asked for, and at most ICON_MOST of a shrunk one
@@ -85,9 +88,11 @@ export const iconToolbar = (() => {
     if (item.kind === 'separator') return;
     texts(item, ['id'], where);
     if (typeof item.onPress !== 'function') needs(where + '.onPress, a function');
-    if (item.kind === 'button') texts(item, ['label', 'icon', 'hint'], where);
+    if (item.kind === 'button' || item.kind === 'toggle')
+      texts(item, ['label', 'icon', 'hint'], where);
+    if ((item.kind === 'onOff' || item.kind === 'toggle') && typeof item.on !== 'boolean')
+      needs(where + '.on, true or false');
     if (item.kind === 'onOff') {
-      if (typeof item.on !== 'boolean') needs(where + '.on, true or false');
       texts(item.looks && item.looks.off, ['label', 'icon', 'hint'], where + '.looks.off');
       texts(item.looks && item.looks.on, ['label', 'icon', 'hint'], where + '.looks.on');
     }
@@ -152,6 +157,11 @@ export const iconToolbar = (() => {
       if (given.kind === 'separator') return '<span class="iconToolbarSeparator"></span>';
       const item = full(given);
       if (item.kind === 'button') return buttonMarkup(' id="' + escaped(item.id) + '"', item);
+      if (item.kind === 'toggle')
+        return buttonMarkup(
+          ' id="' + escaped(item.id) + '" data-toggle aria-pressed="' + item.on + '"',
+          item
+        );
       return buttonMarkup(
         ' id="' + escaped(item.id) + '" data-on-off aria-pressed="' + item.on + '"',
         item.looks[item.on ? 'on' : 'off']
@@ -195,9 +205,10 @@ export const iconToolbar = (() => {
     }
     /** @param {string} id @param {boolean} on */
     function setOn(id, on) {
-      const look = itemsById[id].looks[on ? 'on' : 'off'],
-        b = own(id);
+      const b = own(id);
       b.setAttribute('aria-pressed', String(on));
+      if (itemsById[id].kind === 'toggle') return;
+      const look = itemsById[id].looks[on ? 'on' : 'off'];
       b.setAttribute('aria-label', look.label);
       b.setAttribute(options.hintAttribute, look.hint);
       b.innerHTML = iconMarkup(look.icon);

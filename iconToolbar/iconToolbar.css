@@ -1,6 +1,6 @@
 /* Icon toolbar (iconToolbar.js): the bar, its main items wrapping in the free width so the end
-   items stay at the right end of the first row, the buttons, separators and on/off
-   buttons. Its colors, font, button size and icon size are the host's, set by the script; the
+   items stay at the right end of the first row, the buttons, separators, on/off buttons and
+   toggle buttons (pressed: the hover's background and the accent, with an accent border). Its colors, font, button size and icon size are the host's, set by the script; the
    space between items goes with the button size, times the spacing the script sets (1, less on a
    narrow screen to keep one row). */
 .iconToolbar {
@@ -62,6 +62,11 @@
   height: calc(var(--iconToolbar-button-size) * 0.7);
   margin: 0 calc(var(--iconToolbar-button-size) * 0.18 * var(--iconToolbar-spacing));
   background: var(--iconToolbar-line);
+}
+.iconToolbarButton[data-toggle][aria-pressed='true'] {
+  background: var(--iconToolbar-hover);
+  border-color: var(--iconToolbar-accent);
+  color: var(--iconToolbar-accent);
 }
 .iconToolbarButton[data-on-off],
 .iconToolbarButton[data-on-off]:hover {

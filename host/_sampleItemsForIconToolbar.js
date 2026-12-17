@@ -1,5 +1,6 @@
-/* A sample icon toolbar (iconToolbar/): New, Open and Save; Undo and Redo; Start, an on/off button
-   that the page turns on and off when pressed; Settings and Help at the end. The box around it can
+/* A sample icon toolbar (iconToolbar/): New, Open and Save; Undo and Redo; Add text, a toggle
+   button, and Start, an on/off button, each turned on and off by the page when pressed; Settings
+   and Help at the end. The box around it can
    be dragged narrower (its bottom right corner): to keep one row the space between items narrows,
    then the buttons shrink, down to 24 pixels; narrower still the main items wrap while Settings and
    Help stay on the first row. Smaller and Larger change the buttons' size; Redo is disabled until
@@ -65,6 +66,20 @@ export const sampleIconToolbar = iconToolbar.create({
       }
     ),
     { kind: 'separator' },
+    {
+      kind: 'toggle',
+      id: 'sampleAddText',
+      label: 'Add text',
+      icon: '<path d="M5 6V4h12v2M11 4v15M8.5 19h5"/><path d="M17 14h4M19 12v4"/>',
+      hint: 'Add text',
+      on: false,
+      onPress: () => {
+        sampleIconToolbar.setOn('sampleAddText', !sampleIconToolbar.isOn('sampleAddText'));
+        showSamplePress(
+          'Pressed Add text: ' + (sampleIconToolbar.isOn('sampleAddText') ? 'on' : 'off')
+        );
+      }
+    },
     {
       kind: 'onOff',
       id: 'sampleStart',

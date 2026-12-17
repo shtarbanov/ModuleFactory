@@ -1,7 +1,8 @@
 /* Text editing in place: the one thing a host page uses. inlineTextEdit.create(options) makes a
    box for typing a new value over text on the screen, a label or a number, in that text's place
    and size: the box grows with what is typed, from where the text is anchored (its start, middle
-   or end). Enter or a press elsewhere keeps what was typed, Escape drops it; the keys typed in it
+   or end). Enter or a press elsewhere keeps what was typed, Escape drops it (in a box of several
+   lines Enter starts a new line, the box growing down, and Ctrl+Enter or Cmd+Enter keeps it); the keys typed in it
    go no further (the page's shortcuts don't see them), and an Escape it used is marked with
    preventDefault(), so a host that closes a window on Escape should skip events with
    defaultPrevented. The page opens it with open(place), saying where, what text and what to do
@@ -13,21 +14,23 @@
      parent          the element the box is put in; it is placed on the screen (position fixed),
                      so put it where a press on it counts as inside the page's window
      id              the box's id
-     type            'text', or 'number' (no spin buttons)
+     type            'text', 'number' (no spin buttons), or 'lines' (text of several lines, left
+                     as typed: a <textarea>)
      ariaLabel       what the box is for, read by screen readers ('Label', 'Length in seconds')
      fontFamily      the font family of the text, for example 'system-ui, sans-serif'
      fontWeight      its weight, for example 500
-     lineHeight      the box's height as a multiple of the font size, without its border
+     lineHeight      the height of a line of the box as a multiple of the font size
      padding         pixels between the text and the box's border, on its left and right
      borderWidth     the border's width in pixels
      colors          background, border; any CSS colors
      zIndex          the box's z-index, above what it covers
    returns:
-     element         the box, an <input> (hidden while closed)
+     element         the box, an <input>, or a <textarea> for 'lines' (hidden while closed)
      open(place)     opens the box (closing one already open, keeping what was typed): place is
                      { x, y, anchor, text, fontSize, color, minWidth, hide, onDone(text) }: x and
                      y are where the text is on the screen (client pixels), x at its anchor
-                     ('start', 'middle' or 'end') and y at its middle; text is the text to change;
+                     ('start', 'middle' or 'end') and y at its middle (its first line's, for
+                     'lines', each line lined up at the anchor); text is the text to change;
                      fontSize in pixels; color the text's color; minWidth the narrowest the box
                      gets, in pixels; hide the elements to hide while it is open (the text, its
                      outline; [] for none); onDone(text) is called once when it closes, with what
@@ -41,7 +44,7 @@
  * @typedef {object} InlineTextEditOptions
  * @property {Element} parent
  * @property {string} id
- * @property {'text' | 'number'} type
+ * @property {'text' | 'number' | 'lines'} type
  * @property {string} ariaLabel
  * @property {string} fontFamily
  * @property {number} fontWeight
@@ -70,7 +73,8 @@ export const inlineTextEdit = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of ['id', 'ariaLabel', 'fontFamily'])
       if (typeof options[key] !== 'string' || !options[key]) needs(key + ', a string');
-    if (options.type !== 'text' && options.type !== 'number') needs("type, 'text' or 'number'");
+    if (!['text', 'number', 'lines'].includes(options.type))
+      needs("type, 'text', 'number' or 'lines'");
     for (const key of ['fontWeight', 'lineHeight', 'padding', 'borderWidth', 'zIndex'])
       if (!(typeof options[key] === 'number' && options[key] >= 0)) needs(key + ', a number');
     for (const key of ['background', 'border'])
@@ -95,13 +99,16 @@ export const inlineTextEdit = (() => {
   function create(options) {
     checkInputs(options);
     const { padding, borderWidth } = options;
-    const element = document.createElement('input');
+    const lines = options.type === 'lines',
+      element = lines ? document.createElement('textarea') : document.createElement('input');
     element.className = 'inlineTextEdit';
     element.id = options.id;
-    element.type = options.type;
-    if (options.type === 'number') element.step = 'any';
+    if (element instanceof HTMLInputElement) {
+      element.type = options.type;
+      if (options.type === 'number') element.step = 'any';
+    } else element.rows = 1;
     element.setAttribute('aria-label', options.ariaLabel);
-    element.autocomplete = 'off';
+    element.setAttribute('autocomplete', 'off');
     element.spellcheck = false;
     element.hidden = true;
     Object.assign(element.style, {
@@ -123,12 +130,19 @@ export const inlineTextEdit = (() => {
     /** @type {InlineTextEditPlace | null} */
     let open = null;
 
-    function fitWidth() {
+    // a line's height in pixels, inside the border
+    let linePixels = 0;
+    /* Makes the box as wide as its widest line (and, for 'lines', as tall as its lines), from
+       where it is anchored. */
+    function fitSize() {
       if (!open) return;
-      const textWidth = Math.ceil(measure.measureText(element.value || '0').width) + 2,
+      const typed = element.value.split('\n'),
+        textWidth =
+          Math.ceil(Math.max(...typed.map(line => measure.measureText(line || '0').width))) + 2,
         width = Math.max(textWidth + 2 * (padding + borderWidth), open.minWidth),
         { x, anchor } = open;
       element.style.width = width + 'px';
+      if (lines) element.style.height = typed.length * linePixels + 2 * borderWidth + 'px';
       element.style.left =
         (anchor === 'start'
           ? x - padding - borderWidth
@@ -147,9 +161,9 @@ export const inlineTextEdit = (() => {
       closing.onDone(keep ? text : null);
     }
 
-    element.addEventListener('input', () => open && fitWidth());
-    element.addEventListener('keydown', event => {
-      if (event.key === 'Enter') {
+    element.addEventListener('input', () => open && fitSize());
+    element.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.key === 'Enter' && (!lines || event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         close(true);
       } else if (event.key === 'Escape') {
@@ -166,18 +180,19 @@ export const inlineTextEdit = (() => {
         checkPlace(place);
         close(true);
         open = { ...place };
-        const height = Math.round(place.fontSize * options.lineHeight) + 2 * borderWidth;
+        linePixels = Math.round(place.fontSize * options.lineHeight);
+        const height = linePixels + 2 * borderWidth;
         measure.font = options.fontWeight + ' ' + place.fontSize + 'px ' + options.fontFamily;
         Object.assign(element.style, {
           fontSize: place.fontSize + 'px',
           height: height + 'px',
-          lineHeight: height - 2 * borderWidth + 'px',
+          lineHeight: linePixels + 'px',
           top: place.y - height / 2 + 'px',
           color: place.color,
           textAlign: { start: 'left', middle: 'center', end: 'right' }[place.anchor]
         });
         element.value = place.text;
-        fitWidth();
+        fitSize();
         for (const hidden of place.hide) hidden.style.visibility = 'hidden';
         element.hidden = false;
         element.focus();

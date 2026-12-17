@@ -68,9 +68,55 @@
    host trusts). A colon ending a title is left out of its controls' accessible names.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is fieldForm/fieldForm.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} FieldFormOptions
+ * @property {string} id
+ * @property {Element} parent
+ * @property {string} hintAttribute
+ * @property {{ text: string, title: string, mutedText: string, line: string, surface: string, selected: string, accent: string, onAccent: string, danger: string }} colors
+ * @property {string} font
+ * @property {string} titleFont
+ * @property {string} headingFont
+ * @property {string} choiceFont
+ * @property {string} buttonFont
+ * @property {number} rowGap
+ * @property {number} sectionGap
+ * @property {number} alignedTitleWidth
+ * @property {(name: string, value: FieldFormValue) => void} onChange
+ * @property {(name: string) => void} onPress
+ * @property {(name: string) => void} onHelp */
+/** A row's value: a choice's or step's value, a number, or on or off.
+ * @typedef {string | number | boolean} FieldFormValue */
+/** A section (above).
+ * @typedef {{ heading: string | null, line: boolean, rows: FieldFormRow[] }} FieldFormSection */
+/** A row (above): which fields it has depends on its kind.
+ * @typedef {object} FieldFormRow
+ * @property {string} name
+ * @property {'choice' | 'radio' | 'number' | 'slider' | 'toggle' | 'button'} kind
+ * @property {string} title
+ * @property {'beside' | 'aligned' | 'below' | 'after' | 'column'} [place]
+ * @property {FieldFormValue} [value]
+ * @property {FieldFormChoice[]} [choices]
+ * @property {{ value: FieldFormValue, title: string }[]} [steps]
+ * @property {number | null} [min]
+ * @property {number | null} [max]
+ * @property {number | 'any'} [step]
+ * @property {string} [unit]
+ * @property {number} [iconSize]
+ * @property {boolean} [titlesUnderIcons]
+ * @property {'plain' | 'danger' | 'menu'} [look]
+ * @property {string} [hint]
+ * @property {string} [help]
+ * @property {boolean} [helpBefore]
+ * @property {string} [note] */
+/** A choice of a choice or radio row (above).
+ * @typedef {{ value: FieldFormValue, title: string, icon?: string | null, hint?: string, disabled?: boolean }} FieldFormChoice */
+/** A row whose kind's fields checkRow made sure of (the others are not read).
+ * @typedef {Required<FieldFormRow>} FieldFormCheckedRow */
 export const fieldForm = (() => {
   const KINDS = ['choice', 'radio', 'number', 'slider', 'toggle', 'button'];
-  const COLORS = [
+  const COLORS = /** @type {const} */ ([
     'text',
     'title',
     'mutedText',
@@ -80,10 +126,11 @@ export const fieldForm = (() => {
     'accent',
     'onAccent',
     'danger'
-  ];
+  ]);
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A field form needs ' + name);
     };
     for (const key of [
@@ -106,8 +153,9 @@ export const fieldForm = (() => {
   }
 
   /* Throws an error naming what row `row` lacks. */
+  /** @param {any} row what the host gave, checked here @param {Set<string>} names */
   function checkRow(row, names) {
-    const lacks = what => {
+    const lacks = (/** @type {string} */ what) => {
       throw new Error('Field form row ' + (row.name || '(no name)') + ' needs ' + what);
     };
     if (!(typeof row.name === 'string' && row.name)) lacks('name, a text');
@@ -129,18 +177,22 @@ export const fieldForm = (() => {
         if (row.kind === 'choice' && choice.icon !== null && typeof choice.icon !== 'string')
           lacks('an icon (SVG markup, or null) for each choice');
       }
-      if (row.kind === 'choice' && new Set(row.choices.map(choice => !!choice.icon)).size > 1)
+      if (
+        row.kind === 'choice' &&
+        new Set(row.choices.map((/** @type {any} */ choice) => !!choice.icon)).size > 1
+      )
         lacks('icons on every choice or none');
       if (row.kind === 'choice' && row.choices[0].icon && !(row.iconSize > 0))
         lacks('iconSize, in pixels, for its icons');
       if (row.kind === 'choice' && row.choices[0].icon && typeof row.titlesUnderIcons !== 'boolean')
         lacks('titlesUnderIcons, true or false, for its icons');
-      if (!row.choices.some(choice => choice.value === row.value))
+      if (!row.choices.some((/** @type {any} */ choice) => choice.value === row.value))
         lacks('a value among its choices');
     }
     if (row.kind === 'slider') {
       if (!(Array.isArray(row.steps) && row.steps.length > 1)) lacks('steps, two or more');
-      if (!row.steps.some(step => step.value === row.value)) lacks('a value among its steps');
+      if (!row.steps.some((/** @type {any} */ step) => step.value === row.value))
+        lacks('a value among its steps');
       for (const step of row.steps)
         if (typeof step.title !== 'string') lacks('a title for each step');
     }
@@ -154,12 +206,12 @@ export const fieldForm = (() => {
     if (row.kind === 'toggle' && typeof row.value !== 'boolean') lacks('value, true or false');
   }
 
-  const escapeText = text =>
-    String(text).replace(
-      /[&<>"']/g,
-      ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
-    );
+  /** @type {Record<string, string>} */
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escapeText = (/** @type {unknown} */ text) =>
+    String(text).replace(/[&<>"']/g, ch => ENTITIES[ch]);
 
+  /** @param {FieldFormOptions} options */
   function create(options) {
     checkInputs(options);
     const element = document.createElement('div');
@@ -167,7 +219,13 @@ export const fieldForm = (() => {
     element.className = 'fieldForm';
     for (const name of COLORS)
       element.style.setProperty('--fieldForm-' + name, options.colors[name]);
-    for (const name of ['font', 'titleFont', 'headingFont', 'choiceFont', 'buttonFont'])
+    for (const name of /** @type {const} */ ([
+      'font',
+      'titleFont',
+      'headingFont',
+      'choiceFont',
+      'buttonFont'
+    ]))
       element.style.setProperty('--fieldForm-' + name, options[name]);
     element.style.setProperty('--fieldForm-rowGap', options.rowGap + 'px');
     element.style.setProperty('--fieldForm-sectionGap', options.sectionGap + 'px');
@@ -175,16 +233,17 @@ export const fieldForm = (() => {
     options.parent.append(element);
 
     // each row shown, by name, and the value it shows
-    let rows = new Map();
-    const values = new Map();
+    let rows = /** @type {Map<string, FieldFormCheckedRow>} */ (new Map());
+    const values = /** @type {Map<string, FieldFormValue>} */ (new Map());
 
-    const hint = text => (text ? ' ' + options.hintAttribute + '="' + escapeText(text) + '"' : '');
-    const pressed = on => ' aria-pressed="' + on + '"';
-    const disabled = on => (on ? ' disabled' : '');
+    const hint = (/** @type {string | undefined} */ text) =>
+      text ? ' ' + options.hintAttribute + '="' + escapeText(text) + '"' : '';
+    const pressed = (/** @type {boolean} */ on) => ' aria-pressed="' + on + '"';
+    const disabled = (/** @type {boolean | undefined} */ on) => (on ? ' disabled' : '');
 
     // a control's accessible name: its row's title, without a colon after it
-    const controlName = row => row.title.replace(/:$/, '');
-    const helpButton = row =>
+    const controlName = (/** @type {FieldFormCheckedRow} */ row) => row.title.replace(/:$/, '');
+    const helpButton = (/** @type {FieldFormCheckedRow} */ row) =>
       row.help
         ? '<button type="button" class="fieldFormHelp" aria-label="' +
           escapeText('About ' + controlName(row)) +
@@ -193,7 +252,7 @@ export const fieldForm = (() => {
           '><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' +
           '<path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.3v.2"/></svg></button>'
         : '';
-    const titleMarkup = row =>
+    const titleMarkup = (/** @type {FieldFormCheckedRow} */ row) =>
       '<div class="fieldFormTitle">' +
       (row.helpBefore ? helpButton(row) : '') +
       '<span' +
@@ -204,7 +263,11 @@ export const fieldForm = (() => {
       (row.helpBefore ? '' : helpButton(row)) +
       '</div>';
 
-    const choiceButton = (row, choice, i) =>
+    const choiceButton = (
+      /** @type {FieldFormCheckedRow} */ row,
+      /** @type {FieldFormChoice} */ choice,
+      /** @type {number} */ i
+    ) =>
       '<button type="button" class="fieldFormChoice" data-index="' +
       i +
       '"' +
@@ -222,7 +285,11 @@ export const fieldForm = (() => {
             : '')
         : escapeText(choice.title)) +
       '</button>';
-    const radioButton = (row, choice, i) =>
+    const radioButton = (
+      /** @type {FieldFormCheckedRow} */ row,
+      /** @type {FieldFormChoice} */ choice,
+      /** @type {number} */ i
+    ) =>
       '<label class="fieldFormRadio' +
       (choice.disabled ? ' unavailable' : '') +
       '"' +
@@ -237,8 +304,11 @@ export const fieldForm = (() => {
       '>' +
       escapeText(choice.title) +
       '</label>';
-    const stepIndex = (row, stepValue) => row.steps.findIndex(step => step.value === stepValue);
-    const sliderMarkup = row => {
+    const stepIndex = (
+      /** @type {FieldFormCheckedRow} */ row,
+      /** @type {FieldFormValue | undefined} */ stepValue
+    ) => row.steps.findIndex(step => step.value === stepValue);
+    const sliderMarkup = (/** @type {FieldFormCheckedRow} */ row) => {
       const i = stepIndex(row, row.value);
       return (
         '<div class="fieldFormSlider"><input type="range" min="0" max="' +
@@ -254,7 +324,7 @@ export const fieldForm = (() => {
         '</output></div>'
       );
     };
-    const numberMarkup = row =>
+    const numberMarkup = (/** @type {FieldFormCheckedRow} */ row) =>
       '<span class="fieldFormNumber"><input type="number" value="' +
       row.value +
       '"' +
@@ -268,6 +338,7 @@ export const fieldForm = (() => {
       (row.unit ? '<span class="fieldFormUnit">' + escapeText(row.unit) + '</span>' : '') +
       '</span>';
 
+    /** @type {Record<string, (row: FieldFormCheckedRow) => string>} */
     const CONTROLS = {
       choice: row =>
         '<div class="fieldFormChoices ' +
@@ -298,15 +369,20 @@ export const fieldForm = (() => {
         (row.value ? ' checked' : '') +
         '>'
     };
-    const noteMarkup = row => '<div class="fieldFormNote">' + (row.note || '') + '</div>';
+    const noteMarkup = (/** @type {FieldFormCheckedRow} */ row) =>
+      '<div class="fieldFormNote">' + (row.note || '') + '</div>';
     // the row's control, with the rows placed after it on its line
-    const controlLine = (row, afterRows) =>
+    const controlLine = (
+      /** @type {FieldFormCheckedRow} */ row,
+      /** @type {FieldFormCheckedRow[]} */ afterRows
+    ) =>
       afterRows.length
         ? '<div class="fieldFormLine">' +
           CONTROLS[row.kind](row) +
           afterRows.map(each => rowMarkup(each, [])).join('') +
           '</div>'
         : CONTROLS[row.kind](row);
+    /** @type {(row: FieldFormCheckedRow, afterRows: FieldFormCheckedRow[]) => string} */
     const rowMarkup = (row, afterRows) =>
       row.kind === 'button'
         ? '<div class="fieldFormRow" data-name="' +
@@ -334,7 +410,7 @@ export const fieldForm = (() => {
           noteMarkup(row) +
           '</div>';
     // rows, each with the rows placed after it on its line
-    const rowsMarkup = sectionRows =>
+    const rowsMarkup = (/** @type {FieldFormCheckedRow[]} */ sectionRows) =>
       sectionRows
         .map((row, i) => {
           if (row.place === 'after') return '';
@@ -344,12 +420,13 @@ export const fieldForm = (() => {
         })
         .join('');
     // a section's rows, in columns side by side where a row starts one ('column')
+    /** @param {FieldFormCheckedRow[]} sectionRows */
     function columnsMarkup(sectionRows) {
       if (!sectionRows.some(row => row.place === 'column')) return rowsMarkup(sectionRows);
-      const columns = [[]];
+      const columns = /** @type {FieldFormCheckedRow[][]} */ ([[]]);
       for (const row of sectionRows) {
         if (row.place === 'column') columns.push([]);
-        columns.at(-1).push(row);
+        columns[columns.length - 1].push(row);
       }
       return (
         '<div class="fieldFormColumns">' +
@@ -359,19 +436,21 @@ export const fieldForm = (() => {
         '</div>'
       );
     }
-    const sectionMarkup = section =>
+    // a section whose rows show() checked
+    const sectionMarkup = (/** @type {FieldFormSection} */ section) =>
       '<section class="fieldFormSection' +
       (section.line ? ' withLine' : '') +
       '">' +
       (section.heading === null
         ? ''
         : '<h3 class="fieldFormHeading">' + escapeText(section.heading) + '</h3>') +
-      columnsMarkup(section.rows) +
+      columnsMarkup(/** @type {FieldFormCheckedRow[]} (checked) */ (section.rows)) +
       '</section>';
 
+    /** @param {FieldFormSection[]} sections */
     function show(sections) {
       if (!Array.isArray(sections)) throw new Error('A field form shows a list of sections');
-      const names = new Set();
+      const names = /** @type {Set<string>} */ (new Set());
       for (const section of sections) {
         if (!(section.heading === null || typeof section.heading === 'string'))
           throw new Error('A field form section needs heading, a text or null');
@@ -388,17 +467,30 @@ export const fieldForm = (() => {
             throw new Error('Field form row ' + row.name + ' (column) needs a row before it');
         });
       }
-      rows = new Map(sections.flatMap(section => section.rows.map(row => [row.name, row])));
+      rows = new Map(
+        sections.flatMap(section =>
+          section.rows.map(row => [row.name, /** @type {FieldFormCheckedRow} (checked) */ (row)])
+        )
+      );
       values.clear();
       for (const row of rows.values()) if (row.kind !== 'button') values.set(row.name, row.value);
       element.innerHTML = sections.map(sectionMarkup).join('');
     }
 
-    const rowElement = name =>
-      [...element.querySelectorAll('.fieldFormRow')].find(each => each.dataset.name === name);
-    // what matches `selector` in row element `place`, not in a row placed after it
-    const inRow = (place, selector) =>
-      [...place.querySelectorAll(selector)].filter(each => each.closest('.fieldFormRow') === place);
+    // a row's element (of a row shown: shownRow checks it)
+    const rowElement = (/** @type {string} */ name) =>
+      /** @type {HTMLElement} */ (
+        [
+          .../** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll('.fieldFormRow'))
+        ].find(each => each.dataset.name === name)
+      );
+    // what matches `selector` in row element `place`, not in a row placed after it; its own
+    // controls, all inputs but the buttons
+    const inRow = (/** @type {HTMLElement} */ place, /** @type {string} */ selector) =>
+      [.../** @type {NodeListOf<HTMLInputElement>} */ (place.querySelectorAll(selector))].filter(
+        each => each.closest('.fieldFormRow') === place
+      );
+    /** @param {string} name */
     function shownRow(name) {
       const row = rows.get(name);
       if (!row) throw new Error('The field form has no row ' + name);
@@ -406,6 +498,7 @@ export const fieldForm = (() => {
     }
 
     /* Shows `value` in row `name`, in place (what has the keys keeps them). */
+    /** @param {string} name @param {FieldFormValue} newValue */
     function setValue(name, newValue) {
       const row = shownRow(name),
         place = rowElement(name);
@@ -414,7 +507,7 @@ export const fieldForm = (() => {
         const i = row.choices.findIndex(choice => choice.value === newValue);
         if (i < 0) throw new Error('Field form row ' + name + ' has no choice ' + newValue);
         inRow(place, '[data-index]').forEach(each => {
-          const on = +each.dataset.index === i;
+          const on = indexOf(each) === i;
           if (row.kind === 'choice') each.setAttribute('aria-pressed', String(on));
           else each.checked = on;
         });
@@ -436,46 +529,61 @@ export const fieldForm = (() => {
       }
       values.set(name, newValue);
     }
+    /** @param {string} name @param {string} html */
     function setNote(name, html) {
       shownRow(name);
       inRow(rowElement(name), '.fieldFormNote')[0].innerHTML = html;
     }
+    /** @param {string} name */
     function shownValue(name) {
       shownRow(name);
       return values.get(name);
     }
 
     /* A person's change: shown, kept, then told to the host. */
+    /** @param {string} name @param {FieldFormValue} newValue */
     function changed(name, newValue) {
       if (newValue === values.get(name)) return;
       setValue(name, newValue);
       options.onChange(name, newValue);
     }
-    const eventRow = event => {
-      const place = event.target.closest('.fieldFormRow');
-      return place && element.contains(place) ? rows.get(place.dataset.name) : null;
+    // the element an event is on (events on the form are on elements in it), and its control
+    const targetOf = (/** @type {Event} */ event) => /** @type {Element} */ (event.target);
+    const controlOf = (/** @type {Event} */ event) =>
+      /** @type {HTMLInputElement} (an input, for input and change) */ (event.target);
+    // a control's place in its row's choices or steps, from data-index
+    const indexOf = (/** @type {HTMLElement} */ control) =>
+      +(/** @type {string} */ (control.dataset.index));
+    const eventRow = (/** @type {Event} */ event) => {
+      const place = /** @type {HTMLElement | null} */ (targetOf(event).closest('.fieldFormRow'));
+      return place && element.contains(place)
+        ? rows.get(/** @type {string} */ (place.dataset.name))
+        : null;
     };
     element.addEventListener('click', event => {
       const row = eventRow(event);
       if (!row) return;
-      if (event.target.closest('.fieldFormHelp')) return options.onHelp(row.name);
-      if (event.target.closest('.fieldFormButton')) return options.onPress(row.name);
-      const choice = event.target.closest('.fieldFormChoice');
-      if (choice) changed(row.name, row.choices[+choice.dataset.index].value);
+      if (targetOf(event).closest('.fieldFormHelp')) return options.onHelp(row.name);
+      if (targetOf(event).closest('.fieldFormButton')) return options.onPress(row.name);
+      const choice = /** @type {HTMLElement | null} */ (
+        targetOf(event).closest('.fieldFormChoice')
+      );
+      if (choice) changed(row.name, row.choices[indexOf(choice)].value);
     });
     // a slider tells each step it moves to, while it moves
     element.addEventListener('input', event => {
       const row = eventRow(event);
-      if (row && row.kind === 'slider') changed(row.name, row.steps[+event.target.value].value);
+      if (row && row.kind === 'slider') changed(row.name, row.steps[+controlOf(event).value].value);
     });
     element.addEventListener('change', event => {
       const row = eventRow(event);
       if (!row) return;
-      if (row.kind === 'radio') changed(row.name, row.choices[+event.target.dataset.index].value);
-      else if (row.kind === 'toggle') changed(row.name, event.target.checked);
+      if (row.kind === 'radio') changed(row.name, row.choices[indexOf(controlOf(event))].value);
+      else if (row.kind === 'toggle') changed(row.name, controlOf(event).checked);
       else if (row.kind === 'number') {
-        const typed = event.target.value.trim();
-        if (typed === '' || !Number.isFinite(+typed)) setValue(row.name, values.get(row.name));
+        const typed = controlOf(event).value.trim();
+        if (typed === '' || !Number.isFinite(+typed))
+          setValue(row.name, /** @type {FieldFormValue} (it shows one) */ (values.get(row.name)));
         else changed(row.name, +typed);
       }
     });

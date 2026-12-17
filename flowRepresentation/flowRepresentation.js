@@ -90,7 +90,44 @@
                  toward its dead end
    Every input is required: a missing one is an error naming it.
    Its stylesheet is flowRepresentation/flowRepresentation.css. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} FlowRepresentationOptions
+ * @property {SVGGElement} overLayer
+ * @property {SVGGElement} underLayer
+ * @property {FlowRepresentationLook} look
+ * @property {{ spacing: number, radius: number, growthPerLevel: number, largest: number, speed: number, slowest: number, fastest: number, shakeDistance: number, shakeSpeed: number, firstDistance: number, opacity: number }} spheres
+ * @property {{ width: number, palest: number, deepestLevel: number, arrowSpacing: number, dash: number, deadEndSize: number }} coloredLines
+ * @property {{ width: number, dash: number, gap: number, speed: number, slowest: number, fastest: number }} movingDashes
+ * @property {{ pressure: string, suction: string, background: string }} colors
+ * @property {string} ringWidth */
+/** How the flow is shown (above).
+ * @typedef {'spheres' | 'coloredLines' | 'movingDashes'} FlowRepresentationLook */
+/** A point in the drawing.
+ * @typedef {{ x: number, y: number }} FlowRepresentationPoint */
+/** A piece of line the fluid runs along (draw's lines, above).
+ * @typedef {object} FlowRepresentationLine
+ * @property {FlowRepresentationPoint} start
+ * @property {FlowRepresentationPoint} end
+ * @property {number} len
+ * @property {number} startOffset
+ * @property {number} flow
+ * @property {number} pressureLevel
+ * @property {boolean} suction */
+/** A line where the fluid presses with nowhere to go (draw's stalls, above).
+ * @typedef {object} FlowRepresentationStall
+ * @property {FlowRepresentationPoint[]} points
+ * @property {number} pressureLevel
+ * @property {boolean} suction
+ * @property {boolean} atStart
+ * @property {boolean} noEnd
+ * @property {boolean} closed */
+/** Where a sphere sits on stalled lines, before shaking, and toward its dead end (dx, dy).
+ * @typedef {{ x: number, y: number, dx: number, dy: number, pressureLevel: number, suction: boolean }} FlowRepresentationStallSphere */
+/** A piece of the stalled lines, cut at every corner (layStallSpheres).
+ * @typedef {{ fromPoint: FlowRepresentationPoint, toPoint: FlowRepresentationPoint, fromKey: string, toKey: string, pressureLevel: number, suction: boolean, done: boolean }} FlowRepresentationPiece */
 export const flowRepresentation = (() => {
+  /** @type {FlowRepresentationLook[]} */
   const LOOKS = ['spheres', 'coloredLines', 'movingDashes'];
   const MOVING_DASH_SETTINGS = ['width', 'dash', 'gap', 'speed', 'slowest', 'fastest'];
   const COLORED_LINE_SETTINGS = [
@@ -120,15 +157,16 @@ export const flowRepresentation = (() => {
      spheres are laid back along the lines every `spacing` (the first `firstDistance` from the dead
      end), on through corners and junctions, each line only once. Each sphere shakes along its line
      toward the dead end it was laid from: { x, y, dx, dy, pressureLevel, suction }. */
+  /** @param {FlowRepresentationStall[]} stalled @param {number} spacing @param {number} firstDistance */
   function layStallSpheres(stalled, spacing, firstDistance) {
-    const key = q => q.x.toFixed(1) + ',' + q.y.toFixed(1),
-      cornersByKey = new Map();
+    const key = (/** @type {FlowRepresentationPoint} */ q) => q.x.toFixed(1) + ',' + q.y.toFixed(1),
+      cornersByKey = /** @type {Map<string, FlowRepresentationPoint>} */ (new Map());
     for (const p of stalled) for (const q of p.points) cornersByKey.set(key(q), q);
     // The lines cut into pieces at every corner of any of them, each once:
     // { fromPoint, toPoint, fromKey, toKey (the points' keys), pressureLevel,
     // suction, done (spheres laid) }.
-    const pieces = new Map(),
-      piecesAt = new Map(); // point key -> pieces touching it
+    const pieces = /** @type {Map<string, FlowRepresentationPiece>} */ (new Map()),
+      piecesAt = /** @type {Map<string, FlowRepresentationPiece[]>} */ (new Map()); // point key -> pieces touching it
     for (const p of stalled)
       for (let i = 1; i < p.points.length; i++) {
         const a = p.points[i - 1],
@@ -169,7 +207,9 @@ export const flowRepresentation = (() => {
             pieces.set(pieceKey, piece);
             for (const pointKey of [fromKey, toKey]) {
               if (!piecesAt.has(pointKey)) piecesAt.set(pointKey, []);
-              piecesAt.get(pointKey).push(piece);
+              /** @type {FlowRepresentationPiece[]} (set just above) */ (
+                piecesAt.get(pointKey)
+              ).push(piece);
             }
           }
           piece.pressureLevel = Math.max(piece.pressureLevel, p.pressureLevel || 1);
@@ -177,26 +217,29 @@ export const flowRepresentation = (() => {
         }
       }
     // Dead ends to lay spheres back from; then any loose end left over.
-    const starts = [];
+    const starts = /** @type {string[]} */ ([]);
     for (const p of stalled)
       if (!p.noEnd && p.points.length > 1)
-        starts.push(key(p.atStart ? p.points[0] : p.points.at(-1)));
-    const spheres = [],
-      near = q => spheres.some(b => Math.hypot(b.x - q.x, b.y - q.y) < spacing * 0.55),
-      junctions = []; // [point key, distance to the next sphere] where a walk stopped
+        starts.push(key(p.atStart ? p.points[0] : p.points[p.points.length - 1]));
+    const spheres = /** @type {FlowRepresentationStallSphere[]} */ ([]),
+      near = (/** @type {FlowRepresentationPoint} */ q) =>
+        spheres.some(b => Math.hypot(b.x - q.x, b.y - q.y) < spacing * 0.55),
+      junctions = /** @type {[string, number][]} */ ([]); // [point key, distance to the next sphere] where a walk stopped
     // Walks from point key startKey over pieces not yet laid, stopping at junctions (a
     // splitter), so each branch's spheres press toward that branch's own dead end.
-    const walk = (startKey, startDistance) => {
-      const stack = [[startKey, startDistance]];
+    const walk = (/** @type {string} */ startKey, /** @type {number} */ startDistance) => {
+      const stack = /** @type {[string, number][]} */ ([[startKey, startDistance]]);
       while (stack.length) {
-        const [pointKey, nextDistance] = stack.pop();
+        const [pointKey, nextDistance] = /** @type {[string, number]} (not empty) */ (stack.pop());
         for (const piece of piecesAt.get(pointKey) || []) {
           if (piece.done) continue;
           piece.done = true;
           const [a, b, farKey] =
-              piece.fromKey === pointKey
-                ? [piece.fromPoint, piece.toPoint, piece.toKey]
-                : [piece.toPoint, piece.fromPoint, piece.fromKey],
+              /** @type {[FlowRepresentationPoint, FlowRepresentationPoint, string]} */ (
+                piece.fromKey === pointKey
+                  ? [piece.fromPoint, piece.toPoint, piece.toKey]
+                  : [piece.toPoint, piece.fromPoint, piece.fromKey]
+              ),
             L = Math.hypot(b.x - a.x, b.y - a.y),
             ux = (b.x - a.x) / L,
             uy = (b.y - a.y) / L;
@@ -219,18 +262,21 @@ export const flowRepresentation = (() => {
     };
     for (const deadEnd of starts) walk(deadEnd, firstDistance);
     // Then the lines between junctions and the pump, from the junctions back.
-    while (junctions.length) walk(...junctions.shift());
+    // the next junction (there is one while junctions has length)
+    const nextJunction = () => /** @type {[string, number]} */ (junctions.shift());
+    while (junctions.length) walk(...nextJunction());
     // Lines left with no dead end: from their loose ends.
     for (const [pointKey, touching] of piecesAt)
       if (touching.length === 1) {
         walk(pointKey, firstDistance);
-        while (junctions.length) walk(...junctions.shift());
+        while (junctions.length) walk(...nextJunction());
       }
     return spheres;
   }
 
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
-    const needs = name => {
+    const needs = (/** @type {string} */ name) => {
       throw new Error('A flow representation needs ' + name);
     };
     for (const key of ['overLayer', 'underLayer'])
@@ -259,6 +305,7 @@ export const flowRepresentation = (() => {
     if (typeof options.ringWidth !== 'string') needs('ringWidth, a CSS length');
   }
 
+  /** @param {FlowRepresentationOptions} options */
   function create(options) {
     checkInputs(options);
     const { overLayer, underLayer, spheres, coloredLines, movingDashes } = options;
@@ -286,8 +333,10 @@ export const flowRepresentation = (() => {
        it was at the last draw, so a piece whose flow changes speeds up or slows down without a
        jump; a piece not drawn before (or after time went back) as if it had always run at this
        speed. Kept for the pieces drawn at the last draw, by where they are. */
-    let runFrom = new Map(),
-      runTo = new Map();
+    /** @typedef {Map<string, { distance: number, seconds: number }>} DistancesRun */
+    let runFrom = /** @type {DistancesRun} */ (new Map()),
+      runTo = /** @type {DistancesRun} */ (new Map());
+    /** @param {FlowRepresentationLine} line @param {number} seconds @param {number} speed */
     function distanceRun(line, seconds, speed) {
       const key = [line.start.x, line.start.y, line.end.x, line.end.y, line.suction].join(),
         last = runFrom.get(key),
@@ -305,11 +354,17 @@ export const flowRepresentation = (() => {
     }
 
     // how much a sphere (or a moving dash's width) grows at this pressure level
-    const growth = pressureLevel =>
+    const growth = (/** @type {number} */ pressureLevel) =>
       Math.min(spheres.largest, 1 + spheres.growthPerLevel * ((pressureLevel || 1) - 1));
     // a sphere's radius at this pressure level
-    const sphereRadius = pressureLevel => (spheres.radius * growth(pressureLevel)).toFixed(2);
-    const sphere = (x, y, pressureLevel, suction) =>
+    const sphereRadius = (/** @type {number} */ pressureLevel) =>
+      (spheres.radius * growth(pressureLevel)).toFixed(2);
+    const sphere = (
+      /** @type {number} */ x,
+      /** @type {number} */ y,
+      /** @type {number} */ pressureLevel,
+      /** @type {boolean} */ suction
+    ) =>
       '<circle' +
       (suction ? ' class="suction"' : '') +
       ' cx="' +
@@ -321,6 +376,7 @@ export const flowRepresentation = (() => {
       '"/>';
 
     /* The spheres along one piece of line: evenly spaced, run on by how much flows. */
+    /** @param {FlowRepresentationLine} line @param {number} seconds */
     function lineSpheres(line, seconds) {
       const speed = spheres.speed * Math.min(spheres.fastest, Math.max(spheres.slowest, line.flow)),
         spacing = spheres.spacing,
@@ -343,13 +399,20 @@ export const flowRepresentation = (() => {
     }
 
     // the spheres laid on each stalls list, kept while the list is drawn again
-    const laidStalls = new WeakMap();
+    const laidStalls =
+      /** @type {WeakMap<FlowRepresentationStall[], FlowRepresentationStallSphere[]>} */ (
+        new WeakMap()
+      );
+    /** @param {FlowRepresentationStall[]} stalls */
     function stallSpherePlaces(stalls) {
       if (!laidStalls.has(stalls))
         laidStalls.set(stalls, layStallSpheres(stalls, spheres.spacing, spheres.firstDistance));
-      return laidStalls.get(stalls);
+      return /** @type {FlowRepresentationStallSphere[]} (set just above) */ (
+        laidStalls.get(stalls)
+      );
     }
 
+    /** @param {FlowRepresentationLine[]} lines @param {FlowRepresentationStall[]} stalls @param {number} seconds */
     function drawSpheres(lines, stalls, seconds) {
       let markup = '';
       for (const line of lines) markup += lineSpheres(line, seconds);
@@ -367,9 +430,11 @@ export const flowRepresentation = (() => {
 
     /* Colored lines: a line's color by its pressure, from palest at level 1 to full at
        deepestLevel (in steps of 5%, so few colors are made), mixed with the background. */
-    const point = q => q.x.toFixed(1) + ' ' + q.y.toFixed(1);
-    const colorName = suction =>
+    const point = (/** @type {FlowRepresentationPoint} */ q) =>
+      q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+    const colorName = (/** @type {boolean} */ suction) =>
       'var(--flowRepresentation-' + (suction ? 'suction' : 'pressure') + ')';
+    /** @param {number} pressureLevel */
     function lineShare(pressureLevel) {
       const deepness = Math.min(
           1,
@@ -378,6 +443,7 @@ export const flowRepresentation = (() => {
         share = coloredLines.palest + (1 - coloredLines.palest) * deepness;
       return Math.round(share * 20) * 5;
     }
+    /** @param {number} pressureLevel @param {boolean} suction */
     function lineColor(pressureLevel, suction) {
       const percent = lineShare(pressureLevel);
       return (
@@ -388,13 +454,14 @@ export const flowRepresentation = (() => {
         '%, var(--flowRepresentation-background))'
       );
     }
-    const strokeStyle = color => ' style="stroke:' + color + '"';
+    const strokeStyle = (/** @type {string} */ color) => ' style="stroke:' + color + '"';
     /* An arrow's color, standing out on its line: the full color on a pale line, the background
        on a deep one. */
-    const arrowColor = (pressureLevel, suction) =>
+    const arrowColor = (/** @type {number} */ pressureLevel, /** @type {boolean} */ suction) =>
       lineShare(pressureLevel) < 65 ? colorName(suction) : 'var(--flowRepresentation-background)';
     /* An arrow (a filled triangle) at q pointing along (ux, uy), centered on q, inside the line:
        as wide as the line and a little longer. */
+    /** @param {FlowRepresentationPoint} q @param {number} ux @param {number} uy @param {string} color */
     function arrow(q, ux, uy, color) {
       const half = arrowHalfWidth,
         tip = { x: q.x + (ux * arrowLength) / 2, y: q.y + (uy * arrowLength) / 2 },
@@ -415,13 +482,14 @@ export const flowRepresentation = (() => {
        so they keep their spacing from piece to piece; one that would stick out past the piece's
        end (at a corner or junction) is moved in to fit, and a piece too short for any gets one in
        its middle if it has room. */
+    /** @param {FlowRepresentationLine} line */
     function lineArrows(line) {
       const spacing = coloredLines.arrowSpacing,
         half = arrowLength / 2,
         ux = (line.end.x - line.start.x) / line.len,
         uy = (line.end.y - line.start.y) / line.len,
-        at = d => ({ x: line.start.x + ux * d, y: line.start.y + uy * d }),
-        places = [];
+        at = (/** @type {number} */ d) => ({ x: line.start.x + ux * d, y: line.start.y + uy * d }),
+        places = /** @type {number[]} */ ([]);
       for (
         let d = (((spacing / 2 - line.startOffset) % spacing) + spacing) % spacing;
         d < line.len;
@@ -433,10 +501,11 @@ export const flowRepresentation = (() => {
       return places.map(d => arrow(at(d), ux, uy, color)).join('');
     }
     /* A bar across a stalled line's dead end. */
+    /** @param {FlowRepresentationStall} stall */
     function deadEnd(stall) {
       const points = stall.atStart ? [...stall.points].reverse() : stall.points,
-        end = points.at(-1),
-        before = points.at(-2),
+        end = points[points.length - 1],
+        before = points[points.length - 2],
         length = Math.hypot(end.x - before.x, end.y - before.y);
       if (length < 1e-6) return '';
       const half = coloredLines.deadEndSize / 2,
@@ -452,6 +521,7 @@ export const flowRepresentation = (() => {
         '/>'
       );
     }
+    /** @param {FlowRepresentationLine[]} lines @param {FlowRepresentationStall[]} stalls */
     function drawColoredLines(lines, stalls) {
       // the stalled lines under the moving ones, the higher pressure over the lower
       const byLevel = [...stalls].sort((a, b) => a.pressureLevel - b.pressureLevel);
@@ -482,12 +552,13 @@ export const flowRepresentation = (() => {
     /* Moving dashes: each line once, wider under pressure as the spheres grow; on a line with
        nowhere to go they shake toward its dead end as the spheres do. The moving ones (the lines'
        paths, in order) and the shaking ones are only slid along at each frame. */
-    const dashStyle = (pressureLevel, suction) =>
+    const dashStyle = (/** @type {number} */ pressureLevel, /** @type {boolean} */ suction) =>
       ' style="stroke:' +
       colorName(suction) +
       ';stroke-width:' +
       (movingDashes.width * growth(pressureLevel)).toFixed(2) +
       'px"';
+    /** @param {FlowRepresentationLine[]} lines @param {FlowRepresentationStall[]} stalls */
     function drawMovingDashes(lines, stalls) {
       const byLevel = [...stalls].sort((a, b) => a.pressureLevel - b.pressureLevel);
       let markup = '';
@@ -517,6 +588,7 @@ export const flowRepresentation = (() => {
     /* Where a line's dashes are at this time: the pattern runs on along the whole path (from
        startOffset), forward by how much flows. */
     const dashPeriod = movingDashes.dash + movingDashes.gap;
+    /** @param {FlowRepresentationLine} line @param {number} seconds */
     function dashOffset(line, seconds) {
       const speed =
           movingDashes.speed *
@@ -527,11 +599,15 @@ export const flowRepresentation = (() => {
 
     // what was drawn last: colored lines do not move, so they are drawn again only when it
     // changes, and moving dashes are only slid along (movingPaths, one for each line)
+    /** @type {{ look: FlowRepresentationLook, lines: FlowRepresentationLine[], stalls: FlowRepresentationStall[] } | null} */
     let drawn = null,
-      movingPaths = [],
-      stalledPaths = [];
-    const sameAsDrawn = (lines, stalls) =>
-      drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls;
+      movingPaths = /** @type {SVGPathElement[]} */ ([]),
+      stalledPaths = /** @type {SVGPathElement[]} */ ([]);
+    const sameAsDrawn = (
+      /** @type {FlowRepresentationLine[]} */ lines,
+      /** @type {FlowRepresentationStall[]} */ stalls
+    ) => drawn && drawn.look === look && drawn.lines === lines && drawn.stalls === stalls;
+    /** @param {FlowRepresentationLine[]} lines @param {FlowRepresentationStall[]} stalls @param {number} seconds */
     function draw(lines, stalls, seconds) {
       if (look === 'coloredLines') {
         if (sameAsDrawn(lines, stalls)) return;
@@ -541,8 +617,12 @@ export const flowRepresentation = (() => {
         if (!sameAsDrawn(lines, stalls)) {
           if (underLayer !== overLayer) overLayer.innerHTML = '';
           underLayer.innerHTML = drawMovingDashes(lines, stalls);
-          movingPaths = [...underLayer.querySelectorAll('.flowDashes.moving')];
-          stalledPaths = [...underLayer.querySelectorAll('.flowDashes.stalled')];
+          // the paths just drawn
+          const paths = (/** @type {string} */ selector) => [
+            .../** @type {NodeListOf<SVGPathElement>} */ (underLayer.querySelectorAll(selector))
+          ];
+          movingPaths = paths('.flowDashes.moving');
+          stalledPaths = paths('.flowDashes.stalled');
         }
         lines.forEach((line, i) =>
           movingPaths[i].style.setProperty(
@@ -569,6 +649,7 @@ export const flowRepresentation = (() => {
       drawn = null;
       runFrom = new Map();
     }
+    /** @param {FlowRepresentationLook} newLook */
     function setLook(newLook) {
       if (!LOOKS.includes(newLook))
         throw new Error('A flow representation looks like one of ' + LOOKS.join(', '));

@@ -30,7 +30,7 @@ import { panZoomView } from '../../panZoomView/panZoomView.js';
 import { sidePanel } from '../../sidePanel/sidePanel.js';
 import { boxSelection } from '../../boxSelection/boxSelection.js';
 import { touchGestures } from '../../touchGestures/touchGestures.js';
-import { inlineTextEdit } from '../../inlineTextEdit/inlineTextEdit.js';
+import { textBox } from '../../textBox/textBox.js';
 import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js';
 import { fieldForm } from '../../fieldForm/fieldForm.js';
 import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.js';
@@ -63,7 +63,7 @@ export const MODULE_OBJECTS = {
   sidePanel,
   boxSelection,
   touchGestures,
-  inlineTextEdit,
+  textBox,
   keyboardShortcuts,
   fieldForm,
   flowRepresentation,

@@ -24,18 +24,18 @@ export const moduleSwitches = (() => {
     {
       name: 'scheduleEditor',
       parent: 'windowBeside',
-      alsoNeeds: ['rightClickMenu', 'inlineTextEdit', 'touchGestures']
+      alsoNeeds: ['rightClickMenu', 'textBox', 'touchGestures']
     },
     { name: 'rightClickMenu' },
     {
       name: 'scheduleEditor',
       parent: 'rightClickMenu',
-      alsoNeeds: ['windowBeside', 'inlineTextEdit', 'touchGestures']
+      alsoNeeds: ['windowBeside', 'textBox', 'touchGestures']
     },
-    { name: 'inlineTextEdit' },
+    { name: 'textBox' },
     {
       name: 'scheduleEditor',
-      parent: 'inlineTextEdit',
+      parent: 'textBox',
       alsoNeeds: ['windowBeside', 'rightClickMenu', 'touchGestures']
     },
     { name: 'windowModal' },
@@ -63,7 +63,7 @@ export const moduleSwitches = (() => {
   const SAMPLES = [
     {
       script: 'host/scheduleEditorHelpDemos.js',
-      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'inlineTextEdit', 'demoPlayer'],
+      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'textBox', 'demoPlayer'],
       elements: []
     },
     {
@@ -72,7 +72,7 @@ export const moduleSwitches = (() => {
         'scheduleEditor',
         'windowBeside',
         'rightClickMenu',
-        'inlineTextEdit',
+        'textBox',
         'touchGestures'
       ],
       elements: ['scheduleEditorSample']
@@ -168,9 +168,9 @@ export const moduleSwitches = (() => {
       elements: ['newVersionNoticeSample']
     },
     {
-      script: 'host/_sampleOptionsForInlineTextEdit.js',
-      modules: ['inlineTextEdit'],
-      elements: ['inlineTextEditSample']
+      script: 'host/_sampleOptionsForTextBox.js',
+      modules: ['textBox'],
+      elements: ['textBoxSample']
     },
     {
       script: 'host/_sampleOptionsForSidePanel.js',

@@ -1,12 +1,12 @@
-/* A sample of text editing in place (inlineTextEdit/): a drawing with a label (P1) anchored at its
+/* A sample of text editing in place (textBox/): a drawing with a label (P1) anchored at its
    start, a length in seconds in its middle and a note of two lines. Double-click one to type over
    it: the label in a text box, the length in a number box, the note in a box of several lines
    (Enter starts a new line there, Ctrl+Enter keeps it). Enter or a press elsewhere keeps it, Escape
    drops it; a line under the drawing says what happened. */
 // @ts-check
-import { inlineTextEdit } from '../inlineTextEdit/inlineTextEdit.js';
+import { textBox } from '../textBox/textBox.js';
 import { $ } from './pageHelpers.js';
-export const sampleTextDrawing = $('sampleInlineTextEditDrawing');
+export const sampleTextDrawing = $('sampleTextBoxDrawing');
 sampleTextDrawing.innerHTML =
   '<text id="sampleLabel" x="40" y="45" text-anchor="start">P1</text>' +
   '<text id="sampleLength" class="sampleLength" x="200" y="80" text-anchor="middle">2.5</text>' +
@@ -21,7 +21,7 @@ const showSampleNote = (/** @type {string} */ text) => {
 showSampleNote('A note\nof two lines');
 /** @param {string} id @param {'text' | 'number' | 'lines'} type @param {string} ariaLabel @param {number} fontWeight */
 export const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
-  inlineTextEdit.create({
+  textBox.create({
     parent: document.body,
     id,
     type,
@@ -37,8 +37,8 @@ export const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
 export const sampleLabelBox = sampleTextBox('sampleLabelBox', 'text', 'Label', 500),
   sampleLengthBox = sampleTextBox('sampleLengthBox', 'number', 'Length in seconds', 600),
   sampleNoteBox = sampleTextBox('sampleNoteBox', 'lines', 'Note', 400);
-export const inlineTextEditSaid = (/** @type {string} */ text) => {
-  $('inlineTextEditOutput').textContent = text;
+export const textBoxSaid = (/** @type {string} */ text) => {
+  $('textBoxOutput').textContent = text;
 };
 /* Opens `box` over the text element, anchored where the text is. */
 /**
@@ -57,9 +57,9 @@ export function editSampleText(box, textElement, anchor, fontSize, color, minWid
     minWidth,
     hide: [textElement],
     onDone(text) {
-      if (text === null) return inlineTextEditSaid('Dropped (Escape)');
+      if (text === null) return textBoxSaid('Dropped (Escape)');
       textElement.textContent = text.trim() || textElement.textContent;
-      inlineTextEditSaid('Kept: ' + textElement.textContent);
+      textBoxSaid('Kept: ' + textElement.textContent);
     }
   });
 }
@@ -80,9 +80,9 @@ sampleTextDrawing.addEventListener('dblclick', event => {
       minWidth: 60,
       hide: [note],
       onDone(text) {
-        if (text === null) return inlineTextEditSaid('Dropped (Escape)');
+        if (text === null) return textBoxSaid('Dropped (Escape)');
         if (text.trim()) showSampleNote(text);
-        inlineTextEditSaid('Kept: ' + text.split('\n').length + ' lines');
+        textBoxSaid('Kept: ' + text.split('\n').length + ' lines');
       }
     });
   } else if (target.id === 'sampleLabel')

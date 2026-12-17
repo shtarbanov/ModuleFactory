@@ -36,8 +36,8 @@
                            start or stop as showRunning() says
      onRunPress()          when the Start (or Stop) button is pressed: running belongs to the host
      textBox               the box for typing a length in place (required): an object with
-                           open(place) and close(keep), such as one made by inlineTextEdit.create()
-                           (inlineTextEdit/, a module beside this one) with type 'number', with place
+                           open(place) and close(keep), such as one made by textBox.create()
+                           (textBox/, a module beside this one) with type 'number', with place
                            as that takes it. The host puts it where a press on it counts as inside
                            its window
      afterTap(event)       for a finger's pointerdown on the timeline, the pointerdown event of the

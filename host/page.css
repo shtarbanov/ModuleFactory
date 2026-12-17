@@ -167,7 +167,7 @@ body.loading {
   padding: 2px 10px 2px 0;
 }
 /* the sample text editing in place: a label and a length to double-click */
-.sampleInlineTextEditDrawing {
+.sampleTextBoxDrawing {
   display: block;
   width: 300px;
   height: 110px;
@@ -175,19 +175,19 @@ body.loading {
   border-radius: 8px;
   user-select: none;
 }
-.sampleInlineTextEditDrawing text {
+.sampleTextBoxDrawing text {
   fill: var(--text);
   font:
     500 16px system-ui,
     sans-serif;
   cursor: text;
 }
-.sampleInlineTextEditDrawing .sampleLength {
+.sampleTextBoxDrawing .sampleLength {
   fill: var(--accent);
   font-weight: 600;
   font-size: 12px;
 }
-.sampleInlineTextEditDrawing .sampleNote {
+.sampleTextBoxDrawing .sampleNote {
   font-weight: 400;
   font-size: 12px;
 }

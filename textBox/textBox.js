@@ -1,4 +1,4 @@
-/* Text editing in place: the one thing a host page uses. inlineTextEdit.create(options) makes a
+/* Text editing in place: the one thing a host page uses. textBox.create(options) makes a
    box for typing a new value over text on the screen, a label or a number, in that text's place
    and size: the box grows with what is typed, from where the text is anchored (its start, middle
    or end). Enter or a press elsewhere keeps what was typed, Escape drops it (in a box of several
@@ -38,10 +38,10 @@
      close(keep)     closes it, keeping what was typed when keep is true
      isOpen()        whether it is open
    Every input is required: a missing one is an error naming it.
-   Its stylesheet is inlineTextEdit/inlineTextEdit.css. */
+   Its stylesheet is textBox/textBox.css. */
 // @ts-check
 /** The options (above).
- * @typedef {object} InlineTextEditOptions
+ * @typedef {object} TextBoxOptions
  * @property {Element} parent
  * @property {string} id
  * @property {'text' | 'number' | 'lines'} type
@@ -54,7 +54,7 @@
  * @property {{ background: string, border: string }} colors
  * @property {number} zIndex */
 /** Where open() puts the box, and what it does with the result (above).
- * @typedef {object} InlineTextEditPlace
+ * @typedef {object} TextBoxPlace
  * @property {number} x
  * @property {number} y
  * @property {'start' | 'middle' | 'end'} anchor
@@ -64,11 +64,11 @@
  * @property {number} minWidth
  * @property {(HTMLElement | SVGElement)[]} hide
  * @property {(text: string | null) => void} onDone */
-export const inlineTextEdit = (() => {
+export const textBox = (() => {
   /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
     const needs = (/** @type {string} */ name) => {
-      throw new Error('An inline text edit needs ' + name);
+      throw new Error('A text box needs ' + name);
     };
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of ['id', 'ariaLabel', 'fontFamily'])
@@ -83,7 +83,7 @@ export const inlineTextEdit = (() => {
   /** @param {any} place what the host gave, checked here */
   function checkPlace(place) {
     const needs = (/** @type {string} */ name) => {
-      throw new Error('inlineTextEdit.open() needs ' + name);
+      throw new Error('textBox.open() needs ' + name);
     };
     for (const key of ['x', 'y', 'fontSize', 'minWidth'])
       if (!(typeof place[key] === 'number' && isFinite(place[key]))) needs(key + ', a number');
@@ -95,13 +95,13 @@ export const inlineTextEdit = (() => {
     if (typeof place.onDone !== 'function') needs('onDone, a function');
   }
 
-  /** @param {InlineTextEditOptions} options */
+  /** @param {TextBoxOptions} options */
   function create(options) {
     checkInputs(options);
     const { padding, borderWidth } = options;
     const lines = options.type === 'lines',
       element = lines ? document.createElement('textarea') : document.createElement('input');
-    element.className = 'inlineTextEdit';
+    element.className = 'textBox';
     element.id = options.id;
     if (element instanceof HTMLInputElement) {
       element.type = options.type;
@@ -127,7 +127,7 @@ export const inlineTextEdit = (() => {
     );
 
     // the box open: where it is anchored, its place, and what was hidden under it
-    /** @type {InlineTextEditPlace | null} */
+    /** @type {TextBoxPlace | null} */
     let open = null;
 
     // a line's height in pixels, inside the border
@@ -176,7 +176,7 @@ export const inlineTextEdit = (() => {
 
     return {
       element,
-      open(/** @type {InlineTextEditPlace} */ place) {
+      open(/** @type {TextBoxPlace} */ place) {
         checkPlace(place);
         close(true);
         open = { ...place };

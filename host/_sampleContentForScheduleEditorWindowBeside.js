@@ -1,6 +1,6 @@
 /* A sample schedule editor (scheduleEditor/) in a window beside the ScheduleEditor button
    (windowBeside/), with its own right-click menu (rightClickMenu/) and box for typing a length
-   (inlineTextEdit/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
+   (textBox/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
    the kinds of component under the button pick the component; the button beside Close, or
    dragging the title bar, detaches the window (open on a press outside, moved by its title bar).
    The window is closed when the page loads. ?demo=<key> plays one of the editor's help demos
@@ -10,7 +10,7 @@ import { scheduleEditor } from '../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../windowBeside/windowBeside.js';
 import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
 import { touchGestures } from '../touchGestures/touchGestures.js';
-import { inlineTextEdit } from '../inlineTextEdit/inlineTextEdit.js';
+import { textBox } from '../textBox/textBox.js';
 import { $, icon } from './pageHelpers.js';
 import { sampleSchedule } from './sampleSchedule.js';
 import { sampleScheduleRun } from './sampleScheduleRun.js';
@@ -128,7 +128,7 @@ export const scheduleMenu = rightClickMenu.create({
   font: '14px system-ui, sans-serif'
 });
 // the box for typing a length in place, in the window, so pressing it is pressing inside the window
-export const scheduleLengthBox = inlineTextEdit.create({
+export const scheduleLengthBox = textBox.create({
   parent: scheduleEditorWindow.element,
   id: 'scheduleLengthBox',
   type: 'number',

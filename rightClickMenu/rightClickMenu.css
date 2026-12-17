@@ -139,10 +139,15 @@
   width: 20px;
   height: 20px;
 }
-/* a row of icons alone (iconsOnly: swatches, say): small buttons, the icon all there is */
+/* a row of icons alone (iconsOnly: swatches, say): small buttons of smaller icons, so a row of
+   several doesn't widen the menu */
 .rightClickMenuRow.iconsOnly button {
   min-width: 0;
-  padding: 4px;
+  padding: 3px;
+}
+.rightClickMenuRow.iconsOnly .rightClickMenuIcon svg {
+  width: 16px;
+  height: 16px;
 }
 /* a touch screen: entries a finger can hit, and no keyboard shortcuts */
 @media (pointer: coarse) {

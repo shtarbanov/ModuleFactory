@@ -1,0 +1,3 @@
+# Line endings the starters need wherever the folder is checked out or downloaded.
+*.cmd text eol=crlf
+*.command text eol=lf

@@ -2,9 +2,9 @@
    (windowBeside/), with its own right-click menu (rightClickMenu/) and box for typing a length
    (textBox/), the sample schedule (sampleSchedule.js) and its run (sampleScheduleRun.js);
    the kinds of component under the button pick the component; the button beside Close, or
-   dragging the title bar, detaches the window (open on a press outside, moved by its title bar).
-   The window is closed when the page loads. ?demo=<key> plays one of the editor's help demos
-   instead (scheduleEditorHelpDemos.js). */
+   dragging the title bar, detaches the window (open on a press outside, moved by its title bar);
+   a press in it makes it active, one outside not. The window is closed when the page loads.
+   ?demo=<key> plays one of the editor's help demos instead (scheduleEditorHelpDemos.js). */
 // @ts-check
 import { scheduleEditor } from '../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../windowBeside/windowBeside.js';
@@ -103,6 +103,8 @@ export const scheduleEditorWindow = windowBeside.create({
   },
   titleFont: '600 14px system-ui, sans-serif',
   onResize: size => editor.setHeight(size.bodyHeight),
+  // the window pressed is active; a press outside it (below) makes it not
+  onPress: () => scheduleEditorWindow.setActive(true),
   onClose: () => {
     editor.closePopups();
     showDetachButton();
@@ -247,3 +249,12 @@ setComponentType('pump');
 export const demoKey = new URLSearchParams(location.search).get('demo');
 // closed until the ScheduleEditor button is pressed (but on a help demo page)
 if (demoKey) playHelpDemo(demoKey, { scheduleEditorWindow, editor, setComponentType });
+
+/* A press outside the window makes it no longer active (as a host page says which is). */
+document.addEventListener(
+  'pointerdown',
+  event => {
+    if (!event.composedPath().includes(scheduleEditorWindow.element)) scheduleEditorWindow.setActive(false);
+  },
+  true
+);

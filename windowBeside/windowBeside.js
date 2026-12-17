@@ -12,9 +12,12 @@
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
    across from it staying put), and stays open on a press outside it and on Escape, until
-   it is closed or attached again; it opens attached. Like every module it is a block: it knows
-   nothing of the page and takes everything as inputs, with no defaults. A page can have any
-   number of them.
+   it is closed or attached again; it opens attached. The host says which window is active (the
+   one the page's keys go to: setActive), from the presses it is told of (onPress): an active
+   window's frame is in its accent color, and it comes in front of the page's other windows,
+   staying there after it is no longer active until another one is made active. Like every module
+   it is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
+   A page can have any number of them.
 
    options:
      id            the window element's id
@@ -37,13 +40,16 @@
      minSize       { width, bodyHeight }, the least the window is resized to, in pixels; width
                    'content' for no narrower than what is in it needs
      colors        surface, line, text, mutedText, hover (a hovered button's background), accent
-                   (focus outlines), shadow (a CSS box-shadow); any CSS colors
+                   (focus outlines, and an active window's frame), shadow (a CSS box-shadow); any
+                   CSS colors
      titleFont     the title's CSS font, for example "600 14px system-ui, sans-serif"
      onResize({ width, bodyHeight, fitsContent })  each time its size changes (on opening too):
                    the host sizes what is in the body to bodyHeight; fitsContent is true while the
                    body is as tall as what is in it (size.bodyHeight 'content', until resized),
                    when the window sizes its body itself
      onClose()     after it closes
+     onPress(event)  on a press anywhere in the window (its title bar and buttons too), as it
+                   begins, before what is pressed answers it (the host makes the window active)
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
      onDragDetach  null: dragging the title bar of a window beside its button does nothing; or a
@@ -61,6 +67,9 @@
      detach()      detaches it, where it is (see above)
      attach()      puts a detached window back beside its button, closing it if there is none
      isDetached()  whether it is detached
+     setActive(active)  makes it the active window (true: its frame in the accent color, in front
+                   of the page's other windows) or not (false: its usual frame, still in front)
+     isActive()    whether it is active
      setTitle(text)  changes its title
      button(name)  one of its title bar buttons, by name (to disable it)
    Every input is required: a missing one is an error naming it. An Escape something in the
@@ -84,6 +93,7 @@
  * @property {string} titleFont
  * @property {(size: WindowBesideSize & { fitsContent: boolean }) => void} onResize
  * @property {() => void} onClose
+ * @property {(event: PointerEvent) => void} onPress
  * @property {(event: PointerEvent) => boolean} staysOpenFor
  * @property {(() => void) | null} onDragDetach */
 /** A title bar button (options.buttons).
@@ -103,6 +113,8 @@ export const windowBeside = (() => {
   // every open window of the page, the one opened last at the end; and the Escapes that closed one
   const openOrder = /** @type {HTMLElement[]} */ ([]),
     escapesUsed = new WeakSet();
+  // the page's window made active last, in front of the others (class windowBesideFront)
+  let front = /** @type {HTMLElement | null} */ (null);
   const forget = (/** @type {HTMLElement} */ element) => {
     const i = openOrder.indexOf(element);
     if (i >= 0) openOrder.splice(i, 1);
@@ -155,7 +167,7 @@ export const windowBeside = (() => {
           );
     for (const key of ['surface', 'line', 'text', 'mutedText', 'hover', 'accent', 'shadow'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['onResize', 'onClose', 'staysOpenFor'])
+    for (const key of ['onResize', 'onClose', 'onPress', 'staysOpenFor'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
@@ -361,6 +373,19 @@ export const windowBeside = (() => {
       options.onClose();
     }
 
+    /* A press in it is told to the host, as it begins (captured, before what is pressed). */
+    element.addEventListener('pointerdown', event => options.onPress(event), true);
+    /* Active (the host's): its frame in the accent color, and in front of the page's other
+       windows, where it stays once no longer active, until another is made active. */
+    /** @param {boolean} active */
+    function setActive(active) {
+      element.classList.toggle('windowBesideActive', active);
+      if (!active || front === element) return;
+      if (front) front.classList.remove('windowBesideFront');
+      front = element;
+      element.classList.add('windowBesideFront');
+    }
+
     /* A press outside closes it. Whether the press was inside is read from the event's path, kept
        as it was when the press began: what is pressed may redraw, and so leave the window. */
     document.addEventListener('pointerdown', event => {
@@ -559,6 +584,8 @@ export const windowBeside = (() => {
       detach,
       attach,
       isDetached: () => detached,
+      setActive,
+      isActive: () => element.classList.contains('windowBesideActive'),
       setTitle: (/** @type {string} */ text) => {
         titleElement.textContent = text;
       },

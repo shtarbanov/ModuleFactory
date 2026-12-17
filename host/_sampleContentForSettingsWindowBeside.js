@@ -1,5 +1,6 @@
 /* A sample window below a button (windowBeside/ with placement 'below'): the Settings button opens
-   it, with a body as tall as its sample text, which More adds to. */
+   it, with a body as tall as its sample text, which More adds to; a press in it makes it active,
+   one outside not. */
 // @ts-check
 import { windowBeside } from '../windowBeside/windowBeside.js';
 import { $, icon } from './pageHelpers.js';
@@ -44,6 +45,8 @@ export const windowBelow = windowBeside.create({
   },
   titleFont: '600 14px system-ui, sans-serif',
   onResize: () => {},
+  // the window pressed is active; a press outside it (below) makes it not
+  onPress: () => windowBelow.setActive(true),
   onClose: () => $('openWindowBelow').setAttribute('aria-expanded', 'false'),
   staysOpenFor: () => false,
   onDragDetach: null
@@ -55,3 +58,12 @@ $('openWindowBelow').addEventListener('click', () => {
   windowBelow.open(() => $('openWindowBelow'));
   $('openWindowBelow').setAttribute('aria-expanded', 'true');
 });
+
+/* A press outside the window makes it no longer active (as a host page says which is). */
+document.addEventListener(
+  'pointerdown',
+  event => {
+    if (!event.composedPath().includes(windowBelow.element)) windowBelow.setActive(false);
+  },
+  true
+);

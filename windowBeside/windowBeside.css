@@ -5,7 +5,9 @@
    the title font are the host's, set by the script as --windowBeside-… variables. Below a button
    (class windowBesideBelow) the arrow is on its top edge; a body that fits its content
    (windowBesideFitsContent) scrolls when the screen is too short for it. A detached window
-   (windowBesideDetached) has no arrow, and its title bar drags it. */
+   (windowBesideDetached) has no arrow, and its title bar drags it. The active window
+   (windowBesideActive) has its frame in the accent color; the one made active last
+   (windowBesideFront) is in front of the others. */
 .windowBeside {
   position: fixed;
   z-index: 20;
@@ -17,6 +19,25 @@
   border: 1px solid var(--windowBeside-line);
   border-radius: 10px;
   box-shadow: var(--windowBeside-shadow);
+}
+.windowBeside.windowBesideFront {
+  z-index: 21;
+}
+.windowBeside.windowBesideActive {
+  border-color: var(--windowBeside-accent);
+}
+/* its arrow's outline too, on whichever side it is */
+.windowBeside.windowBesideActive::before {
+  border-right-color: var(--windowBeside-accent);
+}
+.windowBeside.windowBesideActive.flip::before {
+  border-right-color: transparent;
+  border-left-color: var(--windowBeside-accent);
+}
+.windowBeside.windowBesideActive.windowBesideBelow::before {
+  border-right-color: transparent;
+  border-left-color: transparent;
+  border-bottom-color: var(--windowBeside-accent);
 }
 .windowBeside[hidden] {
   display: none;

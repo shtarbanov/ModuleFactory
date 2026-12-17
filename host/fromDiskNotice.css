@@ -1,5 +1,7 @@
 /* The notice covering a page opened straight from disk (host/fromDiskNotice.js). */
 .fromDiskNotice {
+  /* shown though the body stays hidden (body.loading, host/page.css): its scripts never run */
+  visibility: visible;
   position: fixed;
   inset: 0;
   z-index: 10000;

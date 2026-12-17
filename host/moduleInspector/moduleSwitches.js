@@ -46,6 +46,7 @@ export const moduleSwitches = (() => {
     { name: 'toastMessage' },
     { name: 'idleTimeout' },
     { name: 'cardGallery' },
+    { name: 'savedDataEditor' },
     { name: 'fileDrop' },
     { name: 'iconToolbar' },
     { name: 'panZoomView' },
@@ -116,6 +117,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleCardsForCardGallery.js',
       modules: ['cardGallery'],
       elements: ['cardGallerySample']
+    },
+    {
+      script: 'host/_sampleItemsForSavedDataEditor.js',
+      modules: ['savedDataEditor'],
+      elements: ['savedDataEditorSample']
     },
     {
       script: 'host/_sampleOptionsForFileDrop.js',

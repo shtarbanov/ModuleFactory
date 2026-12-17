@@ -1,0 +1,65 @@
+/* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed) and
+   key over a text box holding its value, and why it is not valid JSON under it. Its colors and
+   fonts are the host's, set by the script. */
+.savedDataEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--savedDataEditor-text);
+  font: var(--savedDataEditor-font);
+}
+.savedDataEditorRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.savedDataEditorLabel {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.savedDataEditorMark {
+  display: none;
+  font-size: 0.85em;
+  color: var(--savedDataEditor-accent);
+}
+.savedDataEditorChanged .savedDataEditorMark {
+  display: inline;
+}
+.savedDataEditorKey {
+  margin-left: auto;
+  font: var(--savedDataEditor-code-font);
+  color: var(--savedDataEditor-muted-text);
+}
+.savedDataEditorBox {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--savedDataEditor-line);
+  border-radius: 6px;
+  background: var(--savedDataEditor-field-background);
+  color: var(--savedDataEditor-text);
+  font: var(--savedDataEditor-code-font);
+  white-space: pre;
+  overflow: auto;
+}
+.savedDataEditorBox::placeholder {
+  color: var(--savedDataEditor-muted-text);
+  font-style: italic;
+}
+.savedDataEditorChanged .savedDataEditorBox,
+.savedDataEditorBox:focus-visible {
+  border-color: var(--savedDataEditor-accent);
+  outline: none;
+}
+.savedDataEditorBox[aria-invalid='true'] {
+  border-color: var(--savedDataEditor-danger);
+}
+.savedDataEditorProblem {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--savedDataEditor-danger);
+}

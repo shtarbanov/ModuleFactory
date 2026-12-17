@@ -24,6 +24,7 @@ import { tooltips } from '../../tooltips/tooltips.js';
 import { toastMessage } from '../../toastMessage/toastMessage.js';
 import { idleTimeout } from '../../idleTimeout/idleTimeout.js';
 import { cardGallery } from '../../cardGallery/cardGallery.js';
+import { savedDataEditor } from '../../savedDataEditor/savedDataEditor.js';
 import { fileDrop } from '../../fileDrop/fileDrop.js';
 import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
 import { panZoomView } from '../../panZoomView/panZoomView.js';
@@ -57,6 +58,7 @@ export const MODULE_OBJECTS = {
   toastMessage,
   idleTimeout,
   cardGallery,
+  savedDataEditor,
   fileDrop,
   iconToolbar,
   panZoomView,

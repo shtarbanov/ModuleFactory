@@ -59,11 +59,12 @@ $('openWindowBelow').addEventListener('click', () => {
   $('openWindowBelow').setAttribute('aria-expanded', 'true');
 });
 
-/* A press outside the window makes it no longer active (as a host page says which is). */
+/* A press outside the active window makes it no longer active (as a host page says which is);
+   only then, so that other presses leave the window untouched (the Module Inspector). */
 document.addEventListener(
   'pointerdown',
   event => {
-    if (!event.composedPath().includes(windowBelow.element)) windowBelow.setActive(false);
+    if (windowBelow.isActive() && !event.composedPath().includes(windowBelow.element)) windowBelow.setActive(false);
   },
   true
 );

@@ -1,12 +1,13 @@
 /* Saved data editor: the one thing a host page uses. savedDataEditor.create(options) makes a list
    of saved items (what a page keeps in the browser, say), each a key and its value, both text: its
-   title over its key and its value in a text box to read and change, each named (keyLabel,
-   valueLabel). A value that is JSON (an object or a list) is shown laid out on lines, and must
-   still be JSON when changed; any value starting with { or [ must be too. An empty
-   box means the item is not saved (its placeholder says so). A changed item is marked, and one
-   that is not valid JSON shows why under its box. The editor saves nothing itself: the host reads
-   changes() and decides. Like every module it is a block: it knows nothing of the page and takes
-   everything as inputs, with no defaults.
+   title in a column beside its key and its value (over them on a narrow screen), the value in a
+   text box to read and change, each named (keyLabel, valueLabel). A value that is JSON (an object
+   or a list) is shown laid out on lines, with jsonText in its box's top right corner, and must
+   still be JSON when changed; any value starting with { or [ must be too. An empty box means the
+   item is not saved (its placeholder says so). A changed item is marked, and one that is not
+   valid JSON shows why under its box. The editor saves nothing itself: the host reads changes()
+   and decides. Like every module it is a block: it knows nothing of the page and takes everything
+   as inputs, with no defaults.
 
    options:
      id               the editor element's id
@@ -16,8 +17,13 @@
                       danger (a box that is not valid JSON, and why); any CSS colors
      font             the titles' CSS font, for example '14px/1.45 system-ui, sans-serif'
      codeFont         the keys' and the boxes' CSS font, for example '12px/1.4 ui-monospace, monospace'
+     titleWidth       the width of the titles' column, in pixels
+     narrowWidth      the window width, in pixels, at or under which the screen is narrow: each
+                      title then goes over its key and value
      keyLabel         what names an item's key, for example 'Key'
      valueLabel       what names its value, for example 'Value'
+     jsonText         what is shown in the top right corner of a JSON value's box, for example
+                      'JSON'
      emptyText        the placeholder of an empty box (an item not saved)
      changedText      the mark beside a changed item's title
      invalidText(error)  what is shown under a box that is not valid JSON, from the parse error's
@@ -43,8 +49,11 @@
  * @property {{ text: string, mutedText: string, line: string, fieldBackground: string, accent: string, danger: string }} colors
  * @property {string} font
  * @property {string} codeFont
+ * @property {number} titleWidth
+ * @property {number} narrowWidth
  * @property {string} keyLabel
  * @property {string} valueLabel
+ * @property {string} jsonText
  * @property {string} emptyText
  * @property {string} changedText
  * @property {(error: string) => string} invalidText
@@ -65,11 +74,14 @@ export const savedDataEditor = (() => {
       'codeFont',
       'keyLabel',
       'valueLabel',
+      'jsonText',
       'emptyText',
       'changedText'
     ])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
+    for (const key of ['titleWidth', 'narrowWidth'])
+      if (!(options[key] >= 0)) needs(key + ', in pixels');
     for (const key of ['text', 'mutedText', 'line', 'fieldBackground', 'accent', 'danger'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     for (const key of ['invalidText', 'onChange'])
@@ -96,12 +108,17 @@ export const savedDataEditor = (() => {
     for (const [name, value] of Object.entries({
       ...options.colors,
       font: options.font,
-      'code-font': options.codeFont
+      'code-font': options.codeFont,
+      'title-width': options.titleWidth + 'px'
     }))
       element.style.setProperty(
         '--savedDataEditor-' + name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()),
         value
       );
+    const narrowScreen = matchMedia('(max-width: ' + options.narrowWidth + 'px)');
+    const setNarrow = () => element.classList.toggle('savedDataEditorNarrow', narrowScreen.matches);
+    setNarrow();
+    narrowScreen.addEventListener('change', setNarrow);
     options.parent.append(element);
 
     /** Each item shown: what it was, whether it was JSON, and its row's parts.
@@ -191,14 +208,25 @@ export const savedDataEditor = (() => {
         box.value = shownText;
         // as many lines as it holds, up to 12 (the box can be made taller)
         box.rows = Math.min(12, Math.max(1, shownText.split('\n').length));
-        box.setAttribute('aria-labelledby', title.id + ' ' + valueLabel.id);
+        // the box, a JSON value's with jsonText in its corner (read with its name)
+        const field = part('div', 'savedDataEditorField');
+        field.append(box);
+        const labels = [title.id, valueLabel.id];
+        if (json) {
+          const tag = part('span', 'savedDataEditorJson', options.jsonText);
+          tag.id = options.id + 'Json' + i;
+          field.append(tag);
+          field.classList.add('savedDataEditorHasJson');
+          labels.push(tag.id);
+        }
+        box.setAttribute('aria-labelledby', labels.join(' '));
         box.addEventListener('input', update);
         const problem = document.createElement('p');
         problem.className = 'savedDataEditorProblem';
         problem.hidden = true;
         problem.id = options.id + 'Problem' + i;
         box.setAttribute('aria-describedby', problem.id);
-        valuePart.append(box, problem);
+        valuePart.append(field, problem);
         row.append(heading, pair);
         element.append(row);
         return { item, json, shownText, row, box, problem };

@@ -1,6 +1,7 @@
-/* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed) over
-   its key and its value, each beside its name, the value in a text box, and why it is not valid
-   JSON under the box. Its colors and fonts are the host's, set by the script. */
+/* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed)
+   beside its key and its value (over them on a narrow screen), each beside its name, the value in a text box (JSON marked in its
+   corner), and why it is not valid JSON under the box. Its colors and fonts are the host's, set
+   by the script. */
 .savedDataEditor {
   display: flex;
   flex-direction: column;
@@ -9,14 +10,20 @@
   font: var(--savedDataEditor-font);
 }
 .savedDataEditorRow {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: var(--savedDataEditor-title-width) minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 16px;
+}
+/* on a narrow screen, the title over the key and the value */
+.savedDataEditorNarrow .savedDataEditorRow {
+  grid-template-columns: minmax(0, 1fr);
 }
 .savedDataEditorHeading {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
 }
 .savedDataEditorMark {
   display: none;
@@ -37,6 +44,11 @@
   font-size: 0.85em;
   color: var(--savedDataEditor-muted-text);
 }
+/* the value's name level with its box's first line (the box starts the row: no baseline) */
+label.savedDataEditorName {
+  align-self: start;
+  padding-top: 8px;
+}
 .savedDataEditorKey {
   font: var(--savedDataEditor-code-font);
 }
@@ -45,6 +57,21 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+/* a box, a JSON value's with its mark in the top right corner, clear of the scroll bar */
+.savedDataEditorField {
+  position: relative;
+}
+.savedDataEditorJson {
+  position: absolute;
+  top: 6px;
+  right: 18px;
+  font-size: 0.8em;
+  color: var(--savedDataEditor-muted-text);
+  pointer-events: none;
+}
+.savedDataEditorHasJson .savedDataEditorBox {
+  padding-right: 56px;
 }
 .savedDataEditorBox {
   box-sizing: border-box;

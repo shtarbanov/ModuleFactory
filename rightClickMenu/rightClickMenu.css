@@ -3,11 +3,11 @@
    entries (rightClickMenuRow: one line of buttons, each its icon with its label under it, the
    chosen one tinted), and the highlighted, disabled and danger entries; on a touch screen (a
    phone or tablet: its main pointer a finger), entries tall enough for a finger and no shortcuts.
-   Colors and the font are the host's, set by the script as --rightClickMenu-… variables. */
+   Each menu is as wide as its entries need. Colors and the font are the host's, set by the
+   script as --rightClickMenu-… variables. */
 .rightClickMenu {
   position: fixed;
   z-index: 30;
-  min-width: 210px;
   box-sizing: border-box;
   padding: 4px;
   background: var(--rightClickMenu-surface);
@@ -15,10 +15,6 @@
   border: 1px solid var(--rightClickMenu-line);
   border-radius: 8px;
   box-shadow: var(--rightClickMenu-shadow);
-}
-/* a side menu: as wide as its entries need */
-.rightClickMenu.side {
-  min-width: 0;
 }
 .rightClickMenu[hidden] {
   display: none;
@@ -99,11 +95,11 @@
   gap: 2px;
 }
 .rightClickMenuRow button {
-  /* sharing the row's width, but no wider than tall (48px: a square) unless its label needs more,
-     so a row of two is as wide per button as a row of four, not stretched across the menu */
-  flex: 1 1 0;
-  min-width: max-content;
-  max-width: 48px;
+  /* as wide as tall (48px: a square) unless its label needs more, however many share the row:
+     a row of two is as wide per button as a row of four, and the menu is as wide as they need */
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 48px;
   justify-content: center;
   /* icons in line along the top, however many lines their labels take */
   align-items: flex-start;

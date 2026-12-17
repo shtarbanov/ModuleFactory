@@ -92,16 +92,18 @@
   font-size: 16px;
   line-height: 1;
 }
-/* a row of entries: one line of buttons sharing its width, each its icon with its label (or its
+/* a row of entries: one line of buttons from its start, each its icon with its label (or its
    short label) under it, its shortcut in its hint */
 .rightClickMenuRow {
   display: flex;
   gap: 2px;
 }
 .rightClickMenuRow button {
-  /* as wide as its label needs, at least, then sharing what is left */
+  /* sharing the row's width, but no wider than tall (48px: a square) unless its label needs more,
+     so a row of two is as wide per button as a row of four, not stretched across the menu */
   flex: 1 1 0;
   min-width: max-content;
+  max-width: 48px;
   justify-content: center;
   /* icons in line along the top, however many lines their labels take */
   align-items: flex-start;

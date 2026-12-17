@@ -1,5 +1,6 @@
 /* A sample toast message (toastMessage/): the Toast button shows a short message near the top,
    counting the presses, so pressing again shows it replacing the last one. */
+// @ts-check
 import { toastMessage } from '../toastMessage/toastMessage.js';
 import { $ } from './pageHelpers.js';
 export const sampleToast = toastMessage.create({

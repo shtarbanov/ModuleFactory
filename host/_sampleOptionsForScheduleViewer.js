@@ -5,10 +5,16 @@
    as the clock runs, so a schedule stopped early shows where it stopped; Reset forgets it. The
    syringe has no schedule until its label is first pressed, so nothing is to come in its row.
    Moving the playhead sets the clock there, forgetting what happened after it. */
+// @ts-check
 import { scheduleViewer } from '../scheduleViewer/scheduleViewer.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
 import { $ } from './pageHelpers.js';
+/** @import { ScheduleViewerSchedule, ScheduleViewerPastState, ScheduleViewerState } from '../scheduleViewer/scheduleViewer.js' */
+/** @import { SampleComponentType } from './sampleComponentTypes.js' */
+/** A row of the sample (below).
+ * @typedef {{ key: string, type: SampleComponentType, schedule: ScheduleViewerSchedule, start: number | null, given: boolean, past: ScheduleViewerPastState[] }} SampleRow */
 // each row's schedule, and when it started on the clock (null: stopped)
+/** @type {SampleRow[]} */
 const sampleRows = Object.entries(COMPONENT_TYPES).map(([key, type], i) => ({
   key,
   type,
@@ -25,8 +31,9 @@ const sampleRows = Object.entries(COMPONENT_TYPES).map(([key, type], i) => ({
   past: []
 }));
 let clock = 0,
-  playing = null;
+  playing = /** @type {{ last: number, frame: number } | null} */ (null);
 // where a started schedule is now: its step's state, or null when it is waiting or done
+/** @param {SampleRow} row */
 function stateNow(row) {
   if (row.start === null) return null;
   const s = row.schedule,
@@ -41,6 +48,7 @@ function stateNow(row) {
   return null;
 }
 // its state now, recorded in its past when it changed (one at the same time replaced)
+/** @param {SampleRow} row @param {string} state */
 function recordState(row, state) {
   const last = row.past[row.past.length - 1];
   if (last && last.state === state) return;
@@ -50,7 +58,11 @@ function recordState(row, state) {
 }
 const rowsNow = () =>
   sampleRows.map(row => {
-    const state = stateNow(row) || row.type.states.find(x => x.color === null).name;
+    const state =
+      stateNow(row) ||
+      /** @type {ScheduleViewerState} (each type has a rest state) */ (
+        row.type.states.find(x => x.color === null)
+      ).name;
     recordState(row, state);
     return {
       key: row.key,
@@ -96,7 +108,7 @@ export const sampleScheduleViewer = scheduleViewer.create({
     sampleScheduleViewer.show(rowsNow(), clock);
   },
   onRowPress(key) {
-    const row = sampleRows.find(x => x.key === key);
+    const row = /** @type {SampleRow} (a row's key) */ (sampleRows.find(x => x.key === key));
     row.start = row.start === null ? clock : null;
     row.given = true;
     $('scheduleViewerOutput').textContent =
@@ -106,15 +118,19 @@ export const sampleScheduleViewer = scheduleViewer.create({
   }
 });
 sampleScheduleViewer.show(rowsNow(), clock);
+/** @param {number} time */
 function frame(time) {
-  clock += (time - playing.last) / 1000;
-  playing.last = time;
+  const clockRun = /** @type {{ last: number, frame: number }} (frames run while playing) */ (
+    playing
+  );
+  clock += (time - clockRun.last) / 1000;
+  clockRun.last = time;
   sampleScheduleViewer.show(rowsNow(), clock);
-  playing.frame = requestAnimationFrame(frame);
+  clockRun.frame = requestAnimationFrame(frame);
 }
 $('playSampleClock').addEventListener('click', () => {
   if (playing) return;
-  playing = { last: performance.now() };
+  playing = { last: performance.now(), frame: 0 };
   playing.frame = requestAnimationFrame(frame);
 });
 $('pauseSampleClock').addEventListener('click', () => {

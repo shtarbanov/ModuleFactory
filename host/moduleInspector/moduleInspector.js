@@ -7,13 +7,14 @@
    and open it.
    returns:
      toggle(open)   opens or closes it (toggles it without `open`); returns whether it is open */
+// @ts-check
 import { moduleBlocks } from './moduleBlocks.js';
 import { $ } from '../pageHelpers.js';
 export const moduleInspector = (() => {
   const panel = $('moduleInspector'),
     button = $('showModuleInspector');
 
-  function toggle(open = panel.hidden) {
+  function toggle(open = /** @type {boolean} (it is hidden or not) */ (panel.hidden)) {
     panel.hidden = !open;
     document.body.classList.toggle('moduleInspectorOpen', open);
     button.setAttribute('aria-pressed', String(open));

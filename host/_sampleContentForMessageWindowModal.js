@@ -1,5 +1,6 @@
 /* A sample modal window (windowModal/): the Message button opens it with a short text, a line under
    it that stays in view, a note, and buttons that show which was pressed. */
+// @ts-check
 import { windowModal } from '../windowModal/windowModal.js';
 import { $, icon } from './pageHelpers.js';
 export const sampleModal = windowModal.create({

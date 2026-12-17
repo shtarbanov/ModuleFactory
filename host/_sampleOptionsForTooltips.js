@@ -2,6 +2,7 @@
    given 'title' as their hint attribute), shows as the app shows it; a tile reached with the
    keyboard shows its hint too; a tile's hint has a picture above it, a ring growing, and shows
    above the tile. */
+// @ts-check
 import { tooltips } from '../tooltips/tooltips.js';
 export const pageTooltips = tooltips.create({
   id: 'pageTooltip',

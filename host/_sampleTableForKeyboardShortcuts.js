@@ -3,11 +3,12 @@
    are only letters, but Ctrl+K still works there. The table under it is the module's list, and a
    line says which shortcut ran. Pressing a key in the list waits for a new key for that shortcut
    (Esc: keep it); a key another shortcut has is refused, the line saying whose. */
+// @ts-check
 import { keyboardShortcuts } from '../keyboardShortcuts/keyboardShortcuts.js';
 import { $ } from './pageHelpers.js';
 export const sampleSquare = $('sampleShortcutSquare');
 export let sampleTurn = 0;
-export const turnSampleSquare = by => {
+export const turnSampleSquare = (/** @type {number} */ by) => {
   sampleTurn += by;
   sampleSquare.style.transform = 'rotate(' + sampleTurn + 'deg)';
 };
@@ -80,6 +81,7 @@ function showSampleList() {
 }
 showSampleList();
 // the shortcut waiting for a new key, or null
+/** @type {string | null} */
 let sampleWaiting = null;
 $('sampleShortcutList').addEventListener('click', event => {
   const button = /** @type {Element} */ (event.target).closest('button');

@@ -2,6 +2,7 @@
    component. Clicking it selects it (clicking elsewhere unselects it), and the toolbar above it
    holds its state buttons (Off, On, and the Schedule state as an icon), a Level slider that fills
    the box, and a Properties button; the line under the box says what was pressed. */
+// @ts-check
 import { contextualToolbar } from '../contextualToolbar/contextualToolbar.js';
 import { $, icon } from './pageHelpers.js';
 export const sampleComponent = { state: 'off', level: 40, selected: false, propertiesOpen: false };
@@ -42,7 +43,7 @@ export const sampleToolbar = contextualToolbar.create({
     $('contextualToolbarOutput').textContent = 'Let go of: ' + name;
   }
 });
-export const sampleStateButton = (action, label) => ({
+export const sampleStateButton = (/** @type {string} */ action, /** @type {string} */ label) => ({
   action,
   label,
   pressed: sampleComponent.state === action
@@ -101,8 +102,10 @@ export function showSampleComponent() {
   );
 }
 document.addEventListener('pointerdown', event => {
-  if (sampleToolbar.element.contains(event.target)) return;
-  sampleComponent.selected = $('sampleComponent').contains(event.target);
+  // what was pressed: anything on the page
+  const target = /** @type {Node} */ (event.target);
+  if (sampleToolbar.element.contains(target)) return;
+  sampleComponent.selected = $('sampleComponent').contains(target);
   showSampleComponent();
 });
 addEventListener('resize', showSampleComponent);

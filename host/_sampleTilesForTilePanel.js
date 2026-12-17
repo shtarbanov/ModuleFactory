@@ -4,10 +4,15 @@
    rearrange (a finger: held first, or sideways), or past the panel's edge onto the page, where it
    is put down; a line at the bottom of
    the panel says what happened. */
+// @ts-check
 import { tilePanel } from '../tilePanel/tilePanel.js';
 import { touchGestures } from '../touchGestures/touchGestures.js';
 import { $ } from './pageHelpers.js';
-export const sampleShape = (key, title, drawing) => ({
+export const sampleShape = (
+  /** @type {string} */ key,
+  /** @type {string} */ title,
+  /** @type {string} */ drawing
+) => ({
   key,
   title,
   label: 'Add ' + title,
@@ -36,15 +41,19 @@ export const sampleTiles = Object.fromEntries(
   SAMPLE_SECTIONS.flatMap(s => s.tiles).map(t => [t.key, t])
 );
 // what was last done, in a line at the bottom of the panel (made once the panel is)
-export const said = text => {
+export const said = (/** @type {string} */ text) => {
   $('tilePanelOutput').textContent = text;
 };
 // a shape following the pointer while a tile is dragged out, put down where it is let go
+/** @type {HTMLElement | null} */
 export let draggedShape = null;
-export const placeShape = (shape, event) => {
+// the shape dragged out, while a tile is
+const dragged = () => /** @type {HTMLElement} (a tile is dragged out) */ (draggedShape);
+export const placeShape = (/** @type {HTMLElement} */ shape, /** @type {PointerEvent} */ event) => {
   shape.style.left = event.clientX - 14 + 'px';
   shape.style.top = event.clientY - 14 + 'px';
 };
+/** @param {string} key */
 export function showSampleTileDetails(key) {
   const tile = sampleTiles[key];
   sampleTilePanel.setPicked(key);
@@ -96,19 +105,19 @@ export const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
   onReorder: (sectionIndex, keys) =>
     said('Rearranged ' + SAMPLE_SECTIONS[sectionIndex].title + ': ' + keys.join(', ')),
   onDragOutStart(key, event) {
-    draggedShape = document.createElement('div');
-    draggedShape.className = 'sampleDroppedShape';
-    draggedShape.innerHTML =
+    const shape = (draggedShape = document.createElement('div'));
+    shape.className = 'sampleDroppedShape';
+    shape.innerHTML =
       '<svg viewBox="' + sampleTiles[key].viewBox + '">' + sampleTiles[key].drawing + '</svg>';
-    document.body.append(draggedShape);
-    placeShape(draggedShape, event);
+    document.body.append(shape);
+    placeShape(shape, event);
     said('Dragging out: ' + key);
   },
-  onDragOutMove: event => placeShape(draggedShape, event),
+  onDragOutMove: event => placeShape(dragged(), event),
   onDragOutEnd(event) {
     const panel = sampleTilePanel.element.getBoundingClientRect(),
       outside = event.clientX < panel.left || event.clientX > panel.right;
-    if (event.type === 'pointercancel' || !outside) draggedShape.remove();
+    if (event.type === 'pointercancel' || !outside) dragged().remove();
     said(outside ? 'Put down on the page' : 'Let go over the panel: nothing put down');
     draggedShape = null;
   },

@@ -1,6 +1,7 @@
 /* A sample pan and zoom view (panZoomView/): a box with a drawing that a press drags around, the
    wheel or a pinch zooms (the pinch recognized by a touchGestures module and passed on), and Fit
    shows whole; what changed is said above. */
+// @ts-check
 import { panZoomView } from '../panZoomView/panZoomView.js';
 import { touchGestures } from '../touchGestures/touchGestures.js';
 import { $ } from './pageHelpers.js';
@@ -11,8 +12,10 @@ $('samplePanZoom').innerHTML =
   '<circle cx="-60" cy="0" r="30"/><rect x="20" y="-30" width="60" height="60"/>' +
   '<path d="M-120 0H120M0 -70V70"/></g></svg>' +
   '<button id="samplePanZoomFit" type="button">Fit</button>';
+// the drawing the sample zooms, which the page has
+const samplePanZoomSurface = /** @type {SVGSVGElement} */ ($('samplePanZoom').querySelector('svg'));
 export const samplePanZoom = panZoomView.create({
-  surface: $('samplePanZoom').querySelector('svg'),
+  surface: samplePanZoomSurface,
   content: $('samplePanZoomContent'),
   start: { x: 150, y: 90, zoom: 1 },
   minZoom: 0.25,
@@ -36,7 +39,7 @@ export const samplePanZoom = panZoomView.create({
     moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved')
 });
 export const samplePanZoomTouchGestures = touchGestures.create({
-  surface: $('samplePanZoom').querySelector('svg'),
+  surface: samplePanZoomSurface,
   touchAction: 'none',
   holdTime: 500,
   dragDistance: 6,
@@ -48,11 +51,9 @@ export const samplePanZoomTouchGestures = touchGestures.create({
   onPinchMove: pinch => samplePanZoom.pinchMove(pinch),
   onPinchEnd: () => samplePanZoom.pinchEnd()
 });
-$('samplePanZoom')
-  .querySelector('svg')
-  .addEventListener('pointerdown', event => {
-    // (a second finger is the pinch's, not a pan of its own)
-    if (samplePanZoomTouchGestures.fingerCount() > 1) return;
-    if (event.button === 0 || event.button === 1) samplePanZoom.startPan(event);
-  });
+samplePanZoomSurface.addEventListener('pointerdown', event => {
+  // (a second finger is the pinch's, not a pan of its own)
+  if (samplePanZoomTouchGestures.fingerCount() > 1) return;
+  if (event.button === 0 || event.button === 1) samplePanZoom.startPan(event);
+});
 $('samplePanZoomFit').addEventListener('click', () => samplePanZoom.fit(samplePanZoomBox));

@@ -10,6 +10,6 @@
     "noImplicitAny": true,
     "skipLibCheck": true
   },
-  "include": ["**/*.js"],
+  "include": ["**/*.js", "host/pageGlobals.d.ts"],
   "exclude": ["node_modules", "host/generatedPageSources.js"]
 }

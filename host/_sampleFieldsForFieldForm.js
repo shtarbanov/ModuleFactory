@@ -2,9 +2,12 @@
    icon choices apart (the theme, with a switch after them), text choices joined in a bar (the
    valve). The theme buttons change the page's theme, and the switch makes it follow the system; the valve's choice changes the note under it; a
    flow outside 0.1 to 20 is refused and put back; every change and press is told below it. */
+// @ts-check
 import { fieldForm } from '../fieldForm/fieldForm.js';
 import { $, icon } from './pageHelpers.js';
-export const sampleFieldFormSaid = text => ($('fieldFormOutput').textContent = text);
+export const sampleFieldFormSaid = (/** @type {string} */ text) =>
+  ($('fieldFormOutput').textContent = text);
+/** @type {Record<string, string>} */
 export const SAMPLE_VALVE_NOTES = {
   NC: 'Closed until it is switched on: a lost signal stops the flow.',
   NO: 'Open until it is switched on: a lost signal lets the flow through.'
@@ -34,15 +37,15 @@ export const sampleFieldForm = fieldForm.create({
   alignedTitleWidth: 72,
   onChange(name, value) {
     if (name === 'theme') {
-      document.documentElement.dataset.theme = value;
+      document.documentElement.dataset.theme = String(value);
       sampleFieldForm.setValue('systemTheme', false);
     }
     if (name === 'systemTheme') {
       if (value) delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = sampleFieldForm.shownValue('theme');
+      else document.documentElement.dataset.theme = String(sampleFieldForm.shownValue('theme'));
     }
-    if (name === 'valve') sampleFieldForm.setNote('valve', SAMPLE_VALVE_NOTES[value]);
-    if (name === 'flow' && !(value >= 0.1 && value <= 20)) {
+    if (name === 'valve') sampleFieldForm.setNote('valve', SAMPLE_VALVE_NOTES[String(value)]);
+    if (name === 'flow' && !(Number(value) >= 0.1 && Number(value) <= 20)) {
       sampleFieldForm.setValue('flow', 2);
       return sampleFieldFormSaid('Flow ' + value + ' refused: from 0.1 to 20 L/min');
     }

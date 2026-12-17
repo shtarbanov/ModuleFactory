@@ -12,26 +12,32 @@
    returns:
      show()        draws it again (the Module Inspector calls it when it opens)
      pick(names)   shows the modules named, one under another; none for an empty list */
+// @ts-check
 import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
+/** @import { ModuleRecord } from './moduleRecorder.js' */
+/** @import { ModuleTile } from './moduleSources.js' */
 export const moduleBlocks = (() => {
   const { recordsOf, pageErrors, isInput, parameterNames, isOptions } = moduleRecorder;
   const part = document.createElement('section');
   part.className = 'moduleBlocks';
   part.setAttribute('aria-label', 'Settings, inputs, readings and outputs of the modules');
-  const panel = document.getElementById('moduleInspector');
+  const panel = /** @type {HTMLElement} (the page has it) */ (
+    document.getElementById('moduleInspector')
+  );
   panel.append(part);
 
   // the modules shown, picked in the checklist above; none when the page loads
+  /** @type {string[]} */
   let picked = [];
 
-  const escaped = text =>
-    String(text).replace(
-      /[&<>"]/g,
-      c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-    );
+  /** @type {Record<string, string>} */
+  const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  const escaped = (/** @type {unknown} */ text) =>
+    String(text).replace(/[&<>"]/g, c => ENTITIES[c]);
 
   /* A value as a short text: functions, elements and long texts or lists shortened. */
+  /** @param {any} value a module's input or output, any value @returns {string} */
   function shown(value, depth = 0) {
     if (typeof value === 'function') return 'function';
     if (typeof value === 'string')
@@ -63,6 +69,7 @@ export const moduleBlocks = (() => {
     );
   }
   /* What a value is, in a word or two. */
+  /** @param {any} value a module's input or output, any value */
   function kindOf(value) {
     if (typeof value === 'function') return 'function';
     if (typeof value === 'string') return 'text';
@@ -76,6 +83,7 @@ export const moduleBlocks = (() => {
   }
   /* The details of a value, for its tile's hover: functions with their parameters, an object
      or a list one item per line. */
+  /** @param {any} value a module's input or output, any value */
   function detailsOf(value) {
     if (typeof value === 'function')
       return (value.name || 'function') + '(' + parameterNames(value).join(', ') + ')';
@@ -92,15 +100,17 @@ export const moduleBlocks = (() => {
 
   /* A module seen as a block in a diagram: its settings, inputs, readings and outputs, each item
      { key, value, where, calledFrom }. */
+  /** @param {ModuleRecord} record @returns {[string, string, ModuleTile[]][]} */
   function groupsOf(record) {
-    const given = ([key, value, fromOptions]) => ({
+    const given = (/** @type {[string, any, boolean]} */ [key, value, fromOptions]) => ({
         key,
         value,
         where: fromOptions ? 'option' : 'argument',
         calledFrom: record.calledFrom
       }),
-      returned = ([key, value]) => ({ key, value, where: 'returned' }),
-      isFunction = ([, value]) => typeof value === 'function',
+      returned = (/** @type {[string, any]} */ [key, value]) => ({ key, value, where: 'returned' }),
+      isFunction = (/** @type {[string, any, boolean?]} */ [, value]) =>
+        typeof value === 'function',
       returnedFunctions = record.outputs.filter(isFunction);
     return [
       ['Settings', 'set when it is made', record.inputs.filter(e => !isFunction(e)).map(given)],
@@ -127,8 +137,9 @@ export const moduleBlocks = (() => {
 
   /* The tiles of one group; each keeps its item, module and details for the hover box and its
      code. */
+  /** @type {{ module: string, item: ModuleTile, kind: string, details: string, description?: string }[]} */
   let tileDetails = [];
-  const tiles = (module, items) =>
+  const tiles = (/** @type {string} */ module, /** @type {ModuleTile[]} */ items) =>
     items.length
       ? '<div class="moduleBlocksTiles">' +
         items
@@ -151,8 +162,10 @@ export const moduleBlocks = (() => {
         '</div>'
       : '<p>None</p>';
 
-  const errorText = text => '<p class="moduleBlocksError">' + escaped(text) + '</p>';
+  const errorText = (/** @type {string} */ text) =>
+    '<p class="moduleBlocksError">' + escaped(text) + '</p>';
   /* One module's block: its name, then its groups of tiles, or why it has none */
+  /** @param {string} name */
   function moduleBlock(name) {
     const records = recordsOf(name),
       first = records[0],
@@ -210,8 +223,9 @@ export const moduleBlocks = (() => {
   detailBox.className = 'moduleBlocksDetails';
   detailBox.hidden = true;
   document.body.append(detailBox);
+  /** @param {HTMLElement} tile */
   function showDetails(tile) {
-    const { item, kind, details, description } = tileDetails[tile.dataset.tile];
+    const { item, kind, details, description } = tileDetails[Number(tile.dataset.tile)];
     detailBox.innerHTML =
       '<strong>' +
       escaped(item.key) +
@@ -237,8 +251,9 @@ export const moduleBlocks = (() => {
   /* A tile's code: its file in place of the tiles, scrolled to its line, which is marked; the
      button above goes back to the tiles */
   let viewingCode = false;
+  /** @param {HTMLElement} tile */
   async function openCode(tile) {
-    const { module, item } = tileDetails[tile.dataset.tile];
+    const { module, item } = tileDetails[Number(tile.dataset.tile)];
     hideDetails();
     const { file, line } = await moduleSources.codeOf(module, item),
       text = await moduleSources.fileText(file);
@@ -270,26 +285,45 @@ export const moduleBlocks = (() => {
     if (here) here.scrollIntoView({ block: 'center' });
   }
 
-  const tileAt = event => event.target.closest && event.target.closest('.moduleBlocksTile');
-  part.addEventListener('pointerover', event => tileAt(event) && showDetails(tileAt(event)));
+  // the tile an event is on, or none (what it is on: an element, or the page)
+  const tileAt = (/** @type {Event} */ event) => {
+    const target = /** @type {Element} */ (event.target);
+    return /** @type {HTMLElement | null} (tiles are spans) */ (
+      target.closest && target.closest('.moduleBlocksTile')
+    );
+  };
+  // the details of the tile an event is on, if any
+  const showDetailsAt = (/** @type {Event} */ event) => {
+    const tile = tileAt(event);
+    if (tile) showDetails(tile);
+  };
+  part.addEventListener('pointerover', showDetailsAt);
   part.addEventListener('pointerout', event => tileAt(event) && hideDetails());
-  part.addEventListener('focusin', event => tileAt(event) && showDetails(tileAt(event)));
+  part.addEventListener('focusin', showDetailsAt);
   part.addEventListener('focusout', hideDetails);
   part.addEventListener('click', event => {
-    if (event.target.closest('[data-back]')) show();
-    else if (tileAt(event)) openCode(tileAt(event));
+    const back = /** @type {Element} */ (event.target).closest('[data-back]'),
+      tile = tileAt(event);
+    if (back) show();
+    else if (tile) openCode(tile);
   });
   part.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && tileAt(event)) openCode(tileAt(event));
+    const tile = tileAt(event);
+    if (event.key === 'Enter' && tile) openCode(tile);
   });
 
   // drawn again while the Module Inspector is open and no code is: a module picked was made, or
   // an error on the page (null) while one picked is not made
   moduleRecorder.whenMade(name => {
     if (panel.hidden || viewingCode) return;
-    if (picked.includes(name) || (name === null && picked.some(m => !recordsOf(m).length))) show();
+    if (
+      (name !== null && picked.includes(name)) ||
+      (name === null && picked.some(m => !recordsOf(m).length))
+    )
+      show();
   });
 
+  /** @param {string[]} names */
   function pick(names) {
     picked = names;
     show();

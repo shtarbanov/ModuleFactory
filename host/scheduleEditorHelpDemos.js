@@ -3,9 +3,15 @@
    (demoPlayer/). ?type= picks the component (pump by default). scheduleEditorHelp.html shows each demo in a
    frame. The schedule editor window's sample calls playHelpDemo with its window, editor and
    setComponentType. */
+// @ts-check
 import { scheduleEditorDemos } from '../scheduleEditor/scheduleEditorDemos.js';
 import { demoPlayer } from '../demoPlayer/demoPlayer.js';
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
+/** @import { ScheduleEditorControls } from '../scheduleEditor/scheduleEditor.js' */
+/**
+ * @param {string} key
+ * @param {{ scheduleEditorWindow: { element: HTMLElement }, editor: ScheduleEditorControls, setComponentType: (key: string) => void }} sample
+ */
 export function playHelpDemo(key, { scheduleEditorWindow, editor, setComponentType }) {
   const demo = scheduleEditorDemos.find(d => d.key === key);
   if (!demo) return;
@@ -17,7 +23,7 @@ export function playHelpDemo(key, { scheduleEditorWindow, editor, setComponentTy
     {
       // each round: the component's starting schedule, the whole timeline in view, no run
       start() {
-        setComponentType(COMPONENT_TYPES[typeKey] ? typeKey : 'pump');
+        setComponentType(typeKey && typeKey in COMPONENT_TYPES ? typeKey : 'pump');
         editor.closePopups();
       },
       play: pointer => demo.play(pointer, { editor })

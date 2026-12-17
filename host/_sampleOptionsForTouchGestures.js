@@ -3,10 +3,12 @@
    a press right after a tap (a double tap when both pressed the same element), a pinch and how
    far it has spread. Fingers only: on a computer, try it in the browser's device mode, where a
    double tap makes no dblclick (a mouse's double-click says so). */
+// @ts-check
 import { touchGestures } from '../touchGestures/touchGestures.js';
 import { $ } from './pageHelpers.js';
 export const sampleTouchArea = $('sampleTouchGesturesArea');
-export const sayGesture = text => ($('touchGesturesOutput').textContent = text);
+export const sayGesture = (/** @type {string} */ text) =>
+  ($('touchGesturesOutput').textContent = text);
 export const sampleTouchGestures = touchGestures.create({
   surface: sampleTouchArea,
   touchAction: 'none',

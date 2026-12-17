@@ -13,6 +13,7 @@
      isOptions(value)       whether a value is a plain object (an options object)
      whenMade(callback)     callback(name) once module `name` is made, or (null) on an error
      whenEngaged(callback)  callback(names) with the modules an action on the page engages */
+// @ts-check
 import { scheduleEditor } from '../../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../../windowBeside/windowBeside.js';
 import { windowModal } from '../../windowModal/windowModal.js';
@@ -36,7 +37,15 @@ import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.
 import { scheduleViewer } from '../../scheduleViewer/scheduleViewer.js';
 import { newVersionNotice } from '../../newVersionNotice/newVersionNotice.js';
 import { demoPlayer } from '../../demoPlayer/demoPlayer.js';
-// each module watched, by its name (a new module goes here, and in moduleSwitches.js)
+/** Each time a module was made (recordsOf, above).
+ * @typedef {object} ModuleRecord
+ * @property {[string, any, boolean][]} inputs
+ * @property {[string, any][]} outputs
+ * @property {{ file: string, line: number } | null} calledFrom
+ * @property {any} [error] what making it threw, any value */
+// each module watched, by its name (a new module goes here, and in moduleSwitches.js); any module,
+// its entry function replaced below, so of any type here
+/** @type {Record<string, any>} */
 export const MODULE_OBJECTS = {
   scheduleEditor,
   windowBeside,
@@ -68,12 +77,16 @@ export const moduleRecorder = (() => {
     entry: name === 'demoPlayer' ? 'loop' : 'create'
   }));
 
+  /** @type {Record<string, ModuleRecord[]>} */
   const made = Object.fromEntries(MODULES.map(m => [m.name, []]));
-  let onMade = () => {},
-    onEngaged = () => {};
+  /** @type {(name: string | null) => void} */
+  let onMade = () => {};
+  /** @type {(names: string[]) => void} */
+  let onEngaged = () => {};
 
   /* The names of a function's parameters, from its source: create(container, options), or the
      one name of an arrow without brackets (view => …) */
+  /** @param {Function} func */
   function parameterNames(func) {
     const source = func.toString(),
       single = source.match(/^(?:async\s+)?([\w$]+)\s*=>/);
@@ -83,33 +96,39 @@ export const moduleRecorder = (() => {
       .map(part => part.split('=')[0].trim())
       .filter(Boolean);
   }
-  const isOptions = value =>
+  const isOptions = (/** @type {any} */ value) =>
     !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 
   /* A returned function named by an action (open, setView, showDetails) changes the module: an
      input. Any other (isOpen, view, pointerToContent, button) is a question it answers. */
   const ACTION =
     /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus)([A-Z]|$)/;
-  const isInput = key => ACTION.test(key);
+  const isInput = (/** @type {string} */ key) => ACTION.test(key);
 
   /* The inputs of one call: an options object key by key, any other argument by its name (the
      third item says which). */
+  /** @param {string[]} names @param {any[]} args @returns {[string, any, boolean][]} */
   const inputsOf = (names, args) =>
     args.flatMap((arg, i) =>
       isOptions(arg) && i === args.length - 1
-        ? Object.entries(arg).map(([key, value]) => [key, value, true])
-        : [[names[i] || 'argument ' + (i + 1), arg, false]]
+        ? Object.entries(arg).map(
+            ([key, value]) => /** @type {[string, any, boolean]} */ ([key, value, true])
+          )
+        : [/** @type {[string, any, boolean]} */ ([names[i] || 'argument ' + (i + 1), arg, false])]
     );
   /* The outputs: what the returned object holds, or the value returned. */
+  /** @param {any} result @returns {[string, any][]} */
   const outputsOf = result => (isOptions(result) ? Object.entries(result) : [['returns', result]]);
 
   /* Where the page made a module: the first script in the call's stack that is not this one,
      as { file, line }, the file relative to the page. */
   const pageFolder = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  /** @param {unknown} stack */
   function callSite(stack) {
     for (const text of String(stack).split('\n').slice(1)) {
       const found = text.match(/((?:https?|file):\/\/[^\s()]+):(\d+):\d+\)?\s*$/);
-      const url = found && found[1].replace(/\?.*$/, ''); // without the page's version
+      if (!found) continue;
+      const url = found[1].replace(/\?.*$/, ''); // without the page's version
       if (!url || /moduleRecorder\.js$/.test(url)) continue;
       return {
         file: url.startsWith(pageFolder) ? url.slice(pageFolder.length) : url,
@@ -136,8 +155,12 @@ export const moduleRecorder = (() => {
   // the options naming elements of the page's that a module is put in or lays out, not its own
   const PAGE_ELEMENTS = ['parent', 'container', 'area'];
   const NOT_ENGAGING = /^(close|hide)([A-Z]|$)/;
-  const elementOwners = new Map(); // element → module name
+  const elementOwners = /** @type {Map<Element, string>} */ (new Map()); // element → module name
+  /** @type {{ name: string, shows: boolean }[] | null} */
   let changed = null; // the modules changed while the page answers an event: { name, shows }
+  // a module changed while an event is answered (when changed is a list)
+  const noteChange = (/** @type {string} */ name, /** @type {boolean} */ shows) =>
+    /** @type {{ name: string, shows: boolean }[]} */ (changed).push({ name, shows });
   // true only while the event is being answered (not while a timer, an animation, runs meanwhile)
   let answering = false;
   // whether the event answered is a key (a key engages the modules that answered it, below)
@@ -145,13 +168,16 @@ export const moduleRecorder = (() => {
   /* The page's callbacks a module was given (options named on…): when the module calls one while
      a key is answered, the key engaged it (keyboard shortcuts have no element to press). */
   const CALLBACK = /^on[A-Z]/;
-  const withCallbacksWatched = (name, options) =>
+  const withCallbacksWatched = (
+    /** @type {string} */ name,
+    /** @type {Record<string, any>} */ options
+  ) =>
     Object.fromEntries(
       Object.entries(options).map(([key, value]) => [
         key,
         CALLBACK.test(key) && typeof value === 'function'
-          ? function (...args) {
-              if (answering && keyAction) changed.push({ name, shows: true });
+          ? /** @this {any} @param {any[]} args */ function (...args) {
+              if (answering && keyAction) noteChange(name, true);
               return value.apply(this, args);
             }
           : value
@@ -159,7 +185,7 @@ export const moduleRecorder = (() => {
     );
   const addedNodes = new MutationObserver(() => {});
   addedNodes.observe(document.documentElement, { childList: true, subtree: true });
-  const own = (name, element) => {
+  const own = (/** @type {string} */ name, /** @type {unknown} */ element) => {
     if (
       element instanceof Element &&
       element !== document.body &&
@@ -168,14 +194,15 @@ export const moduleRecorder = (() => {
     )
       elementOwners.set(element, name);
   };
-  const seen = element => element.isConnected && element.checkVisibility();
-  const isSeen = name =>
+  const seen = (/** @type {Element} */ element) => element.isConnected && element.checkVisibility();
+  const isSeen = (/** @type {string} */ name) =>
     [...elementOwners].some(([element, owner]) => owner === name && seen(element));
   /* A module's function, wrapped: what it adds to the page is the module's, and when it changes
      the module (`changes`), the module is noted as changed, and whether that showed it: making
      it (`makes`), or none of its elements seen before and one after. */
+  /** @param {string} name @param {Function} func @param {boolean} changes */
   function watched(name, func, changes, makes = false) {
-    return function (...args) {
+    return /** @this {any} @param {any[]} args */ function (...args) {
       const noted = changes && answering,
         seenBefore = noted && !makes && isSeen(name);
       addedNodes.takeRecords();
@@ -184,12 +211,16 @@ export const moduleRecorder = (() => {
       } finally {
         for (const record of addedNodes.takeRecords())
           for (const node of record.addedNodes) own(name, node);
-        if (noted) changed.push({ name, shows: makes || (!seenBefore && isSeen(name)) });
+        if (noted) noteChange(name, makes || (!seenBefore && isSeen(name)));
       }
     };
   }
-  const ownerAround = target => {
-    for (let element = target; element; element = element.parentElement)
+  const ownerAround = (/** @type {Element} */ target) => {
+    for (
+      let element = /** @type {Element | null} */ (target);
+      element;
+      element = element.parentElement
+    )
       if (elementOwners.has(element)) return elementOwners.get(element);
     return null;
   };
@@ -212,8 +243,12 @@ export const moduleRecorder = (() => {
           answering = false;
           const owner = ownerAround(target),
             // on the page's own control, only the modules it made or showed
-            counted = changed.filter(change => owner || change.shows).map(change => change.name),
-            engaged = [...new Set([owner, ...counted].filter(Boolean))];
+            counted = /** @type {{ name: string, shows: boolean }[]} (set above) */ (changed)
+              .filter(change => owner || change.shows)
+              .map(change => change.name),
+            engaged = /** @type {string[]} (the names, without a missing owner) */ ([
+              ...new Set([owner, ...counted].filter(Boolean))
+            ]);
           changed = null;
           if (engaged.length) onEngaged(engaged);
         });
@@ -224,6 +259,7 @@ export const moduleRecorder = (() => {
     window.addEventListener(type, () => (answering = false));
   }
 
+  /** @type {string[]} */
   const errors = [];
   window.addEventListener('error', event => {
     const where = callSite('\n(' + event.filename + ':' + event.lineno + ':' + event.colno + ')');
@@ -239,11 +275,12 @@ export const moduleRecorder = (() => {
       names = parameterNames(original);
     module[entry] = watched(
       name,
-      (...args) => {
+      (/** @type {any[]} */ ...args) => {
         const calledFrom = callSite(new Error().stack);
         for (const arg of args)
           for (const [key, value] of isOptions(arg) ? Object.entries(arg) : [['', arg]])
             if (!PAGE_ELEMENTS.includes(key)) own(name, value);
+        /** @type {any} what the module returned */
         let result;
         try {
           result = original(
@@ -273,12 +310,12 @@ export const moduleRecorder = (() => {
 
   return {
     MODULES,
-    recordsOf: name => made[name],
+    recordsOf: (/** @type {string} */ name) => made[name],
     pageErrors: () => errors,
     isInput,
     parameterNames,
     isOptions,
-    whenMade: callback => (onMade = callback),
-    whenEngaged: callback => (onEngaged = callback)
+    whenMade: (/** @type {(name: string | null) => void} */ callback) => (onMade = callback),
+    whenEngaged: (/** @type {(names: string[]) => void} */ callback) => (onEngaged = callback)
   };
 })();

@@ -10,6 +10,7 @@
    without a box: only the help demos use it. Loaded after the modules and the helpers, it loads the
    samples itself: the files starting with _sample, each filling one module (or a few) with sample
    data. */
+// @ts-check
 import { moduleBlocks } from './moduleBlocks.js';
 import { moduleRecorder } from './moduleRecorder.js';
 import { $, PAGE_VERSION } from '../pageHelpers.js';
@@ -17,6 +18,7 @@ export const moduleSwitches = (() => {
   /* The checklist, top to bottom: a module whose sample needs others is under each of them,
      indented, with the rest it needs named beside it; it cannot be on while they are off, and its
      rows are one switch. The demo player has no box: it is listed only to be picked. */
+  /** @type {{ name: string, parent?: string, alsoNeeds?: string[], withoutSwitch?: boolean, note?: string }[]} */
   const SWITCHED = [
     { name: 'windowBeside' },
     {
@@ -181,21 +183,24 @@ export const moduleSwitches = (() => {
   const STORAGE_KEY = 'pneumaticStudioModules.beforeReload';
 
   const demoPage = new URLSearchParams(location.search).has('demo');
+  /** @type {{ off?: string[], picked?: string[] }} */
   let beforeReload = {};
   try {
-    beforeReload = JSON.parse(sessionStorage.getItem(STORAGE_KEY)) || {};
+    beforeReload = JSON.parse(String(sessionStorage.getItem(STORAGE_KEY))) || {};
   } catch {
     beforeReload = {};
   }
   sessionStorage.removeItem(STORAGE_KEY);
   const off = beforeReload.off || [];
-  const isOn = name => demoPage || !off.includes(name);
+  const isOn = (/** @type {string} */ name) => demoPage || !off.includes(name);
 
   /* The checklist: a box turns a module on or off, a press on its name picks it for the inputs
      and outputs below (moduleBlocks.js) */
   const list = $('moduleSwitches');
-  const needs = item => (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
-  const box = item =>
+  /** @typedef {(typeof SWITCHED)[number]} Switched */
+  const needs = (/** @type {Switched} */ item) =>
+    (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
+  const box = (/** @type {Switched} */ item) =>
     item.withoutSwitch
       ? '<span class="moduleSwitchNoBox"></span>'
       : '<input type="checkbox" value="' +
@@ -206,7 +211,7 @@ export const moduleSwitches = (() => {
         (isOn(item.name) ? ' checked' : '') +
         (needs(item).every(isOn) ? '' : ' disabled') +
         '>';
-  const note = item =>
+  const note = (/** @type {Switched} */ item) =>
     item.alsoNeeds
       ? '<small>also needs ' + item.alsoNeeds.join(', ') + '</small>'
       : item.note
@@ -229,20 +234,29 @@ export const moduleSwitches = (() => {
         '</div>'
     ).join('');
   // the modules picked: one pressed in the list, or all those an action on the page involves
+  /** @type {string[]} */
   let picked = [];
-  const listed = name => SWITCHED.some(item => item.name === name);
+  const listed = (/** @type {string} */ name) => SWITCHED.some(item => item.name === name);
+  // a module's row's name, which each row has
+  const moduleOf = (/** @type {HTMLElement} */ row) => /** @type {string} */ (row.dataset.module);
+  /** @param {string[]} names */
   function pick(names) {
     picked = names;
-    for (const row of list.querySelectorAll('.moduleSwitch')) {
-      const isPicked = names.includes(row.dataset.module);
+    for (const row of /** @type {NodeListOf<HTMLElement>} */ (
+      list.querySelectorAll('.moduleSwitch')
+    )) {
+      const isPicked = names.includes(moduleOf(row));
       row.classList.toggle('picked', isPicked);
-      row.querySelector('button').setAttribute('aria-pressed', String(isPicked));
+      /** @type {HTMLButtonElement} (each row has its name's button) */ (
+        row.querySelector('button')
+      ).setAttribute('aria-pressed', String(isPicked));
     }
     moduleBlocks.pick(names);
   }
   list.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (button) pick([button.closest('.moduleSwitch').dataset.module]);
+    const button = /** @type {Element} */ (event.target).closest('button');
+    if (button)
+      pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
   });
   // none picked when the page loads, but those picked before the checklist's reload
   pick((beforeReload.picked || []).filter(listed));
@@ -253,11 +267,13 @@ export const moduleSwitches = (() => {
   });
   list.addEventListener('change', event => {
     // a module listed twice: its other box follows
-    for (const other of list.querySelectorAll('input[value="' + event.target.value + '"]'))
-      other.checked = event.target.checked;
-    const nowOff = [
-      ...new Set([...list.querySelectorAll('input:not(:checked)')].map(input => input.value))
-    ];
+    // the box changed
+    const changed = /** @type {HTMLInputElement} */ (event.target),
+      boxes = (/** @type {string} */ selector) =>
+        /** @type {NodeListOf<HTMLInputElement>} */ (list.querySelectorAll(selector));
+    for (const other of boxes('input[value="' + changed.value + '"]'))
+      other.checked = changed.checked;
+    const nowOff = [...new Set([...boxes('input:not(:checked)')].map(input => input.value))];
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
     location.reload();
   });

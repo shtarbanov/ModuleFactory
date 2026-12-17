@@ -7,15 +7,22 @@
                              { key, value, where, calledFrom } (where: 'option', 'argument' or
                              'returned')
      descriptionsOf(name)    a promise of describe(key, where), a tile's description */
+// @ts-check
 import { PAGE_VERSION } from '../pageHelpers.js';
 /* global generatedPageSources -- made by host/generatedPageSources.js, a script loaded below */
+/** Where some code is: a file of the page and a line in it (from 1).
+ * @typedef {{ file: string, line: number }} CodePlace */
+/** A tile of the Module Inspector: an input or output of a module, and where the page made it.
+ * @typedef {{ key: string, value: any, where: string, calledFrom?: CodePlace | null }} ModuleTile */
 export const moduleSources = (() => {
   /* Each file read once from the served page; where the page cannot fetch its own files (the
      published artifact's frame), from host/generatedPageSources.js, made by
      developerScripts/publish.mjs and loaded once by a script tag; it holds generatedPageSources. */
+  /** @type {Record<string, Promise<string>>} */
   const fileTexts = {};
+  /** @type {Promise<unknown> | null} */
   let sourcesLoaded = null;
-  const bundledText = file =>
+  const bundledText = (/** @type {string} */ file) =>
     (sourcesLoaded ??= new Promise(resolve => {
       const script = document.createElement('script');
       script.src = 'host/generatedPageSources.js' + PAGE_VERSION;
@@ -24,7 +31,7 @@ export const moduleSources = (() => {
     })).then(() =>
       typeof generatedPageSources === 'undefined' ? '' : generatedPageSources[file] || ''
     );
-  const fileText = file =>
+  const fileText = (/** @type {string} */ file) =>
     (fileTexts[file] ??= fetch(file, { cache: 'no-cache' })
       .then(response => (response.ok ? response.text() : ''))
       .catch(() => '')
@@ -36,13 +43,18 @@ export const moduleSources = (() => {
   const pageScripts = () => {
     const importMap = document.querySelector('script[type="importmap"]');
     return [
-      ...[...document.scripts].map(script => script.getAttribute('src')).filter(Boolean),
-      ...Object.keys(importMap ? JSON.parse(importMap.textContent).imports : {})
+      .../** @type {string[]} (those with a src) */ (
+        [...document.scripts].map(script => script.getAttribute('src')).filter(Boolean)
+      ),
+      ...Object.keys(importMap ? JSON.parse(String(importMap.textContent)).imports : {})
     ].map(src => src.replace(/\?.*$/, '').replace(/^\.\//, ''));
   };
-  const scriptsOf = name => pageScripts().filter(src => src.startsWith(name + '/'));
-  const lineAt = (text, index) => text.slice(0, index).split('\n').length;
+  const scriptsOf = (/** @type {string} */ name) =>
+    pageScripts().filter(src => src.startsWith(name + '/'));
+  const lineAt = (/** @type {string} */ text, /** @type {number} */ index) =>
+    text.slice(0, index).split('\n').length;
   /* The line (counted from 1) of the first of `lines` from `from` matching `pattern`, or 0. */
+  /** @param {string[]} lines @param {RegExp} pattern */
   function lineMatching(lines, pattern, from = 0, to = lines.length) {
     for (let i = Math.max(0, from); i < Math.min(to, lines.length); i++)
       if (pattern.test(lines[i])) return i + 1;
@@ -51,6 +63,7 @@ export const moduleSources = (() => {
 
   /* A function's code: where its own text is, in the files given first, then in every script of
      the page; null for a function without text of its own (a built-in one) */
+  /** @param {Function} func @param {string[]} files @returns {Promise<CodePlace | null>} */
   async function functionCode(func, files) {
     const source = func.toString().replace(/\r\n/g, '\n');
     if (/\{\s*\[native code\]\s*\}$/.test(source)) return null;
@@ -66,6 +79,7 @@ export const moduleSources = (() => {
   const OPTIONS_LINES = 120;
   /* Where a setting was given: its key in the options of the call (key: value, a method key(…),
      or the shorthand { key }), or the call itself. */
+  /** @param {CodePlace} place @param {string} key @param {string} where @returns {Promise<CodePlace>} */
   async function givenCode({ file, line }, key, where) {
     if (where !== 'option') return { file, line };
     const lines = (await fileText(file)).split('\n');
@@ -85,13 +99,14 @@ export const moduleSources = (() => {
   /* Where a returned value that is not a function is: its key in the object create returns (the
      least indented `return {` of the main script but the one giving create, or `return
      controls;` and then where `controls = {` is). */
+  /** @param {string} name @param {string} key @returns {Promise<CodePlace>} */
   async function returnedCode(name, key) {
     const main = name + '/' + name + '.js',
       lines = (await fileText(main)).split('\n');
     let returnLine = 0,
-      returnedName = null,
+      returnedName = /** @type {string | null} */ (null),
       returnIndent = Infinity;
-    lines.forEach((text, i) => {
+    lines.forEach((/** @type {string} */ text, /** @type {number} */ i) => {
       if (/return\s*\{\s*(create|loop)\s*\}/.test(text)) return;
       const object = /^\s*return\s*\{/.test(text),
         named = text.match(/^\s*return\s+([\w$]+)\s*;/),
@@ -116,6 +131,7 @@ export const moduleSources = (() => {
 
   /* Where a tile's code is: a function's own text (in the file that gave it, or the module's
      scripts); else where a setting was given, or where a returned value is named. */
+  /** @param {string} name @param {ModuleTile} tile @returns {Promise<CodePlace>} */
   async function codeOf(name, { key, value, where, calledFrom }) {
     const given = where !== 'returned' && calledFrom;
     if (typeof value === 'function') {
@@ -131,18 +147,23 @@ export const moduleSources = (() => {
      indented further); an argument of
      create (container) is the sentence calling create. Each module's are read once, as
      describe(key, where). */
+  /** @typedef {(key: string, where: string) => string} Describe */
+  /** @type {Record<string, Promise<Describe>>} */
   const descriptionTexts = {};
+  /** @param {string} name */
   function descriptionsOf(name) {
     return (descriptionTexts[name] ??= fileText(name + '/' + name + '.js').then(text => {
       const lines = (text.match(/^\/\*([\s\S]*?)\*\//) || ['', ''])[1].split('\n');
       /* One list, { key: text } */
+      /** @param {string} title */
       function list(title) {
         const start = lines.findIndex(line =>
             new RegExp('^\\s*' + title + '\\b.*:\\s*$').test(line)
           ),
-          entries = {};
+          entries = /** @type {Record<string, string>} */ ({});
         if (start < 0) return entries;
         const entryIndent = (lines[start + 1] || '').search(/\S/);
+        /** @type {string[]} */
         let keys = [];
         for (const line of lines.slice(start + 1)) {
           const indent = line.search(/\S/);
@@ -157,7 +178,7 @@ export const moduleSources = (() => {
             ];
             keys = head
               .split(/,\s*/)
-              .map(part => (part.match(/^[\w$]+/) || [''])[0])
+              .map((/** @type {string} */ part) => (part.match(/^[\w$]+/) || [''])[0])
               .filter(Boolean);
             for (const key of keys) entries[key] = rest;
           } else for (const key of keys) entries[key] = (entries[key] + ' ' + line.trim()).trim();
@@ -173,7 +194,7 @@ export const moduleSources = (() => {
             .split(/(?<=\.)\s+/)
             .find(sentence => /\.(create|loop)\(/.test(sentence)) || ''
         ).trim();
-      return (key, where) =>
+      return (/** @type {string} */ key, /** @type {string} */ where) =>
         where === 'returned'
           ? returns[key] || ''
           : where === 'argument'

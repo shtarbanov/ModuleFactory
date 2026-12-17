@@ -1,9 +1,15 @@
 /* The sample component types a schedule can drive: each one's title, label, states (top to bottom
    on the timeline, as the schedule editor takes them: { name, title, color }, color null for the
    rest state) and starting steps. */
+// @ts-check
+/** @import { ScheduleEditorState } from '../scheduleEditor/scheduleEditorModel.js' */
+/** A sample component type (above): its starting steps are [state, seconds].
+ * @typedef {{ title: string, label: string, states: ScheduleEditorState[], start: [string, number][] }} SampleComponentType */
+/** @param {string} name @param {string} title @param {string | null} color @returns {ScheduleEditorState} */
 export const timelineState = (name, title, color = null) => ({ name, title, color });
 export const RUN = 'var(--run)',
   REVERSE = 'var(--reverse)';
+/** @type {Record<string, SampleComponentType>} */
 export const COMPONENT_TYPES = {
   pump: {
     title: 'Pump',

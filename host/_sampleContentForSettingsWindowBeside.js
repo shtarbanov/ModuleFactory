@@ -1,5 +1,6 @@
 /* A sample window below a button (windowBeside/ with placement 'below'): the Settings button opens
    it, with a body as tall as its sample text, which More adds to. */
+// @ts-check
 import { windowBeside } from '../windowBeside/windowBeside.js';
 import { $, icon } from './pageHelpers.js';
 export const windowBelow = windowBeside.create({

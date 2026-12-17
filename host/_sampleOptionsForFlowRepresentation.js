@@ -5,8 +5,10 @@
    pressure, with arrows; the closed line dashed, with a bar at its dead end) and Moving dashes
    choose the look. The page
    runs the frames; the module only draws each one. */
+// @ts-check
 import { flowRepresentation } from '../flowRepresentation/flowRepresentation.js';
 import { $ } from './pageHelpers.js';
+/** @import { FlowRepresentationLook } from '../flowRepresentation/flowRepresentation.js' */
 export const SAMPLE_FLOW_LINES = [
   { start: { x: 20, y: 30 }, end: { x: 150, y: 30 }, flow: 1, pressureLevel: 1, suction: false },
   { start: { x: 150, y: 30 }, end: { x: 280, y: 30 }, flow: 0.5, pressureLevel: 1, suction: false },
@@ -42,8 +44,8 @@ $('sampleFlowDrawing').innerHTML =
 // the sample has no parts drawn over its lines: the colored lines go in the same group
 
 export const sampleFlow = flowRepresentation.create({
-  overLayer: $('sampleFlowLayer'),
-  underLayer: $('sampleFlowLayer'),
+  overLayer: /** @type {SVGGElement} */ (document.querySelector('#sampleFlowLayer')),
+  underLayer: /** @type {SVGGElement} */ (document.querySelector('#sampleFlowLayer')),
   look: 'spheres',
   spheres: {
     spacing: 16,
@@ -73,10 +75,12 @@ export const sampleFlow = flowRepresentation.create({
 
 export let sampleFlowFrame = 0,
   sampleFlowStart = 0;
+/** @param {number} time */
 export function drawSampleFlow(time) {
   sampleFlow.draw(SAMPLE_FLOW_LINES, SAMPLE_FLOW_STALLS, (time - sampleFlowStart) / 1000);
   sampleFlowFrame = requestAnimationFrame(drawSampleFlow);
 }
+/** @param {boolean} on */
 export function runSampleFlow(on) {
   cancelAnimationFrame(sampleFlowFrame);
   if (on) {
@@ -90,9 +94,9 @@ export const showSampleFlowLook = () => {
     button.setAttribute('aria-pressed', String(button.dataset.look === sampleFlow.look()));
 };
 $('sampleFlowLook').addEventListener('click', event => {
-  const button = event.target.closest('button');
+  const button = /** @type {Element} */ (event.target).closest('button');
   if (!button) return;
-  sampleFlow.setLook(button.dataset.look);
+  sampleFlow.setLook(/** @type {FlowRepresentationLook} (a look's button) */ (button.dataset.look));
   showSampleFlowLook();
 });
 showSampleFlowLook();

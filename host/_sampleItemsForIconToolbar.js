@@ -4,11 +4,15 @@
    then the buttons shrink, down to 24 pixels; narrower still the main items wrap while Settings and
    Help stay on the first row. Smaller and Larger change the buttons' size; Redo is disabled until
    Undo is pressed. Each item carries its own action; a line under it says what was pressed. */
+// @ts-check
 import { iconToolbar } from '../iconToolbar/iconToolbar.js';
 import { $ } from './pageHelpers.js';
+/** @import { IconToolbarItem } from '../iconToolbar/iconToolbar.js' */
 export const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
 export let sampleButtonSize = 2;
-export const showSamplePress = text => ($('iconToolbarOutput').textContent = text);
+export const showSamplePress = (/** @type {string} */ text) =>
+  ($('iconToolbarOutput').textContent = text);
+/** @param {string} id @param {string} label @param {string} icon @param {() => void} [onPress] @returns {IconToolbarItem} */
 export const sampleToolbarButton = (
   id,
   label,
@@ -110,11 +114,13 @@ export const sampleIconToolbar = iconToolbar.create({
   font: '500 14px system-ui, sans-serif'
 });
 sampleIconToolbar.setDisabled('sampleRedo', true);
-export const changeSampleButtonSize = step => {
+// the buttons beside it, which the page has
+const pageButton = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ ($(id));
+export const changeSampleButtonSize = (/** @type {number} */ step) => {
   sampleButtonSize = Math.min(SAMPLE_BUTTON_SIZES.length - 1, Math.max(0, sampleButtonSize + step));
   sampleIconToolbar.setButtonSize(SAMPLE_BUTTON_SIZES[sampleButtonSize]);
-  $('sampleSmallerButtons').disabled = sampleButtonSize === 0;
-  $('sampleLargerButtons').disabled = sampleButtonSize === SAMPLE_BUTTON_SIZES.length - 1;
+  pageButton('sampleSmallerButtons').disabled = sampleButtonSize === 0;
+  pageButton('sampleLargerButtons').disabled = sampleButtonSize === SAMPLE_BUTTON_SIZES.length - 1;
 };
 $('sampleSmallerButtons').addEventListener('click', () => changeSampleButtonSize(-1));
 $('sampleLargerButtons').addEventListener('click', () => changeSampleButtonSize(1));

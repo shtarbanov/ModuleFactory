@@ -4,6 +4,7 @@
    double-click it to open or collapse it, or use its arrow keys; Left and Right in the sidePanel
    section move the panel to that side. A line there says what happened. With the tile panel off,
    the panel is empty. */
+// @ts-check
 import { sidePanel } from '../sidePanel/sidePanel.js';
 import { moduleSwitches } from './moduleInspector/moduleSwitches.js';
 import { $ } from './pageHelpers.js';
@@ -16,7 +17,10 @@ export const sampleTilesShown = moduleSwitches.isOn('tilePanel');
 export const sampleTilePanel = sampleTilesShown
   ? (await import('./_sampleTilesForTilePanel.js')).sampleTilePanel
   : null;
-export const sidePanelSaid = text => {
+// the tile panel, in what runs only when it was made
+const tiles = () =>
+  /** @type {NonNullable<typeof sampleTilePanel>} (its sample ran) */ (sampleTilePanel);
+export const sidePanelSaid = (/** @type {string} */ text) => {
   $('sidePanelOutput').textContent = text;
 };
 export const sampleSidePanel = sidePanel.create({
@@ -39,11 +43,11 @@ export const sampleSidePanel = sidePanel.create({
   // the tiles' padding and scroll bar, less the gap after the last column (the panel's reading)
   edgeWidth: () => {
     if (!sampleTilesShown) return 2;
-    return sampleTilePanel.edgeWidth();
+    return tiles().edgeWidth();
   },
   colors: { line: 'var(--line)', active: 'var(--accent)' },
   onResize(width, collapsed) {
-    if (sampleTilesShown) sampleTilePanel.setCollapsed(collapsed);
+    if (sampleTilesShown) tiles().setCollapsed(collapsed);
     sidePanelSaid(
       collapsed
         ? 'Collapsed (opens at ' + width + ' px)'
@@ -56,12 +60,14 @@ export function showSampleSide() {
     button.setAttribute('aria-pressed', String(button.dataset.side === sampleSidePanel.side()));
   // the tile panel's details stick out toward the page
   if (sampleTilesShown)
-    sampleTilePanel.setDetailsWiderToward(sampleSidePanel.side() === 'right' ? 'left' : 'right');
+    tiles().setDetailsWiderToward(sampleSidePanel.side() === 'right' ? 'left' : 'right');
 }
 $('sidePanelSidePicker').addEventListener('click', event => {
-  const button = event.target.closest('button');
+  const button = /** @type {Element} */ (event.target).closest('button');
   if (!button) return;
-  const moved = sampleSidePanel.setSide(button.dataset.side);
+  const moved = sampleSidePanel.setSide(
+    /** @type {string} (a side's button) */ (button.dataset.side)
+  );
   showSampleSide();
   sidePanelSaid('Panel on the ' + button.dataset.side + '; the page moved ' + moved + ' px');
 });

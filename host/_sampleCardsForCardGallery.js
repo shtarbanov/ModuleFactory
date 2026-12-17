@@ -2,9 +2,10 @@
    line about it. A press picks one (again unpicks it), a double-click or Enter opens it, and the
    arrow keys pressed anywhere in the sample move the pick; a line under the gallery says what
    happened. */
+// @ts-check
 import { cardGallery } from '../cardGallery/cardGallery.js';
 import { $ } from './pageHelpers.js';
-export const sampleShapeDrawing = inner =>
+export const sampleShapeDrawing = (/** @type {string} */ inner) =>
   '<svg viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="3">' +
   inner +
   '</svg>';

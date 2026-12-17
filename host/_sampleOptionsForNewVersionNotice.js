@@ -1,6 +1,7 @@
 /* A sample new version notice (newVersionNotice/): when the server has a newer page (as this one
    opens and when its tab comes back into view), a notice at the bottom says so and asks to reload;
    it never reloads by itself. Check now asks the server again and says what it found. */
+// @ts-check
 import { newVersionNotice } from '../newVersionNotice/newVersionNotice.js';
 import { $ } from './pageHelpers.js';
 const REMEMBERED = 'moduleFactory.reloadedForVersion';

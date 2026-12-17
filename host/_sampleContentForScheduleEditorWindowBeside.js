@@ -5,6 +5,7 @@
    dragging the title bar, detaches the window (open on a press outside, moved by its title bar).
    The window is closed when the page loads. ?demo=<key> plays one of the editor's help demos
    instead (scheduleEditorHelpDemos.js). */
+// @ts-check
 import { scheduleEditor } from '../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../windowBeside/windowBeside.js';
 import { rightClickMenu } from '../rightClickMenu/rightClickMenu.js';
@@ -18,9 +19,14 @@ import { playHelpDemo } from './scheduleEditorHelpDemos.js';
 // puts it back beside its button
 const DETACH_ICON = icon('<path d="M14 4h6v6M20 4l-8 8M18 14v5H5V6h5"/>'),
   ATTACH_ICON = icon('<path d="M10 20H4v-6M4 20l8-8M6 10V4h14v14h-6"/>');
+// a button of its title bar, which it has
+const headButton = (/** @type {string} */ name) =>
+  /** @type {HTMLButtonElement} */ (scheduleEditorWindow.button(name));
 function showDetachButton() {
-  const b = scheduleEditorWindow.button('detach'),
-    text = scheduleEditorWindow.isDetached() ? 'Put back beside its button' : 'Keep open and movable';
+  const b = headButton('detach'),
+    text = scheduleEditorWindow.isDetached()
+      ? 'Put back beside its button'
+      : 'Keep open and movable';
   b.innerHTML = scheduleEditorWindow.isDetached() ? ATTACH_ICON : DETACH_ICON;
   b.setAttribute('aria-label', text);
   b.setAttribute('title', text);
@@ -103,7 +109,7 @@ export const scheduleEditorWindow = windowBeside.create({
   },
   onDragDetach: () => showDetachButton(),
   // the type picker shows another component in the open window
-  staysOpenFor: event => !!event.target.closest('#typePicker')
+  staysOpenFor: event => !!(/** @type {Element} */ (event.target).closest('#typePicker'))
 });
 // the editor's right-click menu, in the window, so pressing it is pressing inside the window
 export const scheduleMenu = rightClickMenu.create({
@@ -165,7 +171,7 @@ export const editor = scheduleEditor.create($('scheduleEditor'), {
     render();
   },
   onViewChange(canFit) {
-    scheduleEditorWindow.button('fit').disabled = !canFit;
+    headButton('fit').disabled = !canFit;
   },
   runButton: {
     startLabel: 'Start',
@@ -197,6 +203,7 @@ export const scheduleTouchGestures = touchGestures.create({
 });
 
 // undo and redo, and what the window shows after them
+/** @param {() => void} step */
 export function changeHistory(step) {
   step();
   editor.setSchedule(sampleSchedule.schedule());
@@ -208,23 +215,27 @@ export function render() {
   editor.showRunTime(
     running ? sampleSchedule.runPosition(sampleScheduleRun.time()).timelineTime : null
   );
-  scheduleEditorWindow.button('undo').disabled = !sampleSchedule.canUndo();
-  scheduleEditorWindow.button('redo').disabled = !sampleSchedule.canRedo();
+  headButton('undo').disabled = !sampleSchedule.canUndo();
+  headButton('redo').disabled = !sampleSchedule.canRedo();
   editor.showRunning(running);
 }
 // another component type: its starting schedule, the whole timeline in view, no run
+/** @param {string} key */
 export function setComponentType(key) {
   sampleSchedule.setComponentType(key);
   sampleScheduleRun.stop();
   editor.load(sampleSchedule.schedule(), sampleSchedule.componentType().states);
-  for (const b of $('typePicker').children) b.setAttribute('aria-pressed', b.dataset.type === key);
+  for (const b of /** @type {HTMLCollectionOf<HTMLElement>} */ ($('typePicker').children))
+    b.setAttribute('aria-pressed', String(b.dataset.type === key));
   scheduleEditorWindow.setTitle(sampleSchedule.componentType().title + ' schedule editor');
   render();
 }
 
 $('typePicker').addEventListener('click', event => {
-  const b = event.target.closest('[data-type]');
-  if (b) setComponentType(b.dataset.type);
+  const b = /** @type {HTMLElement | null} (a type's button) */ (
+    /** @type {Element} */ (event.target).closest('[data-type]')
+  );
+  if (b) setComponentType(/** @type {string} */ (b.dataset.type));
 });
 // the ScheduleEditor button opens the window beside it, or closes it
 $('openWindow').addEventListener('click', () => {

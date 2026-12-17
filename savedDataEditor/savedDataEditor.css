@@ -1,6 +1,7 @@
-/* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed) and
-   key over a text box holding its value, and why it is not valid JSON under it. Its colors and
-   fonts are the host's, set by the script. */
+/* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed) over
+   its key and its value, each beside its name (the value's kind under it), the value in a text
+   box, and why it is not valid JSON under the box. Its colors and fonts are the host's, set by
+   the script. */
 .savedDataEditor {
   display: flex;
   flex-direction: column;
@@ -13,11 +14,10 @@
   flex-direction: column;
   gap: 4px;
 }
-.savedDataEditorLabel {
+.savedDataEditorHeading {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 8px;
 }
 .savedDataEditorMark {
   display: none;
@@ -27,10 +27,29 @@
 .savedDataEditorChanged .savedDataEditorMark {
   display: inline;
 }
-.savedDataEditorKey {
-  margin-left: auto;
-  font: var(--savedDataEditor-code-font);
+/* the key and the value, each beside its name */
+.savedDataEditorPair {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.savedDataEditorName {
+  font-size: 0.85em;
   color: var(--savedDataEditor-muted-text);
+}
+.savedDataEditorKind {
+  display: block;
+  font-size: 0.9em;
+}
+.savedDataEditorKey {
+  font: var(--savedDataEditor-code-font);
+}
+.savedDataEditorValue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 .savedDataEditorBox {
   box-sizing: border-box;

@@ -1,6 +1,7 @@
 /* Saved data editor: the one thing a host page uses. savedDataEditor.create(options) makes a list
-   of saved items (what a page keeps in the browser, say), each its title, its key and its value in
-   a text box to read and change. A value that is JSON (an object or a list) is shown laid out on
+   of saved items (what a page keeps in the browser, say), each a key and its value, both text: its
+   title over its key and its value in a text box to read and change, each named (keyLabel,
+   valueLabel), the value marked as JSON or plain text. A value that is JSON (an object or a list) is shown laid out on
    lines, and must still be JSON when changed; any value starting with { or [ must be too. An empty
    box means the item is not saved (its placeholder says so). A changed item is marked, and one
    that is not valid JSON shows why under its box. The editor saves nothing itself: the host reads
@@ -15,6 +16,10 @@
                       danger (a box that is not valid JSON, and why); any CSS colors
      font             the titles' CSS font, for example '14px/1.45 system-ui, sans-serif'
      codeFont         the keys' and the boxes' CSS font, for example '12px/1.4 ui-monospace, monospace'
+     keyLabel         what names an item's key, for example 'Key'
+     valueLabel       what names its value, for example 'Value'
+     jsonText         the mark after valueLabel when the value is JSON (an object or a list)
+     plainText        the mark after valueLabel when it is plain text (none for an item not saved)
      emptyText        the placeholder of an empty box (an item not saved)
      changedText      the mark beside a changed item's title
      invalidText(error)  what is shown under a box that is not valid JSON, from the parse error's
@@ -40,6 +45,10 @@
  * @property {{ text: string, mutedText: string, line: string, fieldBackground: string, accent: string, danger: string }} colors
  * @property {string} font
  * @property {string} codeFont
+ * @property {string} keyLabel
+ * @property {string} valueLabel
+ * @property {string} jsonText
+ * @property {string} plainText
  * @property {string} emptyText
  * @property {string} changedText
  * @property {(error: string) => string} invalidText
@@ -54,7 +63,17 @@ export const savedDataEditor = (() => {
     const needs = (/** @type {string} */ name) => {
       throw new Error('A saved data editor needs ' + name);
     };
-    for (const key of ['id', 'font', 'codeFont', 'emptyText', 'changedText'])
+    for (const key of [
+      'id',
+      'font',
+      'codeFont',
+      'keyLabel',
+      'valueLabel',
+      'jsonText',
+      'plainText',
+      'emptyText',
+      'changedText'
+    ])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of ['text', 'mutedText', 'line', 'fieldBackground', 'accent', 'danger'])
@@ -145,19 +164,35 @@ export const savedDataEditor = (() => {
         const row = document.createElement('div');
         row.className = 'savedDataEditorRow';
         row.dataset.key = item.key;
-        const label = document.createElement('label');
-        label.className = 'savedDataEditorLabel';
-        label.htmlFor = options.id + 'Box' + i;
-        const title = document.createElement('span');
-        title.className = 'savedDataEditorTitle';
-        title.textContent = item.title;
-        const mark = document.createElement('span');
-        mark.className = 'savedDataEditorMark';
-        mark.textContent = options.changedText;
-        const key = document.createElement('code');
-        key.className = 'savedDataEditorKey';
-        key.textContent = item.key;
-        label.append(title, mark, key);
+        const part = (/** @type {string} */ tag, /** @type {string} */ className, text = '') => {
+          const made = document.createElement(tag);
+          made.className = className;
+          made.textContent = text;
+          return made;
+        };
+        // the title, marked when changed
+        const heading = part('div', 'savedDataEditorHeading');
+        const title = part('span', 'savedDataEditorTitle', item.title);
+        title.id = options.id + 'Title' + i;
+        heading.append(title, part('span', 'savedDataEditorMark', options.changedText));
+        // the key, then the value: each named, the value's kind marked
+        const pair = part('div', 'savedDataEditorPair');
+        const valueLabel = /** @type {HTMLLabelElement} */ (
+          part('label', 'savedDataEditorName', options.valueLabel)
+        );
+        valueLabel.id = options.id + 'ValueLabel' + i;
+        valueLabel.htmlFor = options.id + 'Box' + i;
+        if (item.value !== null)
+          valueLabel.append(
+            part('span', 'savedDataEditorKind', json ? options.jsonText : options.plainText)
+          );
+        const valuePart = part('div', 'savedDataEditorValue');
+        pair.append(
+          part('span', 'savedDataEditorName', options.keyLabel),
+          part('code', 'savedDataEditorKey', item.key),
+          valueLabel,
+          valuePart
+        );
         const box = document.createElement('textarea');
         box.id = options.id + 'Box' + i;
         box.className = 'savedDataEditorBox';
@@ -166,13 +201,15 @@ export const savedDataEditor = (() => {
         box.value = shownText;
         // as many lines as it holds, up to 12 (the box can be made taller)
         box.rows = Math.min(12, Math.max(1, shownText.split('\n').length));
+        box.setAttribute('aria-labelledby', title.id + ' ' + valueLabel.id);
         box.addEventListener('input', update);
         const problem = document.createElement('p');
         problem.className = 'savedDataEditorProblem';
         problem.hidden = true;
         problem.id = options.id + 'Problem' + i;
         box.setAttribute('aria-describedby', problem.id);
-        row.append(label, box, problem);
+        valuePart.append(box, problem);
+        row.append(heading, pair);
         element.append(row);
         return { item, json, shownText, row, box, problem };
       });

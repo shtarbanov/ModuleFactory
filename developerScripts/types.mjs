@@ -2,9 +2,9 @@
    script marked // @ts-check (after its description), with TypeScript: a value that may be
    missing is handled or cast with a note saying why (strictNullChecks), and nothing is of an
    unknown type (noImplicitAny). PneumaticStudio checks the modules again once they are copied
-   there, where its own code reads their types. A module is marked once it passes; the files not
-   yet marked are listed. 0 errors are required: it exits with 1 otherwise. publish.mjs runs it
-   after the lint.
+   there, where its own code reads their types. Every script is marked (but
+   host/generatedPageSources.js, which publish.mjs makes): one that is not is listed as an error.
+   0 errors are required: it exits with 1 otherwise. publish.mjs runs it after the lint.
      npm install      once, for TypeScript
      npm run types */
 import { execFileSync } from 'node:child_process';
@@ -40,8 +40,6 @@ try {
 const errors = output.split('\n').filter(line => /error TS/.test(line)).length;
 if (output) console.log(output);
 const unmarked = files.filter(file => !marked.includes(file));
-console.log(
-  `types: ${marked.length} files checked, ${errors} errors` +
-    (unmarked.length ? `; ${unmarked.length} not yet marked` : '')
-);
-if (output) process.exit(1);
+for (const file of unmarked) console.log(file + ': not marked // @ts-check');
+console.log(`types: ${marked.length} files checked, ${errors + unmarked.length} errors`);
+if (output || unmarked.length) process.exit(1);

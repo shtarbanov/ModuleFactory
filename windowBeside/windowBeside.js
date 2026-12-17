@@ -16,8 +16,8 @@
    active, until it is closed or attached again; it opens attached. Opening it or a press in it
    brings it in front of the page's other windows. The host says which window is active (the one
    the page's keys go to: setActive), from the presses it is told of (onPress): an active
-   window's frame is in its accent color. Like every module it is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
-   A page can have any number of them.
+   window's frame is in its accent color. Like every module it is a block: it knows nothing of
+   the page and takes everything as inputs, with no defaults. A page can have any number of them.
 
    options:
      id            the window element's id

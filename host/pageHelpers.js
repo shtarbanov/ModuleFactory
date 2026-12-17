@@ -3,7 +3,7 @@
 // @ts-check
 export const $ = (/** @type {string} */ id) =>
   /** @type {HTMLElement} (an element the page has) */ (document.getElementById(id));
-/* The page's version (?v=…, from this module's address, written by developerScripts/publish.mjs),
+/* The page's version (?v=…, from this module's address, written by developerScripts/check.mjs),
    added to the files loaded from code so a refresh fetches them again once they change. */
 export const PAGE_VERSION = new URL(import.meta.url).search;
 export const icon = (/** @type {string} */ paths) =>

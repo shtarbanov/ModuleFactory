@@ -3,7 +3,7 @@
    names defined or imported but never used, == or != but against null, a let never assigned
    again, var. The same rules as PneumaticStudio's lint, which checks the modules again once they
    are copied there. 0 errors and 0 warnings are required: it exits with 1 otherwise.
-   host/generatedPageSources.js, made by publish.mjs, is left out. publish.mjs runs it first.
+   check.mjs runs it first.
      npm install      once, for ESLint
      npm run lint */
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,7 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
   encoding: 'utf8'
 })
   .split('\n')
-  .filter(file => file.endsWith('.js') && file !== 'host/generatedPageSources.js');
+  .filter(file => file.endsWith('.js'));
 
 const linter = new ESLint({
   cwd: root,

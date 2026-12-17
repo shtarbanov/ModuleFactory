@@ -3,6 +3,7 @@
   "private": true,
   "description": "Development tools only (the lint and the type check). The modules and their page need none of this: they are plain HTML and JavaScript.",
   "scripts": {
+    "check": "node developerScripts/check.mjs",
     "lint": "node developerScripts/lint.mjs",
     "types": "node developerScripts/types.mjs"
   },

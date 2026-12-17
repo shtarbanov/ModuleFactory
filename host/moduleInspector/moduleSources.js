@@ -8,34 +8,18 @@
                              'returned')
      descriptionsOf(name)    a promise of describe(key, where), a tile's description */
 // @ts-check
-import { PAGE_VERSION } from '../pageHelpers.js';
-/* global generatedPageSources -- made by host/generatedPageSources.js, a script loaded below */
 /** Where some code is: a file of the page and a line in it (from 1).
  * @typedef {{ file: string, line: number }} CodePlace */
 /** A tile of the Module Inspector: an input or output of a module, and where the page made it.
  * @typedef {{ key: string, value: any, where: string, calledFrom?: CodePlace | null }} ModuleTile */
 export const moduleSources = (() => {
-  /* Each file read once from the served page; where the page cannot fetch its own files (the
-     published artifact's frame), from host/generatedPageSources.js, made by
-     developerScripts/publish.mjs and loaded once by a script tag; it holds generatedPageSources. */
+  /* Each file read once from the served page. */
   /** @type {Record<string, Promise<string>>} */
   const fileTexts = {};
-  /** @type {Promise<unknown> | null} */
-  let sourcesLoaded = null;
-  const bundledText = (/** @type {string} */ file) =>
-    (sourcesLoaded ??= new Promise(resolve => {
-      const script = document.createElement('script');
-      script.src = 'host/generatedPageSources.js' + PAGE_VERSION;
-      script.onload = script.onerror = resolve;
-      document.head.append(script);
-    })).then(() =>
-      typeof generatedPageSources === 'undefined' ? '' : generatedPageSources[file] || ''
-    );
   const fileText = (/** @type {string} */ file) =>
     (fileTexts[file] ??= fetch(file, { cache: 'no-cache' })
       .then(response => (response.ok ? response.text() : ''))
       .catch(() => '')
-      .then(text => text || bundledText(file))
       .then(text => text.replace(/\r\n/g, '\n')));
 
   /* The page's scripts: those it loads with a tag, and the modules in its import map (the ES

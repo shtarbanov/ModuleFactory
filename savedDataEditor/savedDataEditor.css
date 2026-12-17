@@ -1,7 +1,6 @@
 /* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed) over
-   its key and its value, each beside its name (the value's kind under it), the value in a text
-   box, and why it is not valid JSON under the box. Its colors and fonts are the host's, set by
-   the script. */
+   its key and its value, each beside its name, the value in a text box, and why it is not valid
+   JSON under the box. Its colors and fonts are the host's, set by the script. */
 .savedDataEditor {
   display: flex;
   flex-direction: column;
@@ -37,10 +36,6 @@
 .savedDataEditorName {
   font-size: 0.85em;
   color: var(--savedDataEditor-muted-text);
-}
-.savedDataEditorKind {
-  display: block;
-  font-size: 0.9em;
 }
 .savedDataEditorKey {
   font: var(--savedDataEditor-code-font);

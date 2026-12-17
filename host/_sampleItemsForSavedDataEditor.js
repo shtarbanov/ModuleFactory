@@ -30,8 +30,6 @@ export const sampleSavedDataEditor = savedDataEditor.create({
   codeFont: '12px/1.4 ui-monospace, Menlo, monospace',
   keyLabel: 'Key',
   valueLabel: 'Value',
-  jsonText: 'JSON',
-  plainText: 'text',
   emptyText: 'Not saved',
   changedText: 'changed',
   invalidText: error => 'Not valid JSON: ' + error,

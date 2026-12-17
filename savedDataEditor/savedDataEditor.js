@@ -1,8 +1,8 @@
 /* Saved data editor: the one thing a host page uses. savedDataEditor.create(options) makes a list
    of saved items (what a page keeps in the browser, say), each a key and its value, both text: its
    title over its key and its value in a text box to read and change, each named (keyLabel,
-   valueLabel), the value marked as JSON or plain text. A value that is JSON (an object or a list) is shown laid out on
-   lines, and must still be JSON when changed; any value starting with { or [ must be too. An empty
+   valueLabel). A value that is JSON (an object or a list) is shown laid out on lines, and must
+   still be JSON when changed; any value starting with { or [ must be too. An empty
    box means the item is not saved (its placeholder says so). A changed item is marked, and one
    that is not valid JSON shows why under its box. The editor saves nothing itself: the host reads
    changes() and decides. Like every module it is a block: it knows nothing of the page and takes
@@ -18,8 +18,6 @@
      codeFont         the keys' and the boxes' CSS font, for example '12px/1.4 ui-monospace, monospace'
      keyLabel         what names an item's key, for example 'Key'
      valueLabel       what names its value, for example 'Value'
-     jsonText         the mark after valueLabel when the value is JSON (an object or a list)
-     plainText        the mark after valueLabel when it is plain text (none for an item not saved)
      emptyText        the placeholder of an empty box (an item not saved)
      changedText      the mark beside a changed item's title
      invalidText(error)  what is shown under a box that is not valid JSON, from the parse error's
@@ -47,8 +45,6 @@
  * @property {string} codeFont
  * @property {string} keyLabel
  * @property {string} valueLabel
- * @property {string} jsonText
- * @property {string} plainText
  * @property {string} emptyText
  * @property {string} changedText
  * @property {(error: string) => string} invalidText
@@ -69,8 +65,6 @@ export const savedDataEditor = (() => {
       'codeFont',
       'keyLabel',
       'valueLabel',
-      'jsonText',
-      'plainText',
       'emptyText',
       'changedText'
     ])
@@ -182,10 +176,6 @@ export const savedDataEditor = (() => {
         );
         valueLabel.id = options.id + 'ValueLabel' + i;
         valueLabel.htmlFor = options.id + 'Box' + i;
-        if (item.value !== null)
-          valueLabel.append(
-            part('span', 'savedDataEditorKind', json ? options.jsonText : options.plainText)
-          );
         const valuePart = part('div', 'savedDataEditorValue');
         pair.append(
           part('span', 'savedDataEditorName', options.keyLabel),

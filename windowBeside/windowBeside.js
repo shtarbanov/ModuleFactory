@@ -5,9 +5,10 @@
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
-   A press outside it or Escape closes it (one Escape closes one window: the active one, else the
-   one opened last of those beside their buttons); each time it opens, it has its original size
-   again. The host can detach it (detach(), say from a title bar button,
+   A press outside it or Escape closes it (one Escape closes one window: of those beside their
+   buttons opened after the active one, the last, as they were opened from it; else the active
+   one; with none active, the one opened last of those beside their buttons); each time it opens,
+   it has its original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
@@ -399,14 +400,16 @@ export const windowBeside = (() => {
       close();
     });
     /* Escape closes it, giving the focus back to its button if the focus was in it; only when it
-       is the active window (detached or not), or with none active the window opened last of those
-       beside their buttons, and only one window for each Escape. */
+       is the window opened last of those beside their buttons opened after the active one (all of
+       them with none active), or else the active window (detached or not), and only one window
+       for each Escape. */
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || escapesUsed.has(event))
         return;
-      const closing =
-        openOrder.find(w => w.classList.contains('windowBesideActive')) ||
-        openOrder.findLast(w => !w.classList.contains('windowBesideDetached'));
+      const activeAt = openOrder.findIndex(w => w.classList.contains('windowBesideActive')),
+        closing =
+          openOrder.slice(activeAt + 1).findLast(w => !w.classList.contains('windowBesideDetached')) ||
+          openOrder[activeAt];
       if (closing !== element) return;
       escapesUsed.add(event);
       const focusInside = element.contains(document.activeElement),

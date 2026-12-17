@@ -1,22 +1,36 @@
 /* Schedule editor's menus: the right-click menu's entries, which depend on what is under the
    pointer (a step, the delay or empty space), shown in the host's menu (options.menu), and the
    Repeat dropdown (×10, ×20, a typed count, or ∞ Forever). */
+// @ts-check
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
 import { scheduleEditorPointer } from './scheduleEditorPointer.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
+/** @import { ScheduleEditorOptions, ScheduleEditorMenuEntry } from './scheduleEditor.js' */
+/** @import { ScheduleEditorPress } from './scheduleEditorView.js' */
 
 export const scheduleEditorMenus = (() => {
-  let repeatMenu, repeatCustom, repeatInput;
+  // the Repeat dropdown's elements and the host's right-click menu (options.menu), set by attach
+  /** @type {HTMLElement} */
+  let repeatMenu;
+  /** @type {HTMLButtonElement} */
+  let repeatCustom;
+  /** @type {HTMLInputElement} */
+  let repeatInput;
+  /** @type {ScheduleEditorOptions['menu']} */
+  let menu;
 
   // ---- the right-click menu ----
-  // the host's right-click menu (options.menu), opened with entries as it takes them
-  let menu;
-  const openContextMenu = (event, entries) => menu.open(event.clientX, event.clientY, entries);
+  // the host's right-click menu, opened with entries as it takes them
+  const openContextMenu = (
+    /** @type {ScheduleEditorPress} */ event,
+    /** @type {ScheduleEditorMenuEntry[]} */ entries
+  ) => menu.open(event.clientX, event.clientY, entries);
   const closeContextMenu = () => menu.close();
-  const edit = change => scheduleEditorActions.editKeepingScale(change);
+  const edit = (/** @type {() => void} */ change) => scheduleEditorActions.editKeepingScale(change);
+  /** @param {number} i @returns {ScheduleEditorMenuEntry[]} */
   function stepMenu(i) {
     const steps = scheduleEditorModel.steps(),
       here = steps[i].state;
@@ -51,6 +65,7 @@ export const scheduleEditorMenus = (() => {
       }
     ];
   }
+  /** @returns {ScheduleEditorMenuEntry[]} */
   const delayMenu = () => [
     { label: 'Set delay…', onChoose: () => scheduleEditorLengthTyping.open('delay') },
     {
@@ -59,6 +74,7 @@ export const scheduleEditorMenus = (() => {
       onChoose: () => edit(() => scheduleEditorModel.setDelay(0))
     }
   ];
+  /** @returns {ScheduleEditorMenuEntry[]} */
   const emptyMenu = () => [
     {
       label: 'Fit within view',
@@ -78,6 +94,7 @@ export const scheduleEditorMenus = (() => {
         })
     }
   ];
+  /** @param {ScheduleEditorPress & { preventDefault: () => void }} event */
   function openMenuAt(event) {
     event.preventDefault();
     if (scheduleEditorPointer.drag()) return;
@@ -106,8 +123,8 @@ export const scheduleEditorMenus = (() => {
       rulerY = H - scheduleEditorView.margin.bottom + 6;
     repeatMenu.style.left = W - 96 + 'px';
     repeatMenu.style.top = rulerY - 39 + 'px';
-    for (const b of repeatMenu.querySelectorAll('[data-repeat-count]'))
-      b.classList.toggle('on', scheduleEditorModel.isRepeat(+b.dataset.repeatCount));
+    for (const b of repeatChoices())
+      b.classList.toggle('on', scheduleEditorModel.isRepeat(Number(b.dataset.repeatCount)));
     const count = scheduleEditorModel.cycles();
     repeatCustom.classList.toggle(
       'on',
@@ -129,6 +146,12 @@ export const scheduleEditorMenus = (() => {
     else closeRepeatMenu();
   }
   // n times, or forever when n is 0
+  // the Repeat dropdown's choices of a count
+  const repeatChoices = () =>
+    /** @type {NodeListOf<HTMLButtonElement>} */ (
+      repeatMenu.querySelectorAll('[data-repeat-count]')
+    );
+  /** @param {number} n */
   function setRepeat(n) {
     closeRepeatMenu();
     if (scheduleEditorModel.isRepeat(n)) return;
@@ -136,25 +159,28 @@ export const scheduleEditorMenus = (() => {
   }
 
   // listens to the Repeat dropdown and the drawing that scheduleEditorView.build() made
+  /** @param {ScheduleEditorOptions} options */
   function attach(options) {
     menu = options.menu;
     ({ repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
     // (a finger's hold is the host's to tell, scheduleEditorPointer.fingerHeld; its touchGestures
     // keeps the browser's own long press from coming here)
     scheduleEditorView.elements().wave.addEventListener('contextmenu', event => openMenuAt(event));
-    for (const b of repeatMenu.querySelectorAll('[data-repeat-count]'))
-      b.addEventListener('click', () => setRepeat(+b.dataset.repeatCount));
+    for (const b of repeatChoices())
+      b.addEventListener('click', () => setRepeat(Number(b.dataset.repeatCount)));
     // Custom…: a box in its place to type any count
     repeatCustom.addEventListener('click', () => {
       repeatCustom.hidden = true;
       repeatInput.hidden = false;
-      repeatInput.value = scheduleEditorModel.repeatForever() ? '' : scheduleEditorModel.cycles();
+      repeatInput.value = scheduleEditorModel.repeatForever()
+        ? ''
+        : String(scheduleEditorModel.cycles());
       repeatInput.focus();
       repeatInput.select();
     });
     repeatInput.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
-        const n = Math.round(+event.target.value);
+        const n = Math.round(+repeatInput.value);
         if (n > 0) setRepeat(n);
         else closeRepeatMenu();
       }
@@ -163,10 +189,12 @@ export const scheduleEditorMenus = (() => {
     document.addEventListener(
       'pointerdown',
       event => {
+        // what was pressed: anything on the page
+        const target = /** @type {HTMLElement} */ (event.target);
         if (
           !repeatMenu.hidden &&
-          !repeatMenu.contains(event.target) &&
-          !(event.target.dataset && event.target.dataset.repeat !== undefined)
+          !repeatMenu.contains(target) &&
+          !(target.dataset && target.dataset.repeat !== undefined)
         )
           closeRepeatMenu();
       },

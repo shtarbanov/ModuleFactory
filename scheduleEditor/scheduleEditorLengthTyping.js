@@ -1,16 +1,22 @@
 /* Typing an exact length in place: the host's box for typing in place (options.textBox) over a
    step's or the delay's number, opened by a double-click or by Set length… / Set delay… in the
    right-click menu. */
+// @ts-check
 import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
+/** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
 
 export const scheduleEditorLengthTyping = (() => {
   const { clamp, formatSeconds } = scheduleEditorHelpers;
+  /** @type {ScheduleEditorOptions['textBox'] | null} */
   let textBox = null;
+  // the host's box (attach, first)
+  const box = () => /** @type {ScheduleEditorOptions['textBox']} */ (textBox);
   // which: a step's index, or 'delay'
+  /** @param {number | 'delay'} which */
   function open(which) {
     const { y, base } = scheduleEditorView.geometry(),
       steps = scheduleEditorModel.steps(),
@@ -32,10 +38,10 @@ export const scheduleEditorLengthTyping = (() => {
         isDelay || scheduleEditorModel.stateColor(steps[which].state) === 'none'
           ? getComputedStyle(timeline).getPropertyValue('--scheduleEditorMutedText')
           : scheduleEditorModel.stateColor(steps[which].state),
-      box = timeline.getBoundingClientRect();
-    textBox.open({
-      x: box.left + clamp(x, 20, timeline.clientWidth - 20),
-      y: box.top + scheduleEditorView.lengthLabelY(ly) - lift,
+      timelineBox = timeline.getBoundingClientRect();
+    box().open({
+      x: timelineBox.left + clamp(x, 20, timeline.clientWidth - 20),
+      y: timelineBox.top + scheduleEditorView.lengthLabelY(ly) - lift,
       anchor: 'middle',
       text: formatSeconds(seconds),
       fontSize: 12,
@@ -43,7 +49,7 @@ export const scheduleEditorLengthTyping = (() => {
       minWidth: 22,
       hide: [],
       onDone(text) {
-        const v = Math.round(+text * 100) / 100;
+        const v = Math.round(Number(text) * 100) / 100;
         if (text === null || text === '' || !(v >= 0)) return;
         scheduleEditorActions.editKeepingScale(() => {
           const { stepMin, secondsMax } = scheduleEditorModel.limits();
@@ -54,8 +60,9 @@ export const scheduleEditorLengthTyping = (() => {
     });
   }
   // apply: keep what was typed (Enter, a click elsewhere); otherwise drop it (Escape)
-  const close = apply => textBox.close(apply);
+  const close = (/** @type {boolean} */ apply) => box().close(apply);
   // the host's box for typing in place (options.textBox)
+  /** @param {ScheduleEditorOptions} options */
   function attach(options) {
     textBox = options.textBox;
   }

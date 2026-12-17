@@ -6,10 +6,21 @@
      scheduleEditorDemos            [{ key, caption, play(pointer, { editor }), roomBelow }]
    A caption is HTML. roomBelow, when there is one, is the pixels the demo needs under the editor
    (for a menu that opens downward), which the host adds to the height it shows. */
+// @ts-check
+/** @import { DemoPlayerPointer } from '../demoPlayer/demoPlayer.js' */
+/** @import { ScheduleEditorControls } from './scheduleEditor.js' */
+/** A demo (above): editor is the host's editor.
+ * @typedef {object} ScheduleEditorDemo
+ * @property {string} key
+ * @property {string} caption
+ * @property {(pointer: DemoPlayerPointer, host: { editor: ScheduleEditorControls }) => Promise<void>} play
+ * @property {number} [roomBelow] */
 export const scheduleEditorDemos = (() => {
   // the edge at the end of step i, a little below its top
-  const edge = (pointer, i) => pointer.spot(`[data-edge="${i}"]`, 16);
-  return [
+  const edge = (/** @type {DemoPlayerPointer} */ pointer, /** @type {number} */ i) =>
+    pointer.spot(`[data-edge="${i}"]`, 16);
+  /** @type {ScheduleEditorDemo[]} */
+  const demos = [
     {
       key: 'changeLength',
       caption:
@@ -33,9 +44,11 @@ export const scheduleEditorDemos = (() => {
           steps = editor.schedule().steps,
           here = steps[1].state,
           target = steps[0].state,
-          states = [...editor.elements().wave.querySelectorAll('[data-state-label]')].map(
-            label => label.dataset.stateLabel
-          );
+          states = [
+            .../** @type {NodeListOf<SVGTextElement>} */ (
+              editor.elements().wave.querySelectorAll('[data-state-label]')
+            )
+          ].map(label => /** @type {string} (each one's state) */ (label.dataset.stateLabel));
         await pointer.move(top);
         await pointer.press();
         for (const state of [...states.filter(s => s !== here && s !== target), target]) {
@@ -95,7 +108,10 @@ export const scheduleEditorDemos = (() => {
         '<b>Zoom and pan.</b> Scroll over the timeline to zoom around the pointer, or pinch it with two fingers. Or drag the time axis: left to see more time, right to see less. When zoomed in, drag empty space, drag the bar under the timeline, or Shift+scroll to move along it.',
       async play(pointer, { editor }) {
         const { margin, plotWidth, base } = editor.layout(),
-          middle = [margin.left + plotWidth * 0.45, (margin.top + base) / 2];
+          middle = /** @type {[number, number]} */ ([
+            margin.left + plotWidth * 0.45,
+            (margin.top + base) / 2
+          ]);
         await pointer.move(middle);
         pointer.hint('Scroll');
         await pointer.scroll(-40, 14);
@@ -134,4 +150,5 @@ export const scheduleEditorDemos = (() => {
       }
     }
   ];
+  return demos;
 })();

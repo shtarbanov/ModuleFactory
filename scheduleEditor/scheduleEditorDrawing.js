@@ -1,45 +1,56 @@
 /* Drawing the timeline: the step wave with its lengths, handles and delay, the time axis, the
    scrollbar or Period mark, the Repeat box and Runtime, the + and − buttons, and the run marker.
    Each part is a small function of the frame (`f`) that returns SVG. */
+// @ts-check
 import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorMenus } from './scheduleEditorMenus.js';
 import { scheduleEditorPointer } from './scheduleEditorPointer.js';
+/** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
+/** @import { ScheduleEditorView } from './scheduleEditorView.js' */
 
 export const scheduleEditorDrawing = (() => {
   const { EPSILON, clamp, formatSeconds } = scheduleEditorHelpers;
-  const textWidth = (text, font) => scheduleEditorView.textWidth(text, font);
+  const textWidth = (/** @type {string} */ text, /** @type {string} */ font) =>
+    scheduleEditorView.textWidth(text, font);
   // the time the run is at on the timeline, or null when not running
+  /** @type {number | null} */
   let runTimelineTime = null;
   // the host is told when Fit can be used
+  /** @type {(canFit: boolean) => void} */
   let onViewChange = () => {};
+  /** @param {ScheduleEditorOptions} options */
   function setHost(options) {
     onViewChange = options.onViewChange || (() => {});
   }
   /* How a length fits a width: 'full' (the number, with "sec" and the note on lines under it),
      'number' (just the number, at the same height) or 'none'. */
+  /** @param {number} seconds @param {number} width @param {string} note */
   function lengthLayout(seconds, width, note) {
     const numberWidth = textWidth(formatSeconds(seconds), '600 12px');
     const wordsWidth = Math.max(textWidth('sec', '10px'), note ? textWidth(note, '10px') : 0);
     if (Math.max(numberWidth, wordsWidth) + 4 <= width) return 'full';
     return numberWidth + 4 <= width ? 'number' : 'none';
   }
+  /** @param {number} seconds @param {number} width @param {number} x @param {number} y @param {string} [note] */
   function lengthText(seconds, width, x, y, note) {
-    const layout = lengthLayout(seconds, width, note);
+    const layout = lengthLayout(seconds, width, note || '');
     if (layout === 'none') return '';
     const number = `<tspan x="${x}" y="${y - (note ? 11 : 5)}">${formatSeconds(seconds)}</tspan>`;
     if (layout === 'number') return number;
-    const small = text =>
+    const small = (/** @type {string} */ text) =>
       `<tspan x="${x}" dy="11" style="font-size:10px;font-weight:400">${text}</tspan>`;
     return number + small('sec') + (note ? small(note) : '');
   }
+  /** @param {Frame} f @param {number} x @param {number} cy */
   function removeLabel(f, x, cy) {
     const cx = clamp(x, f.margin.left + 34, f.W - 34);
     return `<g pointer-events="none"><rect x="${cx - 32}" y="${cy - 10}" width="64" height="20" rx="4" fill="var(--scheduleEditorRemove)"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" style="fill:var(--scheduleEditorTextOnColor);font-weight:600">Remove</text></g>`;
   }
 
   // what every part of the drawing needs: sizes, state heights, time to x, the schedule, the drag and the run
+  /** @typedef {ReturnType<typeof frame>} Frame */
   function frame() {
     const { W, H, y, base } = scheduleEditorView.geometry(),
       margin = scheduleEditorView.margin,
@@ -98,14 +109,17 @@ export const scheduleEditorDrawing = (() => {
     scheduleEditorView.elements().wave.innerHTML = `<defs><pattern id="scheduleEditorWaitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--scheduleEditorSurface)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--scheduleEditorMutedText)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="scheduleEditorPlot"><rect x="${m.left - 8}" y="0" width="${f.endShown ? f.W - m.left + 8 : f.edgeX - m.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#scheduleEditorPlot)">${clipped}</g>${unclipped}`;
   }
 
+  /** @param {Frame} f */
   function background(f) {
     const zoomed = scheduleEditorView.isZoomedIn();
     return `<rect x="${f.margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (f.drag && f.drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? '[Drag] - go back or forward in time\n[Scroll] - zoom in or out\n[Shift]+[Scroll] - go back or forward in time' : '[Scroll] - zoom in'}</title></rect>`;
   }
+  /** @param {Frame} f */
   function rulerLine(f) {
     return `<line x1="${f.X(0)}" y1="${f.rulerY}" x2="${Math.max(f.X(f.T), f.edgeX)}" y2="${f.rulerY}" stroke="var(--scheduleEditorLine)"/>`;
   }
   // tick marks at least 38 px apart, on round numbers of seconds
+  /** @param {Frame} f */
   function ticks(f) {
     const minSpacing = 38 / f.pixelsPerSecond,
       spacing =
@@ -123,12 +137,14 @@ export const scheduleEditorDrawing = (() => {
     return out;
   }
   // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
+  /** @param {Frame} f */
   function rulerGrip(f) {
     if (scheduleEditorView.isFrozen()) return '';
     return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:${f.drag && f.drag.ruler ? 'grabbing' : 'grab'}"><title>[Drag] - see more or less time\n[Scroll] - zoom in or out\n[Shift]+[Scroll] - go back or forward in time</title></rect>`;
   }
   // each state's title, right-aligned beside its level: one line, or two centered on the level
   const STATE_LINE_HEIGHT = 12;
+  /** @param {Frame} f @param {number} x @param {string} state */
   function stateLabel(f, x, state) {
     const lines = scheduleEditorModel.stateTitleLines(state),
       firstY = f.y(state) + 4 - ((lines.length - 1) * STATE_LINE_HEIGHT) / 2;
@@ -140,6 +156,7 @@ export const scheduleEditorDrawing = (() => {
       '</text>'
     );
   }
+  /** @param {Frame} f */
   function axisLabels(f) {
     const x = f.margin.left - 10;
     return (
@@ -151,10 +168,13 @@ export const scheduleEditorDrawing = (() => {
   }
   // zoomed in: a scrollbar; otherwise a bracket marking the period, the part that repeats.
   // While dragging on the whole timeline it stays whole, so no scrollbar until a real zoom.
+  /** @param {Frame} f */
   function scrollbarOrPeriod(f) {
-    const view = scheduleEditorView.view(),
-      plotWidth = scheduleEditorView.plotWidth();
+    const plotWidth = scheduleEditorView.plotWidth();
     if (scheduleEditorView.isZoomedIn() && !scheduleEditorView.isFrozenWhole()) {
+      const view = /** @type {ScheduleEditorView} (zoomed in, so there is one) */ (
+        scheduleEditorView.view()
+      );
       const a = f.margin.left + (view.start / f.T) * plotWidth,
         w = Math.max(24, (view.span / f.T) * plotWidth);
       return `<g class="scrollbar${f.drag && f.drag.scrollbar ? ' on' : ''}"><rect x="${a}" y="${f.H - 6}" width="${w}" height="4" rx="2"/><rect data-scrollbar="1" x="${a}" y="${f.H - 13}" width="${w}" height="13" fill="transparent" style="cursor:grab"><title>Drag to scroll</title></rect></g>`;
@@ -172,6 +192,7 @@ export const scheduleEditorDrawing = (() => {
     return `<g class="periodMark" pointer-events="none"><path d="M${a} ${cy - 3}v6M${a} ${cy}H${b}M${b} ${cy - 3}v6"/>${label ? `<rect x="${mid - half}" y="${cy - 6}" width="${2 * half}" height="12" fill="var(--scheduleEditorSurface)"/><text x="${mid}" y="${cy + 3.5}" text-anchor="middle">${label}</text>` : ''}</g>`;
   }
   // each step's area in its state's color, and the outline of the selected step
+  /** @param {Frame} f */
   function stepFills(f) {
     return f.steps
       .map((x, i) => {
@@ -182,13 +203,14 @@ export const scheduleEditorDrawing = (() => {
         let out = '';
         if (c !== 'none')
           out += `<rect x="${a}" y="${Math.min(ly, f.base)}" width="${w}" height="${Math.abs(f.base - ly)}" fill="${c}" fill-opacity="${i === f.selectedStep ? 0.32 : 0.16}" pointer-events="none"/>`;
-        if (i === f.selectedStep && !(f.drag && f.drag.edge !== undefined))
+        if (i === f.selectedStep && !(f.drag && f.drag.edge >= 0))
           out += `<rect x="${a + 1}" y="${f.margin.top - 14}" width="${Math.max(0, w - 2)}" height="${f.H - f.margin.bottom - f.margin.top + 20}" rx="4" fill="none" stroke="var(--scheduleEditorAccent)"/>`;
         return out;
       })
       .join('');
   }
   // the delay: striped, waits once before the first cycle
+  /** @param {Frame} f */
   function delayArea(f) {
     if (!(f.delay > 0)) return '';
     const width = f.delay * f.pixelsPerSecond,
@@ -199,6 +221,7 @@ export const scheduleEditorDrawing = (() => {
       `<rect data-delay-area="1" x="${f.X(0)}" y="${f.margin.top - 4}" width="${width}" height="${height}" fill="transparent"><title>Wait once, before the first cycle.&#10;Double-click to type its length</title></rect>`
     );
   }
+  /** @param {Frame} f */
   function wavePath(f) {
     let d = `M${f.X(f.delay)} ${f.base}`;
     f.steps.forEach((x, i) => {
@@ -208,6 +231,7 @@ export const scheduleEditorDrawing = (() => {
     return `<path d="${d}" fill="none" stroke="var(--scheduleEditorText)" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>`;
   }
   // each step's length, and its top, which drags up or down to change its state
+  /** @param {Frame} f */
   function stepLengthsAndTops(f) {
     return f.steps
       .map((x, i) => {
@@ -229,6 +253,7 @@ export const scheduleEditorDrawing = (() => {
       .join('');
   }
   // a handle that drags sideways: the end of a step, or the end of the delay
+  /** @param {Frame} f @param {number} x @param {boolean | null} on @param {string} idleLineColor @param {string} hitAttribute @param {string} title */
   function handle(f, x, on, idleLineColor, hitAttribute, title) {
     const color = on ? 'var(--scheduleEditorAccent)' : 'var(--scheduleEditorMutedText)',
       m = f.margin;
@@ -238,6 +263,7 @@ export const scheduleEditorDrawing = (() => {
       `<rect ${hitAttribute} x="${x - 8}" y="${m.top - 22}" width="16" height="${f.H - m.bottom - m.top + 28}" fill="transparent" style="cursor:ew-resize"><title>${title}</title></rect></g>`
     );
   }
+  /** @param {Frame} f */
   function delayLengthAndHandle(f) {
     const x = f.X(f.delay),
       width = f.delay * f.pixelsPerSecond,
@@ -262,6 +288,7 @@ export const scheduleEditorDrawing = (() => {
     );
   }
   // the end of each step; only the last one shows its line when idle
+  /** @param {Frame} f */
   function edgeHandles(f) {
     return f.startTimes
       .map((a, i) =>
@@ -276,11 +303,13 @@ export const scheduleEditorDrawing = (() => {
       )
       .join('');
   }
+  /** @param {Frame} f */
   function goToEndArrow(f) {
     if (f.endShown) return '';
     return `<g style="cursor:pointer"><path d="M${f.edgeX + 2} ${f.rulerY - 9}l7 5-7 5z" fill="var(--scheduleEditorText)"/><rect data-go-to-end="1" x="${f.edgeX - 6}" y="${f.rulerY - 14}" width="22" height="20" fill="transparent"><title>Go to the end</title></rect></g>`;
   }
   // the Repeat dropdown and the Runtime under it; the Start button sits between them
+  /** @param {Frame} f */
   function repeatBox(f) {
     const forever = scheduleEditorModel.repeatForever(),
       repeatCount = scheduleEditorModel.cycles(),
@@ -298,6 +327,7 @@ export const scheduleEditorDrawing = (() => {
     return `<g class="repeat${scheduleEditorMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--scheduleEditorText)">${forever ? '∞' : runtime}</tspan></text></g>`;
   }
   // the plus sits right of the last handle and adds a step; the minus under it removes the selected step, or the last one
+  /** @param {Frame} f */
   function endButtons(f) {
     const last = f.steps.length - 1,
       hx = f.X(f.startTimes[last] + f.steps[last].seconds),
@@ -312,6 +342,7 @@ export const scheduleEditorDrawing = (() => {
     return out;
   }
   // a step dragged out of the timeline, which goes when it is let go
+  /** @param {Frame} f */
   function removeOutline(f) {
     if (!(f.drag && f.drag.out)) return '';
     const a = f.X(f.startTimes[f.drag.stepTop]),
@@ -319,6 +350,7 @@ export const scheduleEditorDrawing = (() => {
     return `<rect x="${a}" y="${f.margin.top - 14}" width="${w}" height="${f.H - f.margin.bottom - f.margin.top + 20}" rx="4" fill="var(--scheduleEditorRemove)" fill-opacity=".14" stroke="var(--scheduleEditorRemove)"/>`;
   }
   // "Remove" by the pointer while a step is dragged out or shrunk to nothing
+  /** @param {Frame} f */
   function removeTag(f) {
     const dragged = f.drag;
     if (!dragged || !(dragged.out || dragged.removing)) return '';
@@ -334,6 +366,7 @@ export const scheduleEditorDrawing = (() => {
       f.H - f.margin.bottom - 20
     );
   }
+  /** @param {Frame} f */
   function runMarker(f) {
     if (f.runTimelineTime === null) return '';
     const x = f.X(f.runTimelineTime),
@@ -342,6 +375,7 @@ export const scheduleEditorDrawing = (() => {
   }
 
   // the run is at this time on the timeline (null: not running)
+  /** @param {number | null} timelineTime */
   function showRunTime(timelineTime) {
     runTimelineTime = timelineTime;
     draw();

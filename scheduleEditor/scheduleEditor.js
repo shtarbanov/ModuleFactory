@@ -74,6 +74,7 @@
      layout()              where things are drawn, in pixels from the timeline's top left:
                            { y(state), base, margin { left, right, top, bottom }, plotWidth }
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
+// @ts-check
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
@@ -81,19 +82,57 @@ import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
 import { scheduleEditorMenus } from './scheduleEditorMenus.js';
 import { scheduleEditorPointer } from './scheduleEditorPointer.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
+/** @import { ScheduleEditorSchedule, ScheduleEditorState, ScheduleEditorLimits } from './scheduleEditorModel.js' */
+/** The options (above).
+ * @typedef {object} ScheduleEditorOptions
+ * @property {ScheduleEditorLimits} limits
+ * @property {Record<ScheduleEditorColor, string>} colors
+ * @property {number} height
+ * @property {string} fontFamily
+ * @property {number} touchTarget
+ * @property {(schedule: ScheduleEditorSchedule) => void} [onChange]
+ * @property {(canFit: boolean) => void} [onViewChange]
+ * @property {ScheduleEditorRunButton} runButton
+ * @property {() => void} onRunPress
+ * @property {{ open: (place: ScheduleEditorTextBoxPlace) => void, close: (keep: boolean) => void }} textBox
+ * @property {(event: PointerEvent) => PointerEvent | null} afterTap
+ * @property {{ open: (x: number, y: number, entries: ScheduleEditorMenuEntry[]) => void, close: () => void }} menu */
+/** A color the editor draws with (options.colors, above).
+ * @typedef {'text' | 'mutedText' | 'line' | 'surface' | 'surfaceLine' | 'inputBackground' | 'accent' | 'textOnAccent' | 'textOnColor' | 'remove' | 'start' | 'stop' | 'shadow'} ScheduleEditorColor */
+/** The Start button's texts (options.runButton, above).
+ * @typedef {{ startLabel: string, stopLabel: string, startHint: string, stopHint: string, hintAttribute: string }} ScheduleEditorRunButton */
+/** Where the text box opens, over a length, and what it does with what was typed.
+ * @typedef {object} ScheduleEditorTextBoxPlace
+ * @property {number} x
+ * @property {number} y
+ * @property {'start' | 'middle' | 'end'} anchor
+ * @property {string} text
+ * @property {number} fontSize
+ * @property {string} color
+ * @property {number} minWidth
+ * @property {(HTMLElement | SVGElement)[]} hide
+ * @property {(text: string | null) => void} onDone */
+/** An entry of the right-click menu, or '-' for a line between entries.
+ * @typedef {'-' | { label: string, onChoose: () => void, checked?: boolean, disabled?: boolean }} ScheduleEditorMenuEntry */
+/** A point on the screen, as the host's touchGestures gives it.
+ * @typedef {{ x: number, y: number }} ScheduleEditorPoint */
 
+/** The editor's controls, what create returns (above).
+ * @typedef {ReturnType<typeof scheduleEditor.create>} ScheduleEditorControls */
 export const scheduleEditor = (() => {
   let created = false,
-    runButtonTexts = null;
+    runButtonTexts = /** @type {ScheduleEditorRunButton | null} */ (null);
   const draw = () => scheduleEditorDrawing.draw();
   const controls = {
     // another schedule with its states (another component): nothing selected, the whole timeline in view
+    /** @param {ScheduleEditorSchedule} schedule @param {ScheduleEditorState[]} states */
     load(schedule, states) {
       scheduleEditorModel.load(schedule, states);
       scheduleEditorView.setView(null);
       draw();
     },
     // the same component's schedule, changed by the host (undo, redo)
+    /** @param {ScheduleEditorSchedule} schedule */
     setSchedule(schedule) {
       scheduleEditorModel.setSchedule(schedule);
       draw();
@@ -106,18 +145,20 @@ export const scheduleEditor = (() => {
       draw();
     },
     // the Start button as Stop (running true) or as Start
+    /** @param {boolean} running */
     showRunning(running) {
       const b = scheduleEditorView.elements().runButton,
-        run = runButtonTexts;
+        run = /** @type {ScheduleEditorRunButton} (set by create) */ (runButtonTexts);
       b.textContent = running ? run.stopLabel : run.startLabel;
       b.setAttribute(run.hintAttribute, running ? run.stopHint : run.startHint);
       b.classList.toggle('stopping', running);
     },
     // a line where a run is: a time on the timeline (the delay, then one cycle), or null for none
-    showRunTime: timelineTime => scheduleEditorDrawing.showRunTime(timelineTime),
+    showRunTime: (/** @type {number | null} */ timelineTime) =>
+      scheduleEditorDrawing.showRunTime(timelineTime),
     redraw: draw,
     // another timeline height in pixels (the host's window was resized); it draws again by itself
-    setHeight: height => scheduleEditorView.setHeight(height),
+    setHeight: (/** @type {number} */ height) => scheduleEditorView.setHeight(height),
     // closes the textBox (keeping what was typed) and the menus
     closePopups() {
       scheduleEditorLengthTyping.close(true);
@@ -127,9 +168,11 @@ export const scheduleEditor = (() => {
     // the editor's elements: timeline, wave (the SVG drawing), runButton…
     elements: () => scheduleEditorView.elements(),
     // fingers on the timeline, as the host's touchGestures tells them
-    fingerHeld: down => scheduleEditorPointer.fingerHeld(down),
-    pinchStart: middle => scheduleEditorPointer.pinchStart(middle),
-    pinchMove: pinch => scheduleEditorPointer.pinchMove(pinch),
+    fingerHeld: (/** @type {PointerEvent} */ down) => scheduleEditorPointer.fingerHeld(down),
+    pinchStart: (/** @type {ScheduleEditorPoint} */ middle) =>
+      scheduleEditorPointer.pinchStart(middle),
+    pinchMove: (/** @type {{ scale: number, middle: ScheduleEditorPoint }} */ pinch) =>
+      scheduleEditorPointer.pinchMove(pinch),
     pinchEnd: () => scheduleEditorPointer.pinchEnd(),
     /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
        base the rest state's, margin { left, right, top, bottom } and plotWidth. */
@@ -143,7 +186,11 @@ export const scheduleEditor = (() => {
       };
     }
   };
-  function create(container, options = {}) {
+  /** @param {Element} container */
+  function create(
+    container,
+    options = /** @type {ScheduleEditorOptions} (checked below: what is missing is an error) */ ({})
+  ) {
     if (created) throw new Error('One schedule editor per page');
     scheduleEditorModel.setLimits(options.limits);
     scheduleEditorView.checkInputs(options);

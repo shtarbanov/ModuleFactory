@@ -1,18 +1,36 @@
 /* Schedule editor: its elements (built by build()), the timeline's margins, which seconds are in
    view and at what scale, and the geometry that turns states and seconds into positions and
    pointer positions back into steps. */
+// @ts-check
 import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
+/** @import { ScheduleEditorOptions, ScheduleEditorColor } from './scheduleEditor.js' */
+/** The editor's elements, made by build().
+ * @typedef {object} ScheduleEditorElements
+ * @property {HTMLElement} timeline
+ * @property {SVGSVGElement} wave
+ * @property {HTMLElement} repeatMenu
+ * @property {HTMLButtonElement} repeatCustom
+ * @property {HTMLInputElement} repeatInput
+ * @property {HTMLButtonElement} runButton */
+/** The seconds in view: how many, from when.
+ * @typedef {{ span: number, start: number }} ScheduleEditorView */
+/** A press on the timeline: a pointer's event, a mouse's, or one the editor makes for a finger held.
+ * @typedef {{ clientX: number, clientY: number, target: EventTarget | null, pointerType?: string }} ScheduleEditorPress */
 
 export const scheduleEditorView = (() => {
   const { EPSILON, clamp } = scheduleEditorHelpers;
   // the editor's elements, found once build() has made them; the host's font family and touch target
-  let elements = null,
+  let elements = /** @type {ScheduleEditorElements | null} */ (null),
     fontFamily = '',
     touchTarget = 0;
-  const markup = (tag, attributes, content = '') => `<${tag} ${attributes}>${content}</${tag}>`;
-  const repeatChoice = (attribute, text) => markup('button', `type="button" ${attribute}`, text);
+  const built = () => /** @type {ScheduleEditorElements} (made by build, first) */ (elements);
+  const markup = (/** @type {string} */ tag, /** @type {string} */ attributes, content = '') =>
+    `<${tag} ${attributes}>${content}</${tag}>`;
+  const repeatChoice = (/** @type {string} */ attribute, /** @type {string} */ text) =>
+    markup('button', `type="button" ${attribute}`, text);
   // the colors the host gives; each one is a CSS variable on the editor, --scheduleEditorText…
+  /** @type {ScheduleEditorColor[]} */
   const COLOR_KEYS = [
     'text',
     'mutedText',
@@ -28,8 +46,10 @@ export const scheduleEditorView = (() => {
     'stop',
     'shadow'
   ];
-  const colorVariable = key => '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
+  const colorVariable = (/** @type {string} */ key) =>
+    '--scheduleEditor' + key[0].toUpperCase() + key.slice(1);
   // the host's colors, height, font family, touch target, menu and Start button (see scheduleEditor.js)
+  /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
     const colors = options.colors;
     for (const key of COLOR_KEYS)
@@ -56,12 +76,14 @@ export const scheduleEditorView = (() => {
       throw new Error('The schedule editor needs menu, with open(x, y, entries) and close()');
   }
   // the timeline's height, in pixels (a ResizeObserver in scheduleEditor.js draws it again)
+  /** @param {number} height */
   function setHeight(height, timelineElement = timeline()) {
     if (!(height > 0)) throw new Error('The schedule editor needs height, in pixels');
     timelineElement.style.height = height + 'px';
   }
   /* Puts the editor's elements in container: the timeline with its drawing (an SVG), the Repeat
      dropdown and the Start button; options as checkInputs() takes. */
+  /** @param {Element} container @param {ScheduleEditorOptions} options */
   function build(container, options) {
     container.innerHTML = markup(
       'div',
@@ -83,7 +105,9 @@ export const scheduleEditorView = (() => {
           markup('button', 'type="button" class="runButton"')
       )
     );
-    const find = selector => container.querySelector(selector);
+    // its parts, made just above
+    const find = (/** @type {string} */ selector) =>
+      /** @type {HTMLElement} */ (container.querySelector(selector));
     const root = find('.scheduleEditor');
     for (const key of COLOR_KEYS) root.style.setProperty(colorVariable(key), options.colors[key]);
     root.style.fontFamily = fontFamily = options.fontFamily;
@@ -91,17 +115,20 @@ export const scheduleEditorView = (() => {
     setHeight(options.height, find('.timeline'));
     elements = {
       timeline: find('.timeline'),
-      wave: find('.wave'),
+      wave: /** @type {SVGSVGElement} */ (container.querySelector('.wave')),
       repeatMenu: find('.repeatMenu'),
-      repeatCustom: find('[data-repeat-custom]'),
-      repeatInput: find('.repeatInput'),
-      runButton: find('.runButton')
+      repeatCustom: /** @type {HTMLButtonElement} */ (find('[data-repeat-custom]')),
+      repeatInput: /** @type {HTMLInputElement} */ (find('.repeatInput')),
+      runButton: /** @type {HTMLButtonElement} */ (find('.runButton'))
     };
     elements.runButton.addEventListener('click', () => options.onRunPress());
   }
-  const timeline = () => elements.timeline;
+  const timeline = () => built().timeline;
   // the width of a text in pixels in the host's font family; font is its size and weight ('600 12px')
-  const textMeasure = document.createElement('canvas').getContext('2d');
+  const textMeasure = /** @type {CanvasRenderingContext2D} (a canvas has one) */ (
+    document.createElement('canvas').getContext('2d')
+  );
+  /** @param {string} text @param {string} font */
   function textWidth(text, font) {
     textMeasure.font = font + ' ' + fontFamily;
     return textMeasure.measureText(text).width;
@@ -109,19 +136,22 @@ export const scheduleEditorView = (() => {
 
   const margin = { left: 64, right: 66, top: 22, bottom: 44 };
   // the seconds in view ({ span, start }) when zoomed in or kept at a scale; null fits the whole timeline
-  let view = null,
+  let view = /** @type {ScheduleEditorView | null} */ (null),
     viewStart = 0,
     pixelsPerSecond = 1,
-    frozenView = null;
+    frozenView =
+      /** @type {{ pixelsPerSecond: number, viewStart: number, whole: boolean } | null} */ (null);
   const plotWidth = () => timeline().clientWidth - margin.left - margin.right;
   // zoomed in: part of the timeline is out of view
   const isZoomedIn = () => !!view && view.span < scheduleEditorModel.timelineLength() - EPSILON;
   const isWholeTimelineShown = () => !isZoomedIn();
   // the timeline is longer than a view this many seconds wide
-  const overflows = span => scheduleEditorModel.timelineLength() > span + EPSILON;
+  const overflows = (/** @type {number} */ span) =>
+    scheduleEditorModel.timelineLength() > span + EPSILON;
   // time on the timeline to x, and back
-  const X = t => margin.left + (t - viewStart) * pixelsPerSecond;
-  const timeAt = x => (x - margin.left) / pixelsPerSecond + viewStart;
+  const X = (/** @type {number} */ t) => margin.left + (t - viewStart) * pixelsPerSecond;
+  const timeAt = (/** @type {number} */ x) => (x - margin.left) / pixelsPerSecond + viewStart;
+  /** @param {ScheduleEditorView | null} newView */
   function setView(newView) {
     view = newView;
   }
@@ -131,8 +161,9 @@ export const scheduleEditorView = (() => {
     frozenView = { pixelsPerSecond, viewStart, whole: isWholeTimelineShown() };
   }
   // ...unless the whole timeline was shown: then it shrinks to keep all of it in view
+  /** @param {number} scaleAtPress */
   function keepWholeTimelineShown(scaleAtPress) {
-    if (frozenView.whole)
+    if (frozenView && frozenView.whole)
       frozenView = {
         pixelsPerSecond: Math.min(
           scaleAtPress,
@@ -155,6 +186,7 @@ export const scheduleEditorView = (() => {
     frozenView = null;
   }
   // edits keep the axis scale; a whole timeline is refit only when it no longer fits
+  /** @param {() => void} change */
   function keepScaleWhile(change) {
     const span = view ? view.span : plotWidth() / pixelsPerSecond,
       whole = isWholeTimelineShown();
@@ -197,11 +229,13 @@ export const scheduleEditorView = (() => {
       H = timeline().clientHeight,
       L = scheduleEditorModel.stateNames(),
       n = L.length;
-    const y = s => margin.top + (L.indexOf(s) * (H - margin.top - margin.bottom - 12)) / (n - 1);
+    const y = (/** @type {string} */ s) =>
+      margin.top + (L.indexOf(s) * (H - margin.top - margin.bottom - 12)) / (n - 1);
     const base = y(scheduleEditorModel.restState());
     return { W, H, y, base };
   }
   // where a length shows: in the middle of the step's area; a rest step (or the delay) uses the empty band above or below its line
+  /** @param {number} ly */
   function lengthLabelY(ly) {
     const { y, base } = geometry(),
       L = scheduleEditorModel.stateNames(),
@@ -213,11 +247,13 @@ export const scheduleEditorView = (() => {
     return base - 19;
   }
 
+  /** @param {{ clientX: number, clientY: number }} event */
   function pointerPosition(event) {
-    const r = elements.wave.getBoundingClientRect();
+    const r = built().wave.getBoundingClientRect();
     return { x: event.clientX - r.left, y: event.clientY - r.top };
   }
   // the step whose area is under a point, or -1
+  /** @param {{ x: number, y: number }} point */
   function stepAt({ x, y }) {
     if (!(y > margin.top - 16 && y < timeline().clientHeight - margin.bottom + 6)) return -1;
     return scheduleEditorModel.stepAtTime(timeAt(x));
@@ -230,11 +266,18 @@ export const scheduleEditorView = (() => {
      text (the delay's number). A finger is hit within the host's touch target: each thing counts
      as at least that wide and tall, and of those under the finger the one whose middle line is
      nearest wins (a handle's center line, a step top's level), the smallest on a tie. */
+  /** @param {ScheduleEditorPress} event @returns {DOMStringMap} */
   function hitOf(event) {
-    const pressed = (event.target.closest('text') || event.target).dataset || {};
+    // what was pressed: an element of the drawing
+    const target = /** @type {Element} */ (event.target),
+      pressed =
+        /** @type {HTMLElement | SVGElement} */ (target.closest('text') || target).dataset || {};
     if (event.pointerType !== 'touch') return pressed;
+    /** @type {{ distance: number, area: number, element: SVGElement } | null} */
     let best = null;
-    for (const element of elements.wave.querySelectorAll(PRESSABLE)) {
+    for (const element of /** @type {NodeListOf<SVGElement>} */ (
+      built().wave.querySelectorAll(PRESSABLE)
+    )) {
       const r = element.getBoundingClientRect(),
         growX = Math.max(0, touchTarget - r.width) / 2,
         growY = Math.max(0, touchTarget - r.height) / 2;
@@ -260,7 +303,7 @@ export const scheduleEditorView = (() => {
     checkInputs,
     // the editor's elements: timeline, wave, repeatMenu, repeatCustom, repeatInput,
     // runButton
-    elements: () => elements,
+    elements: built,
     timeline,
     textWidth,
     margin,

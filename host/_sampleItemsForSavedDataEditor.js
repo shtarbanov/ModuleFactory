@@ -8,12 +8,18 @@ import { $ } from './pageHelpers.js';
 export const SAMPLE_SAVED_ITEMS = [
   {
     key: 'sample-drawing',
-    title: 'The drawing',
+    title: 'Drawing',
+    details: 'Its shapes and its name.',
     value: JSON.stringify({ shapes: [{ kind: 'circle', x: 40, y: 30 }], name: 'mine' })
   },
-  { key: 'sample-theme', title: 'Theme', value: 'dark' },
-  { key: 'sample-size', title: 'Icon size', value: '32' },
-  { key: 'sample-order', title: 'Order of the shapes', value: null }
+  { key: 'sample-theme', title: 'Theme', details: 'Light or dark.', value: 'dark' },
+  { key: 'sample-size', title: 'Icon size', details: '', value: '32' },
+  {
+    key: 'sample-order',
+    title: 'Shape order',
+    details: 'Your order of the shapes in the list.',
+    value: null
+  }
 ];
 export const sampleSavedDataEditor = savedDataEditor.create({
   id: 'sampleSavedDataEditor',

@@ -1,6 +1,7 @@
 /* Saved data editor: the one thing a host page uses. savedDataEditor.create(options) makes a list
    of saved items (what a page keeps in the browser, say), each a key and its value, both text: its
-   title in a column beside its key and its value (over them on a narrow screen), the value in a
+   title, its details muted under it, in a column beside its key and its value (over them on a
+   narrow screen), the value in a
    text box to read and change, each named (keyLabel, valueLabel). A value that is JSON (an object
    or a list) is shown laid out on lines, with jsonText in its box's top right corner, and must
    still be JSON when changed; any value starting with { or [ must be too. An empty box means the
@@ -32,8 +33,10 @@
                       whether any of those is not valid JSON
    returns:
      element          the editor element
-     show(items)      shows the items in order, none changed: [{ key, title, value }], value the
-                      saved text, or null when it is not saved
+     show(items)      shows the items in order, none changed: [{ key, title, details, value }],
+                      title what the item is in a few words, details more about it, in smaller
+                      muted text under the title ('' for none), value the saved text, or null
+                      when it is not saved
      changes()        the items changed, in order: [{ key, value }], value the text to save
                       (JSON written compact, as it was saved) or null to remove it; only when
                       invalid() is empty
@@ -62,7 +65,7 @@
  * @property {(error: string) => string} invalidText
  * @property {(count: number, invalid: boolean) => void} onChange */
 /** An item (show).
- * @typedef {{ key: string, title: string, value: string | null }} SavedDataItem */
+ * @typedef {{ key: string, title: string, details: string, value: string | null }} SavedDataItem */
 /** A change (changes).
  * @typedef {{ key: string, value: string | null }} SavedDataChange */
 export const savedDataEditor = (() => {
@@ -184,11 +187,14 @@ export const savedDataEditor = (() => {
           made.textContent = text;
           return made;
         };
-        // the title, marked when changed
+        // the title, marked when changed, and its details under it
+        const about = part('div', 'savedDataEditorAbout');
         const heading = part('div', 'savedDataEditorHeading');
         const title = part('span', 'savedDataEditorTitle', item.title);
         title.id = options.id + 'Title' + i;
         heading.append(title, part('span', 'savedDataEditorMark', options.changedText));
+        about.append(heading);
+        if (item.details) about.append(part('div', 'savedDataEditorDetails', item.details));
         // the key, then the value: each named, the value's kind marked
         const pair = part('div', 'savedDataEditorPair');
         const valueLabel = /** @type {HTMLLabelElement} */ (
@@ -230,7 +236,7 @@ export const savedDataEditor = (() => {
         problem.id = options.id + 'Problem' + i;
         box.setAttribute('aria-describedby', problem.id);
         valuePart.append(field, problem);
-        row.append(heading, pair);
+        row.append(about, pair);
         element.append(row);
         return { item, json, shownText, row, box, problem };
       });

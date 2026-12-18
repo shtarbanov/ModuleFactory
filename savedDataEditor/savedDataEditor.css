@@ -1,5 +1,5 @@
 /* Saved data editor (savedDataEditor.js): each saved item as its title (marked when changed)
-   beside its key and its value (over them on a narrow screen), each beside its name, the value in a text box (JSON marked in its
+   and its details under it, muted, beside its key and its value (over them on a narrow screen), each beside its name, the value in a text box (JSON marked in its
    corner), and why it is not valid JSON under the box. Its colors and fonts are the host's, set
    by the script. */
 .savedDataEditor {
@@ -24,6 +24,15 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 8px;
+}
+.savedDataEditorTitle {
+  font-weight: 600;
+}
+.savedDataEditorDetails {
+  margin-top: 2px;
+  font-size: 0.85em;
+  line-height: 1.4;
+  color: var(--savedDataEditor-muted-text);
 }
 .savedDataEditorMark {
   display: none;

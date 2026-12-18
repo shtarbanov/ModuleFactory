@@ -143,7 +143,9 @@ export const contextualToolbar = (() => {
     list.className = 'contextualToolbarChoices';
     list.setAttribute('role', 'menu');
     list.hidden = true;
-    let listButton = /** @type {HTMLElement | null} */ (null);
+    let listButton = /** @type {HTMLElement | null} */ (null),
+      // what the list was last filled with
+      listMarkup = '';
 
     const buttonMarkup = (
       /** @type {ContextualToolbarButton} */ b,
@@ -269,10 +271,12 @@ export const contextualToolbar = (() => {
       }
       return null;
     };
-    // the open list's entries, from its button's choices as shown
+    // the open list's entries, from its button's choices as shown; left as they are when they
+    // would be the same, so a choice being pressed (the host may show the toolbar again between
+    // its press and its click) is not replaced
     function fillList() {
       const button = /** @type {HTMLElement} (open) */ (listButton);
-      list.innerHTML = (choicesOf(/** @type {string} */ (button.dataset.action)) || [])
+      const markup = (choicesOf(/** @type {string} */ (button.dataset.action)) || [])
         .map(
           choice =>
             '<button type="button" role="menuitemradio"' +
@@ -287,6 +291,7 @@ export const contextualToolbar = (() => {
             '</span></button>'
         )
         .join('');
+      if (markup !== listMarkup) list.innerHTML = listMarkup = markup;
     }
     /** @param {HTMLElement} button */
     function openList(button) {

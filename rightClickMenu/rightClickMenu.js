@@ -19,7 +19,10 @@
                  that deletes), shadow (a CSS box-shadow); any CSS colors
      font        the entries' CSS font, for example '14px system-ui, sans-serif'
    returns:
-     open(x, y, entries)  opens it at screen point (x, y), kept on the screen, with these entries
+     open(x, y, entries, keepClear)  opens it at screen point (x, y), kept on the screen, with
+                 these entries; keepClear, if given, is a screen rectangle { left, top, right,
+                 bottom } it must not cover (the text right-clicked): it goes below it, else above,
+                 else to its right, else to its left, wherever it fits
      close()     closes it and its side menu
      isOpen()    whether it is open
      element     the menu element
@@ -63,6 +66,8 @@
  * @property {string} [shortLabel]
  * @property {boolean} [keepsOpen]
  * @property {never} [row] */
+/** A screen rectangle, in pixels, that open() keeps the menu off.
+ * @typedef {{ left: number, top: number, right: number, bottom: number }} RightClickMenuArea */
 /** Which slots a menu keeps before its entries' labels.
  * @typedef {{ tick: boolean, icon: boolean }} RightClickMenuSlots */
 export const rightClickMenu = (() => {
@@ -263,17 +268,36 @@ export const rightClickMenu = (() => {
       menu.hidden = true;
       closeSide();
     }
-    /** @param {number} x @param {number} y @param {RightClickMenuEntry[]} newEntries */
-    function open(x, y, newEntries) {
+    /** @param {number} x @param {number} y @param {RightClickMenuEntry[]} newEntries @param {RightClickMenuArea} [keepClear] */
+    function open(x, y, newEntries, keepClear) {
       const layout = menuLayout(newEntries);
       entries = layout.flat;
       menu.innerHTML = layout.markup;
       closeSide();
       menu.hidden = false;
       const w = menu.offsetWidth,
-        h = menu.offsetHeight;
-      menu.style.left = Math.max(EDGE, Math.min(innerWidth - w - EDGE, x)) + 'px';
-      menu.style.top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, y)) + 'px';
+        h = menu.offsetHeight,
+        onScreenX = (/** @type {number} */ left) =>
+          Math.max(EDGE, Math.min(innerWidth - w - EDGE, left)),
+        onScreenY = (/** @type {number} */ top) =>
+          Math.max(EDGE, Math.min(innerHeight - h - EDGE, top));
+      let left = onScreenX(x),
+        top = onScreenY(y);
+      if (keepClear) {
+        const k = keepClear,
+          // where it may go, in order, each kept on the screen along the side it lies on
+          places = [
+            { left, top: k.bottom + GAP, fits: k.bottom + GAP + h <= innerHeight - EDGE },
+            { left, top: k.top - GAP - h, fits: k.top - GAP - h >= EDGE },
+            { left: k.right + GAP, top, fits: k.right + GAP + w <= innerWidth - EDGE },
+            { left: k.left - GAP - w, top, fits: k.left - GAP - w >= EDGE }
+          ],
+          covers = left < k.right && left + w > k.left && top < k.bottom && top + h > k.top,
+          place = covers && places.find(p => p.fits);
+        if (place) ({ left, top } = place);
+      }
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
       const b = firstButton(menu);
       if (b) b.focus({ preventScroll: true });
     }

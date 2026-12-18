@@ -30,10 +30,13 @@
    false. A button with choices (a list of { action, label, icon, pressed, labelFont }, labelFont
    a CSS font family its label is shown in) opens them in a list
    under it on a click, Enter or Space, the pressed one ticked, rather than sending its own action;
-   a choice sends its action and closes the list, as do Escape and a press outside it. The arrow
+   (above it when there is no room below, in the area), a choice sends its action and closes
+   the list, as do Escape and a press outside it. The arrow
    keys move through the list.
-   place is { target, area }, two screen rectangles { left, top, right, bottom }: what the toolbar
-   belongs to (including its label) and the area it stays in.
+   place is { target, area, stay }: target and area two screen rectangles { left, top, right,
+   bottom }, what the toolbar belongs to (including its label) and the area it stays in; stay true
+   keeps the toolbar where it is (when shown) for a target that changed size (a text restyled), so
+   it doesn't slide about, unless it would then cover the target or leave the area.
    Showing it again with rows of the same buttons and sliders only updates what is pressed, the
    hints and the values, so a button being pressed is not replaced (its click would be lost), and
    a slider being dragged keeps its place.
@@ -138,7 +141,9 @@ export const contextualToolbar = (() => {
     let structure = /** @type {string | null} */ (null),
       slidingName = /** @type {string | null} */ (null),
       // the rows shown, for a button's choices
-      shownContent = /** @type {ContextualToolbarContent | null} */ (null);
+      shownContent = /** @type {ContextualToolbarContent | null} */ (null),
+      // the area it was last shown in, which its lists stay in too
+      shownArea = /** @type {ContextualToolbarRect} */ ({ left: 0, top: 0, right: 0, bottom: 0 });
     // the list of a button's choices, under it while open
     const list = document.createElement('div');
     list.className = 'contextualToolbarChoices';
@@ -303,7 +308,11 @@ export const contextualToolbar = (() => {
       fillList();
       list.hidden = false;
       list.style.left = button.offsetLeft + 'px';
-      list.style.top = button.offsetTop + button.offsetHeight + 2 + 'px';
+      // under the button, or above it when the area has no room for it below
+      const below = button.offsetTop + button.offsetHeight + 2,
+        above = button.offsetTop - list.offsetHeight - 2,
+        bottom = button.getBoundingClientRect().bottom + 2 + list.offsetHeight;
+      list.style.top = (bottom > shownArea.bottom - EDGE ? above : below) + 'px';
     }
     function closeList() {
       if (listButton) listButton.setAttribute('aria-expanded', 'false');
@@ -344,8 +353,8 @@ export const contextualToolbar = (() => {
       },
       true
     );
-    /** @param {ContextualToolbarContent} content @param {{ target: ContextualToolbarRect, area: ContextualToolbarRect }} place */
-    function show(content, { target, area }) {
+    /** @param {ContextualToolbarContent} content @param {{ target: ContextualToolbarRect, area: ContextualToolbarRect, stay: boolean }} place */
+    function show(content, { target, area, stay }) {
       const onScreen =
         target.right > area.left &&
         target.left < area.right &&
@@ -355,10 +364,28 @@ export const contextualToolbar = (() => {
         hide();
         return false;
       }
+      const wasShown = !element.hidden;
+      shownArea = area;
       element.hidden = false;
       fill(content);
       const w = element.offsetWidth,
         h = element.offsetHeight;
+      // kept where it is, if asked, while it covers none of the target and stays in the area
+      if (stay && wasShown) {
+        const left = parseFloat(element.style.left),
+          top = parseFloat(element.style.top);
+        const coversTarget =
+          left < target.right &&
+          left + w > target.left &&
+          top < target.bottom &&
+          top + h > target.top;
+        const inArea =
+          left >= area.left + EDGE &&
+          left + w <= area.right - EDGE &&
+          top >= area.top &&
+          top + h <= area.bottom;
+        if (!coversTarget && inArea) return true;
+      }
       let y = target.top - h - GAP;
       if (y < area.top + EDGE) y = target.bottom + GAP;
       const x = (target.left + target.right) / 2 - w / 2;

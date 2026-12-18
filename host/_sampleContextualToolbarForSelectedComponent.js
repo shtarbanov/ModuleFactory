@@ -130,7 +130,9 @@ export function showSampleComponent() {
     },
     {
       target: r,
-      area: { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+      area: { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
+      // kept in place while the box stays selected (it does not resize, so this changes nothing)
+      stay: true
     }
   );
 }

@@ -62,8 +62,8 @@
                      whose keys are only shown, each with its hint in fixedKeyHints (as many as its
                      keys; [] for an editable one). A shortcut is changed when editable and its
                      keys are not its originalKeys
-     stopWaiting()   stops waiting for a key, the key kept (the host calls it when it hides the
-                     editor)
+     stopWaiting()   stops waiting for a key, the key kept, and empties the line under the list
+                     (the host calls it when it shows or hides the editor)
      isWaiting()     whether a key waits for a new one
    Every input is required: a missing one is an error naming it.
    Its stylesheet is keyboardShortcutEditor/keyboardShortcutEditor.css. */
@@ -338,9 +338,9 @@ export const keyboardShortcutEditor = (() => {
       say(texts.waitingNote(s.description, shown(s.keys[index])));
     }
     function stopWaiting() {
-      if (!waiting) return;
+      const wasWaiting = waiting !== null;
       waiting = null;
-      fill();
+      if (wasWaiting) fill();
       say('');
     }
 

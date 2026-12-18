@@ -34,7 +34,7 @@
    tinted while on (its checked turned before its onChoose runs, so onChoose can read it); with iconsOnly true, small buttons of their icons alone, their labels only for
    screen readers (swatches of colors, say). A row's entry with a side menu opens it when clicked
    (or Enter), not when the pointer passes over it, so the pointer can cross the row to it; or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel,
-   keepsOpen, showsChoice }:
+   keepsOpen, showsChoice, labelFont }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
@@ -44,7 +44,8 @@
    then moving to it from the side menu's other ticked entry), showsChoice 'icon' or 'label' for
    an entry with a side menu that shows the choice made there: 'icon' its icon is the chosen
    entry's (a font's sample, say), 'label' its shortLabel is the chosen entry's label (a size);
-   a choice there that keeps the menu open changes it at once. In a menu where any entry has a tick, or an
+   a choice there that keeps the menu open changes it at once; labelFont a CSS font family its
+   label is shown in (a font's name in that font). In a menu where any entry has a tick, or an
    icon, every entry keeps a slot for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
@@ -70,6 +71,7 @@
  * @property {string} [shortLabel]
  * @property {boolean} [keepsOpen]
  * @property {'icon' | 'label'} [showsChoice]
+ * @property {string} [labelFont]
  * @property {never} [row] */
 /** A screen rectangle, in pixels, that open() keeps the menu off.
  * @typedef {{ left: number, top: number, right: number, bottom: number }} RightClickMenuArea */
@@ -127,7 +129,15 @@ export const rightClickMenu = (() => {
       (entry.danger ? ' class="danger"' : inRow && entry.checked ? ' class="chosen"' : '') +
       '><span>' +
       lead(entry, slots) +
-      (iconOnly ? '' : '<span class="rightClickMenuLabel">' + entry.label + '</span>') +
+      (iconOnly
+        ? ''
+        : '<span class="rightClickMenuLabel"' +
+          (entry.labelFont
+            ? ' style="font-family: ' + entry.labelFont.replace(/"/g, '&quot;') + '"'
+            : '') +
+          '>' +
+          entry.label +
+          '</span>') +
       (entry.shortLabel && !iconOnly
         ? '<span class="rightClickMenuShortLabel" aria-hidden="true">' +
           entry.shortLabel +

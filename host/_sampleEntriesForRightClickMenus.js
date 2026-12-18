@@ -24,6 +24,7 @@ export const sampleMenu = rightClickMenu.create({
   font: '14px system-ui, sans-serif'
 });
 export let sampleLabelPosition = 'Above',
+  sampleFont = 'Sans',
   sampleAlign = 'Left',
   sampleBold = false,
   sampleItalic = true,
@@ -157,6 +158,23 @@ document.addEventListener('contextmenu', event => {
           onChoose: () => {
             sampleLabelPosition = place;
             chosen('Label position: ' + place)();
+          }
+        }))
+      },
+      {
+        label: 'Font',
+        // each font's name in that font (labelFont)
+        sideMenu: [
+          ['Sans', 'system-ui, sans-serif'],
+          ['Georgia', 'Georgia, serif'],
+          ['Courier New', "'Courier New', monospace"]
+        ].map(([name, family]) => ({
+          label: name,
+          labelFont: family,
+          checked: name === sampleFont,
+          onChoose: () => {
+            sampleFont = name;
+            chosen('Font: ' + name)();
           }
         }))
       },

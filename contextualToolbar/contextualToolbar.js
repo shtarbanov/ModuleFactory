@@ -27,7 +27,8 @@
                                     with valueText after it; reversed puts its maximum on the left
    and a button in a group is { action, label, icon, iconOnly, hint, pressed, choices }: icon SVG
    markup, iconOnly to show the icon without the label (which still names it), pressed true or
-   false. A button with choices (a list of { action, label, icon, pressed }) opens them in a list
+   false. A button with choices (a list of { action, label, icon, pressed, labelFont }, labelFont
+   a CSS font family its label is shown in) opens them in a list
    under it on a click, Enter or Space, the pressed one ticked, rather than sending its own action;
    a choice sends its action and closes the list, as do Escape and a press outside it. The arrow
    keys move through the list.
@@ -70,7 +71,7 @@
  * @property {boolean} [pressed]
  * @property {ContextualToolbarChoice[]} [choices] */
 /** One of a button's choices (above).
- * @typedef {{ action: string, label: string, icon?: string, pressed?: boolean }} ContextualToolbarChoice */
+ * @typedef {{ action: string, label: string, icon?: string, pressed?: boolean, labelFont?: string }} ContextualToolbarChoice */
 /** A labeled slider (above).
  * @typedef {{ kind: 'slider', name: string, label: string, min: number, max: number, step: number, value: number, valueText: string, reversed?: boolean }} ContextualToolbarSlider */
 /** A rectangle on the screen, in pixels (show's place).
@@ -286,7 +287,9 @@ export const contextualToolbar = (() => {
             (choice.pressed ? '✓' : '') +
             '</span>' +
             (choice.icon || '') +
-            '<span>' +
+            '<span' +
+            (choice.labelFont ? attribute('style', 'font-family: ' + choice.labelFont) : '') +
+            '>' +
             escapeText(choice.label) +
             '</span></button>'
         )

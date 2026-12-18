@@ -21,7 +21,9 @@
      onSlideEnd(name)       a slider was let go
    show(content, place) fills it and places it; returns whether it is shown. content is
    { label, rows }: label names the toolbar for screen readers, rows are top to bottom, each one of
-     { kind: 'buttons', label, buttons }  a labeled group of buttons, one usually pressed
+     { kind: 'buttons', label, buttons, labelHidden }  a labeled group of buttons, one usually
+                                    pressed; labelHidden true shows no label (screen readers
+                                    still say it), for a toolbar that is that one group
      { kind: 'button', action, label, icon, hint, pressed }  a single button
      { kind: 'slider', name, label, min, max, step, value, valueText, reversed }  a labeled slider
                                     with valueText after it; reversed puts its maximum on the left
@@ -63,7 +65,7 @@
 /** What show() fills it with (above).
  * @typedef {{ label: string, rows: ContextualToolbarRow[] }} ContextualToolbarContent */
 /** A row (above): a group of buttons, a single button or a slider.
- * @typedef {{ kind: 'buttons', label: string, buttons: ContextualToolbarButton[] } | ({ kind: 'button' } & ContextualToolbarButton) | ContextualToolbarSlider} ContextualToolbarRow */
+ * @typedef {{ kind: 'buttons', label: string, buttons: ContextualToolbarButton[], labelHidden?: boolean } | ({ kind: 'button' } & ContextualToolbarButton) | ContextualToolbarSlider} ContextualToolbarRow */
 /** A button, in a group or alone (above).
  * @typedef {object} ContextualToolbarButton
  * @property {string} action
@@ -171,7 +173,7 @@ export const contextualToolbar = (() => {
       if (row.kind === 'buttons')
         return (
           '<div class="contextualToolbarGroup">' +
-          label(row.label) +
+          (row.labelHidden ? '' : label(row.label)) +
           '<div class="contextualToolbarButtons" role="group"' +
           attribute('aria-label', row.label) +
           '>' +

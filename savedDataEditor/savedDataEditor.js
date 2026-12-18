@@ -39,6 +39,9 @@
                       invalid() is empty
      invalid()        the keys of the changed items that are not valid JSON
      boxOf(key)       an item's text box (to focus it), or null
+     neededWidth()    the editor's width, in pixels, at which every key and every line of every
+                      value shows whole, none scrolled sideways (for the host to size what holds
+                      it); measured, so only while it is shown
    Every input is required: a missing one is an error naming it.
    Its stylesheet is savedDataEditor/savedDataEditor.css. */
 // @ts-check
@@ -237,8 +240,38 @@ export const savedDataEditor = (() => {
     function boxOf(key) {
       return rows.find(row => row.item.key === key)?.box || null;
     }
+    /* The editor's width at which every key, and every line of every box (or its placeholder),
+       shows whole: its width now less the room the tightest row has to spare. */
+    function neededWidth() {
+      const measure = document.createElement('canvas').getContext('2d');
+      if (!measure || !rows.length) return element.offsetWidth;
+      /** @param {Element} shown @param {string} text */
+      const textWidth = (shown, text) => {
+        measure.font = getComputedStyle(shown).font;
+        return Math.max(0, ...text.split('\n').map(line => measure.measureText(line).width));
+      };
+      let spare = Infinity;
+      for (const row of rows) {
+        const box = row.box,
+          style = getComputedStyle(box),
+          // the padding, the borders and any scroll bar beside the text
+          around =
+            box.offsetWidth -
+            box.clientWidth +
+            parseFloat(style.paddingLeft) +
+            parseFloat(style.paddingRight);
+        spare = Math.min(
+          spare,
+          box.offsetWidth - around - textWidth(box, box.value || box.placeholder)
+        );
+        // the key, in the same column as the box
+        const key = /** @type {Element} */ (row.row.querySelector('.savedDataEditorKey'));
+        spare = Math.min(spare, box.offsetWidth - textWidth(key, row.item.key));
+      }
+      return Math.ceil(element.offsetWidth - spare);
+    }
 
-    return { element, show, changes, invalid, boxOf };
+    return { element, show, changes, invalid, boxOf, neededWidth };
   }
 
   return { create };

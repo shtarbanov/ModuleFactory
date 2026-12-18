@@ -24,11 +24,13 @@
      isOpen()    whether it is open
      element     the menu element
      sideElement  the side menu's element
-   An entry is '-' for a divider, { row: [entries], iconsOnly } for entries that go together (each
-   with an icon, no side menu): one line of buttons, each its icon with its label (or its
+   An entry is '-' for a divider, { row: [entries], iconsOnly, toggles } for entries that go
+   together (each with an icon): one line of buttons, each its icon with its label (or its
    shortLabel) under it and its shortcut (only) as its hint (title), the one checked (if they have
-   checked) tinted as chosen; with iconsOnly true, small buttons of their icons alone, their labels
-   only for screen readers (swatches of colors, say); or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel,
+   checked) tinted as chosen; with toggles true, each checked one is on by itself (Bold, Italic),
+   tinted while on; with iconsOnly true, small buttons of their icons alone, their labels only for
+   screen readers (swatches of colors, say). A row's entry with a side menu opens it when clicked
+   (or Enter), not when the pointer passes over it, so the pointer can cross the row to it; or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel,
    keepsOpen }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
@@ -47,7 +49,7 @@
  * @property {{ surface: string, line: string, text: string, mutedText: string, hover: string, accent: string, danger: string, shadow: string }} colors
  * @property {string} font */
 /** An entry (above): a divider, a row of entries that go together, or an item.
- * @typedef {'-' | { row: RightClickMenuItem[], iconsOnly?: boolean } | RightClickMenuItem} RightClickMenuEntry */
+ * @typedef {'-' | { row: RightClickMenuItem[], iconsOnly?: boolean, toggles?: boolean } | RightClickMenuItem} RightClickMenuEntry */
 /** An entry that can be chosen, or opens its side menu (above); it is no row.
  * @typedef {object} RightClickMenuItem
  * @property {string} label
@@ -95,13 +97,13 @@ export const rightClickMenu = (() => {
   ) =>
     (slots.tick ? '<i class="rightClickMenuTick">' + (entry.checked ? '✓' : '') + '</i>' : '') +
     (slots.icon ? '<i class="rightClickMenuIcon">' + (entry.icon || '') + '</i>' : '');
-  /** @param {RightClickMenuItem} entry @param {number} i @param {RightClickMenuSlots} slots @param {boolean} inRow @param {boolean} iconOnly (its label only in aria-label) */
-  function entryMarkup(entry, i, slots, inRow, iconOnly) {
+  /** @param {RightClickMenuItem} entry @param {number} i @param {RightClickMenuSlots} slots @param {boolean} inRow @param {boolean} iconOnly (its label only in aria-label) @param {boolean} toggle (in a row of toggles) */
+  function entryMarkup(entry, i, slots, inRow, iconOnly, toggle) {
     return (
       '<button role="' +
-      // a row's entries with checked are a choice of one, the chosen one marked
+      // a row's entries with checked are a choice of one, the chosen one marked, or toggles
       (inRow && entry.checked !== undefined
-        ? 'menuitemradio" aria-checked="' + !!entry.checked
+        ? (toggle ? 'menuitemcheckbox' : 'menuitemradio') + '" aria-checked="' + !!entry.checked
         : 'menuitem') +
       '" data-index="' +
       i +
@@ -123,7 +125,7 @@ export const rightClickMenu = (() => {
         : '') +
       '</span>' +
       (entry.shortcut ? '<kbd>' + entry.shortcut + '</kbd>' : '') +
-      (entry.sideMenu ? '<span class="rightClickMenuArrow">›</span>' : '') +
+      (entry.sideMenu && !inRow ? '<span class="rightClickMenuArrow">›</span>' : '') +
       '</button>'
     );
   }
@@ -141,7 +143,8 @@ export const rightClickMenu = (() => {
     const markupOf = (
       /** @type {RightClickMenuItem} */ entry,
       /** @type {boolean} */ inRow,
-      iconOnly = false
+      iconOnly = false,
+      toggle = false
     ) => {
       flat.push(entry);
       return entryMarkup(
@@ -149,7 +152,8 @@ export const rightClickMenu = (() => {
         flat.length - 1,
         inRow ? { tick: false, icon: true } : slots,
         inRow,
-        iconOnly
+        iconOnly,
+        toggle
       );
     };
     const markup = entries
@@ -159,8 +163,11 @@ export const rightClickMenu = (() => {
           : entry.row
             ? '<div class="rightClickMenuRow' +
               (entry.iconsOnly ? ' iconsOnly' : '') +
+              (entry.toggles ? ' toggles' : '') +
               '" role="group">' +
-              entry.row.map(rowEntry => markupOf(rowEntry, true, !!entry.iconsOnly)).join('') +
+              entry.row
+                .map(rowEntry => markupOf(rowEntry, true, !!entry.iconsOnly, !!entry.toggles))
+                .join('') +
               '</div>'
             : markupOf(entry, false)
       )
@@ -226,7 +233,8 @@ export const rightClickMenu = (() => {
       sideIndex = -1;
       for (const b of menu.querySelectorAll('.sideMenuOpen')) b.classList.remove('sideMenuOpen');
     }
-    // the side menu of the entry on button b, beside it (on its left when there is no room)
+    // the side menu of the entry on button b, beside the menu level with b (on its left when
+    // there is no room)
     /** @param {HTMLButtonElement} b */
     function openSide(b) {
       const i = indexOf(b);
@@ -243,10 +251,11 @@ export const rightClickMenu = (() => {
       side.innerHTML = layout.markup;
       side.hidden = false;
       const r = b.getBoundingClientRect(),
+        m = menu.getBoundingClientRect(),
         w = side.offsetWidth,
         h = side.offsetHeight;
-      let x = r.right + GAP;
-      if (x + w > innerWidth - EDGE) x = r.left - w - GAP;
+      let x = m.right + GAP;
+      if (x + w > innerWidth - EDGE) x = m.left - w - GAP;
       side.style.left = Math.max(EDGE, x) + 'px';
       side.style.top = Math.max(EDGE, Math.min(innerHeight - h - EDGE, r.top - 5)) + 'px';
     }
@@ -274,11 +283,15 @@ export const rightClickMenu = (() => {
       if (entry && entry.onChoose) entry.onChoose();
     }
     /* Chooses the entry on button b of the menu itself, leaving the menu open: in a row of
-       choices, the chosen mark moves to it. */
+       choices, the chosen mark moves to it; in a row of toggles, it turns on or off. */
     /** @param {RightClickMenuItem} entry @param {HTMLButtonElement} b */
     function chooseKeepingOpen(entry, b) {
       const row = b.closest('.rightClickMenuRow');
-      if (row && entry.checked !== undefined)
+      if (row && row.classList.contains('toggles') && entry.checked !== undefined) {
+        entry.checked = !entry.checked;
+        b.setAttribute('aria-checked', String(entry.checked));
+        b.classList.toggle('chosen', entry.checked);
+      } else if (row && entry.checked !== undefined)
         for (const other of /** @type {NodeListOf<HTMLButtonElement>} */ (
           row.querySelectorAll('button')
         )) {
@@ -326,7 +339,8 @@ export const rightClickMenu = (() => {
     menu.addEventListener('pointerover', event => {
       focusUnderPointer(event, menu);
       const b = buttonOf(event);
-      if (!b) return;
+      // a row's side menus open on a click, and stay open while the pointer crosses the row
+      if (!b || b.closest('.rightClickMenuRow')) return;
       if (entries[indexOf(b)].sideMenu) openSide(b);
       else closeSide();
     });

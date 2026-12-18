@@ -125,7 +125,7 @@
 .rightClickMenuRow kbd {
   display: none;
 }
-/* the chosen entry of a row (where its entries are a choice of one) */
+/* the chosen entry of a row (where its entries are a choice of one), or a toggle that is on */
 .rightClickMenuRow button.chosen {
   /* in the accent color, on a faint wash of it (no outline, which crowds the row) */
   color: var(--rightClickMenu-accent);

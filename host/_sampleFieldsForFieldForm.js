@@ -1,6 +1,6 @@
 /* A sample field form (fieldForm/): a few settings and a valve's properties, one row of each kind:
    icon choices apart (the theme, with a switch after them), text choices joined in a bar (the
-   valve). The theme buttons change the page's theme, and the switch makes it follow the system; the valve's choice changes the note under it; a
+   valve), two menu entries with icons close together and a danger button. The theme buttons change the page's theme, and the switch makes it follow the system; the valve's choice changes the note under it; a
    flow outside 0.1 to 20 is refused and put back; every change and press is told below it. */
 // @ts-check
 import { fieldForm } from '../fieldForm/fieldForm.js';
@@ -156,8 +156,29 @@ sampleFieldForm.show([
     heading: null,
     line: true,
     rows: [
-      { name: 'more', kind: 'button', title: 'More settings', look: 'menu' },
-      { name: 'clear', kind: 'button', title: 'Clear saved data…', look: 'danger' }
+      {
+        name: 'more',
+        kind: 'button',
+        title: 'Keyboard shortcuts',
+        look: 'menu',
+        icon: icon(
+          '<rect x="3" y="6" width="18" height="12" rx="2"/>' +
+            '<path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8 14.5h8"/>'
+        ),
+        iconSize: 18
+      },
+      {
+        name: 'saved',
+        kind: 'button',
+        title: 'Saved data',
+        look: 'menu',
+        icon: icon(
+          '<ellipse cx="12" cy="6" rx="7" ry="3"/>' +
+            '<path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>'
+        ),
+        iconSize: 18
+      },
+      { name: 'clear', kind: 'button', title: 'Clear saved data…', look: 'danger', icon: null }
     ]
   }
 ]);

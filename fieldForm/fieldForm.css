@@ -1,7 +1,8 @@
 /* Field form (fieldForm.js): sections, under a heading and a line where the host asks; rows with
    their title beside or above their control (or beside it, aligned with other rows'), rowGap apart, or after another row's control, or in columns side by side; icon
    choice buttons apart and text ones joined in a bar, radio buttons, a number box with its unit, a slider, an on/off switch and a
-   full-width button. Its colors, fonts and row gap are the host's, set by the script. */
+   full-width button (with an icon before its text, or none; menu entries one after another close
+   together). Its colors, fonts and row gap are the host's, set by the script. */
 .fieldForm {
   color: var(--fieldForm-text);
   font: var(--fieldForm-font);
@@ -339,6 +340,26 @@
 .fieldForm .fieldFormButton.menu[aria-expanded='true'] {
   background: var(--fieldForm-selected);
   outline: none;
+}
+/* menu entries one after another, close together as in a right-click menu */
+.fieldFormRow:has(> .fieldFormButton.menu) + .fieldFormRow:has(> .fieldFormButton.menu) {
+  margin-top: 2px;
+}
+/* a button's icon (if any) and title, side by side */
+.fieldFormButtonText {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fieldFormButtonText svg {
+  flex: none;
+  width: var(--fieldForm-iconSize);
+  height: var(--fieldForm-iconSize);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .fieldFormButtonArrow {
   color: var(--fieldForm-mutedText);

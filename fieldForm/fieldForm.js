@@ -51,11 +51,12 @@
      slider    steps, value, place: a slider over the steps, the step's title beside it; steps
                are { value, title }, smallest first; a change is told while the slider moves
      toggle    value (true or false), place: an on/off switch
-     button    look ('plain', 'danger' or 'menu'): a button as wide as the form, its title its
-               text; 'menu' is an entry opening a menu of its own, as in a right-click menu: its
-               title on the left and › on the right, with no border or fill, filled with the
-               selected color when hovered and while aria-expanded is true (the host sets it
-               while its menu is open)
+     button    look ('plain', 'danger' or 'menu'), icon: a button as wide as the form, its title
+               its text, after icon (SVG markup, iconSize pixels wide and high) or after nothing
+               (null); 'menu' is an entry opening a menu of its own, as in a right-click menu: its
+               icon and title on the left and › on the right, with no border or fill, filled with
+               the selected color when hovered and while aria-expanded is true (the host sets it
+               while its menu is open); menu rows one after another sit close, rowGap aside
    place is 'beside' (the control on the title's right), 'aligned' (the control right after the
    title, which is alignedTitleWidth wide: the controls of aligned rows line up), 'below' (under it), 'after' (the row,
    its title then its control, on the line of the row before's control, to its right; that row
@@ -106,6 +107,7 @@
  * @property {number} [iconSize]
  * @property {boolean} [titlesUnderIcons]
  * @property {'plain' | 'danger' | 'menu'} [look]
+ * @property {string | null} [icon]
  * @property {string} [hint]
  * @property {string} [help]
  * @property {boolean} [helpBefore]
@@ -166,6 +168,8 @@ export const fieldForm = (() => {
     if (row.kind === 'button') {
       if (!['plain', 'danger', 'menu'].includes(row.look))
         lacks("look, 'plain', 'danger' or 'menu'");
+      if (row.icon !== null && typeof row.icon !== 'string') lacks('icon, SVG markup or null');
+      if (row.icon && !(row.iconSize > 0)) lacks('iconSize, in pixels, for its icon');
       return;
     }
     if (!['beside', 'aligned', 'below', 'after', 'column'].includes(row.place))
@@ -390,13 +394,17 @@ export const fieldForm = (() => {
           '"><button type="button" class="fieldFormButton ' +
           row.look +
           '"' +
+          (row.icon ? ' style="--fieldForm-iconSize: ' + row.iconSize + 'px"' : '') +
           hint(row.hint) +
           '>' +
+          '<span class="fieldFormButtonText">' +
+          (row.icon || '') +
+          '<span>' +
+          escapeText(row.title) +
+          '</span></span>' +
           (row.look === 'menu'
-            ? '<span>' +
-              escapeText(row.title) +
-              '</span><span class="fieldFormButtonArrow" aria-hidden="true">›</span>'
-            : escapeText(row.title)) +
+            ? '<span class="fieldFormButtonArrow" aria-hidden="true">›</span>'
+            : '') +
           '</button>' +
           noteMarkup(row) +
           '</div>'

@@ -107,6 +107,9 @@ document.addEventListener('contextmenu', event => {
           },
           {
             label: 'Size',
+            // the size chosen, under its icon
+            shortLabel: sampleSize,
+            showsChoice: 'label',
             icon: icon('<path d="M3 19l3-8 3 8M11 19l4.5-14 4.5 14"/>'),
             sideMenu: ['150%', '100%', '85%'].map(size => ({
               label: size,

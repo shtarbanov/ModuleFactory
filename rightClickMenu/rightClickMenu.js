@@ -34,14 +34,17 @@
    tinted while on (its checked turned before its onChoose runs, so onChoose can read it); with iconsOnly true, small buttons of their icons alone, their labels only for
    screen readers (swatches of colors, say). A row's entry with a side menu opens it when clicked
    (or Enter), not when the pointer passes over it, so the pointer can cross the row to it; or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel,
-   keepsOpen }:
+   keepsOpen, showsChoice }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
    of entries opening beside it (instead of onChoose), keepsOpen true for an entry whose choosing
    leaves the menu open (a step that may be taken again, as a quarter turn; or one of a row's
    choices, the chosen mark then moving to it; or a toggle; or a choice in a side menu, the tick
-   then moving to it from the side menu's other ticked entry). In a menu where any entry has a tick, or an
+   then moving to it from the side menu's other ticked entry), showsChoice 'icon' or 'label' for
+   an entry with a side menu that shows the choice made there: 'icon' its icon is the chosen
+   entry's (a font's sample, say), 'label' its shortLabel is the chosen entry's label (a size);
+   a choice there that keeps the menu open changes it at once. In a menu where any entry has a tick, or an
    icon, every entry keeps a slot for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
@@ -66,6 +69,7 @@
  * @property {RightClickMenuEntry[]} [sideMenu]
  * @property {string} [shortLabel]
  * @property {boolean} [keepsOpen]
+ * @property {'icon' | 'label'} [showsChoice]
  * @property {never} [row] */
 /** A screen rectangle, in pixels, that open() keeps the menu off.
  * @typedef {{ left: number, top: number, right: number, bottom: number }} RightClickMenuArea */
@@ -221,6 +225,22 @@ export const rightClickMenu = (() => {
       sideEntries = /** @type {RightClickMenuItem[]} */ ([]),
       sideIndex = -1;
     const isOpen = () => !menu.hidden;
+    /* The entry whose side menu is open shows `chosen`, chosen there, as its showsChoice says. */
+    /** @param {RightClickMenuItem} chosen */
+    function showChoice(chosen) {
+      const opener = entries[sideIndex],
+        b = menu.querySelector(`[data-index="${sideIndex}"]`);
+      if (!opener || !b) return;
+      const icon = b.querySelector('.rightClickMenuIcon'),
+        shortLabel = b.querySelector('.rightClickMenuShortLabel');
+      if (opener.showsChoice === 'icon' && chosen.icon && icon) {
+        opener.icon = chosen.icon;
+        icon.innerHTML = chosen.icon;
+      } else if (opener.showsChoice === 'label' && shortLabel) {
+        opener.shortLabel = chosen.label;
+        shortLabel.textContent = chosen.label;
+      }
+    }
     // a menu's lines of buttons, top to bottom: a row's buttons together, any other entry alone
     const linesOf = (/** @type {HTMLElement} */ element, /** @type {boolean} */ enabledOnly) =>
       [...element.children]
@@ -411,6 +431,7 @@ export const rightClickMenu = (() => {
           otherEntry.checked = other === b;
           if (tick) tick.textContent = otherEntry.checked ? '✓' : '';
         }
+      showChoice(entry);
       if (entry.onChoose) entry.onChoose();
     });
     side.addEventListener('keydown', event => {

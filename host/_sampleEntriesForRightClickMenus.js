@@ -23,6 +23,12 @@ export const sampleMenu = rightClickMenu.create({
   },
   font: '14px system-ui, sans-serif'
 });
+/* An Aa in the font named `name` (one of the sample Font menu's). */
+const sampleFontIcon = (/** @type {string} */ name) =>
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" ' +
+  'font-size="13" stroke="none" fill="currentColor" style="font-family: ' +
+  { Sans: 'system-ui', Georgia: 'Georgia', 'Courier New': 'Courier New' }[name] +
+  '">Aa</text></svg>';
 export let sampleLabelPosition = 'Above',
   sampleFont = 'Sans',
   sampleAlign = 'Left',
@@ -163,7 +169,9 @@ document.addEventListener('contextmenu', event => {
       },
       {
         label: 'Font',
-        // each font's name in that font (labelFont)
+        // the font chosen as its icon (each entry's openerIcon), each name in its font (labelFont)
+        icon: sampleFontIcon(sampleFont),
+        showsChoice: 'icon',
         sideMenu: [
           ['Sans', 'system-ui, sans-serif'],
           ['Georgia', 'Georgia, serif'],
@@ -171,6 +179,8 @@ document.addEventListener('contextmenu', event => {
         ].map(([name, family]) => ({
           label: name,
           labelFont: family,
+          openerIcon: sampleFontIcon(name),
+          keepsOpen: true,
           checked: name === sampleFont,
           onChoose: () => {
             sampleFont = name;

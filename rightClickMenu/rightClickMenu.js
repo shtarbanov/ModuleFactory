@@ -34,7 +34,7 @@
    tinted while on (its checked turned before its onChoose runs, so onChoose can read it); with iconsOnly true, small buttons of their icons alone, their labels only for
    screen readers (swatches of colors, say). A row's entry with a side menu opens it when clicked
    (or Enter), not when the pointer passes over it, so the pointer can cross the row to it; or { label, onChoose, icon, shortcut, checked, disabled, danger, sideMenu, shortLabel,
-   keepsOpen, showsChoice, labelFont }:
+   keepsOpen, showsChoice, labelFont, openerIcon }:
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
@@ -45,7 +45,8 @@
    an entry with a side menu that shows the choice made there: 'icon' its icon is the chosen
    entry's (a font's sample, say), 'label' its shortLabel is the chosen entry's label (a size);
    a choice there that keeps the menu open changes it at once; labelFont a CSS font family its
-   label is shown in (a font's name in that font). In a menu where any entry has a tick, or an
+   label is shown in (a font's name in that font); openerIcon, on an entry in such a side menu,
+   the icon its opener takes when it is chosen, in place of its own (when it shows none). In a menu where any entry has a tick, or an
    icon, every entry keeps a slot for one, so the labels line up.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is rightClickMenu/rightClickMenu.css. */
@@ -72,6 +73,7 @@
  * @property {boolean} [keepsOpen]
  * @property {'icon' | 'label'} [showsChoice]
  * @property {string} [labelFont]
+ * @property {string} [openerIcon]
  * @property {never} [row] */
 /** A screen rectangle, in pixels, that open() keeps the menu off.
  * @typedef {{ left: number, top: number, right: number, bottom: number }} RightClickMenuArea */
@@ -243,9 +245,10 @@ export const rightClickMenu = (() => {
       if (!opener || !b) return;
       const icon = b.querySelector('.rightClickMenuIcon'),
         shortLabel = b.querySelector('.rightClickMenuShortLabel');
-      if (opener.showsChoice === 'icon' && chosen.icon && icon) {
-        opener.icon = chosen.icon;
-        icon.innerHTML = chosen.icon;
+      const chosenIcon = chosen.openerIcon || chosen.icon;
+      if (opener.showsChoice === 'icon' && chosenIcon && icon) {
+        opener.icon = chosenIcon;
+        icon.innerHTML = chosenIcon;
       } else if (opener.showsChoice === 'label' && shortLabel) {
         opener.shortLabel = chosen.label;
         shortLabel.textContent = chosen.label;

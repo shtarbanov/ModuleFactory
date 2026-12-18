@@ -2,7 +2,7 @@
    anywhere outside the schedule editor window for entries with icons, shortcuts, a disabled entry, a row
    (Copy and Paste: one line of icons with their names under them), a row that is a choice of one
    (Align: the chosen one tinted), a row of toggles with a side menu (Bold and Italic, each tinted
-   while on, and Size, opening its side menu on a click), a row of swatches alone (iconsOnly) that keeps the menu open, a side menu with ticks and icons and a danger entry; the line
+   while on, and Size, opening its side menu on a click; all leave the menu open, to try another), a row of swatches alone (iconsOnly) that keeps the menu open, a side menu with ticks and icons and a danger entry; the line
    in its section, under its heading, says what was chosen. Right-clicked on a heading, the menu
    opens beside it, keeping the heading clear (keepClear). */
 // @ts-check
@@ -88,6 +88,7 @@ document.addEventListener('contextmenu', event => {
               '<path stroke-width="2.6" d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a4 4 0 0 1 0 8H7z"/>'
             ),
             checked: sampleBold,
+            keepsOpen: true,
             onChoose: () => {
               sampleBold = !sampleBold;
               chosen('Bold: ' + (sampleBold ? 'on' : 'off'))();
@@ -98,6 +99,7 @@ document.addEventListener('contextmenu', event => {
             shortcut: 'Ctrl+I',
             icon: icon('<path d="M10 4h8M6 20h8M15 4l-6 16"/>'),
             checked: sampleItalic,
+            keepsOpen: true,
             onChoose: () => {
               sampleItalic = !sampleItalic;
               chosen('Italic: ' + (sampleItalic ? 'on' : 'off'))();
@@ -109,6 +111,7 @@ document.addEventListener('contextmenu', event => {
             sideMenu: ['150%', '100%', '85%'].map(size => ({
               label: size,
               checked: size === sampleSize,
+              keepsOpen: true,
               onChoose: () => {
                 sampleSize = size;
                 chosen('Size: ' + size)();

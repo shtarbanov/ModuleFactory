@@ -1,16 +1,20 @@
 /* Lint: checks every script of the page (each module's and host's, as ES modules) for likely
    mistakes: names used but never defined, names declared twice, names that hide an outer one,
    names defined or imported but never used, == or != but against null, a let never assigned
-   again, var. The same rules as PneumaticStudio's lint, which checks the modules again once they
-   are copied there. 0 errors and 0 warnings are required: it exits with 1 otherwise.
+   again, var; and no scripts that import each other in a loop (each imports only the files below
+   it, and one that must call a file above it is given the function, as scheduleEditor.js gives its
+   parts theirs). The same rules as PneumaticStudio's lint, which checks the modules again once
+   they are copied there. 0 errors and 0 warnings are required: it exits with 1 otherwise.
    check.mjs runs it first.
      npm install      once, for ESLint
      npm run lint */
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import globals from 'globals';
+import * as espree from 'espree';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
@@ -46,5 +50,57 @@ for (const result of await linter.lintFiles(files)) {
   errors += result.errorCount;
   warnings += result.warningCount;
 }
+/* Import loops: the groups of scripts that reach each other through their imports (Tarjan's
+   strongly connected components), each an error naming every file's imports in it. */
+const imports = {};
+for (const file of files) {
+  const program = espree.parse(readFileSync(join(root, file), 'utf8'), {
+    ecmaVersion: 'latest',
+    sourceType: 'module'
+  });
+  imports[file] = program.body
+    .filter(node => node.type === 'ImportDeclaration' && node.source.value.startsWith('.'))
+    .map(node => posix.normalize(posix.join(posix.dirname(file), node.source.value)))
+    .filter(to => files.includes(to));
+}
+const loops = [];
+{
+  let next = 0;
+  const index = new Map(),
+    low = new Map(),
+    stack = [],
+    onStack = new Set();
+  const connect = file => {
+    index.set(file, next);
+    low.set(file, next++);
+    stack.push(file);
+    onStack.add(file);
+    for (const to of imports[file]) {
+      if (!index.has(to)) {
+        connect(to);
+        low.set(file, Math.min(low.get(file), low.get(to)));
+      } else if (onStack.has(to)) low.set(file, Math.min(low.get(file), index.get(to)));
+    }
+    if (low.get(file) !== index.get(file)) return;
+    const group = [];
+    let member;
+    do {
+      member = stack.pop();
+      onStack.delete(member);
+      group.push(member);
+    } while (member !== file);
+    if (group.length > 1) loops.push(group.sort());
+  };
+  for (const file of files) if (!index.has(file)) connect(file);
+}
+for (const group of loops) {
+  console.log(`error  import loop among ${group.length} files:`);
+  for (const file of group)
+    console.log(
+      `         ${file} imports ${imports[file].filter(to => group.includes(to)).join(', ')}`
+    );
+}
+errors += loops.length;
+
 console.log(`lint: ${files.length} files, ${errors} errors, ${warnings} warnings`);
 if (errors || warnings) process.exit(1);

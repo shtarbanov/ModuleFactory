@@ -33,6 +33,7 @@ import { boxSelection } from '../../boxSelection/boxSelection.js';
 import { touchGestures } from '../../touchGestures/touchGestures.js';
 import { textBox } from '../../textBox/textBox.js';
 import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js';
+import { keyboardShortcutEditor } from '../../keyboardShortcutEditor/keyboardShortcutEditor.js';
 import { fieldForm } from '../../fieldForm/fieldForm.js';
 import { flowRepresentation } from '../../flowRepresentation/flowRepresentation.js';
 import { scheduleViewer } from '../../scheduleViewer/scheduleViewer.js';
@@ -67,6 +68,7 @@ export const MODULE_OBJECTS = {
   touchGestures,
   textBox,
   keyboardShortcuts,
+  keyboardShortcutEditor,
   fieldForm,
   flowRepresentation,
   scheduleViewer,

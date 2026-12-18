@@ -292,6 +292,10 @@ body.loading {
   color: var(--accent);
   pointer-events: none;
 }
+/* the keyboard shortcut editor's sample: as wide as its list, its output under it */
+.sampleKeyboardShortcutEditor {
+  width: fit-content;
+}
 /* the field form's sample: a settings window's width, its output under the form */
 .sampleFieldForm {
   width: 260px;

@@ -53,6 +53,7 @@ export const moduleSwitches = (() => {
     { name: 'boxSelection' },
     { name: 'touchGestures' },
     { name: 'keyboardShortcuts' },
+    { name: 'keyboardShortcutEditor', parent: 'keyboardShortcuts' },
     { name: 'fieldForm' },
     { name: 'flowRepresentation' },
     { name: 'scheduleViewer' },
@@ -69,13 +70,7 @@ export const moduleSwitches = (() => {
     },
     {
       script: 'host/_sampleContentForScheduleEditorWindowBeside.js',
-      modules: [
-        'scheduleEditor',
-        'windowBeside',
-        'rightClickMenu',
-        'textBox',
-        'touchGestures'
-      ],
+      modules: ['scheduleEditor', 'windowBeside', 'rightClickMenu', 'textBox', 'touchGestures'],
       elements: ['scheduleEditorSample']
     },
     {
@@ -152,6 +147,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleTableForKeyboardShortcuts.js',
       modules: ['keyboardShortcuts'],
       elements: ['keyboardShortcutsSample']
+    },
+    {
+      script: 'host/_sampleGroupsForKeyboardShortcutEditor.js',
+      modules: ['keyboardShortcutEditor', 'keyboardShortcuts'],
+      elements: ['keyboardShortcutEditorSample']
     },
     {
       script: 'host/_sampleFieldsForFieldForm.js',

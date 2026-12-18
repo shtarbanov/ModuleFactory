@@ -1,0 +1,160 @@
+/* Keyboard shortcut editor (keyboardShortcutEditor.js): each group in a box of its own, its heading
+   at the top, then its shortcuts (every other one shaded): each one's keys one under another
+   (buttons for the editable ones, the key waiting for a new one marked), its command's icon, its
+   description and, when changed, a button putting its keys back; under them the line saying what
+   to do or why a key was refused, and Reset all. The columns line up from box to box. Its colors,
+   fonts and widths are the host's, set by the script. */
+.keyboardShortcutEditorGroup {
+  overflow: hidden;
+  border: 1px solid var(--keyboardShortcutEditor-line);
+  border-radius: 8px;
+}
+.keyboardShortcutEditorGroup + .keyboardShortcutEditorGroup {
+  margin-top: 8px;
+}
+.keyboardShortcutEditorList table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--keyboardShortcutEditor-font);
+  color: var(--keyboardShortcutEditor-text);
+}
+.keyboardShortcutEditorHeading th {
+  padding: 6px 8px 4px;
+  font: var(--keyboardShortcutEditor-headingFont);
+  color: var(--keyboardShortcutEditor-mutedText);
+  text-align: left;
+}
+.keyboardShortcutEditorList td {
+  padding: 3px 0;
+  vertical-align: middle;
+}
+/* every other shortcut in a group shaded, from edge to edge of its box, so a shortcut's keys read
+   as one (two keys, one under the other) */
+.keyboardShortcutEditorList tr.striped td {
+  background: var(--keyboardShortcutEditor-stripe);
+}
+.keyboardShortcutEditorList tr[data-name] td:first-child {
+  padding-left: 8px;
+}
+.keyboardShortcutEditorList tr[data-name] td:last-child {
+  width: 26px;
+  padding-right: 6px;
+}
+.keyboardShortcutEditorIcon {
+  width: 18px;
+  padding-left: 12px;
+}
+.keyboardShortcutEditorIcon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.keyboardShortcutEditorList .keyboardShortcutEditorDescription {
+  max-width: var(--keyboardShortcutEditor-descriptionWidth);
+  padding-left: 8px;
+}
+.keyboardShortcutEditorKeys {
+  /* the same in every box, so the columns line up */
+  width: var(--keyboardShortcutEditor-keyColumnWidth);
+  white-space: nowrap;
+  text-align: left;
+}
+/* a shortcut's keys one under another, a comma after each but the last */
+.keyboardShortcutEditorKeys > * {
+  display: block;
+  width: fit-content;
+}
+.keyboardShortcutEditorKeys > * + * {
+  margin-top: 2px;
+}
+.keyboardShortcutEditorComma {
+  margin-left: -2px;
+  color: var(--keyboardShortcutEditor-mutedText);
+}
+.keyboardShortcutEditorKeys kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 4px;
+  padding: 3px 7px;
+  font: var(--keyboardShortcutEditor-keyFont);
+  text-align: center;
+  color: var(--keyboardShortcutEditor-mutedText);
+}
+.keyboardShortcutEditorKey {
+  min-width: 34px;
+  margin-right: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--keyboardShortcutEditor-line);
+  border-radius: 4px;
+  background: var(--keyboardShortcutEditor-surface);
+  color: var(--keyboardShortcutEditor-text);
+  font: var(--keyboardShortcutEditor-keyFont);
+  cursor: pointer;
+}
+.keyboardShortcutEditorKey:hover,
+.keyboardShortcutEditorKey:focus-visible {
+  border-color: var(--keyboardShortcutEditor-accent);
+  outline: none;
+}
+.keyboardShortcutEditorKey.waiting {
+  border-color: var(--keyboardShortcutEditor-accent);
+  box-shadow: inset 0 0 0 1px var(--keyboardShortcutEditor-accent);
+  color: var(--keyboardShortcutEditor-accent);
+}
+.keyboardShortcutEditorReset {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--keyboardShortcutEditor-mutedText);
+  cursor: pointer;
+}
+.keyboardShortcutEditorReset svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.keyboardShortcutEditorReset:hover,
+.keyboardShortcutEditorReset:focus-visible {
+  background: var(--keyboardShortcutEditor-hover);
+  color: var(--keyboardShortcutEditor-text);
+  outline: none;
+}
+.keyboardShortcutEditorNote {
+  min-height: 1.35em;
+  max-width: var(--keyboardShortcutEditor-noteWidth);
+  margin: 6px 0;
+  font: var(--keyboardShortcutEditor-noteFont);
+  color: var(--keyboardShortcutEditor-mutedText);
+}
+.keyboardShortcutEditorResetAll {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--keyboardShortcutEditor-line);
+  border-radius: 6px;
+  background: var(--keyboardShortcutEditor-surface);
+  color: var(--keyboardShortcutEditor-text);
+  font: var(--keyboardShortcutEditor-buttonFont);
+  cursor: pointer;
+}
+.keyboardShortcutEditorResetAll:hover:not(:disabled) {
+  border-color: var(--keyboardShortcutEditor-accent);
+}
+.keyboardShortcutEditorResetAll:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -135,8 +135,6 @@ export const scheduleLengthBox = textBox.create({
   id: 'scheduleLengthBox',
   type: 'number',
   ariaLabel: 'Length in seconds',
-  fontFamily: 'system-ui, sans-serif',
-  fontWeight: 600,
   lineHeight: 1.17,
   padding: 3,
   borderWidth: 1,
@@ -255,7 +253,11 @@ if (demoKey) playHelpDemo(demoKey, { scheduleEditorWindow, editor, setComponentT
 document.addEventListener(
   'pointerdown',
   event => {
-    if (scheduleEditorWindow.isActive() && !event.composedPath().includes(scheduleEditorWindow.element)) scheduleEditorWindow.setActive(false);
+    if (
+      scheduleEditorWindow.isActive() &&
+      !event.composedPath().includes(scheduleEditorWindow.element)
+    )
+      scheduleEditorWindow.setActive(false);
   },
   true
 );

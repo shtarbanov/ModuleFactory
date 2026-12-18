@@ -306,6 +306,8 @@ export const scheduleEditorView = (() => {
     elements: built,
     timeline,
     textWidth,
+    // the host's font family, all its text's
+    fontFamily: () => fontFamily,
     margin,
     view: () => view,
     viewStart: () => viewStart,

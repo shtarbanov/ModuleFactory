@@ -19,33 +19,32 @@ const showSampleNote = (/** @type {string} */ text) => {
     .join('');
 };
 showSampleNote('A note\nof two lines');
-/** @param {string} id @param {'text' | 'number' | 'lines'} type @param {string} ariaLabel @param {number} fontWeight */
-export const sampleTextBox = (id, type, ariaLabel, fontWeight) =>
+/** @param {string} id @param {'text' | 'number' | 'lines'} type @param {string} ariaLabel */
+export const sampleTextBox = (id, type, ariaLabel) =>
   textBox.create({
     parent: document.body,
     id,
     type,
     ariaLabel,
-    fontFamily: 'system-ui, sans-serif',
-    fontWeight,
     lineHeight: 1.3,
     padding: 4,
     borderWidth: 1,
     colors: { background: 'var(--bg)', border: 'var(--accent)' },
     zIndex: 25
   });
-export const sampleLabelBox = sampleTextBox('sampleLabelBox', 'text', 'Label', 500),
-  sampleLengthBox = sampleTextBox('sampleLengthBox', 'number', 'Length in seconds', 600),
-  sampleNoteBox = sampleTextBox('sampleNoteBox', 'lines', 'Note', 400);
+export const sampleLabelBox = sampleTextBox('sampleLabelBox', 'text', 'Label'),
+  sampleLengthBox = sampleTextBox('sampleLengthBox', 'number', 'Length in seconds'),
+  sampleNoteBox = sampleTextBox('sampleNoteBox', 'lines', 'Note');
 export const textBoxSaid = (/** @type {string} */ text) => {
   $('textBoxOutput').textContent = text;
 };
 /* Opens `box` over the text element, anchored where the text is. */
 /**
  * @param {ReturnType<typeof sampleTextBox>} box @param {SVGTextElement} textElement
- * @param {'start' | 'middle'} anchor @param {number} fontSize @param {string} color @param {number} minWidth
+ * @param {'start' | 'middle'} anchor @param {number} fontSize @param {number} fontWeight its weight, as drawn
+ * @param {string} color @param {number} minWidth
  */
-export function editSampleText(box, textElement, anchor, fontSize, color, minWidth) {
+export function editSampleText(box, textElement, anchor, fontSize, fontWeight, color, minWidth) {
   const r = textElement.getBoundingClientRect();
   box.open({
     x: anchor === 'start' ? r.left : r.left + r.width / 2,
@@ -53,6 +52,9 @@ export function editSampleText(box, textElement, anchor, fontSize, color, minWid
     anchor,
     text: textElement.textContent ?? '',
     fontSize,
+    fontFamily: 'system-ui, sans-serif',
+    fontWeight,
+    fontStyle: 'normal',
     color,
     minWidth,
     hide: [textElement],
@@ -76,6 +78,9 @@ sampleTextDrawing.addEventListener('dblclick', event => {
       anchor: 'start',
       text: lines,
       fontSize: 12,
+      fontFamily: 'system-ui, sans-serif',
+      fontWeight: 400,
+      fontStyle: 'normal',
       color: 'var(--text)',
       minWidth: 60,
       hide: [note],
@@ -86,7 +91,7 @@ sampleTextDrawing.addEventListener('dblclick', event => {
       }
     });
   } else if (target.id === 'sampleLabel')
-    editSampleText(sampleLabelBox, target, 'start', 16, 'var(--text)', 58);
+    editSampleText(sampleLabelBox, target, 'start', 16, 500, 'var(--text)', 58);
   else if (target.id === 'sampleLength')
-    editSampleText(sampleLengthBox, target, 'middle', 12, 'var(--accent)', 22);
+    editSampleText(sampleLengthBox, target, 'middle', 12, 600, 'var(--accent)', 22);
 });

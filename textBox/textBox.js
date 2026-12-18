@@ -17,8 +17,6 @@
      type            'text', 'number' (no spin buttons), or 'lines' (text of several lines, left
                      as typed: a <textarea>)
      ariaLabel       what the box is for, read by screen readers ('Label', 'Length in seconds')
-     fontFamily      the font family of the text, for example 'system-ui, sans-serif'
-     fontWeight      its weight, for example 500
      lineHeight      the height of a line of the box as a multiple of the font size
      padding         pixels between the text and the box's border, on its left and right
      borderWidth     the border's width in pixels
@@ -27,11 +25,14 @@
    returns:
      element         the box, an <input>, or a <textarea> for 'lines' (hidden while closed)
      open(place)     opens the box (closing one already open, keeping what was typed): place is
-                     { x, y, anchor, text, fontSize, color, minWidth, hide, onDone(text) }: x and
+                     { x, y, anchor, text, fontSize, fontFamily, fontWeight, fontStyle, color,
+                     minWidth, hide, onDone(text) }: x and
                      y are where the text is on the screen (client pixels), x at its anchor
                      ('start', 'middle' or 'end') and y at its middle (its first line's, for
                      'lines', each line lined up at the anchor); text is the text to change;
-                     fontSize in pixels; color the text's color; minWidth the narrowest the box
+                     fontSize in pixels; fontFamily, fontWeight and fontStyle ('normal' or
+                     'italic') the text's font, so the box matches it ('system-ui, sans-serif',
+                     500, 'normal'); color the text's color; minWidth the narrowest the box
                      gets, in pixels; hide the elements to hide while it is open (the text, its
                      outline; [] for none); onDone(text) is called once when it closes, with what
                      was typed, or null when it was dropped (Escape)
@@ -46,8 +47,6 @@
  * @property {string} id
  * @property {'text' | 'number' | 'lines'} type
  * @property {string} ariaLabel
- * @property {string} fontFamily
- * @property {number} fontWeight
  * @property {number} lineHeight
  * @property {number} padding
  * @property {number} borderWidth
@@ -60,6 +59,9 @@
  * @property {'start' | 'middle' | 'end'} anchor
  * @property {string} text
  * @property {number} fontSize
+ * @property {string} fontFamily
+ * @property {number} fontWeight
+ * @property {'normal' | 'italic'} fontStyle
  * @property {string} color
  * @property {number} minWidth
  * @property {(HTMLElement | SVGElement)[]} hide
@@ -71,11 +73,11 @@ export const textBox = (() => {
       throw new Error('A text box needs ' + name);
     };
     if (!(options.parent instanceof Element)) needs('parent, an element');
-    for (const key of ['id', 'ariaLabel', 'fontFamily'])
+    for (const key of ['id', 'ariaLabel'])
       if (typeof options[key] !== 'string' || !options[key]) needs(key + ', a string');
     if (!['text', 'number', 'lines'].includes(options.type))
       needs("type, 'text', 'number' or 'lines'");
-    for (const key of ['fontWeight', 'lineHeight', 'padding', 'borderWidth', 'zIndex'])
+    for (const key of ['lineHeight', 'padding', 'borderWidth', 'zIndex'])
       if (!(typeof options[key] === 'number' && options[key] >= 0)) needs(key + ', a number');
     for (const key of ['background', 'border'])
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
@@ -85,11 +87,13 @@ export const textBox = (() => {
     const needs = (/** @type {string} */ name) => {
       throw new Error('textBox.open() needs ' + name);
     };
-    for (const key of ['x', 'y', 'fontSize', 'minWidth'])
+    for (const key of ['x', 'y', 'fontSize', 'fontWeight', 'minWidth'])
       if (!(typeof place[key] === 'number' && isFinite(place[key]))) needs(key + ', a number');
     if (!['start', 'middle', 'end'].includes(place.anchor))
       needs("anchor, 'start', 'middle' or 'end'");
     if (typeof place.text !== 'string') needs('text, a string');
+    if (!(typeof place.fontFamily === 'string' && place.fontFamily)) needs('fontFamily, a text');
+    if (!['normal', 'italic'].includes(place.fontStyle)) needs("fontStyle, 'normal' or 'italic'");
     if (typeof place.color !== 'string') needs('color, a CSS color');
     if (!Array.isArray(place.hide)) needs('hide, a list of elements');
     if (typeof place.onDone !== 'function') needs('onDone, a function');
@@ -112,8 +116,6 @@ export const textBox = (() => {
     element.spellcheck = false;
     element.hidden = true;
     Object.assign(element.style, {
-      fontFamily: options.fontFamily,
-      fontWeight: String(options.fontWeight),
       padding: '0 ' + padding + 'px',
       borderWidth: borderWidth + 'px',
       background: options.colors.background,
@@ -182,8 +184,11 @@ export const textBox = (() => {
         open = { ...place };
         linePixels = Math.round(place.fontSize * options.lineHeight);
         const height = linePixels + 2 * borderWidth;
-        measure.font = options.fontWeight + ' ' + place.fontSize + 'px ' + options.fontFamily;
+        measure.font = `${place.fontStyle} ${place.fontWeight} ${place.fontSize}px ${place.fontFamily}`;
         Object.assign(element.style, {
+          fontFamily: place.fontFamily,
+          fontWeight: String(place.fontWeight),
+          fontStyle: place.fontStyle,
           fontSize: place.fontSize + 'px',
           height: height + 'px',
           lineHeight: linePixels + 'px',

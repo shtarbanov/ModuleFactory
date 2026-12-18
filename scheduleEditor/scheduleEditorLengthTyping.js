@@ -45,6 +45,10 @@ export const scheduleEditorLengthTyping = (() => {
       anchor: 'middle',
       text: formatSeconds(seconds),
       fontSize: 12,
+      // the number's own font: the host's family, semibold
+      fontFamily: scheduleEditorView.fontFamily(),
+      fontWeight: 600,
+      fontStyle: 'normal',
       color,
       minWidth: 22,
       hide: [],

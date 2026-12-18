@@ -108,6 +108,9 @@ import { scheduleEditorActions } from './scheduleEditorActions.js';
  * @property {'start' | 'middle' | 'end'} anchor
  * @property {string} text
  * @property {number} fontSize
+ * @property {string} fontFamily
+ * @property {number} fontWeight
+ * @property {'normal' | 'italic'} fontStyle
  * @property {string} color
  * @property {number} minWidth
  * @property {(HTMLElement | SVGElement)[]} hide

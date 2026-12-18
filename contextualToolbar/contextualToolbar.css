@@ -1,6 +1,6 @@
 /* Contextual toolbar (contextualToolbar.js): the toolbar, its rows (a labeled group of buttons
    across the top, labeled sliders with their values, a single button along the bottom), and
-   pressed, hovered and focused buttons. Colors and the font family are the host's, set by the
+   pressed, hovered and focused buttons, and the list of a button's choices. Colors and the font family are the host's, set by the
    script as --contextualToolbar-… variables. */
 .contextualToolbar {
   position: fixed;
@@ -143,4 +143,44 @@
   font-size: 13px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* the list of a button's choices, under it: each choice its tick, icon and name */
+.contextualToolbarChoices {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 4px;
+  background: var(--contextualToolbar-surface);
+  border: 1px solid var(--contextualToolbar-line);
+  border-radius: 8px;
+  box-shadow: var(--contextualToolbar-shadow);
+}
+.contextualToolbarChoices[hidden] {
+  display: none;
+}
+.contextualToolbar .contextualToolbarChoices button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 8px 0 4px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+.contextualToolbar .contextualToolbarChoices button:hover {
+  background: var(--contextualToolbar-pressed-background);
+}
+.contextualToolbarChoices svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.contextualToolbarTick {
+  width: 14px;
+  flex: none;
+  color: var(--contextualToolbar-accent);
 }

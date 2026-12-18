@@ -1,11 +1,22 @@
 /* A sample contextual toolbar (contextualToolbar/) on the bare page: a box stands for a selected
    component. Clicking it selects it (clicking elsewhere unselects it), and the toolbar above it
-   holds its state buttons (Off, On, and the Schedule state as an icon), a Level slider that fills
-   the box, and a Properties button; the line under the box says what was pressed. */
+   holds its state buttons (Off, On, and the Schedule state as an icon), a Corners button opening
+   its choices (Square, Round) in a list, a Level slider that fills the box, and a Properties
+   button; the line under the box says what was pressed. */
 // @ts-check
 import { contextualToolbar } from '../contextualToolbar/contextualToolbar.js';
 import { $, icon } from './pageHelpers.js';
-export const sampleComponent = { state: 'off', level: 40, selected: false, propertiesOpen: false };
+export const sampleComponent = {
+  state: 'off',
+  level: 40,
+  selected: false,
+  propertiesOpen: false,
+  corners: 'square'
+};
+const SAMPLE_CORNER_ICONS = {
+  square: icon('<rect x="5" y="5" width="14" height="14"/>'),
+  round: icon('<rect x="5" y="5" width="14" height="14" rx="5"/>')
+};
 export const SAMPLE_SCHEDULE_ICON = icon('<path d="M2 17h3V7h5v10h5V7h5v10h2"/>');
 export const SAMPLE_PROPERTIES_ICON = icon(
   '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/>' +
@@ -31,6 +42,7 @@ export const sampleToolbar = contextualToolbar.create({
   hintAttribute: 'title',
   onPress(action) {
     if (action === 'properties') sampleComponent.propertiesOpen = !sampleComponent.propertiesOpen;
+    else if (action.startsWith('corners:')) sampleComponent.corners = action.slice(8);
     else sampleComponent.state = action;
     $('contextualToolbarOutput').textContent = 'Pressed: ' + action;
     showSampleComponent();
@@ -54,6 +66,7 @@ export function showSampleComponent() {
   box.classList.toggle('selected', c.selected);
   box.dataset.state = c.state;
   box.style.setProperty('--level', c.level + '%');
+  box.style.borderRadius = c.corners === 'round' ? '14px' : '';
   if (!c.selected) return sampleToolbar.hide();
   const r = box.getBoundingClientRect();
   sampleToolbar.show(
@@ -71,6 +84,26 @@ export function showSampleComponent() {
               icon: SAMPLE_SCHEDULE_ICON,
               iconOnly: true,
               hint: 'Run on a schedule'
+            }
+          ]
+        },
+        {
+          kind: 'buttons',
+          label: 'Corners',
+          buttons: [
+            {
+              action: 'corners',
+              label: 'Corners',
+              // its icon the choice in use
+              icon: SAMPLE_CORNER_ICONS[/** @type {'square' | 'round'} */ (c.corners)],
+              iconOnly: true,
+              hint: 'Opens its choices',
+              choices: /** @type {const} */ (['square', 'round']).map(corners => ({
+                action: 'corners:' + corners,
+                label: corners === 'square' ? 'Square' : 'Round',
+                icon: SAMPLE_CORNER_ICONS[corners],
+                pressed: c.corners === corners
+              }))
             }
           ]
         },

@@ -25,8 +25,12 @@
      { kind: 'button', action, label, icon, hint, pressed }  a single button
      { kind: 'slider', name, label, min, max, step, value, valueText, reversed }  a labeled slider
                                     with valueText after it; reversed puts its maximum on the left
-   and a button in a group is { action, label, icon, iconOnly, hint, pressed }: icon SVG markup,
-   iconOnly to show the icon without the label (which still names it), pressed true or false.
+   and a button in a group is { action, label, icon, iconOnly, hint, pressed, choices }: icon SVG
+   markup, iconOnly to show the icon without the label (which still names it), pressed true or
+   false. A button with choices (a list of { action, label, icon, pressed }) opens them in a list
+   under it on a click, Enter or Space, the pressed one ticked, rather than sending its own action;
+   a choice sends its action and closes the list, as do Escape and a press outside it. The arrow
+   keys move through the list.
    place is { target, area }, two screen rectangles { left, top, right, bottom }: what the toolbar
    belongs to (including its label) and the area it stays in.
    Showing it again with rows of the same buttons and sliders only updates what is pressed, the
@@ -63,7 +67,10 @@
  * @property {string} [icon]
  * @property {boolean} [iconOnly]
  * @property {string} [hint]
- * @property {boolean} [pressed] */
+ * @property {boolean} [pressed]
+ * @property {ContextualToolbarChoice[]} [choices] */
+/** One of a button's choices (above).
+ * @typedef {{ action: string, label: string, icon?: string, pressed?: boolean }} ContextualToolbarChoice */
 /** A labeled slider (above).
  * @typedef {{ kind: 'slider', name: string, label: string, min: number, max: number, step: number, value: number, valueText: string, reversed?: boolean }} ContextualToolbarSlider */
 /** A rectangle on the screen, in pixels (show's place).
@@ -128,7 +135,15 @@ export const contextualToolbar = (() => {
 
     // what the rows were built from, without what show() only updates
     let structure = /** @type {string | null} */ (null),
-      slidingName = /** @type {string | null} */ (null);
+      slidingName = /** @type {string | null} */ (null),
+      // the rows shown, for a button's choices
+      shownContent = /** @type {ContextualToolbarContent | null} */ (null);
+    // the list of a button's choices, under it while open
+    const list = document.createElement('div');
+    list.className = 'contextualToolbarChoices';
+    list.setAttribute('role', 'menu');
+    list.hidden = true;
+    let listButton = /** @type {HTMLElement | null} */ (null);
 
     const buttonMarkup = (
       /** @type {ContextualToolbarButton} */ b,
@@ -138,6 +153,7 @@ export const contextualToolbar = (() => {
       attribute('class', className + (b.iconOnly ? ' iconOnly' : '')) +
       attribute('data-action', b.action) +
       (b.iconOnly ? attribute('aria-label', b.label) : '') +
+      (b.choices ? ' aria-haspopup="menu" aria-expanded="false"' : '') +
       '>' +
       (b.icon || '') +
       (b.iconOnly ? '' : '<span>' + escapeText(b.label) + '</span>') +
@@ -183,9 +199,13 @@ export const contextualToolbar = (() => {
     // a row without what changes as the thing it belongs to changes (pressed, hints, values)
     /** @param {ContextualToolbarContent} content */
     function structureOf(content) {
+      /** @returns {Record<string, unknown>} */
       const steady = (
         /** @type {Record<string, unknown>} */ { pressed, hint, value, valueText, ...rest }
-      ) => rest;
+      ) => {
+        if (Array.isArray(rest.choices)) rest.choices = rest.choices.map(steady);
+        return rest;
+      };
       return JSON.stringify(
         content.rows.map(row =>
           row.kind === 'buttons'
@@ -225,16 +245,97 @@ export const contextualToolbar = (() => {
     function fill(content) {
       const s = structureOf(content);
       if (s !== structure) {
+        closeList();
         element.innerHTML = content.rows.map(rowMarkup).join('');
+        element.append(list);
         structure = s;
         slidingName = null;
       }
+      shownContent = content;
       element.setAttribute('aria-label', content.label);
       update(content);
+      if (listButton) fillList();
     }
     function hide() {
+      closeList();
       element.hidden = true;
     }
+
+    // the choices of the button with this action, in the rows shown
+    const choicesOf = (/** @type {string} */ action) => {
+      for (const row of shownContent ? shownContent.rows : []) {
+        const buttons = row.kind === 'buttons' ? row.buttons : row.kind === 'button' ? [row] : [];
+        for (const b of buttons) if (b.action === action && b.choices) return b.choices;
+      }
+      return null;
+    };
+    // the open list's entries, from its button's choices as shown
+    function fillList() {
+      const button = /** @type {HTMLElement} (open) */ (listButton);
+      list.innerHTML = (choicesOf(/** @type {string} */ (button.dataset.action)) || [])
+        .map(
+          choice =>
+            '<button type="button" role="menuitemradio"' +
+            attribute('aria-checked', String(!!choice.pressed)) +
+            attribute('data-choice', choice.action) +
+            '><span class="contextualToolbarTick">' +
+            (choice.pressed ? '✓' : '') +
+            '</span>' +
+            (choice.icon || '') +
+            '<span>' +
+            escapeText(choice.label) +
+            '</span></button>'
+        )
+        .join('');
+    }
+    /** @param {HTMLElement} button */
+    function openList(button) {
+      listButton = button;
+      button.setAttribute('aria-expanded', 'true');
+      fillList();
+      list.hidden = false;
+      list.style.left = button.offsetLeft + 'px';
+      list.style.top = button.offsetTop + button.offsetHeight + 2 + 'px';
+    }
+    function closeList() {
+      if (listButton) listButton.setAttribute('aria-expanded', 'false');
+      listButton = null;
+      list.hidden = true;
+    }
+    const listEntries = () => /** @type {HTMLElement[]} */ ([...list.querySelectorAll('button')]);
+    element.addEventListener('keydown', event => {
+      if (!listButton) {
+        const b = /** @type {HTMLElement} (a key in the toolbar) */ (event.target);
+        if (event.key === 'ArrowDown' && b.getAttribute('aria-haspopup')) {
+          event.preventDefault();
+          openList(b);
+          listEntries()[0]?.focus();
+        }
+        return;
+      }
+      const entries = listEntries(),
+        at = entries.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        const b = listButton;
+        closeList();
+        b.focus();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        entries[(at + step + entries.length) % entries.length]?.focus();
+      }
+    });
+    // a press outside the list and its button closes it
+    addEventListener(
+      'pointerdown',
+      event => {
+        const t = /** @type {Node} */ (event.target);
+        if (listButton && !list.contains(t) && !listButton.contains(t)) closeList();
+      },
+      true
+    );
     /** @param {ContextualToolbarContent} content @param {{ target: ContextualToolbarRect, area: ContextualToolbarRect }} place */
     function show(content, { target, area }) {
       const onScreen =
@@ -262,7 +363,27 @@ export const contextualToolbar = (() => {
       const b = /** @type {HTMLElement | null} */ (
         /** @type {Element} (a click in the toolbar) */ (event.target).closest('[data-action]')
       );
-      if (b) options.onPress(/** @type {string} (found by it) */ (b.dataset.action));
+      const choice = /** @type {HTMLElement | null} */ (
+        /** @type {Element} (a click in the toolbar) */ (event.target).closest('[data-choice]')
+      );
+      if (choice) {
+        const opener = listButton;
+        closeList();
+        if (opener && opener.isConnected) opener.focus();
+        options.onPress(/** @type {string} (found by it) */ (choice.dataset.choice));
+        return;
+      }
+      if (!b) return;
+      if (b.getAttribute('aria-haspopup')) {
+        if (listButton === b) closeList();
+        else {
+          openList(b);
+          // opened by a key, its first entry takes the focus
+          if (event.detail === 0) listEntries()[0]?.focus();
+        }
+        return;
+      }
+      options.onPress(/** @type {string} (found by it) */ (b.dataset.action));
     });
     // a slider's input and change (its only elements that send them)
     const sliderOf = (/** @type {Event} */ event) => /** @type {HTMLInputElement} */ (event.target);

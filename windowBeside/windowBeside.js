@@ -24,6 +24,9 @@
      parent        the element it is put in (it is placed with position: fixed)
      placement     'side' (beside the button; under it when neither side has room) or 'below'
                    (under it)
+     coverWidth    the screen width, in pixels, at or under which it opens over the page instead
+                   (on a phone, say): filling the screen but a small margin around it, with no
+                   arrow and nothing to resize it; null for never
      title         its title, at the left of its title bar (setTitle() changes it); it names the
                    window for screen readers even when it is not shown
      showTitle     true to show the title, false for none: the title bar's buttons then float in
@@ -81,6 +84,7 @@
  * @property {string} id
  * @property {Element} parent
  * @property {'side' | 'below'} placement
+ * @property {number | null} coverWidth
  * @property {string} title
  * @property {boolean} showTitle
  * @property {WindowBesideButton[]} buttons
@@ -142,6 +146,8 @@ export const windowBeside = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     if (options.placement !== 'side' && options.placement !== 'below')
       needs("placement, 'side' or 'below'");
+    if (options.coverWidth !== null && !(options.coverWidth > 0))
+      needs('coverWidth, in pixels, or null');
     if (!Array.isArray(options.buttons)) needs('buttons, a list');
     if (options.onDragDetach !== null && typeof options.onDragDetach !== 'function')
       needs('onDragDetach, null or a function');
@@ -227,8 +233,11 @@ export const windowBeside = (() => {
     let anchor = /** @type {() => Element | null} */ (() => null),
       // measured each time it opens (resize)
       size = /** @type {WindowBesideSize} */ ({ width: 0, bodyHeight: 0 }),
-      detached = false;
+      detached = false,
+      // over the page (coverWidth), the last time it was placed
+      covering = false;
     const isOpen = () => !element.hidden;
+    const coversPage = () => options.coverWidth !== null && innerWidth <= options.coverWidth;
 
     /* Beside the button (or below it), kept on the screen, with its arrow (--windowBeside-arrow-y,
        or -x below a button) aiming at the button's middle. A window on the left stays there while
@@ -239,6 +248,14 @@ export const windowBeside = (() => {
       if (detached) return keepOnScreen();
       const b = anchor();
       if (!b) return close();
+      if (coversPage()) return cover();
+      // over the page no more (the screen turned, say): its original size again, then placed
+      if (covering) {
+        covering = false;
+        element.classList.remove('windowBesideCover');
+        body.style.height = body.style.maxHeight = '';
+        return resize(options.size.width, options.size.bodyHeight);
+      }
       limitBody(EDGE);
       const r = b.getBoundingClientRect(),
         // the window the button is in, if any: beside it, the window goes outside that one
@@ -280,6 +297,22 @@ export const windowBeside = (() => {
       element.style.left = left + 'px';
       element.style.top = top + 'px';
       element.style.setProperty(arrow[0], arrow[1] + 'px');
+    }
+    /* Over the page: the screen but EDGE around it, its body taking the height its title bar
+       leaves, told to the host as a size. */
+    function cover() {
+      covering = true;
+      element.classList.add('windowBesideCover');
+      element.classList.remove('flip', 'windowBesideBelow');
+      element.style.left = EDGE + 'px';
+      element.style.top = EDGE + 'px';
+      element.style.width = innerWidth - 2 * EDGE + 'px';
+      body.style.maxHeight = 'none';
+      const around = element.offsetHeight - body.offsetHeight,
+        bodyHeight = Math.max(0, innerHeight - 2 * EDGE - around);
+      body.style.height = bodyHeight + 'px';
+      size = { width: innerWidth - 2 * EDGE, bodyHeight };
+      options.onResize({ ...size, fitsContent: false });
     }
     /* A body as tall as what is in it ends EDGE above the screen's bottom with the window's top
        at `top`, then scrolls. */

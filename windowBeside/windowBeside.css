@@ -7,7 +7,8 @@
    (windowBesideFitsContent) scrolls when the screen is too short for it. A detached window
    (windowBesideDetached) has no arrow, and its title bar drags it. The active window
    (windowBesideActive) has its frame in the accent color; the one opened or pressed in last
-   (windowBesideFront) is in front of the others. */
+   (windowBesideFront) is in front of the others. Over the page (windowBesideCover, at or under
+   coverWidth) it has no arrow and nothing to resize it. */
 .windowBeside {
   position: fixed;
   z-index: 20;
@@ -180,6 +181,12 @@
   right: auto;
   left: -6px;
   cursor: nesw-resize;
+}
+/* over the page: no arrow, and it is not resized */
+.windowBesideCover::before,
+.windowBesideCover::after,
+.windowBesideCover > .windowBesideResize {
+  display: none;
 }
 /* detached: no arrow; its title bar moves it (and detaches it, with onDragDetach); every edge and
    corner resizes it */

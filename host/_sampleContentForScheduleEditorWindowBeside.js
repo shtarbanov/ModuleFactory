@@ -35,6 +35,7 @@ export const scheduleEditorWindow = windowBeside.create({
   id: 'scheduleEditorWindow',
   parent: document.body,
   placement: 'side',
+  coverWidth: null,
   title: '',
   showTitle: true,
   buttons: [

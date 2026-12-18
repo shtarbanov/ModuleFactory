@@ -1,6 +1,6 @@
 /* A sample window below a button (windowBeside/ with placement 'below'): the Settings button opens
    it, with a body as tall as its sample text, which More adds to; a press in it makes it active,
-   one outside not. */
+   one outside not. On a screen 480 pixels wide or less it opens over the page (coverWidth). */
 // @ts-check
 import { windowBeside } from '../windowBeside/windowBeside.js';
 import { $, icon } from './pageHelpers.js';
@@ -8,6 +8,7 @@ export const windowBelow = windowBeside.create({
   id: 'windowBelow',
   parent: document.body,
   placement: 'below',
+  coverWidth: 480,
   title: 'Settings',
   showTitle: false,
   buttons: [

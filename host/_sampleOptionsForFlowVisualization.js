@@ -1,4 +1,4 @@
-/* A sample flow representation (flowRepresentation/): a few lines in a drawing, with the flow shown
+/* A sample flow visualization (flowVisualization/): a few lines in a drawing, with the flow shown
    on them while Start has been pressed: one pump's flow splitting in two (the spheres slow down
    after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
    line closed at its end, where the spheres stay and shake. Spheres, Colored lines (colored by
@@ -6,9 +6,9 @@
    choose the look. The page
    runs the frames; the module only draws each one. */
 // @ts-check
-import { flowRepresentation } from '../flowRepresentation/flowRepresentation.js';
+import { flowVisualization } from '../flowVisualization/flowVisualization.js';
 import { $ } from './pageHelpers.js';
-/** @import { FlowRepresentationLook } from '../flowRepresentation/flowRepresentation.js' */
+/** @import { FlowVisualizationLook } from '../flowVisualization/flowVisualization.js' */
 export const SAMPLE_FLOW_LINES = [
   { start: { x: 20, y: 30 }, end: { x: 150, y: 30 }, flow: 1, pressureLevel: 1, suction: false },
   { start: { x: 150, y: 30 }, end: { x: 280, y: 30 }, flow: 0.5, pressureLevel: 1, suction: false },
@@ -43,7 +43,7 @@ $('sampleFlowDrawing').innerHTML =
   '<path d="M190 140H280M280 132V148"/></g><g id="sampleFlowLayer"></g>';
 // the sample has no parts drawn over its lines: the colored lines go in the same group
 
-export const sampleFlow = flowRepresentation.create({
+export const sampleFlow = flowVisualization.create({
   overLayer: /** @type {SVGGElement} */ (document.querySelector('#sampleFlowLayer')),
   underLayer: /** @type {SVGGElement} */ (document.querySelector('#sampleFlowLayer')),
   look: 'spheres',
@@ -87,7 +87,7 @@ export function runSampleFlow(on) {
     sampleFlowStart = performance.now();
     sampleFlowFrame = requestAnimationFrame(drawSampleFlow);
   } else sampleFlow.clear();
-  $('flowRepresentationOutput').textContent = on ? 'Flowing' : 'Stopped: the flow is cleared';
+  $('flowVisualizationOutput').textContent = on ? 'Flowing' : 'Stopped: the flow is cleared';
 }
 export const showSampleFlowLook = () => {
   for (const button of $('sampleFlowLook').querySelectorAll('button'))
@@ -96,7 +96,7 @@ export const showSampleFlowLook = () => {
 $('sampleFlowLook').addEventListener('click', event => {
   const button = /** @type {Element} */ (event.target).closest('button');
   if (!button) return;
-  sampleFlow.setLook(/** @type {FlowRepresentationLook} (a look's button) */ (button.dataset.look));
+  sampleFlow.setLook(/** @type {FlowVisualizationLook} (a look's button) */ (button.dataset.look));
   showSampleFlowLook();
 });
 showSampleFlowLook();

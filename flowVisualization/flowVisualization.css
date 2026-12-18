@@ -1,0 +1,43 @@
+/* Flow visualization (flowVisualization.js): the spheres, in the pressure color, or the suction
+   color on the suction side, each with a ring round it, as solid as the host says; or the colored
+   lines (dashed where the fluid has nowhere to go), their arrows (inside them) and dead-end bars;
+   or the moving dashes, in the spheres' colors, fully solid.
+   Its colors and sizes are the host's, set by the script; each colored line's color is set on
+   it. */
+.flowVisualization circle {
+  fill: var(--flowVisualization-pressure);
+  stroke: var(--flowVisualization-background);
+  stroke-width: var(--flowVisualization-ringWidth);
+  fill-opacity: var(--flowVisualization-sphereOpacity);
+  stroke-opacity: var(--flowVisualization-sphereOpacity);
+  /* The ring goes round the sphere, outside it, so the sphere keeps its size. */
+  paint-order: stroke;
+  pointer-events: none;
+}
+.flowVisualization circle.suction {
+  fill: var(--flowVisualization-suction);
+}
+.flowVisualization path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.flowVisualization .flowLine {
+  stroke-width: var(--flowVisualization-lineWidth);
+}
+.flowVisualization .flowLine.stalled {
+  stroke-dasharray: var(--flowVisualization-dash) var(--flowVisualization-dash);
+  stroke-linecap: butt; /* round ends would fill the gaps */
+}
+.flowVisualization .flowArrow {
+  stroke: none;
+}
+.flowVisualization .flowDeadEnd {
+  stroke-width: 2;
+}
+.flowVisualization .flowDashes {
+  stroke-width: var(--flowVisualization-dashWidth);
+  stroke-dasharray: var(--flowVisualization-movingDash) var(--flowVisualization-movingGap);
+  stroke-linecap: butt;
+}

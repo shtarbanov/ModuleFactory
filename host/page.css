@@ -367,7 +367,7 @@ body.loading {
   opacity: 0.4;
   cursor: default;
 }
-/* the sample flow representation: lines in a drawing, the flow drawn over them */
+/* the sample flow visualization: lines in a drawing, the flow drawn over them */
 .sampleFlowDrawing {
   display: block;
   width: 300px;
@@ -380,7 +380,7 @@ body.loading {
   stroke: var(--text);
   stroke-width: 1.6;
 }
-/* the sample flow representation's look picker, in a row */
+/* the sample flow visualization's look picker, in a row */
 .sampleFlowLook {
   flex-direction: row;
   align-self: flex-start;

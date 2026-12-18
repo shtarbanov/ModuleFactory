@@ -55,7 +55,7 @@ export const moduleSwitches = (() => {
     { name: 'keyboardShortcuts' },
     { name: 'keyboardShortcutEditor', parent: 'keyboardShortcuts' },
     { name: 'fieldForm' },
-    { name: 'flowRepresentation' },
+    { name: 'flowVisualization' },
     { name: 'scheduleViewer' },
     { name: 'newVersionNotice' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
@@ -159,9 +159,9 @@ export const moduleSwitches = (() => {
       elements: ['fieldFormSample']
     },
     {
-      script: 'host/_sampleOptionsForFlowRepresentation.js',
-      modules: ['flowRepresentation'],
-      elements: ['flowRepresentationSample']
+      script: 'host/_sampleOptionsForFlowVisualization.js',
+      modules: ['flowVisualization'],
+      elements: ['flowVisualizationSample']
     },
     {
       script: 'host/_sampleOptionsForScheduleViewer.js',

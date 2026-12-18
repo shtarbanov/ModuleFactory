@@ -5,10 +5,9 @@
 import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
-import { scheduleEditorMenus } from './scheduleEditorMenus.js';
-import { scheduleEditorPointer } from './scheduleEditorPointer.js';
 /** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
 /** @import { ScheduleEditorView } from './scheduleEditorView.js' */
+/** @import { ScheduleEditorDrag } from './scheduleEditorPointer.js' */
 
 export const scheduleEditorDrawing = (() => {
   const { EPSILON, clamp, formatSeconds } = scheduleEditorHelpers;
@@ -20,9 +19,20 @@ export const scheduleEditorDrawing = (() => {
   // the host is told when Fit can be used
   /** @type {(canFit: boolean) => void} */
   let onViewChange = () => {};
-  /** @param {ScheduleEditorOptions} options */
-  function setHost(options) {
+  // what the drawing reads of the parts that use it, given by setHost (scheduleEditor.js): the
+  // drag under way (scheduleEditorPointer.js's) and whether the Repeat dropdown is open
+  // (scheduleEditorMenus.js's)
+  /** @type {() => ScheduleEditorDrag | null} */
+  let drag;
+  /** @type {() => boolean} */
+  let isRepeatMenuOpen;
+  /**
+   * @param {ScheduleEditorOptions} options
+   * @param {{ drag: () => ScheduleEditorDrag | null, isRepeatMenuOpen: () => boolean }} parts */
+  function setHost(options, parts) {
     onViewChange = options.onViewChange || (() => {});
+    drag = parts.drag;
+    isRepeatMenuOpen = parts.isRepeatMenuOpen;
   }
   /* How a length fits a width: 'full' (the number, with "sec" and the note on lines under it),
      'number' (just the number, at the same height) or 'none'. */
@@ -74,7 +84,7 @@ export const scheduleEditorDrawing = (() => {
       delay: scheduleEditorModel.delay(),
       startTimes: scheduleEditorModel.stepStartTimes(),
       selectedStep: scheduleEditorModel.selectedStep(),
-      drag: scheduleEditorPointer.drag(),
+      drag: drag(),
       runTimelineTime
     };
   }
@@ -324,7 +334,7 @@ export const scheduleEditorDrawing = (() => {
       width: bw + 'px',
       height: '28px'
     });
-    return `<g class="repeat${scheduleEditorMenus.isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--scheduleEditorText)">${forever ? '∞' : runtime}</tspan></text></g>`;
+    return `<g class="repeat${isRepeatMenuOpen() ? ' on' : ''}"><text class="repeatLabel" x="${bx}" y="${by - 4}" style="font-size:11px">Repeat</text><rect class="repeatBox" x="${bx}" y="${by}" width="${bw}" height="19" rx="4"/><text x="${bx + 3 + (bw - 17) / 2}" y="${by + 13.5}" text-anchor="middle" style="font-size:12px;font-weight:600">${text}</text><path d="M${f.W - 12} ${by + 8}l3 3 3-3" fill="none" stroke-width="1.4"/><rect data-repeat="1" x="${bx}" y="${by}" width="${bw}" height="19" fill="transparent" style="cursor:pointer"><title>${forever ? 'Repeats forever' : 'Repeats ' + repeatCount + ' times, ' + runtime + ' in all'}</title></rect><text class="repeatLabel" y="${f.rulerY + 7}" style="font-size:10px"><tspan x="${bx}">Runtime</tspan><tspan x="${bx}" dy="11" style="fill:var(--scheduleEditorText)">${forever ? '∞' : runtime}</tspan></text></g>`;
   }
   // the plus sits right of the last handle and adds a step; the minus under it removes the selected step, or the last one
   /** @param {Frame} f */

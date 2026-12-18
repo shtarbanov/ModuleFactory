@@ -6,10 +6,10 @@ import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
-import { scheduleEditorPointer } from './scheduleEditorPointer.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
 /** @import { ScheduleEditorOptions, ScheduleEditorMenuEntry } from './scheduleEditor.js' */
 /** @import { ScheduleEditorPress } from './scheduleEditorView.js' */
+/** @import { ScheduleEditorDrag } from './scheduleEditorPointer.js' */
 
 export const scheduleEditorMenus = (() => {
   // the Repeat dropdown's elements and the host's right-click menu (options.menu), set by attach
@@ -97,7 +97,7 @@ export const scheduleEditorMenus = (() => {
   /** @param {ScheduleEditorPress & { preventDefault: () => void }} event */
   function openMenuAt(event) {
     event.preventDefault();
-    if (scheduleEditorPointer.drag()) return;
+    if (drag()) return;
     closeRepeatMenu();
     const hit = scheduleEditorView.hitOf(event);
     if (
@@ -158,12 +158,19 @@ export const scheduleEditorMenus = (() => {
     scheduleEditorActions.edit(() => scheduleEditorModel.setRepeat(n));
   }
 
+  // the drag under way (scheduleEditorPointer.js's, which uses this file): no menu opens during
+  // one. Given by attach (scheduleEditor.js)
+  /** @type {() => ScheduleEditorDrag | null} */
+  let drag;
   // listens to the Repeat dropdown and the drawing that scheduleEditorView.build() made
-  /** @param {ScheduleEditorOptions} options */
-  function attach(options) {
+  /**
+   * @param {ScheduleEditorOptions} options
+   * @param {{ drag: () => ScheduleEditorDrag | null }} parts */
+  function attach(options, parts) {
     menu = options.menu;
+    drag = parts.drag;
     ({ repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
-    // (a finger's hold is the host's to tell, scheduleEditorPointer.fingerHeld; its touchGestures
+    // (a finger's hold is the host's to tell, the pointer's fingerHeld; its touchGestures
     // keeps the browser's own long press from coming here)
     scheduleEditorView.elements().wave.addEventListener('contextmenu', event => openMenuAt(event));
     for (const b of repeatChoices())

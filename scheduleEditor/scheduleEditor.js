@@ -201,11 +201,16 @@ export const scheduleEditor = (() => {
     scheduleEditorView.build(container, options);
     runButtonTexts = options.runButton;
     controls.showRunning(false);
+    // the drawing and the menus read the parts above them through what they are given here, so no
+    // part imports one that imports it
+    scheduleEditorDrawing.setHost(options, {
+      drag: () => scheduleEditorPointer.drag(),
+      isRepeatMenuOpen: () => scheduleEditorMenus.isRepeatMenuOpen()
+    });
     scheduleEditorLengthTyping.attach(options);
-    scheduleEditorMenus.attach(options);
+    scheduleEditorMenus.attach(options, { drag: () => scheduleEditorPointer.drag() });
     scheduleEditorPointer.attach(options);
     scheduleEditorActions.setHost(options);
-    scheduleEditorDrawing.setHost(options);
     new ResizeObserver(draw).observe(scheduleEditorView.timeline());
     return controls;
   }

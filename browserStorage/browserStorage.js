@@ -74,7 +74,8 @@ export const browserStorage = (() => {
     if (typeof options.readOnly !== 'boolean') needs('readOnly, true or false');
     if (!Array.isArray(options.notRead)) needs('notRead, a list of names');
     for (const name of options.notRead)
-      if (!(name in options.items)) throw new Error('Browser storage: no item named "' + name + '"');
+      if (!(name in options.items))
+        throw new Error('Browser storage: no item named "' + name + '"');
   }
 
   /**

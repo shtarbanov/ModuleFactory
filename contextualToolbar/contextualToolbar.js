@@ -31,10 +31,11 @@
    markup, iconOnly to show the icon without the label (which still names it), pressed true or
    false. A button with choices (a list of { action, label, icon, pressed, labelFont }, labelFont
    a CSS font family its label is shown in) opens them in a list
-   under it on a click, Enter or Space, the pressed one ticked, rather than sending its own action;
+   under it on a click, Enter or Space, the pressed one ticked and taking the focus, rather than sending its own action;
    (above it when there is no room below, in the area), a choice sends its action and closes
    the list, as do Escape and a press outside it. The arrow
-   keys move through the list.
+   keys move through the list, and Tab closes it. A button that had the focus keeps it when the
+   rows are made again (a choice that changes its icon).
    place is { target, area, stay }: target and area two screen rectangles { left, top, right,
    bottom }, what the toolbar belongs to (including its label) and the area it stays in; stay true
    keeps the toolbar where it is (when shown) for a target that changed size (a text restyled), so
@@ -256,8 +257,16 @@ export const contextualToolbar = (() => {
       const s = structureOf(content);
       if (s !== structure) {
         closeList();
+        // the button that had the focus gets it back in the new rows (a choice changed its icon)
+        const focused = element.contains(document.activeElement)
+          ? /** @type {HTMLElement} */ (document.activeElement).dataset.action
+          : undefined;
         element.innerHTML = content.rows.map(rowMarkup).join('');
         element.append(list);
+        if (focused !== undefined)
+          /** @type {HTMLElement | null} */ (
+            element.querySelector('[data-action="' + CSS.escape(focused) + '"]')
+          )?.focus();
         structure = s;
         slidingName = null;
       }
@@ -322,13 +331,19 @@ export const contextualToolbar = (() => {
       list.hidden = true;
     }
     const listEntries = () => /** @type {HTMLElement[]} */ ([...list.querySelectorAll('button')]);
+    // the open list's ticked entry takes the focus, or its first when none is ticked
+    const focusChosenEntry = () =>
+      (
+        listEntries().find(entry => entry.getAttribute('aria-checked') === 'true') ||
+        listEntries()[0]
+      )?.focus();
     element.addEventListener('keydown', event => {
       if (!listButton) {
         const b = /** @type {HTMLElement} (a key in the toolbar) */ (event.target);
         if (event.key === 'ArrowDown' && b.getAttribute('aria-haspopup')) {
           event.preventDefault();
           openList(b);
-          listEntries()[0]?.focus();
+          focusChosenEntry();
         }
         return;
       }
@@ -344,7 +359,7 @@ export const contextualToolbar = (() => {
         event.preventDefault();
         const step = event.key === 'ArrowDown' ? 1 : -1;
         entries[(at + step + entries.length) % entries.length]?.focus();
-      }
+      } else if (event.key === 'Tab') closeList(); // the focus moves on as usual
     });
     // a press outside the list and its button closes it
     addEventListener(
@@ -416,7 +431,7 @@ export const contextualToolbar = (() => {
         else {
           openList(b);
           // opened by a key, its first entry takes the focus
-          if (event.detail === 0) listEntries()[0]?.focus();
+          if (event.detail === 0) focusChosenEntry();
         }
         return;
       }

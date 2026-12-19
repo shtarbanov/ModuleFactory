@@ -350,9 +350,7 @@ export const rightClickMenu = (() => {
         b.setAttribute('aria-checked', String(entry.checked));
         b.classList.toggle('chosen', entry.checked);
       } else if (row && entry.checked !== undefined)
-        for (const other of /** @type {NodeListOf<HTMLButtonElement>} */ (
-          row.querySelectorAll('button')
-        )) {
+        for (const other of row.querySelectorAll('button')) {
           const chosen = other === b;
           entries[indexOf(other)].checked = chosen;
           other.setAttribute('aria-checked', String(chosen));
@@ -413,7 +411,7 @@ export const rightClickMenu = (() => {
     menu.addEventListener('keydown', event => {
       if (moveFocus(event, menu, true)) return;
       // the menu or one of its buttons: what has the keys
-      const b = /** @type {HTMLElement} */ (document.activeElement);
+      const b = document.activeElement;
       if (
         event.key === 'ArrowRight' &&
         b instanceof HTMLButtonElement &&
@@ -435,9 +433,7 @@ export const rightClickMenu = (() => {
       if (!entry.keepsOpen) return choose(entry);
       // the tick moves to it, from the side menu's entry that had it
       if (entry.checked !== undefined)
-        for (const other of /** @type {NodeListOf<HTMLButtonElement>} */ (
-          side.querySelectorAll('button')
-        )) {
+        for (const other of side.querySelectorAll('button')) {
           const otherEntry = sideEntries[indexOf(other)],
             tick = other.querySelector('.rightClickMenuTick');
           if (otherEntry.checked === undefined) continue;

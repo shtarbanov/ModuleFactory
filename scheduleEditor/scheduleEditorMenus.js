@@ -152,10 +152,7 @@ export const scheduleEditorMenus = (() => {
     scheduleEditorDrawing.draw();
   }
   // the dropdown's buttons shown, in order
-  const repeatEntries = () =>
-    /** @type {HTMLButtonElement[]} */ ([...repeatMenu.querySelectorAll('button')]).filter(
-      b => !b.hidden
-    );
+  const repeatEntries = () => [...repeatMenu.querySelectorAll('button')].filter(b => !b.hidden);
   function toggleRepeatMenu() {
     if (repeatMenu.hidden) openRepeatMenu();
     else closeRepeatMenu();

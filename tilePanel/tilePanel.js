@@ -229,8 +229,7 @@ export const tilePanel = (() => {
       details = part('.tilePanelDetails');
     const grids = () => [...tilesElement.querySelectorAll('.tilePanelGrid')];
     const tileIn = (/** @type {Element | undefined} */ grid, /** @type {string} */ key) =>
-      grid &&
-      /** @type {HTMLElement | undefined} */ ([...grid.children].find(t => keyOf(t) === key));
+      grid && [...grid.children].find(t => keyOf(t) === key);
 
     /* The panel's controls (see the top of this file). */
     const controls = {

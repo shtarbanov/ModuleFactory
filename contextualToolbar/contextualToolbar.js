@@ -363,7 +363,7 @@ export const contextualToolbar = (() => {
       const buttons = /** @type {HTMLButtonElement[]} */ ([
           ...element.querySelectorAll('button:not(:disabled)')
         ]).filter(button => !list.contains(button)),
-        at = buttons.indexOf(/** @type {HTMLButtonElement} */ (b)),
+        at = buttons.indexOf(b),
         step = event.key === 'ArrowRight' ? 1 : -1,
         to =
           event.key === 'Home'

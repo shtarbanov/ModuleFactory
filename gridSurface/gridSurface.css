@@ -1,0 +1,17 @@
+/* Grid surface (gridSurface.js): the drawing area filling the element it is put in, its background
+   and dots in the host's colors (set by the script), taking no text selection and leaving fingers
+   to the page's scripts (touch-action: none), so drags and pinches reach them. */
+.gridSurface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--gridSurface-background);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gridSurfaceDot {
+  fill: var(--gridSurface-dot);
+}

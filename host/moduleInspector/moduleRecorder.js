@@ -29,6 +29,7 @@ import { browserStorage } from '../../browserStorage/browserStorage.js';
 import { fileDrop } from '../../fileDrop/fileDrop.js';
 import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
 import { panZoomView } from '../../panZoomView/panZoomView.js';
+import { gridSurface } from '../../gridSurface/gridSurface.js';
 import { sidePanel } from '../../sidePanel/sidePanel.js';
 import { boxSelection } from '../../boxSelection/boxSelection.js';
 import { touchGestures } from '../../touchGestures/touchGestures.js';
@@ -66,6 +67,7 @@ export const MODULE_OBJECTS = {
   fileDrop,
   iconToolbar,
   panZoomView,
+  gridSurface,
   sidePanel,
   boxSelection,
   touchGestures,

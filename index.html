@@ -5,7 +5,7 @@
      windowModal/ (a window in the middle of the page, blocking it), rightClickMenu/ (a
      right-click menu), contextualToolbar/ (a toolbar above a selected component), tilePanel/ (a
      panel of tiles with details), tooltips/ (hints near the pointer), toastMessage/ (a short
-     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), savedDataEditor/ (saved items to read and change), browserStorage/ (what a page keeps in the browser, from one list), fileDrop/ (opening or dropping a file), iconToolbar/ (a bar of icon buttons from a table), panZoomView/ (a drawing to pan and zoom), sidePanel/ (a panel beside an
+     message near the top), idleTimeout/ (a countdown notice after a time with no input), cardGallery/ (a grid of cards to pick one from), savedDataEditor/ (saved items to read and change), browserStorage/ (what a page keeps in the browser, from one list), fileDrop/ (opening or dropping a file), iconToolbar/ (a bar of icon buttons from a table), panZoomView/ (a drawing to pan and zoom), gridSurface/ (a drawing area on a dotted grid, in layers), sidePanel/ (a panel beside an
      area, with a splitter to resize and collapse it), boxSelection/ (the box dragged out to select), touchGestures/ (holds, drags, taps and pinches of fingers),
      textBox/ (a box for typing over text, in its place), focusAreaWithKeyRouter/ (which area of the page
      has the keys, following the focus, and each key handed to it alone), keyboardShortcuts/ (commands run
@@ -33,34 +33,35 @@
       name="claude:search"
       content="A workbench for the interface building blocks of a pneumatic circuit editor: a schedule editor, windows, menus, toolbars, panels, touch gestures and more. Turn each module on or off from a checklist and try it on a bare page with sample data; the Module Inspector shows its settings, inputs, readings and outputs and opens its code. Like a component playground or storybook."
     />
-    <link rel="stylesheet" href="host/theme.css?v=8455f288" />
-    <link rel="stylesheet" href="host/page.css?v=8455f288" />
-    <link rel="stylesheet" href="host/fromDiskNotice.css?v=8455f288" />
-    <link rel="stylesheet" href="windowBeside/windowBeside.css?v=8455f288" />
-    <link rel="stylesheet" href="windowModal/windowModal.css?v=8455f288" />
-    <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css?v=8455f288" />
-    <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css?v=8455f288" />
-    <link rel="stylesheet" href="tilePanel/tilePanel.css?v=8455f288" />
-    <link rel="stylesheet" href="tooltips/tooltips.css?v=8455f288" />
-    <link rel="stylesheet" href="toastMessage/toastMessage.css?v=8455f288" />
-    <link rel="stylesheet" href="idleTimeout/idleTimeout.css?v=8455f288" />
-    <link rel="stylesheet" href="newVersionNotice/newVersionNotice.css?v=8455f288" />
-    <link rel="stylesheet" href="flowVisualization/flowVisualization.css?v=8455f288" />
-    <link rel="stylesheet" href="cardGallery/cardGallery.css?v=8455f288" />
-    <link rel="stylesheet" href="savedDataEditor/savedDataEditor.css?v=8455f288" />
-    <link rel="stylesheet" href="scheduleViewer/scheduleViewer.css?v=8455f288" />
-    <link rel="stylesheet" href="fileDrop/fileDrop.css?v=8455f288" />
-    <link rel="stylesheet" href="iconToolbar/iconToolbar.css?v=8455f288" />
-    <link rel="stylesheet" href="sidePanel/sidePanel.css?v=8455f288" />
-    <link rel="stylesheet" href="boxSelection/boxSelection.css?v=8455f288" />
-    <link rel="stylesheet" href="textBox/textBox.css?v=8455f288" />
-    <link rel="stylesheet" href="fieldForm/fieldForm.css?v=8455f288" />
-    <link rel="stylesheet" href="keyboardShortcutEditor/keyboardShortcutEditor.css?v=8455f288" />
-    <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css?v=8455f288" />
-    <link rel="stylesheet" href="demoPlayer/demoPlayer.css?v=8455f288" />
-    <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css?v=8455f288" />
-    <link rel="stylesheet" href="host/moduleInspector/moduleInspector.css?v=8455f288" />
-    <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css?v=8455f288" />
+    <link rel="stylesheet" href="host/theme.css?v=06ed52e7" />
+    <link rel="stylesheet" href="host/page.css?v=06ed52e7" />
+    <link rel="stylesheet" href="host/fromDiskNotice.css?v=06ed52e7" />
+    <link rel="stylesheet" href="windowBeside/windowBeside.css?v=06ed52e7" />
+    <link rel="stylesheet" href="windowModal/windowModal.css?v=06ed52e7" />
+    <link rel="stylesheet" href="rightClickMenu/rightClickMenu.css?v=06ed52e7" />
+    <link rel="stylesheet" href="contextualToolbar/contextualToolbar.css?v=06ed52e7" />
+    <link rel="stylesheet" href="tilePanel/tilePanel.css?v=06ed52e7" />
+    <link rel="stylesheet" href="tooltips/tooltips.css?v=06ed52e7" />
+    <link rel="stylesheet" href="toastMessage/toastMessage.css?v=06ed52e7" />
+    <link rel="stylesheet" href="idleTimeout/idleTimeout.css?v=06ed52e7" />
+    <link rel="stylesheet" href="newVersionNotice/newVersionNotice.css?v=06ed52e7" />
+    <link rel="stylesheet" href="flowVisualization/flowVisualization.css?v=06ed52e7" />
+    <link rel="stylesheet" href="cardGallery/cardGallery.css?v=06ed52e7" />
+    <link rel="stylesheet" href="savedDataEditor/savedDataEditor.css?v=06ed52e7" />
+    <link rel="stylesheet" href="scheduleViewer/scheduleViewer.css?v=06ed52e7" />
+    <link rel="stylesheet" href="fileDrop/fileDrop.css?v=06ed52e7" />
+    <link rel="stylesheet" href="iconToolbar/iconToolbar.css?v=06ed52e7" />
+    <link rel="stylesheet" href="sidePanel/sidePanel.css?v=06ed52e7" />
+    <link rel="stylesheet" href="gridSurface/gridSurface.css?v=06ed52e7" />
+    <link rel="stylesheet" href="boxSelection/boxSelection.css?v=06ed52e7" />
+    <link rel="stylesheet" href="textBox/textBox.css?v=06ed52e7" />
+    <link rel="stylesheet" href="fieldForm/fieldForm.css?v=06ed52e7" />
+    <link rel="stylesheet" href="keyboardShortcutEditor/keyboardShortcutEditor.css?v=06ed52e7" />
+    <link rel="stylesheet" href="scheduleEditor/scheduleEditor.css?v=06ed52e7" />
+    <link rel="stylesheet" href="demoPlayer/demoPlayer.css?v=06ed52e7" />
+    <link rel="stylesheet" href="host/scheduleEditorHelpDemos.css?v=06ed52e7" />
+    <link rel="stylesheet" href="host/moduleInspector/moduleInspector.css?v=06ed52e7" />
+    <link rel="stylesheet" href="host/moduleInspector/moduleBlocks.css?v=06ed52e7" />
   </head>
   <body class="moduleInspectorOpen loading">
     <div class="sampleSidePanel" id="sampleSidePanel">
@@ -123,6 +124,14 @@
               aria-label="Sample drawing to pan and zoom"
             ></div>
             <p class="sampleOutput" id="panZoomViewOutput"></p>
+          </section>
+          <section class="sample" id="gridSurfaceSample">
+            <h2>gridSurface</h2>
+            <p class="sampleHint">
+              Drag to pan, the wheel to zoom: the dots follow, thin out zoomed out, and never end.
+            </p>
+            <div class="sampleGridSurfaceArea" id="sampleGridSurfaceArea"></div>
+            <p class="sampleOutput" id="gridSurfaceOutput"></p>
           </section>
           <section class="sample" id="boxSelectionSample">
             <h2>boxSelection</h2>
@@ -325,16 +334,16 @@
       </div>
       <fieldset class="moduleSwitches" id="moduleSwitches"></fieldset>
     </aside>
-    <script src="host/fromDiskNotice.js?v=8455f288" defer></script>
-    <script type="importmap">{"imports":{"./boxSelection/boxSelection.js":"./boxSelection/boxSelection.js?v=8455f288","./browserStorage/browserStorage.js":"./browserStorage/browserStorage.js?v=8455f288","./cardGallery/cardGallery.js":"./cardGallery/cardGallery.js?v=8455f288","./contextualToolbar/contextualToolbar.js":"./contextualToolbar/contextualToolbar.js?v=8455f288","./demoPlayer/demoPlayer.js":"./demoPlayer/demoPlayer.js?v=8455f288","./fieldForm/fieldForm.js":"./fieldForm/fieldForm.js?v=8455f288","./fileDrop/fileDrop.js":"./fileDrop/fileDrop.js?v=8455f288","./flowVisualization/flowVisualization.js":"./flowVisualization/flowVisualization.js?v=8455f288","./focusAreaWithKeyRouter/focusAreaWithKeyRouter.js":"./focusAreaWithKeyRouter/focusAreaWithKeyRouter.js?v=8455f288","./host/_sampleAreasForFocusAreaWithKeyRouter.js":"./host/_sampleAreasForFocusAreaWithKeyRouter.js?v=8455f288","./host/_sampleCardsForCardGallery.js":"./host/_sampleCardsForCardGallery.js?v=8455f288","./host/_sampleContentForMessageWindowModal.js":"./host/_sampleContentForMessageWindowModal.js?v=8455f288","./host/_sampleContentForScheduleEditorWindowBeside.js":"./host/_sampleContentForScheduleEditorWindowBeside.js?v=8455f288","./host/_sampleContentForSettingsWindowBeside.js":"./host/_sampleContentForSettingsWindowBeside.js?v=8455f288","./host/_sampleContextualToolbarForSelectedComponent.js":"./host/_sampleContextualToolbarForSelectedComponent.js?v=8455f288","./host/_sampleEntriesForRightClickMenus.js":"./host/_sampleEntriesForRightClickMenus.js?v=8455f288","./host/_sampleFieldsForFieldForm.js":"./host/_sampleFieldsForFieldForm.js?v=8455f288","./host/_sampleGroupsForKeyboardShortcutEditor.js":"./host/_sampleGroupsForKeyboardShortcutEditor.js?v=8455f288","./host/_sampleItemsForBrowserStorage.js":"./host/_sampleItemsForBrowserStorage.js?v=8455f288","./host/_sampleItemsForIconToolbar.js":"./host/_sampleItemsForIconToolbar.js?v=8455f288","./host/_sampleItemsForSavedDataEditor.js":"./host/_sampleItemsForSavedDataEditor.js?v=8455f288","./host/_sampleOptionsForBoxSelection.js":"./host/_sampleOptionsForBoxSelection.js?v=8455f288","./host/_sampleOptionsForFileDrop.js":"./host/_sampleOptionsForFileDrop.js?v=8455f288","./host/_sampleOptionsForFlowVisualization.js":"./host/_sampleOptionsForFlowVisualization.js?v=8455f288","./host/_sampleOptionsForIdleTimeout.js":"./host/_sampleOptionsForIdleTimeout.js?v=8455f288","./host/_sampleOptionsForNewVersionNotice.js":"./host/_sampleOptionsForNewVersionNotice.js?v=8455f288","./host/_sampleOptionsForPanZoomView.js":"./host/_sampleOptionsForPanZoomView.js?v=8455f288","./host/_sampleOptionsForScheduleViewer.js":"./host/_sampleOptionsForScheduleViewer.js?v=8455f288","./host/_sampleOptionsForSidePanel.js":"./host/_sampleOptionsForSidePanel.js?v=8455f288","./host/_sampleOptionsForTextBox.js":"./host/_sampleOptionsForTextBox.js?v=8455f288","./host/_sampleOptionsForToastMessage.js":"./host/_sampleOptionsForToastMessage.js?v=8455f288","./host/_sampleOptionsForTooltips.js":"./host/_sampleOptionsForTooltips.js?v=8455f288","./host/_sampleOptionsForTouchGestures.js":"./host/_sampleOptionsForTouchGestures.js?v=8455f288","./host/_sampleTableForKeyboardShortcuts.js":"./host/_sampleTableForKeyboardShortcuts.js?v=8455f288","./host/_sampleTilesForTilePanel.js":"./host/_sampleTilesForTilePanel.js?v=8455f288","./host/fromDiskNotice.js":"./host/fromDiskNotice.js?v=8455f288","./host/moduleInspector/moduleBlocks.js":"./host/moduleInspector/moduleBlocks.js?v=8455f288","./host/moduleInspector/moduleInspector.js":"./host/moduleInspector/moduleInspector.js?v=8455f288","./host/moduleInspector/moduleRecorder.js":"./host/moduleInspector/moduleRecorder.js?v=8455f288","./host/moduleInspector/moduleSources.js":"./host/moduleInspector/moduleSources.js?v=8455f288","./host/moduleInspector/moduleSwitches.js":"./host/moduleInspector/moduleSwitches.js?v=8455f288","./host/pageHelpers.js":"./host/pageHelpers.js?v=8455f288","./host/sampleComponentTypes.js":"./host/sampleComponentTypes.js?v=8455f288","./host/sampleSchedule.js":"./host/sampleSchedule.js?v=8455f288","./host/sampleScheduleRun.js":"./host/sampleScheduleRun.js?v=8455f288","./host/scheduleEditorHelpDemos.js":"./host/scheduleEditorHelpDemos.js?v=8455f288","./iconToolbar/iconToolbar.js":"./iconToolbar/iconToolbar.js?v=8455f288","./idleTimeout/idleTimeout.js":"./idleTimeout/idleTimeout.js?v=8455f288","./keyboardShortcutEditor/keyboardShortcutEditor.js":"./keyboardShortcutEditor/keyboardShortcutEditor.js?v=8455f288","./keyboardShortcuts/keyboardShortcuts.js":"./keyboardShortcuts/keyboardShortcuts.js?v=8455f288","./newVersionNotice/newVersionNotice.js":"./newVersionNotice/newVersionNotice.js?v=8455f288","./panZoomView/panZoomView.js":"./panZoomView/panZoomView.js?v=8455f288","./rightClickMenu/rightClickMenu.js":"./rightClickMenu/rightClickMenu.js?v=8455f288","./savedDataEditor/savedDataEditor.js":"./savedDataEditor/savedDataEditor.js?v=8455f288","./scheduleEditor/scheduleEditor.js":"./scheduleEditor/scheduleEditor.js?v=8455f288","./scheduleEditor/scheduleEditorActions.js":"./scheduleEditor/scheduleEditorActions.js?v=8455f288","./scheduleEditor/scheduleEditorDemos.js":"./scheduleEditor/scheduleEditorDemos.js?v=8455f288","./scheduleEditor/scheduleEditorDrawing.js":"./scheduleEditor/scheduleEditorDrawing.js?v=8455f288","./scheduleEditor/scheduleEditorHelpers.js":"./scheduleEditor/scheduleEditorHelpers.js?v=8455f288","./scheduleEditor/scheduleEditorLengthTyping.js":"./scheduleEditor/scheduleEditorLengthTyping.js?v=8455f288","./scheduleEditor/scheduleEditorMenus.js":"./scheduleEditor/scheduleEditorMenus.js?v=8455f288","./scheduleEditor/scheduleEditorModel.js":"./scheduleEditor/scheduleEditorModel.js?v=8455f288","./scheduleEditor/scheduleEditorPointer.js":"./scheduleEditor/scheduleEditorPointer.js?v=8455f288","./scheduleEditor/scheduleEditorView.js":"./scheduleEditor/scheduleEditorView.js?v=8455f288","./scheduleViewer/scheduleViewer.js":"./scheduleViewer/scheduleViewer.js?v=8455f288","./sidePanel/sidePanel.js":"./sidePanel/sidePanel.js?v=8455f288","./textBox/textBox.js":"./textBox/textBox.js?v=8455f288","./tilePanel/tilePanel.js":"./tilePanel/tilePanel.js?v=8455f288","./toastMessage/toastMessage.js":"./toastMessage/toastMessage.js?v=8455f288","./tooltips/tooltips.js":"./tooltips/tooltips.js?v=8455f288","./touchGestures/touchGestures.js":"./touchGestures/touchGestures.js?v=8455f288","./windowBeside/windowBeside.js":"./windowBeside/windowBeside.js?v=8455f288","./windowModal/windowModal.js":"./windowModal/windowModal.js?v=8455f288"}}</script>
-    <script src="host/moduleInspector/moduleRecorder.js?v=8455f288" type="module"></script>
-    <script src="host/sampleComponentTypes.js?v=8455f288" type="module"></script>
-    <script src="host/sampleSchedule.js?v=8455f288" type="module"></script>
-    <script src="host/sampleScheduleRun.js?v=8455f288" type="module"></script>
-    <script src="host/pageHelpers.js?v=8455f288" type="module"></script>
-    <script src="host/moduleInspector/moduleSources.js?v=8455f288" type="module"></script>
-    <script src="host/moduleInspector/moduleBlocks.js?v=8455f288" type="module"></script>
-    <script src="host/moduleInspector/moduleInspector.js?v=8455f288" type="module"></script>
-    <script src="host/moduleInspector/moduleSwitches.js?v=8455f288" type="module"></script>
+    <script src="host/fromDiskNotice.js?v=06ed52e7" defer></script>
+    <script type="importmap">{"imports":{"./boxSelection/boxSelection.js":"./boxSelection/boxSelection.js?v=06ed52e7","./browserStorage/browserStorage.js":"./browserStorage/browserStorage.js?v=06ed52e7","./cardGallery/cardGallery.js":"./cardGallery/cardGallery.js?v=06ed52e7","./contextualToolbar/contextualToolbar.js":"./contextualToolbar/contextualToolbar.js?v=06ed52e7","./demoPlayer/demoPlayer.js":"./demoPlayer/demoPlayer.js?v=06ed52e7","./fieldForm/fieldForm.js":"./fieldForm/fieldForm.js?v=06ed52e7","./fileDrop/fileDrop.js":"./fileDrop/fileDrop.js?v=06ed52e7","./flowVisualization/flowVisualization.js":"./flowVisualization/flowVisualization.js?v=06ed52e7","./focusAreaWithKeyRouter/focusAreaWithKeyRouter.js":"./focusAreaWithKeyRouter/focusAreaWithKeyRouter.js?v=06ed52e7","./gridSurface/gridSurface.js":"./gridSurface/gridSurface.js?v=06ed52e7","./host/_sampleAreasForFocusAreaWithKeyRouter.js":"./host/_sampleAreasForFocusAreaWithKeyRouter.js?v=06ed52e7","./host/_sampleCardsForCardGallery.js":"./host/_sampleCardsForCardGallery.js?v=06ed52e7","./host/_sampleContentForMessageWindowModal.js":"./host/_sampleContentForMessageWindowModal.js?v=06ed52e7","./host/_sampleContentForScheduleEditorWindowBeside.js":"./host/_sampleContentForScheduleEditorWindowBeside.js?v=06ed52e7","./host/_sampleContentForSettingsWindowBeside.js":"./host/_sampleContentForSettingsWindowBeside.js?v=06ed52e7","./host/_sampleContextualToolbarForSelectedComponent.js":"./host/_sampleContextualToolbarForSelectedComponent.js?v=06ed52e7","./host/_sampleEntriesForRightClickMenus.js":"./host/_sampleEntriesForRightClickMenus.js?v=06ed52e7","./host/_sampleFieldsForFieldForm.js":"./host/_sampleFieldsForFieldForm.js?v=06ed52e7","./host/_sampleGroupsForKeyboardShortcutEditor.js":"./host/_sampleGroupsForKeyboardShortcutEditor.js?v=06ed52e7","./host/_sampleItemsForBrowserStorage.js":"./host/_sampleItemsForBrowserStorage.js?v=06ed52e7","./host/_sampleItemsForIconToolbar.js":"./host/_sampleItemsForIconToolbar.js?v=06ed52e7","./host/_sampleItemsForSavedDataEditor.js":"./host/_sampleItemsForSavedDataEditor.js?v=06ed52e7","./host/_sampleOptionsForBoxSelection.js":"./host/_sampleOptionsForBoxSelection.js?v=06ed52e7","./host/_sampleOptionsForFileDrop.js":"./host/_sampleOptionsForFileDrop.js?v=06ed52e7","./host/_sampleOptionsForFlowVisualization.js":"./host/_sampleOptionsForFlowVisualization.js?v=06ed52e7","./host/_sampleOptionsForGridSurface.js":"./host/_sampleOptionsForGridSurface.js?v=06ed52e7","./host/_sampleOptionsForIdleTimeout.js":"./host/_sampleOptionsForIdleTimeout.js?v=06ed52e7","./host/_sampleOptionsForNewVersionNotice.js":"./host/_sampleOptionsForNewVersionNotice.js?v=06ed52e7","./host/_sampleOptionsForPanZoomView.js":"./host/_sampleOptionsForPanZoomView.js?v=06ed52e7","./host/_sampleOptionsForScheduleViewer.js":"./host/_sampleOptionsForScheduleViewer.js?v=06ed52e7","./host/_sampleOptionsForSidePanel.js":"./host/_sampleOptionsForSidePanel.js?v=06ed52e7","./host/_sampleOptionsForTextBox.js":"./host/_sampleOptionsForTextBox.js?v=06ed52e7","./host/_sampleOptionsForToastMessage.js":"./host/_sampleOptionsForToastMessage.js?v=06ed52e7","./host/_sampleOptionsForTooltips.js":"./host/_sampleOptionsForTooltips.js?v=06ed52e7","./host/_sampleOptionsForTouchGestures.js":"./host/_sampleOptionsForTouchGestures.js?v=06ed52e7","./host/_sampleTableForKeyboardShortcuts.js":"./host/_sampleTableForKeyboardShortcuts.js?v=06ed52e7","./host/_sampleTilesForTilePanel.js":"./host/_sampleTilesForTilePanel.js?v=06ed52e7","./host/fromDiskNotice.js":"./host/fromDiskNotice.js?v=06ed52e7","./host/moduleInspector/moduleBlocks.js":"./host/moduleInspector/moduleBlocks.js?v=06ed52e7","./host/moduleInspector/moduleInspector.js":"./host/moduleInspector/moduleInspector.js?v=06ed52e7","./host/moduleInspector/moduleRecorder.js":"./host/moduleInspector/moduleRecorder.js?v=06ed52e7","./host/moduleInspector/moduleSources.js":"./host/moduleInspector/moduleSources.js?v=06ed52e7","./host/moduleInspector/moduleSwitches.js":"./host/moduleInspector/moduleSwitches.js?v=06ed52e7","./host/pageHelpers.js":"./host/pageHelpers.js?v=06ed52e7","./host/sampleComponentTypes.js":"./host/sampleComponentTypes.js?v=06ed52e7","./host/sampleSchedule.js":"./host/sampleSchedule.js?v=06ed52e7","./host/sampleScheduleRun.js":"./host/sampleScheduleRun.js?v=06ed52e7","./host/scheduleEditorHelpDemos.js":"./host/scheduleEditorHelpDemos.js?v=06ed52e7","./iconToolbar/iconToolbar.js":"./iconToolbar/iconToolbar.js?v=06ed52e7","./idleTimeout/idleTimeout.js":"./idleTimeout/idleTimeout.js?v=06ed52e7","./keyboardShortcutEditor/keyboardShortcutEditor.js":"./keyboardShortcutEditor/keyboardShortcutEditor.js?v=06ed52e7","./keyboardShortcuts/keyboardShortcuts.js":"./keyboardShortcuts/keyboardShortcuts.js?v=06ed52e7","./newVersionNotice/newVersionNotice.js":"./newVersionNotice/newVersionNotice.js?v=06ed52e7","./panZoomView/panZoomView.js":"./panZoomView/panZoomView.js?v=06ed52e7","./rightClickMenu/rightClickMenu.js":"./rightClickMenu/rightClickMenu.js?v=06ed52e7","./savedDataEditor/savedDataEditor.js":"./savedDataEditor/savedDataEditor.js?v=06ed52e7","./scheduleEditor/scheduleEditor.js":"./scheduleEditor/scheduleEditor.js?v=06ed52e7","./scheduleEditor/scheduleEditorActions.js":"./scheduleEditor/scheduleEditorActions.js?v=06ed52e7","./scheduleEditor/scheduleEditorDemos.js":"./scheduleEditor/scheduleEditorDemos.js?v=06ed52e7","./scheduleEditor/scheduleEditorDrawing.js":"./scheduleEditor/scheduleEditorDrawing.js?v=06ed52e7","./scheduleEditor/scheduleEditorHelpers.js":"./scheduleEditor/scheduleEditorHelpers.js?v=06ed52e7","./scheduleEditor/scheduleEditorLengthTyping.js":"./scheduleEditor/scheduleEditorLengthTyping.js?v=06ed52e7","./scheduleEditor/scheduleEditorMenus.js":"./scheduleEditor/scheduleEditorMenus.js?v=06ed52e7","./scheduleEditor/scheduleEditorModel.js":"./scheduleEditor/scheduleEditorModel.js?v=06ed52e7","./scheduleEditor/scheduleEditorPointer.js":"./scheduleEditor/scheduleEditorPointer.js?v=06ed52e7","./scheduleEditor/scheduleEditorView.js":"./scheduleEditor/scheduleEditorView.js?v=06ed52e7","./scheduleViewer/scheduleViewer.js":"./scheduleViewer/scheduleViewer.js?v=06ed52e7","./sidePanel/sidePanel.js":"./sidePanel/sidePanel.js?v=06ed52e7","./textBox/textBox.js":"./textBox/textBox.js?v=06ed52e7","./tilePanel/tilePanel.js":"./tilePanel/tilePanel.js?v=06ed52e7","./toastMessage/toastMessage.js":"./toastMessage/toastMessage.js?v=06ed52e7","./tooltips/tooltips.js":"./tooltips/tooltips.js?v=06ed52e7","./touchGestures/touchGestures.js":"./touchGestures/touchGestures.js?v=06ed52e7","./windowBeside/windowBeside.js":"./windowBeside/windowBeside.js?v=06ed52e7","./windowModal/windowModal.js":"./windowModal/windowModal.js?v=06ed52e7"}}</script>
+    <script src="host/moduleInspector/moduleRecorder.js?v=06ed52e7" type="module"></script>
+    <script src="host/sampleComponentTypes.js?v=06ed52e7" type="module"></script>
+    <script src="host/sampleSchedule.js?v=06ed52e7" type="module"></script>
+    <script src="host/sampleScheduleRun.js?v=06ed52e7" type="module"></script>
+    <script src="host/pageHelpers.js?v=06ed52e7" type="module"></script>
+    <script src="host/moduleInspector/moduleSources.js?v=06ed52e7" type="module"></script>
+    <script src="host/moduleInspector/moduleBlocks.js?v=06ed52e7" type="module"></script>
+    <script src="host/moduleInspector/moduleInspector.js?v=06ed52e7" type="module"></script>
+    <script src="host/moduleInspector/moduleSwitches.js?v=06ed52e7" type="module"></script>
   </body>
 </html>

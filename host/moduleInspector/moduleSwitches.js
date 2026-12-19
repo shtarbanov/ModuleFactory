@@ -51,6 +51,7 @@ export const moduleSwitches = (() => {
     { name: 'fileDrop' },
     { name: 'iconToolbar' },
     { name: 'panZoomView' },
+    { name: 'gridSurface', parent: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
     { name: 'focusAreaWithKeyRouter' },
@@ -139,6 +140,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForPanZoomView.js',
       modules: ['panZoomView', 'touchGestures'],
       elements: ['panZoomViewSample']
+    },
+    {
+      script: 'host/_sampleOptionsForGridSurface.js',
+      modules: ['gridSurface', 'panZoomView'],
+      elements: ['gridSurfaceSample']
     },
     {
       script: 'host/_sampleOptionsForBoxSelection.js',

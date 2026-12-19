@@ -112,7 +112,9 @@ export const browserStorage = (() => {
           const key = storage.key(i);
           if (key !== null && key.startsWith(prefix)) keys.push(key);
         }
-      } catch {}
+      } catch {
+        // storage refused: nothing saved can be read
+      }
       return keys;
     };
 
@@ -149,7 +151,9 @@ export const browserStorage = (() => {
         if (paused || readOnly) return;
         try {
           storage.removeItem(key);
-        } catch {}
+        } catch {
+          // storage refused: value() reads nothing then either
+        }
       },
       /** @returns {BrowserStorageSaved[]} */
       items() {
@@ -183,7 +187,9 @@ export const browserStorage = (() => {
         if (readOnly) return;
         try {
           for (const key of keysSaved()) storage.removeItem(key);
-        } catch {}
+        } catch {
+          // storage refused: nothing saved can be read either
+        }
       }
     };
   }

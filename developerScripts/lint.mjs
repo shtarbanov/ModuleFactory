@@ -1,7 +1,7 @@
 /* Lint: checks every script of the page (each module's and host's, as ES modules) for likely
    mistakes: names used but never defined, names declared twice, names that hide an outer one,
    names defined or imported but never used, == or != but against null, a let never assigned
-   again, var; and no scripts that import each other in a loop (each imports only the files below
+   again, var, an empty catch not saying why (emptyCatchRule.mjs); and no scripts that import each other in a loop (each imports only the files below
    it, and one that must call a file above it is given the function, as scheduleEditor.js gives its
    parts theirs). The same rules as PneumaticStudio's lint, which checks the modules again once
    they are copied there. 0 errors and 0 warnings are required: it exits with 1 otherwise.
@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import globals from 'globals';
 import * as espree from 'espree';
+import { emptyCatchRule } from './emptyCatchRule.mjs';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
@@ -29,6 +30,7 @@ const linter = new ESLint({
   overrideConfigFile: true,
   overrideConfig: {
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.browser },
+    plugins: { own: { rules: { emptyCatch: emptyCatchRule } } },
     rules: {
       'no-undef': 'error',
       'no-redeclare': 'error',
@@ -36,7 +38,8 @@ const linter = new ESLint({
       'no-unused-vars': ['warn', { vars: 'all', args: 'none', caughtErrors: 'none' }],
       eqeqeq: ['error', 'smart'],
       'prefer-const': 'warn',
-      'no-var': 'error'
+      'no-var': 'error',
+      'own/emptyCatch': 'error'
     }
   }
 });

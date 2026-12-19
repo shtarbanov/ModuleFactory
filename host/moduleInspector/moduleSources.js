@@ -81,8 +81,8 @@ export const moduleSources = (() => {
   // lines after the module's return where its outputs are looked for
   const RETURN_LINES = 80;
   /* Where a returned value that is not a function is: its key in the object create returns (the
-     least indented `return {` of the main script but the one giving create, or `return
-     controls;` and then where `controls = {` is). */
+     least indented `return {` of the main script but the module's own, which gives create or
+     loop and perhaps more, or `return controls;` and then where `controls = {` is). */
   /** @param {string} name @param {string} key @returns {Promise<CodePlace>} */
   async function returnedCode(name, key) {
     const main = name + '/' + name + '.js',
@@ -91,7 +91,7 @@ export const moduleSources = (() => {
       returnedName = /** @type {string | null} */ (null),
       returnIndent = Infinity;
     lines.forEach((/** @type {string} */ text, /** @type {number} */ i) => {
-      if (/return\s*\{\s*(create|loop)\s*\}/.test(text)) return;
+      if (/return\s*\{\s*(create|loop)\b[^}]*\}/.test(text)) return;
       const object = /^\s*return\s*\{/.test(text),
         named = text.match(/^\s*return\s+([\w$]+)\s*;/),
         indent = text.search(/\S/);

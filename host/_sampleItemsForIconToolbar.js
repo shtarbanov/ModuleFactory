@@ -126,7 +126,9 @@ export const sampleIconToolbar = iconToolbar.create({
     onBackground: 'var(--stop)',
     onOffText: '#fff'
   },
-  font: '500 14px system-ui, sans-serif'
+  font: '500 14px system-ui, sans-serif',
+  // nothing else on the page takes the arrow keys from a focused button of the sample
+  buttonsTakeArrowKeys: () => true
 });
 sampleIconToolbar.setDisabled('sampleRedo', true);
 // the buttons beside it, which the page has

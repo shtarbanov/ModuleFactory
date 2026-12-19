@@ -121,7 +121,9 @@ export const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
     said(outside ? 'Put down on the page' : 'Let go over the panel: nothing put down');
     draggedShape = null;
   },
-  onDetailsResize: height => said('Details: ' + height + ' px high')
+  onDetailsResize: height => said('Details: ' + height + ' px high'),
+  // nothing else on the page takes the arrow keys from a focused tile of the sample
+  tilesTakeArrowKeys: () => true
 });
 // a finger held on a tile, or dragged sideways, drags it (recognized by a touchGestures module)
 touchGestures.create({

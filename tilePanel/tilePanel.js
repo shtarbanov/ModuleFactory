@@ -47,6 +47,10 @@
                     of the panel: where the pointer is (clientX, clientY); at the end,
                     event.type is 'pointercancel' when the drag was cancelled
      onDetailsResize(height)  the splitter was moved (by pointer or arrow keys)
+     tilesTakeArrowKeys()  whether the panel has the keys now (the keyboard brought there): then
+                    Left and Right on a tile move to the one before or after it, through every
+                    section (round the end), Home and End to the first and last, and go no
+                    further; else they are left to the page
    returns:
      element        the panel (container)
      details        the details area, which the host fills
@@ -92,7 +96,8 @@
  * @property {(key: string, event: PointerEvent) => void} onDragOutStart
  * @property {(event: PointerEvent) => void} onDragOutMove
  * @property {(event: PointerEvent) => void} onDragOutEnd
- * @property {(height: number) => void} onDetailsResize */
+ * @property {(height: number) => void} onDetailsResize
+ * @property {() => boolean} tilesTakeArrowKeys */
 /** A section of tiles (above).
  * @typedef {{ title: string, tiles: TilePanelTile[] }} TilePanelSection */
 /** A tile (above).
@@ -134,6 +139,7 @@ export const tilePanel = (() => {
   const SIDES = ['left', 'right'];
   const TEXT_KEYS = ['hintAttribute', 'fontFamily', 'detailsId', 'splitterLabel', 'splitterHint'];
   const CALLBACK_KEYS = [
+    'tilesTakeArrowKeys',
     'onPick',
     'onAdd',
     'onReorder',
@@ -533,6 +539,27 @@ export const tilePanel = (() => {
       if (tile && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
         options.onAdd(keyOf(tile));
+      } else if (
+        tile instanceof HTMLElement &&
+        ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) &&
+        options.tilesTakeArrowKeys()
+      ) {
+        // between the tiles shown, through every section
+        const here = tile,
+          all = /** @type {HTMLElement[]} */ ([
+            ...container.querySelectorAll('.tilePanelTile')
+          ]).filter(t => t.getClientRects().length || t === here);
+        event.preventDefault();
+        event.stopPropagation();
+        const at = all.indexOf(here),
+          step = event.key === 'ArrowRight' ? 1 : -1,
+          to =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? all.length - 1
+                : (at + step + all.length) % all.length;
+        all[to]?.focus();
       }
     });
 

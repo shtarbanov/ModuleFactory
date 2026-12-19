@@ -136,7 +136,7 @@
 .rightClickMenuRow button.chosen:hover,
 .rightClickMenuRow button.chosen:focus-visible,
 .rightClickMenuRow button.chosen.sideMenuOpen {
-  background: color-mix(in srgb, var(--rightClickMenu-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--rightClickMenu-accent) 38%, transparent);
 }
 .rightClickMenuRow .rightClickMenuIcon {
   width: auto;

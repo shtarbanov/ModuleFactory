@@ -97,11 +97,14 @@
   border-color: var(--contextualToolbar-accent);
   color: var(--contextualToolbar-text-on-accent);
 }
-/* hovered, a pressed button's accent leans toward the text color (darker on a light theme,
-   lighter on a dark one), so the pointer shows on it too */
+/* hovered, a pressed button's accent leans toward the buttons' background (lighter on a light
+   theme, darker on a dark one: always away from the accent), so the pointer shows on it too */
 .contextualToolbar .contextualToolbarGroupButton.pressed:hover {
-  background: color-mix(in srgb, var(--contextualToolbar-accent) 80%, var(--contextualToolbar-text));
-  border-color: color-mix(in srgb, var(--contextualToolbar-accent) 80%, var(--contextualToolbar-text));
+  background: color-mix(
+    in srgb,
+    var(--contextualToolbar-accent) 60%,
+    var(--contextualToolbar-button-background)
+  );
 }
 .contextualToolbar .contextualToolbarGroupButton.iconOnly {
   display: inline-grid;

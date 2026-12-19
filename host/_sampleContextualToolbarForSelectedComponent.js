@@ -32,6 +32,7 @@ export const sampleToolbar = contextualToolbar.create({
     mutedText: 'var(--muted)',
     buttonBackground: 'var(--bg)',
     buttonLine: 'var(--line)',
+    hover: 'var(--panel)',
     accent: 'var(--accent)',
     textOnAccent: '#fff',
     pressedBackground: 'var(--panel)',

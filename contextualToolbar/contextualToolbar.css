@@ -54,8 +54,9 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* hovered, a button is tinted as a right-click menu's hovered entry */
 .contextualToolbar button:hover {
-  border-color: var(--contextualToolbar-accent);
+  background: var(--contextualToolbar-hover);
 }
 .contextualToolbar button:focus-visible,
 .contextualToolbar input:focus-visible {
@@ -172,7 +173,7 @@
   text-align: left;
 }
 .contextualToolbar .contextualToolbarChoices button:hover {
-  background: var(--contextualToolbar-pressed-background);
+  background: var(--contextualToolbar-hover);
 }
 .contextualToolbarChoices svg {
   width: 18px;

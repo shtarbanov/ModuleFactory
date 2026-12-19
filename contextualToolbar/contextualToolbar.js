@@ -19,6 +19,10 @@
      onPress(action)        a button was pressed, with its action
      onSlide(name, value)   a slider moved (while it is dragged too), with its name and value
      onSlideEnd(name)       a slider was let go
+     buttonsTakeArrowKeys() whether the toolbar has the keys now (the keyboard brought there): then
+                    Left and Right on a button move to the one before or after it (round the
+                    end), Home and End to the first and last, and go no further; else they are
+                    left to the page (a click on a button leaves the arrow keys to what it acts on)
    show(content, place) fills it and places it; returns whether it is shown. content is
    { label, rows }: label names the toolbar for screen readers, rows are top to bottom, each one of
      { kind: 'buttons', label, buttons, labelHidden }  a labeled group of buttons, one usually
@@ -63,7 +67,8 @@
  * @property {string} hintAttribute
  * @property {(action: string) => void} onPress
  * @property {(name: string, value: number) => void} onSlide
- * @property {(name: string) => void} onSlideEnd */
+ * @property {(name: string) => void} onSlideEnd
+ * @property {() => boolean} buttonsTakeArrowKeys */
 /** What show() fills it with (above).
  * @typedef {{ label: string, rows: ContextualToolbarRow[] }} ContextualToolbarContent */
 /** A row (above): a group of buttons, a single button or a slider.
@@ -111,7 +116,7 @@ export const contextualToolbar = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of COLOR_KEYS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['onPress', 'onSlide', 'onSlideEnd'])
+    for (const key of ['onPress', 'onSlide', 'onSlideEnd', 'buttonsTakeArrowKeys'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
@@ -346,6 +351,25 @@ export const contextualToolbar = (() => {
           event.stopPropagation();
           openList(b);
           focusChosenEntry();
+        } else if (
+          b.matches('button') &&
+          ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) &&
+          options.buttonsTakeArrowKeys()
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          const buttons = /** @type {HTMLButtonElement[]} */ ([
+              ...element.querySelectorAll('button:not(:disabled)')
+            ]).filter(button => !list.contains(button)),
+            at = buttons.indexOf(/** @type {HTMLButtonElement} */ (b)),
+            step = event.key === 'ArrowRight' ? 1 : -1,
+            to =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? buttons.length - 1
+                  : (at + step + buttons.length) % buttons.length;
+          buttons[to]?.focus();
         }
         return;
       }

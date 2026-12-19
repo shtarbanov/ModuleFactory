@@ -51,6 +51,8 @@ export const sampleToolbar = contextualToolbar.create({
     sampleComponent.level = value;
     showSampleComponent();
   },
+  // the sample's toolbar is the only thing on its page the arrow keys move in
+  buttonsTakeArrowKeys: () => true,
   onSlideEnd(name) {
     $('contextualToolbarOutput').textContent = 'Let go of: ' + name;
   }

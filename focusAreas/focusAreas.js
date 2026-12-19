@@ -16,8 +16,8 @@
        A passing area stops the keys it uses itself (a list's arrow keys) from going on.
    An area inside another (a toolbar over a drawing) counts first. A press or focus in no area
    changes nothing. Before each key is handled the active area is made true again (a passing area
-   whose focused element was taken away loses the keys), so the host reads active() in its key
-   handlers.
+   whose focused element was taken away or hidden loses the keys, a hidden one losing the focus
+   too), so the host reads active() in its key handlers.
 
    options:
      areas          the areas at the start, each { id, element, passing }
@@ -98,10 +98,20 @@ export const focusAreas = (() => {
       active = id;
       options.onChange(id);
     }
-    // the keys back to the place, when the active passing area no longer holds the focus
+    // the keys back to the place, when the active passing area no longer holds the focus; a
+    // focused element no longer shown (a menu closed around it, which sends no focusout) is let go
+    // first, so a key can't press a hidden button
     function checkPassing() {
-      const area = areaNamed(active);
-      if (area?.passing && !area.element.contains(document.activeElement)) setActive(place);
+      const area = areaNamed(active),
+        focused = document.activeElement;
+      if (!area?.passing) return;
+      if (
+        focused instanceof HTMLElement &&
+        area.element.contains(focused) &&
+        !focused.getClientRects().length
+      )
+        focused.blur();
+      if (!area.element.contains(document.activeElement)) setActive(place);
     }
 
     addEventListener(

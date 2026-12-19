@@ -34,7 +34,8 @@
    under it on a click, Enter or Space, the pressed one ticked and taking the focus, rather than sending its own action;
    (above it when there is no room below, in the area), a choice sends its action and closes
    the list, as do Escape and a press outside it. The arrow
-   keys move through the list, and Tab closes it. A button that had the focus keeps it when the
+   keys move through the list, and Tab closes it; the keys a list uses (the arrow keys, Escape) go no
+   further, so the page behind takes none of them. A button that had the focus keeps it when the
    rows are made again (a choice that changes its icon).
    place is { target, area, stay }: target and area two screen rectangles { left, top, right,
    bottom }, what the toolbar belongs to (including its label) and the area it stays in; stay true
@@ -342,6 +343,7 @@ export const contextualToolbar = (() => {
         const b = /** @type {HTMLElement} (a key in the toolbar) */ (event.target);
         if (event.key === 'ArrowDown' && b.getAttribute('aria-haspopup')) {
           event.preventDefault();
+          event.stopPropagation();
           openList(b);
           focusChosenEntry();
         }
@@ -357,6 +359,7 @@ export const contextualToolbar = (() => {
         b.focus();
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
+        event.stopPropagation();
         const step = event.key === 'ArrowDown' ? 1 : -1;
         entries[(at + step + entries.length) % entries.length]?.focus();
       } else if (event.key === 'Tab') closeList(); // the focus moves on as usual

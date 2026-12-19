@@ -11,7 +11,9 @@
        moving the focus to its first entry) makes it active, and when the focus leaves it for no
        area (the page, or an element taken away) the keys go back to the place before it. A press
        in a passing area leaves the keys where they were, so a click on a toolbar button keeps
-       them on the drawing it acts on.
+       them on the drawing it acts on, and so does the focus moving within it afterwards (a list
+       opened by the click, gone through with its own keys), until Tab or the focus leaving it.
+       A passing area stops the keys it uses itself (a list's arrow keys) from going on.
    An area inside another (a toolbar over a drawing) counts first. A press or focus in no area
    changes nothing. Before each key is handled the active area is made true again (a passing area
    whose focused element was taken away loses the keys), so the host reads active() in its key
@@ -72,7 +74,8 @@ export const focusAreas = (() => {
     let active = options.home,
       // the place the keys are on, or go back to from a passing area
       place = options.home;
-    // the passing area pressed in last: the focus the press gives it does not move the keys
+    // the passing area pressed in last: the focus moving within it does not move the keys, until
+    // a Tab, the focus leaving it or a press elsewhere
     /** @type {string | null} */
     let pressedPassing = null;
 
@@ -127,15 +130,17 @@ export const focusAreas = (() => {
           const from = areaOf(/** @type {Element} */ (event.target));
           if (from?.id === active) setActive(place);
         }
+        if (pressedPassing && areaOf(next)?.id !== pressedPassing) pressedPassing = null;
       },
       true
     );
     // before any key is handled, a passing area that lost the focus (its element taken away, which
-    // sends no focusout) gives the keys back; a key is not a press
+    // sends no focusout) gives the keys back; Tab moves the focus by the keyboard, so the focus it
+    // brings into a passing area pressed in before takes the keys
     addEventListener(
       'keydown',
-      () => {
-        pressedPassing = null;
+      event => {
+        if (event.key === 'Tab') pressedPassing = null;
         checkPassing();
       },
       true

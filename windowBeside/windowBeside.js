@@ -6,10 +6,9 @@
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
    A press outside it closes it. It takes no keys itself: the host hands them to it (keydown(),
-   from a focusAreaWithKeyRouter's onKey, say): Escape closes it, and Tab goes through it as if it
-   sat right after its button (Shift+Tab from its start to its button, Tab from its end on to
-   what follows the button; Tab on the button into it: tabFromButton(), for the keys of the part
-   of the page its button is in). It can take the focus (tabindex -1, with no outline: its frame
+   from a focusAreaWithKeyRouter's onKey, say): Escape closes it. Tab and Shift+Tab, anywhere on
+   the page, the host hands to windowBeside.tab(event): they go through each open window as if it
+   sat right after its button, in one order both ways. It can take the focus (tabindex -1, with no outline: its frame
    shows when it is active). Each time it opens, it has its
    original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
@@ -81,13 +80,14 @@
      keydown(event)  a key pressed while it has the keys: whether it used it (then its default is
                    prevented). Escape closes one window, the last opened after it of those beside
                    their buttons (one opened from a row in it), else this one, the focus going
-                   back to its button if the focus was in it. Shift+Tab from its first control
-                   (or itself) focuses its button (the last control in what it is beside, a row
-                   holding one, say); Tab from its last control focuses what Tab would reach
-                   from there, past the window
-     tabFromButton(event)  a key pressed elsewhere: Tab (no other key held) on its button (that
-                   last control), while it is open, focuses its first control (or itself, with
-                   none); whether it did
+                   back to its button if the focus was in it
+   windowBeside.tab(event), for every Tab and Shift+Tab with the focus in the page (none held
+   with Ctrl, Alt or Meta): moves the focus on in the page's Tab order, with each open window
+   beside a button right after the last control in what it is beside (the button, or a row
+   holding one), and says whether it did (then the key's default is prevented). One with no
+   button stays where it is on the page. Past the order's ends the browser's own Tab leaves
+   the page, unless the page has more that way (the windows, last on the page): then it goes
+   round to the other end.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is windowBeside/windowBeside.css. */
 // @ts-check
@@ -128,7 +128,9 @@ export const windowBeside = (() => {
     DRAG_DETACH_PIXELS = 4;
   // every open window of the page, the one opened last at the end; and how each closes on Escape
   const openOrder = /** @type {HTMLElement[]} */ ([]),
-    escapeClosers = /** @type {WeakMap<HTMLElement, () => void>} */ (new WeakMap());
+    escapeClosers = /** @type {WeakMap<HTMLElement, () => void>} */ (new WeakMap()),
+    // each window's button now (null: none)
+    anchors = /** @type {WeakMap<HTMLElement, () => Element | null>} */ (new WeakMap());
   // the page's window opened or pressed in last, in front of the others (class windowBesideFront)
   let front = /** @type {HTMLElement | null} */ (null);
   const forget = (/** @type {HTMLElement} */ element) => {
@@ -471,6 +473,7 @@ export const windowBeside = (() => {
     });
     /* Closed by an Escape (escape(), here or from a window it was opened from): the focus goes
        back to its button if the focus was in it. */
+    anchors.set(element, () => anchor());
     escapeClosers.set(element, () => {
       const focusInside = element.contains(document.activeElement),
         b = anchor();
@@ -495,50 +498,7 @@ export const windowBeside = (() => {
         escape();
         return true;
       }
-      if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return false;
-      const b = anchor(),
-        inside = tabbables(element),
-        focused = document.activeElement;
-      if (!(b instanceof HTMLElement) || !b.getClientRects().length) return false;
-      const leaving = event.shiftKey
-        ? focused === element || focused === inside[0]
-        : focused === inside[inside.length - 1] || (focused === element && !inside.length);
-      if (!leaving) return false;
-      if (event.shiftKey) (tabbables(b).at(-1) || b).focus();
-      else {
-        // what Tab reaches from the button, past this window
-        const after = tabbables(document.body).find(
-          e =>
-            !element.contains(e) &&
-            b.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING &&
-            !b.contains(e)
-        );
-        if (!after) return false;
-        after.focus();
-      }
-      event.preventDefault();
-      return true;
-    }
-    /* Tab on its button while it is open goes into it (above): whether it did. */
-    /** @param {KeyboardEvent} event */
-    function tabFromButton(event) {
-      if (
-        !isOpen() ||
-        event.key !== 'Tab' ||
-        event.shiftKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey
-      )
-        return false;
-      // the button, or the last control in what it is beside (a row holding a button, say)
-      const b = anchor();
-      if (!b || !(event.target instanceof Element) || !b.contains(event.target)) return false;
-      const last = tabbables(b).at(-1);
-      if (last ? event.target !== last : event.target !== b) return false;
-      event.preventDefault();
-      (tabbables(element)[0] || element).focus();
-      return true;
+      return false;
     }
     addEventListener('resize', place);
 
@@ -710,7 +670,6 @@ export const windowBeside = (() => {
       close,
       isOpen,
       keydown,
-      tabFromButton,
       place,
       detach,
       attach,
@@ -725,5 +684,77 @@ export const windowBeside = (() => {
         /** @type {HTMLButtonElement | null} */ (element.querySelector(`[data-name="${name}"]`))
     };
   }
-  return { create };
+  /* The page's Tab order, with each open window beside a button (one with no button stays
+     where it is on the page) right after that button: after the last control in what it is
+     beside (the button, or a row holding one), before what follows it. */
+  function tabOrder() {
+    /** @type {Map<HTMLElement, Element>} */
+    const besideNow = new Map();
+    for (const w of openOrder) {
+      const b = anchors.get(w)?.();
+      if (b && b.isConnected && b.getClientRects().length && !w.contains(b)) besideNow.set(w, b);
+    }
+    // the window beside a button that holds `e` (itself, for a window), else null (the page)
+    const groupOf = (/** @type {Element} */ e) => {
+      const w = openOrder.find(open => open.contains(e));
+      return w && besideNow.has(w) ? w : null;
+    };
+    const order = tabbables(document.body).filter(e => !groupOf(e));
+    /* Where Tab goes on from `e` in the order: after the last control in its group that is
+       `e`, in it or before it on the page; a window: at its first control. */
+    const pointAfter = (/** @type {Element} */ e) => {
+      const group = groupOf(e);
+      if (group === e) {
+        const first = order.findIndex(o => e.contains(o));
+        return first < 0 ? order.length : first;
+      }
+      let at = -1;
+      order.forEach((o, i) => {
+        if (
+          groupOf(o) === group &&
+          (o === e ||
+            e.contains(o) ||
+            Boolean(o.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
+        )
+          at = i;
+      });
+      if (at >= 0) return at + 1;
+      const first = order.findIndex(o => groupOf(o) === group);
+      return first < 0 ? order.length : first;
+    };
+    // in the order they opened: a window beside a row of another one goes in after that one
+    for (const [w, b] of besideNow) {
+      const inside = tabbables(w);
+      order.splice(pointAfter(b), 0, ...(inside.length ? inside : [w]));
+    }
+    return { order, pointAfter };
+  }
+  /* Tab or Shift+Tab (no other key held) with the focus in the page: the focus goes on in the
+     page's Tab order (tabOrder()), past its ends to its other end while a window beside a button
+     is open (as the page's own order would go into the windows there); whether it moved it. */
+  /** @param {KeyboardEvent} event */
+  function tab(event) {
+    if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return false;
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLElement) || focused === document.body) return false;
+    const { order, pointAfter } = tabOrder();
+    if (!order.length) return false;
+    const at = order.indexOf(focused),
+      step = event.shiftKey ? -1 : 1,
+      next = at >= 0 ? at + step : pointAfter(focused) + (event.shiftKey ? -1 : 0);
+    let to = order[next];
+    if (!to) {
+      // past an end: the browser's own Tab leaves the page, unless the page's order (windows
+      // last) has more that way; then round to the other end
+      const all = tabbables(document.body),
+        i = all.indexOf(focused);
+      if (i < 0 || !all[i + step]) return false;
+      to = /** @type {HTMLElement} */ (order.at(event.shiftKey ? -1 : 0));
+    }
+    event.preventDefault();
+    to.focus();
+    return true;
+  }
+
+  return { create, tab };
 })();

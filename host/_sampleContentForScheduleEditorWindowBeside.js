@@ -263,12 +263,15 @@ document.addEventListener(
   true
 );
 // the sample has no router: a key with the focus in the window, or nowhere, is handed to it
-// (Escape closing one window, Tab going through it as if it sat after its button); Tab on its
-// button goes into it
+// (Escape closing one window); Tab goes through the page with the window after its button
 addEventListener('keydown', event => {
   const focused = document.activeElement;
-  if (event.defaultPrevented || !scheduleEditorWindow.isOpen()) return;
-  if (!focused || focused === document.body || scheduleEditorWindow.element.contains(focused))
-    scheduleEditorWindow.keydown(event);
-  else scheduleEditorWindow.tabFromButton(event);
+  if (event.defaultPrevented) return;
+  if (
+    scheduleEditorWindow.isOpen() &&
+    (!focused || focused === document.body || scheduleEditorWindow.element.contains(focused)) &&
+    scheduleEditorWindow.keydown(event)
+  )
+    return;
+  windowBeside.tab(event);
 });

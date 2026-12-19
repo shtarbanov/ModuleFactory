@@ -148,6 +148,54 @@ body.loading {
   stroke-width: 2.4;
 }
 /* the sample keyboard shortcuts: a square the keys turn and mark, and the list of them */
+/* the focus areas sample: a drawing with a toolbar over it, a panel beside it; the area with
+   the keys framed in the accent color */
+.sampleFocusAreas {
+  display: flex;
+  gap: 10px;
+}
+.sampleFocusDrawing,
+.sampleFocusPanel {
+  position: relative;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+}
+.sampleFocusDrawing {
+  width: 220px;
+  height: 140px;
+}
+.sampleFocusPanel {
+  padding: 8px;
+  font-size: 13px;
+}
+.sampleFocusPanel input {
+  display: block;
+  width: 110px;
+  margin-top: 6px;
+}
+.sampleFocusToolbar {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+}
+.sampleFocusDrawing.active,
+.sampleFocusPanel.active,
+.sampleFocusToolbar.active {
+  border-color: var(--accent);
+}
+.sampleFocusDot {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  translate: 20px 20px;
+}
 .sampleShortcutSquare {
   width: 40px;
   height: 40px;

@@ -192,7 +192,7 @@
 .windowBesideCover > .windowBesideResize {
   display: none;
 }
-/* detached: no arrow; its title bar moves it (and detaches it, with onDragDetach); every edge and
+/* detached: no arrow; its title bar moves it (and detaches it, with a detach button); every edge and
    corner resizes it */
 .windowBesideDetached::before,
 .windowBesideDetached::after {

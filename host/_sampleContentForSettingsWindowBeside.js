@@ -49,8 +49,7 @@ export const windowBelow = windowBeside.create({
   // the window pressed is active; a press outside it (below) makes it not
   onPress: () => windowBelow.setActive(true),
   onClose: () => $('openWindowBelow').setAttribute('aria-expanded', 'false'),
-  staysOpenFor: () => false,
-  onDragDetach: null
+  staysOpenFor: () => false
 });
 windowBelow.body.innerHTML =
   '<p>A window below its button, as tall as what is in it.</p><p>More adds a line.</p>';

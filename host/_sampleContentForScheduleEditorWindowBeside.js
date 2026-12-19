@@ -15,22 +15,9 @@ import { $, icon } from './pageHelpers.js';
 import { sampleSchedule } from './sampleSchedule.js';
 import { sampleScheduleRun } from './sampleScheduleRun.js';
 import { playHelpDemo } from './scheduleEditorHelpDemos.js';
-// the title bar's button that detaches the window (keeping it open, moved by its title bar), and
-// puts it back beside its button
-const DETACH_ICON = icon('<path d="M14 4h6v6M20 4l-8 8M18 14v5H5V6h5"/>'),
-  ATTACH_ICON = icon('<path d="M10 20H4v-6M4 20l8-8M6 10V4h14v14h-6"/>');
 // a button of its title bar, which it has
 const headButton = (/** @type {string} */ name) =>
   /** @type {HTMLButtonElement} */ (scheduleEditorWindow.button(name));
-function showDetachButton() {
-  const b = headButton('detach'),
-    text = scheduleEditorWindow.isDetached()
-      ? 'Put back beside its button'
-      : 'Keep open and movable';
-  b.innerHTML = scheduleEditorWindow.isDetached() ? ATTACH_ICON : DETACH_ICON;
-  b.setAttribute('aria-label', text);
-  b.setAttribute('title', text);
-}
 export const scheduleEditorWindow = windowBeside.create({
   id: 'scheduleEditorWindow',
   parent: document.body,
@@ -70,14 +57,17 @@ export const scheduleEditorWindow = windowBeside.create({
       onClick: () => changeHistory(sampleSchedule.redo)
     },
     {
+      // keeps the window open, moved by its title bar, and puts it back beside its button
       name: 'detach',
-      label: 'Keep open and movable',
-      hint: 'Keep open and movable',
-      icon: DETACH_ICON,
-      onClick: () => {
-        if (scheduleEditorWindow.isDetached()) scheduleEditorWindow.attach();
-        else scheduleEditorWindow.detach();
-        showDetachButton();
+      detach: {
+        label: 'Keep open and movable',
+        hint: 'Keep open and movable',
+        icon: icon('<path d="M14 4h6v6M20 4l-8 8M18 14v5H5V6h5"/>')
+      },
+      attach: {
+        label: 'Put back beside its button',
+        hint: 'Put back beside its button',
+        icon: icon('<path d="M10 20H4v-6M4 20l8-8M6 10V4h14v14h-6"/>')
       }
     },
     {
@@ -106,11 +96,7 @@ export const scheduleEditorWindow = windowBeside.create({
   onResize: size => editor.setHeight(size.bodyHeight),
   // the window pressed is active; a press outside it (below) makes it not
   onPress: () => scheduleEditorWindow.setActive(true),
-  onClose: () => {
-    editor.closePopups();
-    showDetachButton();
-  },
-  onDragDetach: () => showDetachButton(),
+  onClose: () => editor.closePopups(),
   // the type picker shows another component in the open window
   staysOpenFor: event => !!(/** @type {Element} */ (event.target).closest('#typePicker'))
 });

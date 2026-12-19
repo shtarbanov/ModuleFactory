@@ -10,8 +10,9 @@
    the page, the host hands to windowBeside.tab(event): they go through each open window as if it
    sat right after its button, in one order both ways. It can take the focus (tabindex -1, with no outline: its frame
    shows when it is active). Each time it opens, it has its
-   original size again. The host can detach it (detach(), say from a title bar button,
-   or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
+   original size again. With a detach button in its title bar (buttons) a person can
+   detach it, with that button or by dragging the title bar over 4 pixels, when it follows the
+   pointer; the host can too (detach()). It then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
    across from it staying put), and stays open on a press outside it, until it is closed or
@@ -34,7 +35,11 @@
      showTitle     true to show the title, false for none: the title bar's buttons then float in
                    the top right corner, over the body
      buttons       the title bar's buttons, left to right: [{ name, label, icon, hint, onClick }],
-                   icon SVG markup, hint the text shown on hovering (in hintAttribute)
+                   icon SVG markup, hint the text shown on hovering (in hintAttribute).
+                   One of them may be a detach button, { name, detach, attach }: each
+                   { label, icon, hint }, its look while the window is beside its button
+                   (pressing it detaches the window) and while it is detached (pressing it
+                   attaches it); the window keeps it looking right
      hintAttribute the attribute that holds hints: 'title', or the page's own ('data-tooltip')
      resizeLabel   the corner's accessible name
      resizeHint    the corner's hint
@@ -57,9 +62,6 @@
                    begins, before what is pressed answers it (the host makes the window active)
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
-     onDragDetach  null: dragging the title bar of a window beside its button does nothing; or a
-                   function: dragging it (over 4 pixels) detaches the window, which follows the
-                   pointer, and then onDragDetach() is called (the host shows it detached)
    returns:
      element       the window element
      body          its body, which the host fills
@@ -99,7 +101,7 @@
  * @property {number | null} coverWidth
  * @property {string} title
  * @property {boolean} showTitle
- * @property {WindowBesideButton[]} buttons
+ * @property {(WindowBesideButton | WindowBesideDetachButton)[]} buttons
  * @property {string} hintAttribute
  * @property {string} resizeLabel
  * @property {string} resizeHint
@@ -110,10 +112,13 @@
  * @property {(size: WindowBesideSize & { fitsContent: boolean }) => void} onResize
  * @property {() => void} onClose
  * @property {(event: PointerEvent) => void} onPress
- * @property {(event: PointerEvent) => boolean} staysOpenFor
- * @property {(() => void) | null} onDragDetach */
+ * @property {(event: PointerEvent) => boolean} staysOpenFor */
 /** A title bar button (options.buttons).
  * @typedef {{ name: string, label: string, icon: string, hint: string, onClick: (event: MouseEvent) => void }} WindowBesideButton */
+/** How a title bar button looks.
+ * @typedef {{ label: string, icon: string, hint: string }} WindowBesideButtonLook */
+/** The title bar button that detaches the window and attaches it again (options.buttons).
+ * @typedef {{ name: string, detach: WindowBesideButtonLook, attach: WindowBesideButtonLook }} WindowBesideDetachButton */
 /** A window's size in pixels.
  * @typedef {{ width: number, bodyHeight: number }} WindowBesideSize */
 /** Which way a resize handle moves the window's edges (edgesMovedBy).
@@ -137,14 +142,11 @@ export const windowBeside = (() => {
     const i = openOrder.indexOf(element);
     if (i >= 0) openOrder.splice(i, 1);
   };
-  const button = (/** @type {WindowBesideButton} */ b) =>
-    '<button class="windowBesideButton" data-name="' +
-    b.name +
-    '" aria-label="' +
-    b.label +
-    '">' +
-    b.icon +
-    '</button>';
+  // a title bar button, its look given after (showButton)
+  const button = (/** @type {{ name: string }} */ b) =>
+    '<button class="windowBesideButton" data-name="' + b.name + '"></button>';
+  /** @param {WindowBesideButton | WindowBesideDetachButton} b @returns {b is WindowBesideDetachButton} */
+  const isDetachButton = b => 'detach' in b;
   // what Tab goes through in `within`, in order: shown, enabled, with no negative tabindex
   const tabbables = (/** @type {Element} */ within) =>
     /** @type {HTMLElement[]} */ ([
@@ -176,12 +178,17 @@ export const windowBeside = (() => {
     if (options.coverWidth !== null && !(options.coverWidth > 0))
       needs('coverWidth, in pixels, or null');
     if (!Array.isArray(options.buttons)) needs('buttons, a list');
-    if (options.onDragDetach !== null && typeof options.onDragDetach !== 'function')
-      needs('onDragDetach, null or a function');
-    for (const b of options.buttons)
-      for (const key of ['name', 'label', 'icon', 'hint'])
-        if (typeof b[key] !== 'string' || typeof b.onClick !== 'function')
-          needs('buttons with name, label, icon, hint and onClick');
+    const hasLook = (/** @type {any} */ look) =>
+      !!look && ['label', 'icon', 'hint'].every(key => typeof look[key] === 'string');
+    for (const b of options.buttons) {
+      if (typeof b.name !== 'string') needs('buttons with a name');
+      if (isDetachButton(b)) {
+        if (!hasLook(b.detach) || !hasLook(b.attach))
+          needs('a detach button with detach and attach, each with label, icon and hint');
+      } else if (!hasLook(b) || typeof b.onClick !== 'function')
+        needs('buttons with name, label, icon, hint and onClick');
+    }
+    if (options.buttons.filter(isDetachButton).length > 1) needs('one detach button at most');
     for (const key of ['size', 'minSize'])
       for (const part of ['width', 'bodyHeight'])
         if (
@@ -209,11 +216,12 @@ export const windowBeside = (() => {
     checkInputs(options);
     const element = document.createElement('div');
     element.id = options.id;
-    const fitsContent = options.size.bodyHeight === 'content';
+    const fitsContent = options.size.bodyHeight === 'content',
+      detachButton = options.buttons.find(isDetachButton);
     element.className =
       'windowBeside' +
       (fitsContent ? ' windowBesideFitsContent' : '') +
-      (options.onDragDetach ? ' windowBesideDragDetach' : '') +
+      (detachButton ? ' windowBesideDragDetach' : '') +
       (options.showTitle ? '' : ' windowBesideNoTitle');
     element.hidden = true;
     element.setAttribute('role', 'dialog');
@@ -252,11 +260,22 @@ export const windowBeside = (() => {
     titleElement.hidden = !options.showTitle; // still the window's name
     corner.setAttribute('aria-label', options.resizeLabel);
     corner.setAttribute(options.hintAttribute, options.resizeHint);
-    for (const b of options.buttons) {
-      const made = part(`[data-name="${b.name}"]`);
-      made.setAttribute(options.hintAttribute, b.hint);
-      made.addEventListener('click', b.onClick);
+    const buttonNamed = (/** @type {string} */ name) => part(`[data-name="${name}"]`);
+    /** @param {string} name @param {WindowBesideButtonLook} look */
+    function showButton(name, look) {
+      const made = buttonNamed(name);
+      made.innerHTML = look.icon;
+      made.setAttribute('aria-label', look.label);
+      made.setAttribute(options.hintAttribute, look.hint);
     }
+    for (const b of options.buttons)
+      if (isDetachButton(b)) {
+        showButton(b.name, b.detach);
+        buttonNamed(b.name).addEventListener('click', () => (detached ? attach() : detach()));
+      } else {
+        showButton(b.name, b);
+        buttonNamed(b.name).addEventListener('click', b.onClick);
+      }
     options.parent.append(element);
 
     let anchor = /** @type {() => Element | null} */ (() => null),
@@ -361,18 +380,24 @@ export const windowBeside = (() => {
       element.style.top =
         Math.max(EDGE, Math.min(innerHeight - h - EDGE, element.offsetTop)) + 'px';
     }
+    /* Detached or not (beside its button): its detach button shows what pressing it does. */
+    /** @param {boolean} now */
+    function setDetached(now) {
+      detached = now;
+      element.classList.toggle('windowBesideDetached', now);
+      if (detachButton)
+        showButton(detachButton.name, now ? detachButton.attach : detachButton.detach);
+    }
     function detach() {
       if (!isOpen() || detached) return;
-      detached = true;
       // no arrow, and it grows to the right and down
       element.classList.remove('flip', 'windowBesideBelow');
-      element.classList.add('windowBesideDetached');
+      setDetached(true);
       keepOnScreen();
     }
     function attach() {
       if (!detached) return;
-      detached = false;
-      element.classList.remove('windowBesideDetached');
+      setDetached(false);
       place();
     }
     /* The body's height: with bodyHeight 'content', as tall as what is in it ('content') until
@@ -431,8 +456,7 @@ export const windowBeside = (() => {
       if (!isOpen()) return;
       element.hidden = true;
       forget(element);
-      detached = false;
-      element.classList.remove('windowBesideDetached');
+      setDetached(false);
       options.onClose();
     }
 
@@ -502,8 +526,8 @@ export const windowBeside = (() => {
     }
     addEventListener('resize', place);
 
-    /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With
-       onDragDetach, dragging an attached one over DRAG_DETACH_PIXELS detaches it first. */
+    /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With a
+       detach button, dragging an attached one over DRAG_DETACH_PIXELS detaches it first. */
     const head = part('.windowBesideHead');
     /** @type {{ x: number, y: number, startX: number, startY: number } | null} */
     let moving = null;
@@ -513,7 +537,7 @@ export const windowBeside = (() => {
         /** @type {Element} (a press in the title bar) */ (event.target).closest('button')
       )
         return;
-      if (!detached && !options.onDragDetach) return;
+      if (!detached && !detachButton) return;
       event.preventDefault();
       head.setPointerCapture(event.pointerId);
       moving = {
@@ -532,8 +556,6 @@ export const windowBeside = (() => {
         )
           return;
         detach();
-        // set: an attached window is only dragged with it
-        options.onDragDetach?.();
       }
       element.style.left = event.clientX - moving.x + 'px';
       element.style.top = event.clientY - moving.y + 'px';

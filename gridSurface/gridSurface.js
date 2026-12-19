@@ -12,8 +12,8 @@
    options:
      id             the SVG's id (its grid pattern's is id + 'Grid')
      contentId      the id of the group holding the drawing, the one to pan and zoom
-     parent         the element it is put in, filled whole: positioned by the page
-                    (position: relative, say)
+     parent         the element it is put in, first (under whatever else the page puts there),
+                    filled whole: positioned by the page (position: relative, say)
      label          what the surface is, for assistive technology ('Circuit sheet')
      role           its role for assistive technology ('application' for an editor, 'img' for
                     a picture)
@@ -122,7 +122,8 @@ export const gridSurface = (() => {
       content.append(layer);
     }
     element.append(defs, grid, content);
-    options.parent.append(element);
+    // first, under whatever else the page puts in its parent (buttons over the drawing)
+    options.parent.prepend(element);
 
     let step = 0;
     /** @param {GridSurfaceView} view */

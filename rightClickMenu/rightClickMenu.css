@@ -1,8 +1,9 @@
 /* Right-click menu (rightClickMenu.js): the menu and its side menu, their entries (a tick, an
    icon, the label, the shortcut, the arrow of an entry with a side menu), dividers, rows of
    entries (rightClickMenuRow: one line of buttons, each its icon with its label under it, the
-   chosen one tinted), and the highlighted, disabled and danger entries; on a touch screen (a
-   phone or tablet: its main pointer a finger), entries tall enough for a finger and no shortcuts.
+   chosen one tinted, more when hovered), and the highlighted, disabled and danger entries; on a
+   touch screen (a phone or tablet: its main pointer a finger), entries tall enough for a finger
+   and no shortcuts.
    Each menu is as wide as its entries need. Colors and the font are the host's, set by the
    script as --rightClickMenu-… variables. */
 .rightClickMenu {
@@ -130,6 +131,12 @@
   /* in the accent color, on a faint wash of it (no outline, which crowds the row) */
   color: var(--rightClickMenu-accent);
   background: color-mix(in srgb, var(--rightClickMenu-accent) 14%, transparent);
+}
+/* hovered (or focused), a stronger wash, so the pointer shows on it too */
+.rightClickMenuRow button.chosen:hover,
+.rightClickMenuRow button.chosen:focus-visible,
+.rightClickMenuRow button.chosen.sideMenuOpen {
+  background: color-mix(in srgb, var(--rightClickMenu-accent) 26%, transparent);
 }
 .rightClickMenuRow .rightClickMenuIcon {
   width: auto;

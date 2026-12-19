@@ -91,8 +91,9 @@ export const focusAreaWithKeyRouter = (() => {
     let active = options.home,
       // the place the keys are on, or go back to from a passing area
       place = options.home;
-    // whether the last input was a key (not a press), the element that last lost the focus, and
-    // for each place made active, what had the focus before it
+    // whether the last input was a key (not a press), the element the focus last went straight
+    // from (null once it went to the page itself), and for each place made active, what had the
+    // focus before it
     let lastInputKey = false;
     /** @type {Element | null} */
     let focusBefore = null;
@@ -212,7 +213,9 @@ export const focusAreaWithKeyRouter = (() => {
       'focusout',
       event => {
         const next = /** @type {Element | null} */ (event.relatedTarget);
-        focusBefore = /** @type {Element} */ (event.target);
+        // only an element the focus goes straight from: one that let it go to nowhere (the page)
+        // is no opener of what is focused later
+        focusBefore = next ? /** @type {Element} */ (event.target) : null;
         if (!areaOf(next) && areaNamed(active)?.passing) {
           const from = areaOf(/** @type {Element} */ (event.target));
           if (from?.id === active) setActive(place);

@@ -1,0 +1,408 @@
+/* Line router: the one thing a host page uses. The router doesn't draw anything; it only does the
+   math: given where lines start and end, it works out the points each runs through, and the page
+   draws them however it likes (SVG paths, a canvas, a PDF). lineRouter.create(options) routes
+   lines between ports at right angles, with few bends, on a grid: a line runs straight out of each
+   end the way that end faces before it turns, never passes over another port (where it would look
+   connected) and never runs along another line (where the two would look like one), moving a
+   middle stretch aside a grid step at a time until it is clear. Lines routed together each keep
+   off the ones before them (the newer line gives way). A line given corners (from a drag) runs
+   through them instead. From the points: where lines run on top of each other, and the dots where
+   lines leaving one port part. It needs no page (no element, no listener) and keeps nothing
+   between calls. Like every module it is a block: it knows nothing of the page and takes
+   everything as inputs, with no defaults.
+
+   A point is { x, y }. An end of a line is { x, y, direction }: direction the way the line leaves
+   it, { x: 1, y: 0 } (right), { x: 0, y: -1 } (up)…, or null to let the router choose.
+
+   options:
+     gridSpacing    the grid's spacing: corners are put on grid lines
+     straightOut    how far, at least, a line runs straight out of an end before it turns
+     maxShift       how many grid steps a stretch may move aside to get clear, each way
+   returns:
+     routeLines(lines, ports)  the points of each line, a Map by id: lines in the order they were
+                    drawn, each { id, from, to, corners } (from and to its ends; corners a list of
+                    points to run through, or null to route it), ports every point to keep off
+                    (each line passes its own ends)
+     route(from, to)  the plain route between two ends, kept off nothing
+     routeAround(from, to, { ports, lines })  the route kept off these ports (but its own ends) and
+                    these lines (each a list of points)
+     throughCorners(from, corners, to)  the points of a line through its corners, the first and
+                    last moved so it still leaves and reaches its ends straight
+     cleanPoints(points)  the points without repeats or corners on a straight run
+     onPath(points, point)  whether the point lies on the line through the points
+     overlaps(pointLists)  every stretch where two of these lines run on top of each other, as
+                    [p, q] pairs (crossings do not count)
+     junctionDots(lines)  where to draw a dot where lines leaving one port part: lines
+                    [{ points, fromEnd, toEnd }], fromEnd and toEnd naming the port at each end (as
+                    the page likes: 'pump1.out'); a point for each pair of lines sharing a port
+   Every option is required: a missing one is an error naming it. It has no stylesheet. */
+// @ts-check
+/** The options (above).
+ * @typedef {object} LineRouterOptions
+ * @property {number} gridSpacing
+ * @property {number} straightOut
+ * @property {number} maxShift */
+/** A point.
+ * @typedef {{ x: number, y: number }} LineRouterPoint */
+/** An end of a line: where it is, and the way the line leaves it (null: the router chooses).
+ * @typedef {{ x: number, y: number, direction: LineRouterPoint | null }} LineRouterEnd */
+/** A line to route (routeLines).
+ * @typedef {{ id: string, from: LineRouterEnd, to: LineRouterEnd, corners: LineRouterPoint[] | null }} LineRouterLine */
+/** A routed line for junctionDots: its points and the ports it joins, named as the page likes.
+ * @typedef {{ points: LineRouterPoint[], fromEnd: string, toEnd: string }} LineRouterJoinedLine */
+export const lineRouter = (() => {
+  /** @param {any} options what the host gave, checked here */
+  function checkInputs(options) {
+    const needs = (/** @type {string} */ name) => {
+      throw new Error('A line router needs ' + name);
+    };
+    if (!options) needs('options');
+    if (!(Number.isFinite(options.gridSpacing) && options.gridSpacing > 0))
+      needs('gridSpacing, a number over 0');
+    if (!(Number.isFinite(options.straightOut) && options.straightOut >= 0))
+      needs('straightOut, a number of 0 or more');
+    if (!(Number.isInteger(options.maxShift) && options.maxShift >= 0))
+      needs('maxShift, a whole number of 0 or more');
+  }
+
+  /* The point of an end, without its direction. */
+  const pointOf = (/** @type {LineRouterPoint} */ p) => ({ x: p.x, y: p.y });
+
+  /* Points p without repeats, or corners that lie on a straight run. */
+  /** @param {LineRouterPoint[]} p @returns {LineRouterPoint[]} */
+  function cleanPoints(p) {
+    /** @type {LineRouterPoint[]} */
+    const o = [];
+    for (const q of p) {
+      const l = o.at(-1);
+      if (l && Math.abs(l.x - q.x) < 0.5 && Math.abs(l.y - q.y) < 0.5) continue;
+      o.push(q);
+    }
+    for (let i = 1; i < o.length - 1;) {
+      const a = o[i - 1],
+        b = o[i],
+        c = o[i + 1];
+      if (
+        (Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5) ||
+        (Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5)
+      )
+        o.splice(i, 1);
+      else i++;
+    }
+    return o;
+  }
+
+  /* Whether point q lies on the line through pts. */
+  /** @param {LineRouterPoint[]} pts @param {LineRouterPoint} q */
+  function onPath(pts, q) {
+    for (let i = 1; i < pts.length; i++) {
+      const u = pts[i - 1],
+        v = pts[i];
+      if (
+        Math.abs((v.x - u.x) * (q.y - u.y) - (v.y - u.y) * (q.x - u.x)) < 0.5 &&
+        q.x >= Math.min(u.x, v.x) - 0.5 &&
+        q.x <= Math.max(u.x, v.x) + 0.5 &&
+        q.y >= Math.min(u.y, v.y) - 0.5 &&
+        q.y <= Math.max(u.y, v.y) + 0.5
+      )
+        return true;
+    }
+    return false;
+  }
+
+  /* The stretch two straight segments share, if they lie on the same track and overlap by more
+     than a point; else null. */
+  /**
+   * @param {LineRouterPoint} p
+   * @param {LineRouterPoint} q
+   * @param {LineRouterPoint} u
+   * @param {LineRouterPoint} v
+   * @returns {LineRouterPoint[] | null} */
+  function overlapOf(p, q, u, v) {
+    if (Math.abs(p.y - q.y) < 0.5 && Math.abs(u.y - v.y) < 0.5 && Math.abs(p.y - u.y) < 0.5) {
+      const lo = Math.max(Math.min(p.x, q.x), Math.min(u.x, v.x)),
+        hi = Math.min(Math.max(p.x, q.x), Math.max(u.x, v.x));
+      return hi - lo > 0.5
+        ? [
+            { x: lo, y: p.y },
+            { x: hi, y: p.y }
+          ]
+        : null;
+    }
+    if (Math.abs(p.x - q.x) < 0.5 && Math.abs(u.x - v.x) < 0.5 && Math.abs(p.x - u.x) < 0.5) {
+      const lo = Math.max(Math.min(p.y, q.y), Math.min(u.y, v.y)),
+        hi = Math.min(Math.max(p.y, q.y), Math.max(u.y, v.y));
+      return hi - lo > 0.5
+        ? [
+            { x: p.x, y: lo },
+            { x: p.x, y: hi }
+          ]
+        : null;
+    }
+    return null;
+  }
+
+  /* Where two lines run along the same track: the shared stretches, as [p, q] pairs. */
+  /** @param {LineRouterPoint[]} a @param {LineRouterPoint[]} b */
+  function sharedStretches(a, b) {
+    const out = [];
+    for (let i = 1; i < a.length; i++)
+      for (let j = 1; j < b.length; j++) {
+        const s = overlapOf(a[i - 1], a[i], b[j - 1], b[j]);
+        if (s) out.push(s);
+      }
+    return out;
+  }
+
+  /* Every stretch where two of these lines run on top of each other. */
+  /** @param {LineRouterPoint[][]} all @returns {LineRouterPoint[][]} */
+  function overlaps(all) {
+    /** @type {LineRouterPoint[][]} */
+    const out = [];
+    for (let i = 0; i < all.length; i++)
+      for (let j = 0; j < i; j++) out.push(...sharedStretches(all[i], all[j]));
+    return out;
+  }
+
+  /* The points of a line from A to B through its corners r, the first and last corners moved so
+     the line still leaves A and reaches B straight. */
+  /** @param {LineRouterPoint} A @param {LineRouterPoint[]} r @param {LineRouterPoint} B */
+  function throughCorners(A, r, B) {
+    A = pointOf(A);
+    B = pointOf(B);
+    const m = r.map(pointOf),
+      n = m.length;
+    if (n === 1) {
+      const q = m[0],
+        c1 = { x: B.x, y: A.y },
+        c2 = { x: A.x, y: B.y };
+      m[0] = Math.hypot(q.x - c1.x, q.y - c1.y) <= Math.hypot(q.x - c2.x, q.y - c2.y) ? c1 : c2;
+      return [A, m[0], B];
+    }
+    // Which way the first and last stretches run, read before either end moves (with two
+    // corners they are the same stretch).
+    const firstFlat = Math.abs(m[0].y - m[1].y) < 0.5,
+      lastFlat = Math.abs(m[n - 1].y - m[n - 2].y) < 0.5;
+    if (firstFlat) m[0].x = A.x;
+    else m[0].y = A.y;
+    if (lastFlat) m[n - 1].x = B.x;
+    else m[n - 1].y = B.y;
+    return [A, ...m, B];
+  }
+
+  /* Where to draw the dots where lines branch: at each port with two or more lines, the point
+     where each pair of them parts. */
+  /** @param {LineRouterJoinedLine[]} lines @returns {LineRouterPoint[]} */
+  function junctionDots(lines) {
+    /** @type {Map<string, LineRouterPoint[][]>} */
+    const pathsAtPort = new Map();
+    for (const line of lines) {
+      const pts = line.points;
+      if (!pts || pts.length < 2) continue;
+      for (const reversed of [false, true]) {
+        const k = reversed ? line.toEnd : line.fromEnd;
+        const paths = pathsAtPort.get(k) || [];
+        paths.push(reversed ? pts.slice().reverse() : pts);
+        pathsAtPort.set(k, paths);
+      }
+    }
+    /* The point `distance` along the path through `points`. */
+    /** @param {LineRouterPoint[]} points @param {number} distance */
+    const pointAlong = (points, distance) => {
+      let acc = 0;
+      for (let i = 1; i < points.length; i++) {
+        const L = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+        if (acc + L >= distance) {
+          const t = L ? (distance - acc) / L : 0;
+          return {
+            x: points[i - 1].x + (points[i].x - points[i - 1].x) * t,
+            y: points[i - 1].y + (points[i].y - points[i - 1].y) * t
+          };
+        }
+        acc += L;
+      }
+      return /** @type {LineRouterPoint} (a path has points) */ (points.at(-1));
+    };
+    /** @param {LineRouterPoint[]} P */
+    const len = P => {
+      let a = 0;
+      for (let i = 1; i < P.length; i++) a += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+      return a;
+    };
+    /** @type {Map<string, LineRouterPoint>} */
+    const out = new Map();
+    for (const paths of pathsAtPort.values()) {
+      if (paths.length < 2) continue;
+      for (let x = 0; x < paths.length; x++)
+        for (let y = x + 1; y < paths.length; y++) {
+          const A = paths[x],
+            B = paths[y],
+            m = Math.min(len(A), len(B));
+          // How far the two lines run together from the port.
+          let sharedLength = 0;
+          for (let t = 0.5; t <= m; t += 0.5) {
+            const p = pointAlong(A, t),
+              q = pointAlong(B, t);
+            if (Math.hypot(p.x - q.x, p.y - q.y) > 0.3) break;
+            sharedLength = t;
+          }
+          const q = pointAlong(A, sharedLength);
+          out.set(Math.round(q.x * 2) + ',' + Math.round(q.y * 2), q);
+        }
+    }
+    return [...out.values()];
+  }
+
+  /** @param {LineRouterOptions} options */
+  function create(options) {
+    checkInputs(options);
+    const { gridSpacing, straightOut, maxShift } = options;
+    /* The grid line nearest v. */
+    const snapToGrid = (/** @type {number} */ v) => Math.round(v / gridSpacing) * gridSpacing;
+    /* Coordinate v moved along way d (1, -1, or 0 for not moving) at least straightOut, to a grid
+       line: where a line leaving an end at v turns, on the grid even when the end is not. */
+    /** @type {(v: number, d: number) => number} */
+    const outTo = (v, d) =>
+      d > 0
+        ? Math.ceil((v + straightOut) / gridSpacing) * gridSpacing
+        : d < 0
+          ? Math.floor((v - straightOut) / gridSpacing) * gridSpacing
+          : v;
+    /* The grid line nearest halfway between u and v. */
+    const middleOf = (/** @type {number} */ u, /** @type {number} */ v) => snapToGrid((u + v) / 2);
+
+    /* The plain route from a to b (leaving a along da, arriving at b along db, either may be
+       null): straight when they line up, else turning at right angles, with a short stretch
+       straight out of an end when the line must first leave it before turning. Its corners are on
+       the grid, but where they line up with an end that is not. */
+    /**
+     * @param {LineRouterPoint} a
+     * @param {LineRouterPoint | null} da
+     * @param {LineRouterPoint} b
+     * @param {LineRouterPoint | null} db
+     * @returns {LineRouterPoint[]} */
+    function plainRoute(a, da, b, db) {
+      if (Math.abs(a.x - b.x) < 0.5 || Math.abs(a.y - b.y) < 0.5) return [a, b];
+      /** @param {LineRouterPoint} p @param {LineRouterPoint} q */
+      const g = (p, q) =>
+        Math.abs(q.x - p.x) >= Math.abs(q.y - p.y)
+          ? { x: Math.sign(q.x - p.x), y: 0 }
+          : { x: 0, y: Math.sign(q.y - p.y) };
+      da = da || g(a, b);
+      db = db || g(b, a);
+      if (da.y !== 0) {
+        const tp = (/** @type {LineRouterPoint} */ p) => ({ x: p.y, y: p.x });
+        return plainRoute(tp(a), tp(da), tp(b), tp(db)).map(tp);
+      }
+      if (db.x === 0) {
+        const c = { x: b.x, y: a.y };
+        if ((c.x - a.x) * da.x > 0 && (b.y - c.y) * db.y < 0) return [a, c, b];
+        const a1 = { x: outTo(a.x, da.x), y: a.y },
+          b1 = { x: b.x, y: outTo(b.y, db.y) };
+        return [a, a1, { x: a1.x, y: b1.y }, b1, b];
+      }
+      const a1 = { x: outTo(a.x, da.x), y: a.y },
+        b1 = { x: outTo(b.x, db.x), y: b.y };
+      if (da.x === -db.x && (b1.x - a1.x) * da.x >= 0) {
+        const mx = middleOf(a.x, b.x);
+        return [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b];
+      }
+      if (da.x === db.x) {
+        const mx = da.x > 0 ? Math.max(a1.x, b1.x) : Math.min(a1.x, b1.x);
+        return [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b];
+      }
+      const my = middleOf(a.y, b.y);
+      return [a, a1, { x: a1.x, y: my }, { x: b1.x, y: my }, b1, b];
+    }
+
+    /* The route from `from` to `to` kept off the ports (but its own ends) and off the lines: a
+       line may cross a line, but not pass over a port or run along a line. If the plain route
+       does, one of its middle stretches is moved sideways a grid step at a time until it is clear.
+       A straight or single-bend line has no middle stretch, so it is first given the longer
+       shape, which does. */
+    /**
+     * @param {LineRouterEnd} from
+     * @param {LineRouterEnd} to
+     * @param {{ ports: LineRouterPoint[], lines: LineRouterPoint[][] }} keepOff
+     * @returns {LineRouterPoint[]} */
+    function routeAround(from, to, keepOff) {
+      const a = pointOf(from),
+        b = pointOf(to),
+        da = from.direction,
+        db = to.direction;
+      const first = plainRoute(a, da, b, db);
+      const others = keepOff.ports.filter(
+        q => (q.x !== a.x || q.y !== a.y) && (q.x !== b.x || q.y !== b.y)
+      );
+      // In the way: another port on the path, or a stretch along another line.
+      const blocked = (/** @type {LineRouterPoint[]} */ pts) =>
+        others.some(q => onPath(pts, q)) || keepOff.lines.some(l => sharedStretches(pts, l).length);
+      if (!blocked(first)) return first;
+      const dirOf = (/** @type {LineRouterPoint} */ p, /** @type {LineRouterPoint} */ q) => ({
+        x: Math.sign(q.x - p.x),
+        y: Math.sign(q.y - p.y)
+      });
+      const shapes = [first];
+      // The longer shape: out of each end along its way out, then across between.
+      const sa = da || dirOf(a, first[1]),
+        sb = db || dirOf(b, first[first.length - 2]);
+      const a1 = { x: outTo(a.x, sa.x), y: outTo(a.y, sa.y) },
+        b1 = { x: outTo(b.x, sb.x), y: outTo(b.y, sb.y) };
+      if (sa.x && sb.x) shapes.push([a, a1, { x: a1.x, y: a.y }, { x: b1.x, y: a.y }, b1, b]);
+      else if (sa.y && sb.y) shapes.push([a, a1, { x: a.x, y: a1.y }, { x: a.x, y: b1.y }, b1, b]);
+      else if (sa.x) shapes.push([a, a1, { x: a1.x, y: b1.y }, b1, b]);
+      else shapes.push([a, a1, { x: b1.x, y: a1.y }, b1, b]);
+      for (const pts of shapes) {
+        const out = dirOf(pts[0], pts[1]),
+          inn = dirOf(pts[pts.length - 1], pts[pts.length - 2]);
+        for (let k = 1; k <= maxShift; k++)
+          for (const d of [k * gridSpacing, -k * gridSpacing])
+            for (let i = 1; i + 2 < pts.length; i++) {
+              const across = Math.abs(pts[i].y - pts[i + 1].y) < 0.5;
+              const t = pts.map((q, j) =>
+                j === i || j === i + 1
+                  ? across
+                    ? { x: q.x, y: q.y + d }
+                    : { x: q.x + d, y: q.y }
+                  : q
+              );
+              // Still leaving and entering the ends the same way.
+              const o = dirOf(t[0], t[1]),
+                n = dirOf(t[t.length - 1], t[t.length - 2]);
+              if (o.x !== out.x || o.y !== out.y || n.x !== inn.x || n.y !== inn.y) continue;
+              if (!blocked(t)) return t;
+            }
+      }
+      return first;
+    }
+
+    return {
+      /** @param {LineRouterLine[]} lines @param {LineRouterPoint[]} ports */
+      routeLines(lines, ports) {
+        /** @type {Map<string, LineRouterPoint[]>} */
+        const routed = new Map();
+        /** @type {LineRouterPoint[][]} */
+        const before = [];
+        for (const line of lines) {
+          const points =
+            line.corners && line.corners.length
+              ? throughCorners(line.from, line.corners, line.to)
+              : routeAround(line.from, line.to, { ports, lines: before });
+          routed.set(line.id, points);
+          before.push(points);
+        }
+        return routed;
+      },
+      /** @param {LineRouterEnd} from @param {LineRouterEnd} to */
+      route: (from, to) => plainRoute(pointOf(from), from.direction, pointOf(to), to.direction),
+      routeAround,
+      throughCorners,
+      cleanPoints,
+      onPath,
+      overlaps,
+      junctionDots
+    };
+  }
+
+  return { create };
+})();

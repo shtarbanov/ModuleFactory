@@ -52,6 +52,7 @@ export const moduleSwitches = (() => {
     { name: 'iconToolbar' },
     { name: 'panZoomView' },
     { name: 'gridSurface', parent: 'panZoomView' },
+    { name: 'lineRouter' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
     { name: 'focusAreaWithKeyRouter' },
@@ -145,6 +146,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForGridSurface.js',
       modules: ['gridSurface', 'panZoomView'],
       elements: ['gridSurfaceSample']
+    },
+    {
+      script: 'host/_sampleOptionsForLineRouter.js',
+      modules: ['lineRouter'],
+      elements: ['lineRouterSample']
     },
     {
       script: 'host/_sampleOptionsForBoxSelection.js',

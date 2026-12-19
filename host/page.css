@@ -284,6 +284,28 @@ body.loading {
   stroke: var(--accent);
   stroke-width: 2;
 }
+.sampleLineRouterDrawing {
+  display: block;
+  width: 300px;
+  height: 180px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  touch-action: none;
+}
+.sampleLineRouterDrawing polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.sampleRouterDot {
+  fill: var(--accent);
+}
+.sampleRouterBox {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  cursor: grab;
+}
 .samplePanZoom button {
   position: absolute;
   right: 6px;

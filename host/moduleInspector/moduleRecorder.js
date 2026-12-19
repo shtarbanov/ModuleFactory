@@ -30,6 +30,7 @@ import { fileDrop } from '../../fileDrop/fileDrop.js';
 import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
 import { panZoomView } from '../../panZoomView/panZoomView.js';
 import { gridSurface } from '../../gridSurface/gridSurface.js';
+import { lineRouter } from '../../lineRouter/lineRouter.js';
 import { sidePanel } from '../../sidePanel/sidePanel.js';
 import { boxSelection } from '../../boxSelection/boxSelection.js';
 import { touchGestures } from '../../touchGestures/touchGestures.js';
@@ -68,6 +69,7 @@ export const MODULE_OBJECTS = {
   iconToolbar,
   panZoomView,
   gridSurface,
+  lineRouter,
   sidePanel,
   boxSelection,
   touchGestures,

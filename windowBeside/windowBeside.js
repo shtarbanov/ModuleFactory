@@ -5,6 +5,9 @@
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
+   While it is open, detached too, its button (beside something that is not one, such as a row,
+   the first button in it) has aria-expanded true, so a screen reader can tell and the page need
+   not show its hint over the window; then it has again what it had before.
    A press outside it closes it. It takes no keys itself: the host hands them to it (keydown(),
    from a keyRouter's onKey, say): Escape closes it. Tab and Shift+Tab, anywhere on
    the page, the host hands to windowBeside.tab(event): they go through each open window as if it
@@ -283,16 +286,35 @@ export const windowBeside = (() => {
       size = /** @type {WindowBesideSize} */ ({ width: 0, bodyHeight: 0 }),
       detached = false,
       // over the page (coverWidth), the last time it was placed
-      covering = false;
+      covering = false,
+      // the button marked as open, and its aria-expanded before (null: none)
+      marked = /** @type {{ button: Element, before: string | null } | null} */ (null);
     const isOpen = () => !element.hidden;
     const coversPage = () => options.coverWidth !== null && innerWidth <= options.coverWidth;
 
+    /* Marks the button the window is beside now as open (aria-expanded), and no other: none when
+       it is closed or there is none. */
+    function markButton() {
+      const beside = isOpen() ? anchor() : null,
+        opener =
+          beside &&
+          (beside.matches('button, [role=button]') ? beside : beside.querySelector('button'));
+      if (marked && marked.button !== opener) {
+        if (marked.before === null) marked.button.removeAttribute('aria-expanded');
+        else marked.button.setAttribute('aria-expanded', marked.before);
+        marked = null;
+      }
+      if (!opener) return;
+      if (!marked) marked = { button: opener, before: opener.getAttribute('aria-expanded') };
+      opener.setAttribute('aria-expanded', 'true');
+    }
     /* Beside the button (or below it), kept on the screen, with its arrow (--windowBeside-arrow-y,
        or -x below a button) aiming at the button's middle. A window on the left stays there while
        it fits, so resizing it does not make it jump. Closes when there is no button to be
        beside. */
     function place() {
       if (!isOpen()) return;
+      markButton();
       if (detached) return keepOnScreen();
       const b = anchor();
       if (!b) return close();
@@ -444,7 +466,7 @@ export const windowBeside = (() => {
     function open(buttonNow) {
       anchor = buttonNow;
       // open and detached already: it stays as it is, where it is
-      if (isOpen() && detached) return;
+      if (isOpen() && detached) return markButton();
       element.classList.remove('flip');
       element.hidden = false;
       forget(element);
@@ -457,6 +479,7 @@ export const windowBeside = (() => {
       element.hidden = true;
       forget(element);
       setDetached(false);
+      markButton();
       options.onClose();
     }
 

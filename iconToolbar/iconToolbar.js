@@ -33,7 +33,7 @@
      font             the toolbar's CSS font, for example '500 14px system-ui, sans-serif'
    returns:
      element          the toolbar element
-     button(id)       a button's element, by id (to disable it, or set aria-expanded)
+     button(id)       a button's element, by id (to disable it, or open a window beside it)
      setDisabled(id, disabled)  disables a button, or enables it again
      setOn(id, on)    turns an on/off button on or off (its look, hint and aria-pressed), or a
                       toggle button (shown pressed: aria-pressed)

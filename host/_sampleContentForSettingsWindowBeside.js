@@ -48,7 +48,7 @@ export const windowBelow = windowBeside.create({
   onResize: () => {},
   // the window pressed is active; a press outside it (below) makes it not
   onPress: () => windowBelow.setActive(true),
-  onClose: () => $('openWindowBelow').setAttribute('aria-expanded', 'false'),
+  onClose: () => {},
   staysOpenFor: () => false
 });
 windowBelow.body.innerHTML =
@@ -56,7 +56,6 @@ windowBelow.body.innerHTML =
 $('openWindowBelow').addEventListener('click', () => {
   if (windowBelow.isOpen()) return windowBelow.close();
   windowBelow.open(() => $('openWindowBelow'));
-  $('openWindowBelow').setAttribute('aria-expanded', 'true');
 });
 
 /* A press outside the active window makes it no longer active (as a host page says which is);

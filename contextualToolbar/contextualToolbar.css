@@ -1,6 +1,6 @@
 /* Contextual toolbar (contextualToolbar.js): the toolbar, its rows (a labeled group of buttons
    across the top, labeled sliders with their values, a single button along the bottom), and
-   pressed, hovered (a pressed one too) and focused buttons, and the list of a button's choices.
+   pressed, hovered and focused buttons (a pressed one too), and the list of a button's choices.
    Colors and the font family are the host's, set by the script as --contextualToolbar-…
    variables. */
 .contextualToolbar {
@@ -55,11 +55,13 @@
   white-space: nowrap;
   cursor: pointer;
 }
-/* hovered, a button is tinted as a right-click menu's hovered entry */
-.contextualToolbar button:hover {
+/* hovered or focused from the keyboard, a button is tinted as a right-click menu's entry is,
+   with no ring */
+.contextualToolbar button:hover,
+.contextualToolbar button:focus-visible {
   background: var(--contextualToolbar-hover);
+  outline: none;
 }
-.contextualToolbar button:focus-visible,
 .contextualToolbar input:focus-visible {
   outline: 2px solid var(--contextualToolbar-accent);
   outline-offset: 2px;
@@ -98,8 +100,10 @@
   color: var(--contextualToolbar-text-on-accent);
 }
 /* hovered, a pressed button's accent leans toward the buttons' background (lighter on a light
-   theme, darker on a dark one: always away from the accent), so the pointer shows on it too */
-.contextualToolbar .contextualToolbarGroupButton.pressed:hover {
+   theme, darker on a dark one: always away from the accent), so the pointer (or the focus)
+   shows on it too */
+.contextualToolbar .contextualToolbarGroupButton.pressed:hover,
+.contextualToolbar .contextualToolbarGroupButton.pressed:focus-visible {
   background: color-mix(
     in srgb,
     var(--contextualToolbar-accent) 60%,
@@ -136,7 +140,8 @@
   background: var(--contextualToolbar-pressed-background);
   box-shadow: inset 0 0 0 1px var(--contextualToolbar-accent);
 }
-.contextualToolbar .contextualToolbarSingleButton.pressed:hover {
+.contextualToolbar .contextualToolbarSingleButton.pressed:hover,
+.contextualToolbar .contextualToolbarSingleButton.pressed:focus-visible {
   background: color-mix(in srgb, var(--contextualToolbar-accent) 16%, var(--contextualToolbar-pressed-background));
 }
 
@@ -185,7 +190,8 @@
   background: transparent;
   text-align: left;
 }
-.contextualToolbar .contextualToolbarChoices button:hover {
+.contextualToolbar .contextualToolbarChoices button:hover,
+.contextualToolbar .contextualToolbarChoices button:focus-visible {
   background: var(--contextualToolbar-hover);
 }
 .contextualToolbarChoices svg {

@@ -11,9 +11,10 @@
      parent         the element it is put in (it is placed with position: fixed)
      colors         surface and line (the toolbar's background and border), text, mutedText
                     (labels), buttonBackground, buttonLine (a button's border), hover (a hovered
-                    button's background, as a right-click menu's hovered entry), accent (a pressed
-                    button in a group, the focus ring), textOnAccent, pressedBackground (a pressed
-                    single button), slider, shadow (a CSS box-shadow); any CSS colors
+                    or focused button's background, as a right-click menu's entry), accent (a
+                    pressed button in a group, a slider's focus ring), textOnAccent,
+                    pressedBackground (a pressed single button), slider, shadow (a CSS box-shadow);
+                    any CSS colors
      fontFamily     the font family of its text, for example 'system-ui, sans-serif'
      hintAttribute  the attribute that holds a button's hint: 'title', or the page's own
      onPress(action)        a button was pressed, with its action

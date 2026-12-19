@@ -6,8 +6,9 @@
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
    A press outside it closes it. It takes no keys itself: the host hands it Escape when it has the
-   keys (escape(), from a focusAreaWithKeyRouter's onKey, say); each time it opens,
-   it has its original size again. The host can detach it (detach(), say from a title bar button,
+   keys (escape(), from a focusAreaWithKeyRouter's onKey, say). It can take the focus (tabindex
+   -1, with no outline: its frame shows when it is active). Each time it opens, it has its
+   original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
@@ -191,6 +192,8 @@ export const windowBeside = (() => {
       (options.showTitle ? '' : ' windowBesideNoTitle');
     element.hidden = true;
     element.setAttribute('role', 'dialog');
+    // taking the focus when it opens, as a focusAreaWithKeyRouter gives it, so Tab goes on in it
+    element.tabIndex = -1;
     element.innerHTML =
       '<div class="windowBesideHead"><h4 class="windowBesideTitle"></h4>' +
       options.buttons.map(button).join('') +

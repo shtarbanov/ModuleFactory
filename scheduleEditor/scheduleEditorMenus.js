@@ -133,14 +133,29 @@ export const scheduleEditorMenus = (() => {
     repeatCustom.hidden = false;
     repeatInput.hidden = true;
     repeatMenu.hidden = false;
+    // its ticked choice takes the focus (its first when none is), so its keys are its own: on the
+    // next frame, as it opens on a press, which moves the focus itself once it is done
+    requestAnimationFrame(() => {
+      if (repeatMenu.hidden) return;
+      const ticked = /** @type {HTMLButtonElement | null} */ (
+        repeatMenu.querySelector('button.on')
+      );
+      (ticked || repeatEntries()[0])?.focus({ preventScroll: true });
+    });
     scheduleEditorDrawing.draw();
   }
   function closeRepeatMenu() {
     if (repeatMenu.hidden) return;
+    const focused = document.activeElement;
     repeatMenu.hidden = true;
-    repeatInput.blur();
+    if (focused instanceof HTMLElement && repeatMenu.contains(focused)) focused.blur();
     scheduleEditorDrawing.draw();
   }
+  // the dropdown's buttons shown, in order
+  const repeatEntries = () =>
+    /** @type {HTMLButtonElement[]} */ ([...repeatMenu.querySelectorAll('button')]).filter(
+      b => !b.hidden
+    );
   function toggleRepeatMenu() {
     if (repeatMenu.hidden) openRepeatMenu();
     else closeRepeatMenu();
@@ -207,17 +222,25 @@ export const scheduleEditorMenus = (() => {
       },
       true
     );
-    /* Escape closes the open Repeat dropdown, first (capture) and marked with preventDefault, so
-       the host can leave its own use of Escape (closing its window) for when it was not open */
-    document.addEventListener(
-      'keydown',
-      event => {
-        if (event.key !== 'Escape' || repeatMenu.hidden) return;
+    /* The open dropdown's own keys, while the focus is in it: Escape closes it, used
+       (preventDefault) so its window stays open; Up and Down go between its choices. */
+    repeatMenu.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopPropagation();
         closeRepeatMenu();
-      },
-      true
-    );
+      } else if (
+        (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+        event.target !== repeatInput
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        const entries = repeatEntries(),
+          at = entries.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement)),
+          step = event.key === 'ArrowDown' ? 1 : -1;
+        entries[(at + step + entries.length) % entries.length]?.focus();
+      }
+    });
   }
 
   return {

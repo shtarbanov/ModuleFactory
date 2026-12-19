@@ -22,7 +22,9 @@
        or a menu moving the focus to its first entry) makes it active, and when the focus leaves
        it for no area (the page, or an element taken away) the keys go back to the place before
        it.
-   When a place becomes active (a window opened), what had the focus before it is kept; when it
+   When a place becomes active (a window opened) with the focus in another area, the focus comes
+   into it (into its element, if it has a tabindex; else the focus only leaves the other area),
+   so the focus and the keys are always together. What had the focus before it is kept; when it
    is left from the keyboard (Escape, Enter on a Close button) with the focus in it or nowhere,
    the focus goes back there, and the keys with it. A place left by a press leaves the focus
    where the press put it.
@@ -116,9 +118,25 @@ export const focusAreaWithKeyRouter = (() => {
       if (!area) throw new Error('No focus area ' + id);
       if (!area.passing) place = id;
       if (active === id) return;
-      if (!area.passing) keepOpener(area);
+      if (!area.passing) {
+        keepOpener(area);
+        takeFocusInto(area);
+      }
       active = id;
       options.onChange(id);
+    }
+    /* Place `area` made active with the focus in another area (a window opened from a toolbar
+       button): the focus comes into it, so it and the keys stay together (Enter or Space then
+       never press the button left behind); a place that can't take the focus (no tabindex) gets
+       none, the focus leaving the other area. */
+    /** @param {FocusArea} area */
+    function takeFocusInto(area) {
+      const focused = document.activeElement;
+      if (!(focused instanceof HTMLElement) || focused === document.body) return;
+      if (area.element.contains(focused) || !areaOf(focused)) return;
+      if (area.element instanceof HTMLElement && area.element.hasAttribute('tabindex'))
+        area.element.focus({ preventScroll: true });
+      if (!area.element.contains(document.activeElement)) focused.blur();
     }
     /* What had the focus before place `area` became active: the focused element, or the one that
        just lost the focus to it (the place focused itself first), if outside it. */

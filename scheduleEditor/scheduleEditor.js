@@ -4,11 +4,11 @@
    colors, height, font family and touch target (options), and the schedule with the states it can
    use (load()); its outputs are each changed schedule (onChange) and whether Fit within view would
    change anything (onViewChange).
-   Undo, running the schedule and the window around it belong to the host. Besides its own
-   elements, it listens on the document only to close its Repeat dropdown (Escape, a press outside
-   it). An Escape it uses (closing the dropdown) is marked with preventDefault(), as the textBox
-   marks its own, so a host that closes its window on Escape should skip events with
-   defaultPrevented.
+   Undo, running the schedule and the window around it belong to the host. It takes keys only on
+   its own elements: its Repeat dropdown takes the focus when it opens, and Escape there closes
+   it, marked with preventDefault() and stopped (as the textBox does), so the window around it
+   stays open. Besides its own elements, it listens on the document only for a press outside the
+   open dropdown, which closes it.
 
    A schedule is { delay, steps: [{ state, seconds }], cycles, repeatForever }; a state is
    { name, title, color }, listed top to bottom on the timeline, with color null for the rest state.

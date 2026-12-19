@@ -21,6 +21,10 @@
   border-radius: 10px;
   box-shadow: var(--windowBeside-shadow);
 }
+/* focused as a whole when it opens: its frame (active, in the accent color) already shows it */
+.windowBeside:focus {
+  outline: none;
+}
 .windowBeside.windowBesideFront {
   z-index: 21;
 }

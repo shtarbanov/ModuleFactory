@@ -4,7 +4,7 @@
    Values are text; anything else is saved as JSON. Every key starts with one prefix, so the page's
    keys can be listed, written and deleted together, those no longer in the list (left by an older
    version of the page) too. Reading and writing never fail: a browser refusing storage (a private
-   window, storage full) reads as nothing saved, and saves nothing. Like every module it is a
+   window, storage full) reads as nothing saved, and saves nothing (save() says so). Like every module it is a
    block: it knows nothing of the page and takes everything as inputs, with no defaults. It needs
    no page around it (no element, no listener), so a page may make it as its scripts load, before
    anything reads a saved value.
@@ -22,7 +22,9 @@
    returns:
      value(name)        the text saved for item `name`, or null
      json(name)         that text read as JSON, or null (nothing saved, or not JSON)
-     save(name, value)  saves item `name`: text as it is, anything else as JSON
+     save(name, value)  saves item `name`: text as it is, anything else as JSON; false when the
+                        browser refused it (what was saved before stays), else true (also when
+                        nothing is to be saved: readOnly, or after write() or clear())
      forget(name)       removes item `name`
      items()            everything saved under the prefix, as it is: each item of the list in order,
                         { key, title, details, value } (value null when not saved), then any other
@@ -132,10 +134,14 @@ export const browserStorage = (() => {
       /** @param {Name} name @param {unknown} saved */
       save(name, saved) {
         const key = keyOf(name);
-        if (paused || readOnly) return;
+        if (paused || readOnly) return true;
+        const text = typeof saved === 'string' ? saved : JSON.stringify(saved);
         try {
-          storage.setItem(key, typeof saved === 'string' ? saved : JSON.stringify(saved));
-        } catch {}
+          storage.setItem(key, text);
+          return true;
+        } catch {
+          return false;
+        }
       },
       /** @param {Name} name */
       forget(name) {

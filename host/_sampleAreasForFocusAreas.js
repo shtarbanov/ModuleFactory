@@ -2,7 +2,8 @@
    while it has the keys, a toolbar over it (a passing area) whose buttons the Left and Right keys
    move between, and a panel beside it (a place). A press on the drawing or the panel gives it the
    keys; a click on a toolbar button leaves them on the drawing, but Tab into the toolbar gives
-   them to it, and Tab out gives them back. The line under it says who has the keys. */
+   them to it, and Tab out gives them back. The line under it says who has the keys. Keys pressed
+   in another part of the page (a field, another sample) are left to it. */
 // @ts-check
 import { focusAreas } from '../focusAreas/focusAreas.js';
 import { $ } from './pageHelpers.js';
@@ -34,7 +35,10 @@ addEventListener('keydown', event => {
   const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[
     event.key
   ];
-  if (!step) return;
+  // a key for another part of the page (a field, a slider of another sample) is left to it: the
+  // sample takes only keys pressed with nothing focused, or in its own areas
+  const target = /** @type {Element} */ (event.target);
+  if (!step || (target !== document.body && !sampleAreas.areaOf(target))) return;
   const area = sampleAreas.active();
   if (area === 'drawing') {
     event.preventDefault();

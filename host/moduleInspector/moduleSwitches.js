@@ -47,6 +47,7 @@ export const moduleSwitches = (() => {
     { name: 'idleTimeout' },
     { name: 'cardGallery' },
     { name: 'savedDataEditor' },
+    { name: 'browserStorage' },
     { name: 'fileDrop' },
     { name: 'iconToolbar' },
     { name: 'panZoomView' },
@@ -118,6 +119,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleItemsForSavedDataEditor.js',
       modules: ['savedDataEditor'],
       elements: ['savedDataEditorSample']
+    },
+    {
+      script: 'host/_sampleItemsForBrowserStorage.js',
+      modules: ['browserStorage'],
+      elements: ['browserStorageSample']
     },
     {
       script: 'host/_sampleOptionsForFileDrop.js',

@@ -25,6 +25,7 @@ import { toastMessage } from '../../toastMessage/toastMessage.js';
 import { idleTimeout } from '../../idleTimeout/idleTimeout.js';
 import { cardGallery } from '../../cardGallery/cardGallery.js';
 import { savedDataEditor } from '../../savedDataEditor/savedDataEditor.js';
+import { browserStorage } from '../../browserStorage/browserStorage.js';
 import { fileDrop } from '../../fileDrop/fileDrop.js';
 import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
 import { panZoomView } from '../../panZoomView/panZoomView.js';
@@ -61,6 +62,7 @@ export const MODULE_OBJECTS = {
   idleTimeout,
   cardGallery,
   savedDataEditor,
+  browserStorage,
   fileDrop,
   iconToolbar,
   panZoomView,
@@ -108,7 +110,7 @@ export const moduleRecorder = (() => {
   /* A returned function named by an action (open, setView, showDetails) changes the module: an
      input. Any other (isOpen, view, pointerToContent, button) is a question it answers. */
   const ACTION =
-    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus)([A-Z]|$)/;
+    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus|save|forget|write)([A-Z]|$)/;
   const isInput = (/** @type {string} */ key) => ACTION.test(key);
 
   /* The inputs of one call: an options object key by key, any other argument by its name (the

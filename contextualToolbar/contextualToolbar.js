@@ -55,8 +55,12 @@
      keydown(event)  a key the host hands it while the toolbar has the keys (from a
                     keyRouter's onKey, say): on a button, Left and Right move to
                     the one before or after it (round the end), Home and End to the first and
-                    last, Down on a list's button opens its list; returns whether it used the key
+                    last, Down on a list's button opens its list, and Shift+Tab on the first
+                    button takes the focus out of the toolbar (the way back from focusFirst());
+                    returns whether it used the key
                     (the host then does nothing more with it). An open list takes its own keys.
+     focusFirst()   puts the focus on its first button (for a Tab from what it belongs to, say);
+                    returns whether there was one to focus: false while it is hidden
    Every input is required: a missing one is an error naming it.
    Its stylesheet is contextualToolbar/contextualToolbar.css. */
 // @ts-check
@@ -346,6 +350,16 @@ export const contextualToolbar = (() => {
         listEntries().find(entry => entry.getAttribute('aria-checked') === 'true') ||
         listEntries()[0]
       )?.focus();
+    // the buttons the keyboard goes between: enabled and shown, a list's entries left out
+    const reachableButtons = () =>
+      /** @type {HTMLButtonElement[]} */ ([
+        ...element.querySelectorAll('button:not(:disabled)')
+      ]).filter(b => b.getClientRects().length && !list.contains(b));
+    function focusFirst() {
+      const first = reachableButtons()[0];
+      first?.focus();
+      return !!first;
+    }
     /* A key handed by the host while the toolbar has the keys (above): whether it was used. */
     /** @param {KeyboardEvent} event */
     function keydown(event) {
@@ -358,12 +372,15 @@ export const contextualToolbar = (() => {
         focusChosenEntry();
         return true;
       }
+      if (event.key === 'Tab' && event.shiftKey && b === reachableButtons()[0]) {
+        event.preventDefault();
+        b.blur();
+        return true;
+      }
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return false;
       event.preventDefault();
-      const buttons = /** @type {HTMLButtonElement[]} */ ([
-          ...element.querySelectorAll('button:not(:disabled)')
-        ]).filter(button => !list.contains(button)),
-        at = buttons.indexOf(b),
+      const buttons = reachableButtons(),
+        at = buttons.findIndex(button => button === b),
         step = event.key === 'ArrowRight' ? 1 : -1,
         to =
           event.key === 'Home'
@@ -485,6 +502,7 @@ export const contextualToolbar = (() => {
 
     return {
       keydown,
+      focusFirst,
       show,
       hide,
       isShown: () => !element.hidden,

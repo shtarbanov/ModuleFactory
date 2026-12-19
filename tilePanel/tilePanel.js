@@ -69,7 +69,7 @@
                     (the pointermove), sideways }; on a tile not held, sideways drags the tile,
                     and up or down leaves the tiles to scroll
      keydown(event)  a key the host hands it while the panel has the keys (from a
-                    focusAreaWithKeyRouter's onKey, say): on a tile, Left and Right move to the
+                    keyRouter's onKey, say): on a tile, Left and Right move to the
                     one before or after it, through every section (round the end), Home and End
                     to the first and last; returns whether it used the key
    Every input is required: a missing one is an error naming it.

@@ -14,7 +14,7 @@
    matches only with exactly its modifiers (Ctrl+R is not R).
 
    It listens to nothing itself: the page hands it each key (keydown, keyup), with the area of the
-   page that has the keys (a focusAreaWithKeyRouter's), and it runs only the shortcuts of that
+   page that has the keys (a keyRouter's), and it runs only the shortcuts of that
    area.
 
    options:

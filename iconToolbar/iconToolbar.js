@@ -41,7 +41,7 @@
      setButtonSize(pixels)  every button's size when the row has room
      buttonSize()     the buttons' size now, in pixels (smaller when shrunk to keep one row)
      keydown(event)   a key the host hands it while the toolbar has the keys (from a
-                      focusAreaWithKeyRouter's onKey, say): on a button, Left and Right move to
+                      keyRouter's onKey, say): on a button, Left and Right move to
                       the one before or after it (round the end), Home and End to the first and
                       last; returns whether it used the key
    Every input is required: a missing one is an error naming it.

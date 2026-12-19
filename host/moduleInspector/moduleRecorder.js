@@ -36,7 +36,7 @@ import { sidePanel } from '../../sidePanel/sidePanel.js';
 import { boxSelection } from '../../boxSelection/boxSelection.js';
 import { touchGestures } from '../../touchGestures/touchGestures.js';
 import { textBox } from '../../textBox/textBox.js';
-import { focusAreaWithKeyRouter } from '../../focusAreaWithKeyRouter/focusAreaWithKeyRouter.js';
+import { keyRouter } from '../../keyRouter/keyRouter.js';
 import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js';
 import { keyboardShortcutEditor } from '../../keyboardShortcutEditor/keyboardShortcutEditor.js';
 import { fieldForm } from '../../fieldForm/fieldForm.js';
@@ -76,7 +76,7 @@ export const MODULE_OBJECTS = {
   boxSelection,
   touchGestures,
   textBox,
-  focusAreaWithKeyRouter,
+  keyRouter,
   keyboardShortcuts,
   keyboardShortcutEditor,
   fieldForm,

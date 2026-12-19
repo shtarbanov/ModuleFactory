@@ -6,7 +6,7 @@
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
    A press outside it closes it. It takes no keys itself: the host hands them to it (keydown(),
-   from a focusAreaWithKeyRouter's onKey, say): Escape closes it. Tab and Shift+Tab, anywhere on
+   from a keyRouter's onKey, say): Escape closes it. Tab and Shift+Tab, anywhere on
    the page, the host hands to windowBeside.tab(event): they go through each open window as if it
    sat right after its button, in one order both ways. It can take the focus (tabindex -1, with no outline: its frame
    shows when it is active). Each time it opens, it has its
@@ -217,7 +217,7 @@ export const windowBeside = (() => {
       (options.showTitle ? '' : ' windowBesideNoTitle');
     element.hidden = true;
     element.setAttribute('role', 'dialog');
-    // taking the focus when it opens, as a focusAreaWithKeyRouter gives it, so Tab goes on in it
+    // taking the focus when it opens, as a keyRouter gives it, so Tab goes on in it
     element.tabIndex = -1;
     element.innerHTML =
       '<div class="windowBesideHead"><h4 class="windowBesideTitle"></h4>' +

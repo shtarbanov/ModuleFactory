@@ -1,5 +1,5 @@
-/* Focus areas with a key router: the one thing a host page uses.
-   focusAreaWithKeyRouter.create(options) keeps which area of the page has the keys (the active
+/* Key router: the one thing a host page uses.
+   keyRouter.create(options) keeps which area of the page has the keys (the active
    area), following the keyboard focus as well as presses (the keys are where the focus is), and
    hands each key to that area alone:
    every key pressed or let go on the page goes to the active area's onKey, and to no other, so a
@@ -54,11 +54,11 @@
 /** An area (above).
  * @typedef {{ id: string, element: Element, passing: boolean, onKey: (event: KeyboardEvent) => void }} FocusArea */
 /** The options (above).
- * @typedef {object} FocusAreaWithKeyRouterOptions
+ * @typedef {object} KeyRouterOptions
  * @property {FocusArea[]} areas
  * @property {string} home
  * @property {(id: string) => void} onChange */
-export const focusAreaWithKeyRouter = (() => {
+export const keyRouter = (() => {
   /** @param {any} area what the host gave, checked here @param {string} where */
   function checkArea(area, where) {
     if (!area || typeof area.id !== 'string' || !area.id)
@@ -83,7 +83,7 @@ export const focusAreaWithKeyRouter = (() => {
       throw new Error('Focus areas need onChange, a function');
   }
 
-  /** @param {FocusAreaWithKeyRouterOptions} options */
+  /** @param {KeyRouterOptions} options */
   function create(options) {
     checkInputs(options);
     /** @type {FocusArea[]} */

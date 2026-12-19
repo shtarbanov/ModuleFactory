@@ -1,11 +1,11 @@
-/* A sample of focus areas with a key router (focusAreaWithKeyRouter/): a drawing (a place) whose
+/* A sample of the key router (keyRouter/): a drawing (a place) whose
    square the arrow keys move while it has the keys, a toolbar over it (a passing area) whose
    buttons the Left and Right keys move between, and a panel beside it (a place) taking no keys.
    A press on the drawing or the panel gives it the keys; a click on a toolbar button leaves them
    on the drawing, but Tab into the toolbar gives them to it, and Tab out gives them back. Each
    area's onKey gets the keys only while it has them. The line under it says who has the keys. */
 // @ts-check
-import { focusAreaWithKeyRouter } from '../focusAreaWithKeyRouter/focusAreaWithKeyRouter.js';
+import { keyRouter } from '../keyRouter/keyRouter.js';
 import { $ } from './pageHelpers.js';
 const sampleDrawing = $('sampleFocusDrawing'),
   sampleToolbar = $('sampleFocusToolbar'),
@@ -34,7 +34,7 @@ function toolbarKey(event) {
     at = buttons.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
   buttons[(at + Math.sign(step[0]) + buttons.length) % buttons.length].focus();
 }
-export const sampleAreas = focusAreaWithKeyRouter.create({
+export const sampleAreas = keyRouter.create({
   areas: [
     { id: 'drawing', element: sampleDrawing, passing: false, onKey: drawingKey },
     { id: 'toolbar', element: sampleToolbar, passing: true, onKey: toolbarKey },
@@ -42,7 +42,7 @@ export const sampleAreas = focusAreaWithKeyRouter.create({
   ],
   home: 'drawing',
   onChange: id => {
-    $('focusAreaWithKeyRouterOutput').textContent = 'The keys go to: ' + id;
+    $('keyRouterOutput').textContent = 'The keys go to: ' + id;
     for (const [element, name] of [
       [sampleDrawing, 'drawing'],
       [sampleToolbar, 'toolbar'],
@@ -51,9 +51,9 @@ export const sampleAreas = focusAreaWithKeyRouter.create({
       /** @type {HTMLElement} */ (element).classList.toggle('active', id === name);
   }
 });
-$('focusAreaWithKeyRouterOutput').textContent = 'The keys go to: drawing';
+$('keyRouterOutput').textContent = 'The keys go to: drawing';
 sampleDrawing.classList.add('active');
 sampleToolbar.addEventListener('click', event => {
   const button = /** @type {Element} */ (event.target).closest('button');
-  if (button) $('focusAreaWithKeyRouterOutput').textContent = 'Pressed ' + button.textContent;
+  if (button) $('keyRouterOutput').textContent = 'Pressed ' + button.textContent;
 });

@@ -56,7 +56,7 @@ export const moduleSwitches = (() => {
     { name: 'undoHistory' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
-    { name: 'focusAreaWithKeyRouter' },
+    { name: 'keyRouter' },
     { name: 'keyboardShortcuts' },
     { name: 'keyboardShortcutEditor', parent: 'keyboardShortcuts' },
     { name: 'fieldForm' },
@@ -169,9 +169,9 @@ export const moduleSwitches = (() => {
       elements: ['touchGesturesSample']
     },
     {
-      script: 'host/_sampleAreasForFocusAreaWithKeyRouter.js',
-      modules: ['focusAreaWithKeyRouter'],
-      elements: ['focusAreaWithKeyRouterSample']
+      script: 'host/_sampleAreasForKeyRouter.js',
+      modules: ['keyRouter'],
+      elements: ['keyRouterSample']
     },
     {
       script: 'host/_sampleTableForKeyboardShortcuts.js',

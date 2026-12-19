@@ -53,7 +53,7 @@
      button(action)  one of its buttons' elements, by action (null while it is hidden)
      element        the toolbar element
      keydown(event)  a key the host hands it while the toolbar has the keys (from a
-                    focusAreaWithKeyRouter's onKey, say): on a button, Left and Right move to
+                    keyRouter's onKey, say): on a button, Left and Right move to
                     the one before or after it (round the end), Home and End to the first and
                     last, Down on a list's button opens its list; returns whether it used the key
                     (the host then does nothing more with it). An open list takes its own keys.

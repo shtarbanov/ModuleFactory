@@ -150,7 +150,7 @@ body.loading {
 /* the sample keyboard shortcuts: a square the keys turn and mark, and the list of them */
 /* the focus areas sample: a drawing with a toolbar over it, a panel beside it; the area with
    the keys framed in the accent color */
-.sampleFocusAreaWithKeyRouter {
+.sampleKeyRouter {
   display: flex;
   gap: 10px;
 }

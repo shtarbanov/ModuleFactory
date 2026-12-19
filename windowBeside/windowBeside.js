@@ -5,9 +5,12 @@
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
-   A press outside it closes it. It takes no keys itself: the host hands it Escape when it has the
-   keys (escape(), from a focusAreaWithKeyRouter's onKey, say). It can take the focus (tabindex
-   -1, with no outline: its frame shows when it is active). Each time it opens, it has its
+   A press outside it closes it. It takes no keys itself: the host hands them to it (keydown(),
+   from a focusAreaWithKeyRouter's onKey, say): Escape closes it, and Tab goes through it as if it
+   sat right after its button (Shift+Tab from its start to its button, Tab from its end on to
+   what follows the button; Tab on the button into it: tabFromButton(), for the keys of the part
+   of the page its button is in). It can take the focus (tabindex -1, with no outline: its frame
+   shows when it is active). Each time it opens, it has its
    original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
@@ -75,9 +78,16 @@
      isActive()    whether it is active
      setTitle(text)  changes its title
      button(name)  one of its title bar buttons, by name (to disable it)
-     escape()      Escape pressed while it has the keys: closes one window, the last opened after
-                   it of those beside their buttons (one opened from a row in it), else this one,
-                   the focus going back to its button if the focus was in it
+     keydown(event)  a key pressed while it has the keys: whether it used it (then its default is
+                   prevented). Escape closes one window, the last opened after it of those beside
+                   their buttons (one opened from a row in it), else this one, the focus going
+                   back to its button if the focus was in it. Shift+Tab from its first control
+                   (or itself) focuses its button (the last control in what it is beside, a row
+                   holding one, say); Tab from its last control focuses what Tab would reach
+                   from there, past the window
+     tabFromButton(event)  a key pressed elsewhere: Tab (no other key held) on its button (that
+                   last control), while it is open, focuses its first control (or itself, with
+                   none); whether it did
    Every input is required: a missing one is an error naming it.
    Its stylesheet is windowBeside/windowBeside.css. */
 // @ts-check
@@ -133,6 +143,19 @@ export const windowBeside = (() => {
     '">' +
     b.icon +
     '</button>';
+  // what Tab goes through in `within`, in order: shown, enabled, with no negative tabindex
+  const tabbables = (/** @type {Element} */ within) =>
+    /** @type {HTMLElement[]} */ ([
+      ...within.querySelectorAll(
+        'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable="true"]'
+      )
+    ]).filter(
+      e =>
+        e.tabIndex >= 0 &&
+        !(/** @type {HTMLButtonElement} */ (e).disabled) &&
+        !e.closest('[inert]') &&
+        e.getClientRects().length > 0
+    );
   const resizeArea = (/** @type {string} */ which) =>
     '<span class="windowBesideResize" data-resize="' + which + '" aria-hidden="true"></span>';
 
@@ -457,12 +480,65 @@ export const windowBeside = (() => {
     /* Escape while it has the keys: of the windows beside their buttons opened after it, the last
        closes; with none, this one. */
     function escape() {
-      if (!isOpen()) return;
       const at = openOrder.indexOf(element),
         closing =
           openOrder.slice(at + 1).findLast(w => !w.classList.contains('windowBesideDetached')) ||
           element;
       escapeClosers.get(closing)?.();
+    }
+    /* A key pressed while it has the keys (above): whether it was used. */
+    /** @param {KeyboardEvent} event */
+    function keydown(event) {
+      if (!isOpen()) return false;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        escape();
+        return true;
+      }
+      if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return false;
+      const b = anchor(),
+        inside = tabbables(element),
+        focused = document.activeElement;
+      if (!(b instanceof HTMLElement) || !b.getClientRects().length) return false;
+      const leaving = event.shiftKey
+        ? focused === element || focused === inside[0]
+        : focused === inside[inside.length - 1] || (focused === element && !inside.length);
+      if (!leaving) return false;
+      if (event.shiftKey) (tabbables(b).at(-1) || b).focus();
+      else {
+        // what Tab reaches from the button, past this window
+        const after = tabbables(document.body).find(
+          e =>
+            !element.contains(e) &&
+            b.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING &&
+            !b.contains(e)
+        );
+        if (!after) return false;
+        after.focus();
+      }
+      event.preventDefault();
+      return true;
+    }
+    /* Tab on its button while it is open goes into it (above): whether it did. */
+    /** @param {KeyboardEvent} event */
+    function tabFromButton(event) {
+      if (
+        !isOpen() ||
+        event.key !== 'Tab' ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey
+      )
+        return false;
+      // the button, or the last control in what it is beside (a row holding a button, say)
+      const b = anchor();
+      if (!b || !(event.target instanceof Element) || !b.contains(event.target)) return false;
+      const last = tabbables(b).at(-1);
+      if (last ? event.target !== last : event.target !== b) return false;
+      event.preventDefault();
+      (tabbables(element)[0] || element).focus();
+      return true;
     }
     addEventListener('resize', place);
 
@@ -633,7 +709,8 @@ export const windowBeside = (() => {
       open,
       close,
       isOpen,
-      escape,
+      keydown,
+      tabFromButton,
       place,
       detach,
       attach,

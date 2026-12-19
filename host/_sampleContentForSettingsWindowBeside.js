@@ -70,12 +70,13 @@ document.addEventListener(
   },
   true
 );
-// the sample has no router: Escape with the focus in the window, or nowhere, is handed to it
-// (once: one Escape, one window)
+// the sample has no router: a key with the focus in the window, or nowhere, is handed to it
+// (Escape closing one window, Tab going through it as if it sat after its button); Tab on its
+// button goes into it
 addEventListener('keydown', event => {
   const focused = document.activeElement;
-  if (event.key !== 'Escape' || event.defaultPrevented || !windowBelow.isOpen()) return;
-  if (focused && focused !== document.body && !windowBelow.element.contains(focused)) return;
-  event.preventDefault();
-  windowBelow.escape();
+  if (event.defaultPrevented || !windowBelow.isOpen()) return;
+  if (!focused || focused === document.body || windowBelow.element.contains(focused))
+    windowBelow.keydown(event);
+  else windowBelow.tabFromButton(event);
 });

@@ -2,7 +2,7 @@
    view and at what scale, and the geometry that turns states and seconds into positions and
    pointer positions back into steps. */
 // @ts-check
-import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 /** @import { ScheduleEditorOptions, ScheduleEditorColor } from './scheduleEditor.js' */
 /** The editor's elements, made by build().
@@ -19,7 +19,7 @@ import { scheduleEditorModel } from './scheduleEditorModel.js';
  * @typedef {{ clientX: number, clientY: number, target: EventTarget | null, pointerType?: string }} ScheduleEditorPress */
 
 export const scheduleEditorView = (() => {
-  const { EPSILON, clamp } = scheduleEditorHelpers;
+  const { EPSILON, clamp } = scheduleEditorNumbers;
   // the editor's elements, found once build() has made them; the host's font family and touch target
   let elements = /** @type {ScheduleEditorElements | null} */ (null),
     fontFamily = '',

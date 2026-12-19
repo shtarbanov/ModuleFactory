@@ -4,7 +4,7 @@
    opens the right-click menu and two fingers pinch to zoom, as the host tells (fingerHeld,
    pinchStart, pinchMove, pinchEnd: from a touchGestures module on the timeline's drawing). */
 // @ts-check
-import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
@@ -35,7 +35,7 @@ import { scheduleEditorActions } from './scheduleEditorActions.js';
  * @property {{ x: number, y: number } | null} pointer where it is now, once it moved */
 
 export const scheduleEditorPointer = (() => {
-  const { clamp, snapToTenth } = scheduleEditorHelpers;
+  const { clamp, snapToTenth } = scheduleEditorNumbers;
   const limits = () => scheduleEditorModel.limits();
   // the drag under way, with what it holds and what it needs from the press; null when none
   /** @type {ScheduleEditorDrag | null} */

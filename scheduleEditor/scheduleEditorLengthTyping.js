@@ -2,7 +2,7 @@
    step's or the delay's number, opened by a double-click or by Set length… / Set delay… in the
    right-click menu. */
 // @ts-check
-import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
@@ -10,7 +10,7 @@ import { scheduleEditorActions } from './scheduleEditorActions.js';
 /** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
 
 export const scheduleEditorLengthTyping = (() => {
-  const { clamp, formatSeconds } = scheduleEditorHelpers;
+  const { clamp, formatSeconds } = scheduleEditorNumbers;
   /** @type {ScheduleEditorOptions['textBox'] | null} */
   let textBox = null;
   // the host's box (attach, first)

@@ -2,7 +2,7 @@
    scrollbar or Period mark, the Repeat box and Runtime, the + and − buttons, and the run marker.
    Each part is a small function of the frame (`f`) that returns SVG. */
 // @ts-check
-import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
 import { scheduleEditorView } from './scheduleEditorView.js';
 /** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
@@ -10,7 +10,7 @@ import { scheduleEditorView } from './scheduleEditorView.js';
 /** @import { ScheduleEditorDrag } from './scheduleEditorPointer.js' */
 
 export const scheduleEditorDrawing = (() => {
-  const { EPSILON, clamp, formatSeconds } = scheduleEditorHelpers;
+  const { EPSILON, clamp, formatSeconds } = scheduleEditorNumbers;
   const textWidth = (/** @type {string} */ text, /** @type {string} */ font) =>
     scheduleEditorView.textWidth(text, font);
   // the time the run is at on the timeline, or null when not running

@@ -5,7 +5,7 @@
    step and the longest step or delay, in seconds. An edit runs between beginEdit() and
    endEdit(), which says whether it changed anything. */
 // @ts-check
-import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
+import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 /** A step of a schedule: a state for some seconds.
  * @typedef {{ state: string, seconds: number }} ScheduleEditorStep */
 /** A schedule (above).
@@ -20,7 +20,7 @@ import { scheduleEditorHelpers } from './scheduleEditorHelpers.js';
  * @typedef {{ stepMin: number, secondsMax: number }} ScheduleEditorLimits */
 
 export const scheduleEditorModel = (() => {
-  const { snapToTenth } = scheduleEditorHelpers;
+  const { snapToTenth } = scheduleEditorNumbers;
   /** @type {ScheduleEditorSchedule} */
   let schedule = { delay: 0, steps: [{ state: '', seconds: 1 }], cycles: 1, repeatForever: false },
     states = /** @type {ScheduleEditorState[]} */ ([]),

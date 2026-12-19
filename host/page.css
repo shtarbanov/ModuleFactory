@@ -454,6 +454,18 @@ body.loading {
   opacity: 0.4;
   cursor: default;
 }
+/* the sample undo history: a text box above its buttons */
+.sampleUndoText {
+  display: block;
+  width: 300px;
+  margin-bottom: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
 /* the sample flow visualization: lines in a drawing, the flow drawn over them */
 .sampleFlowDrawing {
   display: block;

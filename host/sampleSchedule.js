@@ -3,14 +3,21 @@
    changed schedule back to replace(). */
 // @ts-check
 import { COMPONENT_TYPES } from './sampleComponentTypes.js';
+import { undoHistory } from '../undoHistory/undoHistory.js';
 /** @import { ScheduleEditorSchedule } from '../scheduleEditor/scheduleEditorModel.js' */
 export const sampleSchedule = (() => {
   // the shortest step and the longest step or delay, in seconds
   const LIMITS = { stepMin: 0.1, secondsMax: 300 };
   let typeKey = 'pump',
-    schedule = /** @type {ScheduleEditorSchedule | null} */ (null),
-    past = /** @type {ScheduleEditorSchedule[]} */ ([]),
-    future = /** @type {ScheduleEditorSchedule[]} */ ([]);
+    schedule = /** @type {ScheduleEditorSchedule | null} */ (null);
+  // the schedule's undo history: each edit one step (the editor hands over a new schedule each
+  // time, so the kept one is never changed)
+  const history = undoHistory.create({
+    limit: 100,
+    noteLimit: 0,
+    read: () => schedule,
+    write: kept => (schedule = kept)
+  });
   // the schedule, which there is once a component type is set (the page sets one first)
   const current = () => /** @type {ScheduleEditorSchedule} */ (schedule);
 
@@ -25,26 +32,13 @@ export const sampleSchedule = (() => {
       cycles: 10,
       repeatForever: false
     };
-    past = [];
-    future = [];
+    history.clear();
   }
   // an edited schedule, which can be undone
   /** @param {ScheduleEditorSchedule} newSchedule */
   function replace(newSchedule) {
-    past.push(current());
-    if (past.length > 100) past.shift();
-    future = [];
+    history.save(null);
     schedule = newSchedule;
-  }
-  function undo() {
-    if (!past.length) return;
-    future.push(current());
-    schedule = past.pop() || null;
-  }
-  function redo() {
-    if (!future.length) return;
-    past.push(current());
-    schedule = future.pop() || null;
   }
 
   const period = () => current().steps.reduce((a, b) => a + b.seconds, 0);
@@ -68,12 +62,12 @@ export const sampleSchedule = (() => {
     componentType,
     // the schedule as it is: read it, change it only through replace(), undo() and redo()
     schedule: current,
-    canUndo: () => past.length > 0,
-    canRedo: () => future.length > 0,
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
     setComponentType,
     replace,
-    undo,
-    redo,
+    undo: history.undo,
+    redo: history.redo,
     period,
     runLength,
     runPosition

@@ -31,6 +31,7 @@ import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
 import { panZoomView } from '../../panZoomView/panZoomView.js';
 import { gridSurface } from '../../gridSurface/gridSurface.js';
 import { lineRouter } from '../../lineRouter/lineRouter.js';
+import { undoHistory } from '../../undoHistory/undoHistory.js';
 import { sidePanel } from '../../sidePanel/sidePanel.js';
 import { boxSelection } from '../../boxSelection/boxSelection.js';
 import { touchGestures } from '../../touchGestures/touchGestures.js';
@@ -70,6 +71,7 @@ export const MODULE_OBJECTS = {
   panZoomView,
   gridSurface,
   lineRouter,
+  undoHistory,
   sidePanel,
   boxSelection,
   touchGestures,
@@ -114,7 +116,7 @@ export const moduleRecorder = (() => {
   /* A returned function named by an action (open, setView, showDetails) changes the module: an
      input. Any other (isOpen, view, pointerToContent, button) is a question it answers. */
   const ACTION =
-    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus|save|forget|write)([A-Z]|$)/;
+    /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus|save|forget|write|undo|redo|cancel|note)([A-Z]|$)/;
   const isInput = (/** @type {string} */ key) => ACTION.test(key);
 
   /* The inputs of one call: an options object key by key, any other argument by its name (the

@@ -126,9 +126,8 @@ export const sampleIconToolbar = iconToolbar.create({
     onBackground: 'var(--stop)',
     onOffText: '#fff'
   },
-  font: '500 14px system-ui, sans-serif',
+  font: '500 14px system-ui, sans-serif'
   // nothing else on the page takes the arrow keys from a focused button of the sample
-  buttonsTakeArrowKeys: () => true
 });
 sampleIconToolbar.setDisabled('sampleRedo', true);
 // the buttons beside it, which the page has
@@ -141,3 +140,5 @@ export const changeSampleButtonSize = (/** @type {number} */ step) => {
 };
 $('sampleSmallerButtons').addEventListener('click', () => changeSampleButtonSize(-1));
 $('sampleLargerButtons').addEventListener('click', () => changeSampleButtonSize(1));
+// the sample has no router: every key in the toolbar is handed to it
+sampleIconToolbar.element.addEventListener('keydown', event => sampleIconToolbar.keydown(event));

@@ -13,12 +13,17 @@
    (the + key). Ctrl is Ctrl or Cmd (on a Mac), and shown as the page says (commandKeyText); a key
    matches only with exactly its modifiers (Ctrl+R is not R).
 
+   It listens to nothing itself: the page hands it each key (keydown, keyup), with the area of the
+   page that has the keys (a focusAreaWithKeyRouter's), and it runs only the shortcuts of that
+   area.
+
    options:
-     target          the element taking the keys (the document)
      shortcuts       the table, in order; each key in one shortcut only. Each is { name, keys,
-                     description, run(event), release(event), everywhere, editable }: name to find
-                     it by; keys its keys, the first the one shown; the description for a help page;
-                     run(event) when one of its keys is pressed, or null for a shortcut only listed
+                     description, run(event), release(event), everywhere, editable, areas }: name
+                     to find it by; areas the names of the areas it works in (['sheet']), or null
+                     for one that works whatever area has the keys (Ctrl+S); keys its keys, the first the one shown; the description for a help page;
+                     run(event, area) when one of its keys is pressed, with the area it was handed
+                     with (to act on what that area shows), or null for a shortcut only listed
                      (one the browser carries out, Ctrl+C); run returns false to let the key go on
                      to the browser (nothing to do now). Once an editable shortcut ran, the browser
                      does nothing more with its key (its keys may be any, Ctrl+R or F5 among them);
@@ -34,6 +39,9 @@
      commandKeyText  how Ctrl is shown: 'Ctrl', or 'Cmd' on a Mac
      onRun(name, event)  after a shortcut ran (a page that shows or counts them)
    returns:
+     keydown(event, area)  a key pressed while area `area` has the keys (a name, or null for none):
+                     runs the shortcut it is of, if that shortcut works there
+     keyup(event)    a key let go: a shortcut held by it is released
      textFor(name)   the first key of the shortcut `name` as shown, 'Ctrl+Z' or 'Cmd+Z' (for a
                      menu)
      keysOf(name)    the keys of the shortcut `name` now, as written ('Ctrl+Z')
@@ -56,7 +64,6 @@
 // @ts-check
 /** The options (above).
  * @typedef {object} KeyboardShortcutsOptions
- * @property {EventTarget} target
  * @property {KeyboardShortcutsShortcut[]} shortcuts
  * @property {string} typingFields
  * @property {string} commandKeyFields
@@ -67,10 +74,11 @@
  * @property {string} name
  * @property {string[]} keys
  * @property {string} description
- * @property {((event: KeyboardEvent) => boolean | void) | null} run
+ * @property {((event: KeyboardEvent, area: string | null) => boolean | void) | null} run
  * @property {((event: Event) => void) | null} release
  * @property {boolean} everywhere
- * @property {boolean} editable */
+ * @property {boolean} editable
+ * @property {string[] | null} areas */
 /** A shortcut as listed for a help page (list).
  * @typedef {{ name: string, keys: string[], description: string, editable: boolean }} KeyboardShortcutsListed */
 /** A key as written, taken apart: its modifiers and its key, as pressedKey gives it.
@@ -205,6 +213,14 @@ export const keyboardShortcuts = (() => {
           needs(key + ' for ' + which + ', a function or null');
       if (typeof s.everywhere !== 'boolean') needs('everywhere for ' + which + ', true or false');
       if (typeof s.editable !== 'boolean') needs('editable for ' + which + ', true or false');
+      if (
+        s.areas !== null &&
+        !(
+          Array.isArray(s.areas) &&
+          s.areas.every((/** @type {unknown} */ a) => typeof a === 'string')
+        )
+      )
+        needs('areas for ' + which + ', a list of area names or null');
     }
     checkOneShortcutEach(shortcuts);
   }
@@ -226,7 +242,6 @@ export const keyboardShortcuts = (() => {
     const needs = (/** @type {string} */ text) => {
       throw new Error('Keyboard shortcuts need ' + text);
     };
-    if (!(options.target instanceof EventTarget)) needs('target, an element or the document');
     checkShortcuts(options.shortcuts);
     if (typeof options.typingFields !== 'string' || !options.typingFields)
       needs('typingFields, a CSS selector');
@@ -263,7 +278,8 @@ export const keyboardShortcuts = (() => {
       if (!target || !target.closest(options.typingFields)) return false;
       return !(commandKey && options.commandKeyFields && target.matches(options.commandKeyFields));
     }
-    options.target.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
+    /** @param {KeyboardEvent} event @param {string | null} area */
+    function keydown(event, area) {
       const key = pressedKey(event);
       if (held.has(key)) {
         // a held key repeating: still its shortcut's, run once
@@ -273,21 +289,23 @@ export const keyboardShortcuts = (() => {
       const typing = typingIn(event, event.ctrlKey || event.metaKey);
       for (const s of shortcuts) {
         if (!s.run || (typing && !s.everywhere) || !s.parsed.some(p => matches(p, event))) continue;
-        if (s.run(event) === false) continue;
+        if (s.areas && !(area !== null && s.areas.includes(area))) continue;
+        if (s.run(event, area) === false) continue;
         if (s.editable) event.preventDefault();
         if (s.release) held.set(key, s);
         options.onRun(s.name, event);
         return;
       }
-    });
-    options.target.addEventListener('keyup', (/** @type {KeyboardEvent} */ event) => {
+    }
+    /** @param {KeyboardEvent} event */
+    function keyup(event) {
       const key = pressedKey(event),
         s = held.get(key);
       if (!s) return;
       held.delete(key);
       // held only with a release
       s.release?.(event);
-    });
+    }
     // the page left (another window, a dialog) with a key held: it is let go, so its key works again
     window.addEventListener('blur', event => {
       for (const s of held.values()) s.release?.(event);
@@ -295,6 +313,8 @@ export const keyboardShortcuts = (() => {
     });
 
     return {
+      keydown,
+      keyup,
       textFor: (/** @type {string} */ name) =>
         shownKey(shortcutNamed(name).keys[0], options.commandKeyText),
       keysOf: (/** @type {string} */ name) => [...shortcutNamed(name).keys],

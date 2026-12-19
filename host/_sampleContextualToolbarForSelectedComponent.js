@@ -52,7 +52,6 @@ export const sampleToolbar = contextualToolbar.create({
     showSampleComponent();
   },
   // the sample's toolbar is the only thing on its page the arrow keys move in
-  buttonsTakeArrowKeys: () => true,
   onSlideEnd(name) {
     $('contextualToolbarOutput').textContent = 'Let go of: ' + name;
   }
@@ -147,3 +146,5 @@ document.addEventListener('pointerdown', event => {
 });
 addEventListener('resize', showSampleComponent);
 showSampleComponent();
+// the sample has no router: every key in the toolbar is handed to it
+sampleToolbar.element.addEventListener('keydown', event => sampleToolbar.keydown(event));

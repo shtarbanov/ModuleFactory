@@ -21,7 +21,8 @@ export const SAMPLE_SHORTCUTS = [
     run: () => turnSampleSquare(90),
     release: null,
     everywhere: false,
-    editable: true
+    editable: true,
+    areas: null
   },
   {
     name: 'turnLeft',
@@ -30,7 +31,8 @@ export const SAMPLE_SHORTCUTS = [
     run: () => turnSampleSquare(-90),
     release: null,
     everywhere: false,
-    editable: true
+    editable: true,
+    areas: null
   },
   {
     name: 'mark',
@@ -39,7 +41,8 @@ export const SAMPLE_SHORTCUTS = [
     run: () => sampleSquare.classList.add('marked'),
     release: () => sampleSquare.classList.remove('marked'),
     everywhere: false,
-    editable: true
+    editable: true,
+    areas: null
   },
   {
     name: 'reset',
@@ -48,12 +51,12 @@ export const SAMPLE_SHORTCUTS = [
     run: () => resetSampleSquare(),
     release: null,
     everywhere: true,
-    editable: true
+    editable: true,
+    areas: null
   }
 ];
 export const sampleOnMac = /Mac|iPhone|iPad/.test(navigator.platform);
 export const sampleShortcuts = keyboardShortcuts.create({
-  target: document,
   shortcuts: SAMPLE_SHORTCUTS,
   typingFields: 'input, textarea, select',
   commandKeyFields: 'input[type=range]',
@@ -63,6 +66,9 @@ export const sampleShortcuts = keyboardShortcuts.create({
       'Ran ' + name + ' (' + sampleShortcuts.textFor(name) + ')';
   }
 });
+// the page hands it every key (the sample has one area, so its shortcuts work anywhere: null)
+document.addEventListener('keydown', event => sampleShortcuts.keydown(event, null));
+document.addEventListener('keyup', event => sampleShortcuts.keyup(event));
 /* Fills the list: each shortcut's keys, a button that waits for a new key. */
 function showSampleList() {
   $('sampleShortcutList').innerHTML = sampleShortcuts

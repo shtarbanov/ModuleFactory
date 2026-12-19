@@ -1,9 +1,19 @@
-/* Focus areas: the one thing a host page uses. focusAreas.create(options) keeps which area of the
-   page the keys go to (the active area), following the keyboard focus as well as presses, so a key
-   pressed on a toolbar or in a menu is never also taken by the area behind it. Like every module
-   it is a block: it knows nothing of the page and takes everything as inputs, with no defaults.
+/* Focus areas with a key router: the one thing a host page uses.
+   focusAreaWithKeyRouter.create(options) keeps which area of the page has the keys (the active
+   area), following the keyboard focus as well as presses, and hands each key to that area alone:
+   every key pressed or let go on the page goes to the active area's onKey, and to no other, so a
+   key pressed on a toolbar or in a window is never also taken by the area behind it. Like every
+   module it is a block: it knows nothing of the page and takes everything as inputs, with no
+   defaults.
 
-   An area is a part of the page, { id, element, passing }:
+   A key an element used itself first (a list's arrow keys or Escape, calling preventDefault or
+   stopping it) is not handed on, nor is one pressed with the focus on an element in no area (a
+   part of the page the areas leave out). Escape with the focus in a passing area that has the
+   keys takes the focus out of it, back to the place, and goes no further. A key let go goes to the area its press went to (a key held while
+   the keys moved still ends where it began).
+
+   An area is a part of the page, { id, element, passing, onKey }, onKey(event) taking the keydown
+   and keyup events handed to it:
      a place (passing false), such as a drawing or a window, keeps the keys once it has them: a
        press in it or the focus coming into it makes it active, until another place is;
      a passing area (passing true), such as a toolbar, a menu or a panel of buttons, has them only
@@ -13,19 +23,18 @@
        in a passing area leaves the keys where they were, so a click on a toolbar button keeps
        them on the drawing it acts on, and so does the focus moving within it afterwards (a list
        opened by the click, gone through with its own keys), until Tab or the focus leaving it.
-       A passing area stops the keys it uses itself (a list's arrow keys) from going on.
    When a place becomes active (a window opened), what had the focus before it is kept, with
    whether the keys were there; when it is left from the keyboard (Escape, Enter on a Close
    button) with the focus in it or nowhere, the focus goes back there, and the keys too only if
    they were there before (after a click on the window's button they stay where they were). A
    place left by a press leaves the focus where the press put it.
    An area inside another (a toolbar over a drawing) counts first. A press or focus in no area
-   changes nothing. Before each key is handled the active area is made true again (a passing area
-   whose focused element was taken away or hidden loses the keys, a hidden one losing the focus
-   too), so the host reads active() in its key handlers.
+   changes nothing. Before each key is handed on the active area is made true again (a passing
+   area whose focused element was taken away or hidden loses the keys, a hidden one losing the
+   focus too).
 
    options:
-     areas          the areas at the start, each { id, element, passing }
+     areas          the areas at the start, each { id, element, passing, onKey }
      home           the id of the place active at the start, and the keys' place when the
                     active place is left
      onChange(id)   after the active area changes, with the new one's id
@@ -37,19 +46,19 @@
                         area's to its place, a place's to home); a passing area that would go back
                         to it goes back to home instead; a place left from the keyboard gives the
                         focus back to what had it before (above)
-     add(area)          adds an area made later, { id, element, passing }
+     add(area)          adds an area made later, { id, element, passing, onKey }
      areaOf(element)    the id of the innermost area holding `element`, or null
    Every input is required: a missing one is an error naming it. It has no stylesheet: showing
    which area is active is the host's (onChange). */
 // @ts-check
 /** An area (above).
- * @typedef {{ id: string, element: Element, passing: boolean }} FocusArea */
+ * @typedef {{ id: string, element: Element, passing: boolean, onKey: (event: KeyboardEvent) => void }} FocusArea */
 /** The options (above).
- * @typedef {object} FocusAreasOptions
+ * @typedef {object} FocusAreaWithKeyRouterOptions
  * @property {FocusArea[]} areas
  * @property {string} home
  * @property {(id: string) => void} onChange */
-export const focusAreas = (() => {
+export const focusAreaWithKeyRouter = (() => {
   /** @param {any} area what the host gave, checked here @param {string} where */
   function checkArea(area, where) {
     if (!area || typeof area.id !== 'string' || !area.id)
@@ -58,6 +67,8 @@ export const focusAreas = (() => {
       throw new Error('Focus areas need ' + where + "'s element (" + area.id + ')');
     if (typeof area.passing !== 'boolean')
       throw new Error('Focus areas need ' + where + "'s passing, true or false (" + area.id + ')');
+    if (typeof area.onKey !== 'function')
+      throw new Error('Focus areas need ' + where + "'s onKey, a function (" + area.id + ')');
   }
   /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
@@ -72,7 +83,7 @@ export const focusAreas = (() => {
       throw new Error('Focus areas need onChange, a function');
   }
 
-  /** @param {FocusAreasOptions} options */
+  /** @param {FocusAreaWithKeyRouterOptions} options */
   function create(options) {
     checkInputs(options);
     /** @type {FocusArea[]} */
@@ -93,6 +104,9 @@ export const focusAreas = (() => {
     const openers = new Map();
     // while the focus is put back without the keys: the focus it brings changes nothing
     let quietly = false;
+    // each key held (event.code): the area its press was handed to, which gets it let go
+    /** @type {Map<string, FocusArea>} */
+    const pressedIn = new Map();
 
     const areaNamed = (/** @type {string} */ id) => areas.find(area => area.id === id);
     /** @param {Element | null} element */
@@ -110,7 +124,11 @@ export const focusAreas = (() => {
       if (!area) throw new Error('No focus area ' + id);
       if (!area.passing) place = id;
       if (active === id) return;
-      if (!area.passing) keepOpener(area);
+      if (!area.passing) {
+        keepOpener(area);
+        // a place opened (by a press on a passing area's button, say): that press is over
+        pressedPassing = null;
+      }
       active = id;
       options.onChange(id);
     }
@@ -215,6 +233,33 @@ export const focusAreas = (() => {
       },
       true
     );
+    /* The routing: after the elements holding the focus had their turn (in the bubbling phase,
+       on the window), each key goes to the active area alone; one let go to the area its press
+       went to. */
+    addEventListener('keydown', event => {
+      if (event.defaultPrevented) return;
+      const focused = document.activeElement,
+        holder = focused instanceof HTMLElement ? areaOf(focused) : null;
+      if (focused && focused !== document.body && !holder) return;
+      if (
+        event.key === 'Escape' &&
+        focused instanceof HTMLElement &&
+        holder?.id === active &&
+        holder.passing
+      ) {
+        event.preventDefault();
+        focused.blur();
+        return;
+      }
+      const area = /** @type {FocusArea} (always one of the areas) */ (areaNamed(active));
+      pressedIn.set(event.code, area);
+      area.onKey(event);
+    });
+    addEventListener('keyup', event => {
+      const area = pressedIn.get(event.code) || areaNamed(active);
+      pressedIn.delete(event.code);
+      area?.onKey(event);
+    });
 
     return {
       active: () => active,

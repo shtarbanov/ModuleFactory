@@ -65,7 +65,17 @@ $('openWindowBelow').addEventListener('click', () => {
 document.addEventListener(
   'pointerdown',
   event => {
-    if (windowBelow.isActive() && !event.composedPath().includes(windowBelow.element)) windowBelow.setActive(false);
+    if (windowBelow.isActive() && !event.composedPath().includes(windowBelow.element))
+      windowBelow.setActive(false);
   },
   true
 );
+// the sample has no router: Escape with the focus in the window, or nowhere, is handed to it
+// (once: one Escape, one window)
+addEventListener('keydown', event => {
+  const focused = document.activeElement;
+  if (event.key !== 'Escape' || event.defaultPrevented || !windowBelow.isOpen()) return;
+  if (focused && focused !== document.body && !windowBelow.element.contains(focused)) return;
+  event.preventDefault();
+  windowBelow.escape();
+});

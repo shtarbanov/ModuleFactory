@@ -19,10 +19,6 @@
      onPress(action)        a button was pressed, with its action
      onSlide(name, value)   a slider moved (while it is dragged too), with its name and value
      onSlideEnd(name)       a slider was let go
-     buttonsTakeArrowKeys() whether the toolbar has the keys now (the keyboard brought there): then
-                    Left and Right on a button move to the one before or after it (round the
-                    end), Home and End to the first and last, and go no further; else they are
-                    left to the page (a click on a button leaves the arrow keys to what it acts on)
    show(content, place) fills it and places it; returns whether it is shown. content is
    { label, rows }: label names the toolbar for screen readers, rows are top to bottom, each one of
      { kind: 'buttons', label, buttons, labelHidden }  a labeled group of buttons, one usually
@@ -55,6 +51,11 @@
      isShown()      whether it is shown
      button(action)  one of its buttons' elements, by action (null while it is hidden)
      element        the toolbar element
+     keydown(event)  a key the host hands it while the toolbar has the keys (from a
+                    focusAreaWithKeyRouter's onKey, say): on a button, Left and Right move to
+                    the one before or after it (round the end), Home and End to the first and
+                    last, Down on a list's button opens its list; returns whether it used the key
+                    (the host then does nothing more with it). An open list takes its own keys.
    Every input is required: a missing one is an error naming it.
    Its stylesheet is contextualToolbar/contextualToolbar.css. */
 // @ts-check
@@ -68,7 +69,7 @@
  * @property {(action: string) => void} onPress
  * @property {(name: string, value: number) => void} onSlide
  * @property {(name: string) => void} onSlideEnd
- * @property {() => boolean} buttonsTakeArrowKeys */
+ */
 /** What show() fills it with (above).
  * @typedef {{ label: string, rows: ContextualToolbarRow[] }} ContextualToolbarContent */
 /** A row (above): a group of buttons, a single button or a slider.
@@ -116,7 +117,7 @@ export const contextualToolbar = (() => {
     if (!(options.parent instanceof Element)) needs('parent, an element');
     for (const key of COLOR_KEYS)
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
-    for (const key of ['onPress', 'onSlide', 'onSlideEnd', 'buttonsTakeArrowKeys'])
+    for (const key of ['onPress', 'onSlide', 'onSlideEnd'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
@@ -343,36 +344,37 @@ export const contextualToolbar = (() => {
         listEntries().find(entry => entry.getAttribute('aria-checked') === 'true') ||
         listEntries()[0]
       )?.focus();
-    element.addEventListener('keydown', event => {
-      if (!listButton) {
-        const b = /** @type {HTMLElement} (a key in the toolbar) */ (event.target);
-        if (event.key === 'ArrowDown' && b.getAttribute('aria-haspopup')) {
-          event.preventDefault();
-          event.stopPropagation();
-          openList(b);
-          focusChosenEntry();
-        } else if (
-          b.matches('button') &&
-          ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) &&
-          options.buttonsTakeArrowKeys()
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          const buttons = /** @type {HTMLButtonElement[]} */ ([
-              ...element.querySelectorAll('button:not(:disabled)')
-            ]).filter(button => !list.contains(button)),
-            at = buttons.indexOf(/** @type {HTMLButtonElement} */ (b)),
-            step = event.key === 'ArrowRight' ? 1 : -1,
-            to =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? buttons.length - 1
-                  : (at + step + buttons.length) % buttons.length;
-          buttons[to]?.focus();
-        }
-        return;
+    /* A key handed by the host while the toolbar has the keys (above): whether it was used. */
+    /** @param {KeyboardEvent} event */
+    function keydown(event) {
+      const b = event.target;
+      if (listButton || !(b instanceof HTMLElement) || !element.contains(b) || !b.matches('button'))
+        return false;
+      if (event.key === 'ArrowDown' && b.getAttribute('aria-haspopup')) {
+        event.preventDefault();
+        openList(b);
+        focusChosenEntry();
+        return true;
       }
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return false;
+      event.preventDefault();
+      const buttons = /** @type {HTMLButtonElement[]} */ ([
+          ...element.querySelectorAll('button:not(:disabled)')
+        ]).filter(button => !list.contains(button)),
+        at = buttons.indexOf(/** @type {HTMLButtonElement} */ (b)),
+        step = event.key === 'ArrowRight' ? 1 : -1,
+        to =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? buttons.length - 1
+              : (at + step + buttons.length) % buttons.length;
+      buttons[to]?.focus();
+      return true;
+    }
+    // an open list's own keys
+    element.addEventListener('keydown', event => {
+      if (!listButton) return;
       const entries = listEntries(),
         at = entries.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       if (event.key === 'Escape') {
@@ -480,6 +482,7 @@ export const contextualToolbar = (() => {
     });
 
     return {
+      keydown,
       show,
       hide,
       isShown: () => !element.hidden,

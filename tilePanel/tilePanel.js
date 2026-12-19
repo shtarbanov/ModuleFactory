@@ -47,10 +47,6 @@
                     of the panel: where the pointer is (clientX, clientY); at the end,
                     event.type is 'pointercancel' when the drag was cancelled
      onDetailsResize(height)  the splitter was moved (by pointer or arrow keys)
-     tilesTakeArrowKeys()  whether the panel has the keys now (the keyboard brought there): then
-                    Left and Right on a tile move to the one before or after it, through every
-                    section (round the end), Home and End to the first and last, and go no
-                    further; else they are left to the page
    returns:
      element        the panel (container)
      details        the details area, which the host fills
@@ -72,6 +68,10 @@
      fingerDragged(drag)  a finger began to drag: drag is { down (its pointerdown event), event
                     (the pointermove), sideways }; on a tile not held, sideways drags the tile,
                     and up or down leaves the tiles to scroll
+     keydown(event)  a key the host hands it while the panel has the keys (from a
+                    focusAreaWithKeyRouter's onKey, say): on a tile, Left and Right move to the
+                    one before or after it, through every section (round the end), Home and End
+                    to the first and last; returns whether it used the key
    Every input is required: a missing one is an error naming it.
    Its stylesheet is tilePanel/tilePanel.css. */
 // @ts-check
@@ -97,7 +97,7 @@
  * @property {(event: PointerEvent) => void} onDragOutMove
  * @property {(event: PointerEvent) => void} onDragOutEnd
  * @property {(height: number) => void} onDetailsResize
- * @property {() => boolean} tilesTakeArrowKeys */
+ */
 /** A section of tiles (above).
  * @typedef {{ title: string, tiles: TilePanelTile[] }} TilePanelSection */
 /** A tile (above).
@@ -139,7 +139,6 @@ export const tilePanel = (() => {
   const SIDES = ['left', 'right'];
   const TEXT_KEYS = ['hintAttribute', 'fontFamily', 'detailsId', 'splitterLabel', 'splitterHint'];
   const CALLBACK_KEYS = [
-    'tilesTakeArrowKeys',
     'onPick',
     'onAdd',
     'onReorder',
@@ -235,6 +234,7 @@ export const tilePanel = (() => {
 
     /* The panel's controls (see the top of this file). */
     const controls = {
+      keydown,
       element: container,
       details,
       tilesElement,
@@ -539,29 +539,36 @@ export const tilePanel = (() => {
       if (tile && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
         options.onAdd(keyOf(tile));
-      } else if (
-        tile instanceof HTMLElement &&
-        ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) &&
-        options.tilesTakeArrowKeys()
-      ) {
-        // between the tiles shown, through every section
-        const here = tile,
-          all = /** @type {HTMLElement[]} */ ([
-            ...container.querySelectorAll('.tilePanelTile')
-          ]).filter(t => t.getClientRects().length || t === here);
-        event.preventDefault();
-        event.stopPropagation();
-        const at = all.indexOf(here),
-          step = event.key === 'ArrowRight' ? 1 : -1,
-          to =
-            event.key === 'Home'
-              ? 0
-              : event.key === 'End'
-                ? all.length - 1
-                : (at + step + all.length) % all.length;
-        all[to]?.focus();
       }
     });
+    /* Left, Right, Home and End between the tiles shown, through every section, handed by the
+       host (above): whether the key was used. */
+    /** @param {KeyboardEvent} event */
+    function keydown(event) {
+      const here =
+        event.target instanceof Element && container.contains(event.target)
+          ? event.target.closest('.tilePanelTile')
+          : null;
+      if (
+        !(here instanceof HTMLElement) ||
+        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+      )
+        return false;
+      const all = /** @type {HTMLElement[]} */ ([
+        ...container.querySelectorAll('.tilePanelTile')
+      ]).filter(t => t.getClientRects().length || t === here);
+      event.preventDefault();
+      const at = all.indexOf(here),
+        step = event.key === 'ArrowRight' ? 1 : -1,
+        to =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? all.length - 1
+              : (at + step + all.length) % all.length;
+      all[to]?.focus();
+      return true;
+    }
 
     // the splitter above the details: dragged, or moved by the arrow keys
     /** @type {{ panelBottom: number } | null} */

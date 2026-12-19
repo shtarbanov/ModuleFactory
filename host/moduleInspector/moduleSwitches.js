@@ -52,7 +52,7 @@ export const moduleSwitches = (() => {
     { name: 'panZoomView' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
-    { name: 'focusAreas' },
+    { name: 'focusAreaWithKeyRouter' },
     { name: 'keyboardShortcuts' },
     { name: 'keyboardShortcutEditor', parent: 'keyboardShortcuts' },
     { name: 'fieldForm' },
@@ -145,9 +145,9 @@ export const moduleSwitches = (() => {
       elements: ['touchGesturesSample']
     },
     {
-      script: 'host/_sampleAreasForFocusAreas.js',
-      modules: ['focusAreas'],
-      elements: ['focusAreasSample']
+      script: 'host/_sampleAreasForFocusAreaWithKeyRouter.js',
+      modules: ['focusAreaWithKeyRouter'],
+      elements: ['focusAreaWithKeyRouterSample']
     },
     {
       script: 'host/_sampleTableForKeyboardShortcuts.js',

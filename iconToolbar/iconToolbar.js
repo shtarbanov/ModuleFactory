@@ -31,10 +31,6 @@
                       (separators), offBackground and onBackground (an on/off button's, off and
                       on), onOffText; any CSS colors
      font             the toolbar's CSS font, for example '500 14px system-ui, sans-serif'
-     buttonsTakeArrowKeys()  whether the toolbar has the keys now (the keyboard brought there):
-                      then Left and Right on a button move to the one before or after it
-                      (round the end), Home and End to the first and last, and go no further;
-                      else they are left to the page
    returns:
      element          the toolbar element
      button(id)       a button's element, by id (to disable it, or set aria-expanded)
@@ -44,6 +40,10 @@
      isOn(id)         whether an on/off or toggle button is on
      setButtonSize(pixels)  every button's size when the row has room
      buttonSize()     the buttons' size now, in pixels (smaller when shrunk to keep one row)
+     keydown(event)   a key the host hands it while the toolbar has the keys (from a
+                      focusAreaWithKeyRouter's onKey, say): on a button, Left and Right move to
+                      the one before or after it (round the end), Home and End to the first and
+                      last; returns whether it used the key
    Every input is required: a missing one is an error naming it.
    Its stylesheet is iconToolbar/iconToolbar.css. */
 // @ts-check
@@ -58,7 +58,7 @@
  * @property {number} minButtonSize
  * @property {{ text: string, hover: string, accent: string, line: string, offBackground: string, onBackground: string, onOffText: string }} colors
  * @property {string} font
- * @property {() => boolean} buttonsTakeArrowKeys */
+ */
 /** An item (options.items): which fields it has depends on its kind (above).
  * @typedef {object} IconToolbarItem
  * @property {'button' | 'separator' | 'onOff' | 'toggle'} kind
@@ -111,8 +111,6 @@ export const iconToolbar = (() => {
     for (const key of ['id', 'hintAttribute', 'font'])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.parent instanceof Element)) needs('parent, an element');
-    if (typeof options.buttonsTakeArrowKeys !== 'function')
-      needs('buttonsTakeArrowKeys, a function');
     for (const key of ['items', 'endItems']) {
       if (!Array.isArray(options[key])) needs(key + ', a list');
       options[key].forEach((/** @type {any} */ item, /** @type {number} */ i) =>
@@ -299,22 +297,22 @@ export const iconToolbar = (() => {
       if (!b || b.disabled) return;
       itemsById[b.id].onPress();
     });
-    // Left, Right, Home and End between the buttons shown, while the toolbar has the keys
-    element.addEventListener('keydown', event => {
-      const here = /** @type {Element} (a key in the toolbar) */ (event.target).closest(
-        '.iconToolbarButton'
-      );
+    // Left, Right, Home and End between the buttons shown, handed by the host (above)
+    /** @param {KeyboardEvent} event */
+    function keydown(event) {
+      const here =
+        event.target instanceof Element && element.contains(event.target)
+          ? event.target.closest('.iconToolbarButton')
+          : null;
       if (
         !(here instanceof HTMLButtonElement) ||
-        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) ||
-        !options.buttonsTakeArrowKeys()
+        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
       )
-        return;
+        return false;
       const all = /** @type {HTMLButtonElement[]} */ ([
         ...element.querySelectorAll('.iconToolbarButton')
       ]).filter(b => (!b.disabled && b.getClientRects().length) || b === here);
       event.preventDefault();
-      event.stopPropagation();
       const at = all.indexOf(here),
         step = event.key === 'ArrowRight' ? 1 : -1,
         to =
@@ -324,9 +322,11 @@ export const iconToolbar = (() => {
               ? all.length - 1
               : (at + step + all.length) % all.length;
       all[to]?.focus();
-    });
+      return true;
+    }
 
     return {
+      keydown,
       element,
       button,
       setDisabled,

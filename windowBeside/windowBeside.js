@@ -5,15 +5,14 @@
    host's buttons, a body the host fills, and areas on its far side (away from the arrow), its
    bottom and the corner between them that resize it. Beside a button in another window beside a
    button (a row in it, say), it sits beside that window, its arrow still aiming at the button.
-   A press outside it or Escape closes it (one Escape closes one window: of those beside their
-   buttons opened after the active one, the last, as they were opened from it; else the active
-   one; with none active, the one opened last of those beside their buttons); each time it opens,
+   A press outside it closes it. It takes no keys itself: the host hands it Escape when it has the
+   keys (escape(), from a focusAreaWithKeyRouter's onKey, say); each time it opens,
    it has its original size again. The host can detach it (detach(), say from a title bar button,
    or by letting a drag of its title bar do it: onDragDetach): it then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
-   across from it staying put), and stays open on a press outside it, and on Escape unless it is
-   active, until it is closed or attached again; it opens attached. Opening it or a press in it
+   across from it staying put), and stays open on a press outside it, until it is closed or
+   attached again; it opens attached. Opening it or a press in it
    brings it in front of the page's other windows. The host says which window is active (the one
    the page's keys go to: setActive), from the presses it is told of (onPress): an active
    window's frame is in its accent color. Like every module it is a block: it knows nothing of
@@ -75,8 +74,10 @@
      isActive()    whether it is active
      setTitle(text)  changes its title
      button(name)  one of its title bar buttons, by name (to disable it)
-   Every input is required: a missing one is an error naming it. An Escape something in the
-   window has used (calling preventDefault) leaves it open.
+     escape()      Escape pressed while it has the keys: closes one window, the last opened after
+                   it of those beside their buttons (one opened from a row in it), else this one,
+                   the focus going back to its button if the focus was in it
+   Every input is required: a missing one is an error naming it.
    Its stylesheet is windowBeside/windowBeside.css. */
 // @ts-check
 /** The options (above).
@@ -114,9 +115,9 @@ export const windowBeside = (() => {
     ARROW = 28,
     // pixels a title bar is dragged before the drag detaches the window (a click does not)
     DRAG_DETACH_PIXELS = 4;
-  // every open window of the page, the one opened last at the end; and the Escapes that closed one
+  // every open window of the page, the one opened last at the end; and how each closes on Escape
   const openOrder = /** @type {HTMLElement[]} */ ([]),
-    escapesUsed = new WeakSet();
+    escapeClosers = /** @type {WeakMap<HTMLElement, () => void>} */ (new WeakMap());
   // the page's window opened or pressed in last, in front of the others (class windowBesideFront)
   let front = /** @type {HTMLElement | null} */ (null);
   const forget = (/** @type {HTMLElement} */ element) => {
@@ -442,25 +443,24 @@ export const windowBeside = (() => {
         return;
       close();
     });
-    /* Escape closes it, giving the focus back to its button if the focus was in it; only when it
-       is the window opened last of those beside their buttons opened after the active one (all of
-       them with none active), or else the active window (detached or not), and only one window
-       for each Escape. */
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen() || escapesUsed.has(event))
-        return;
-      const activeAt = openOrder.findIndex(w => w.classList.contains('windowBesideActive')),
-        closing =
-          openOrder
-            .slice(activeAt + 1)
-            .findLast(w => !w.classList.contains('windowBesideDetached')) || openOrder[activeAt];
-      if (closing !== element) return;
-      escapesUsed.add(event);
+    /* Closed by an Escape (escape(), here or from a window it was opened from): the focus goes
+       back to its button if the focus was in it. */
+    escapeClosers.set(element, () => {
       const focusInside = element.contains(document.activeElement),
         b = anchor();
       close();
       if (focusInside && b instanceof HTMLElement) b.focus();
     });
+    /* Escape while it has the keys: of the windows beside their buttons opened after it, the last
+       closes; with none, this one. */
+    function escape() {
+      if (!isOpen()) return;
+      const at = openOrder.indexOf(element),
+        closing =
+          openOrder.slice(at + 1).findLast(w => !w.classList.contains('windowBesideDetached')) ||
+          element;
+      escapeClosers.get(closing)?.();
+    }
     addEventListener('resize', place);
 
     /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With
@@ -630,6 +630,7 @@ export const windowBeside = (() => {
       open,
       close,
       isOpen,
+      escape,
       place,
       detach,
       attach,

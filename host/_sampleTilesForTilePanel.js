@@ -121,9 +121,8 @@ export const sampleTilePanel = tilePanel.create($('sampleTilePanel'), {
     said(outside ? 'Put down on the page' : 'Let go over the panel: nothing put down');
     draggedShape = null;
   },
-  onDetailsResize: height => said('Details: ' + height + ' px high'),
+  onDetailsResize: height => said('Details: ' + height + ' px high')
   // nothing else on the page takes the arrow keys from a focused tile of the sample
-  tilesTakeArrowKeys: () => true
 });
 // a finger held on a tile, or dragged sideways, drags it (recognized by a touchGestures module)
 touchGestures.create({
@@ -143,3 +142,5 @@ export const tilePanelOutput = document.createElement('p');
 tilePanelOutput.className = 'sampleOutput';
 tilePanelOutput.id = 'tilePanelOutput';
 sampleTilePanel.element.append(tilePanelOutput);
+// the sample has no router: every key in the panel is handed to it
+sampleTilePanel.element.addEventListener('keydown', event => sampleTilePanel.keydown(event));

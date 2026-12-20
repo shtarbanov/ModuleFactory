@@ -1,15 +1,16 @@
 /* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
-   on or off, and a press on a module's name picks it for the blocks below (moduleBlocks.js);
-   engaging with the page (pressing, double-clicking, a key, the wheel) picks every module the action involves
-   (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
-   which then runs only the samples whose modules are all on, in the order below, and hides the
-   buttons and areas of the others. What is off, and the modules picked, are carried through that
-   one reload only (sessionStorage, read and then forgotten), so refreshing the page shows every
-   module again. The page stays hidden until the samples have run (class loading), so the reload
-   shows no half-built page. A help demo page (?demo=) runs everything. The demo player is listed
-   without a box: only the help demos use it. Loaded after the modules and the helpers, it loads the
-   samples itself: the files starting with _sample, each filling one module (or a few) with sample
-   data. */
+   on or off (the box at the top, all of them), and a press on a module's name picks it for the
+   blocks below (moduleBlocks.js), the up and down arrow keys then moving the pick to the row above
+   or below; engaging with the page (pressing, double-clicking, a key, the wheel) picks every module
+   the action involves (moduleRecorder.js tells which). None is picked when the page loads. A change
+   reloads the page, which then runs only the samples whose modules are all on, in the order below,
+   and hides the buttons and areas of the others. What is off, and the modules picked, are carried
+   through that one reload only (sessionStorage, read and then forgotten), so refreshing the page
+   shows every module again. The page stays hidden until the samples have run (class loading), so
+   the reload shows no half-built page. A help demo page (?demo=) runs everything. The demo player
+   is listed without a box: only the help demos use it. Loaded after the modules and the helpers, it
+   loads the samples itself: the files starting with _sample, each filling one module (or a few)
+   with sample data. */
 // @ts-check
 import { moduleBlocks } from './moduleBlocks.js';
 import { moduleRecorder } from './moduleRecorder.js';
@@ -253,8 +254,16 @@ export const moduleSwitches = (() => {
       : item.note
         ? '<small>' + item.note + '</small>'
         : '';
+  // the names with a box, each once: what the box at the top turns on or off together
+  const switchable = [
+    ...new Set(SWITCHED.filter(item => !item.withoutSwitch).map(item => item.name))
+  ];
+  const onCount = switchable.filter(isOn).length;
   list.innerHTML =
     '<legend>Modules on the page</legend>' +
+    '<label class="moduleSwitchAll"><input type="checkbox"' +
+    (onCount === switchable.length ? ' checked' : '') +
+    '>All modules</label>' +
     SWITCHED.map(
       item =>
         '<div class="moduleSwitch' +
@@ -269,6 +278,9 @@ export const moduleSwitches = (() => {
         note(item) +
         '</div>'
     ).join('');
+  // some on and some off: the box at the top shows neither
+  /** @type {HTMLInputElement} */ (list.querySelector('.moduleSwitchAll input')).indeterminate =
+    onCount > 0 && onCount < switchable.length;
   // the modules picked: one pressed in the list, or all those an action on the page involves
   /** @type {string[]} */
   let picked = [];
@@ -291,8 +303,31 @@ export const moduleSwitches = (() => {
   }
   list.addEventListener('click', event => {
     const button = /** @type {Element} */ (event.target).closest('button');
-    if (button)
+    if (button) {
       pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
+      // focused, as not every browser does on a press, so the arrow keys below reach the list
+      button.focus();
+    }
+  });
+  /* The arrow keys, up and down, move the pick to the row above or below: from the row in focus,
+     or else the first row picked; at the top or the bottom it stays */
+  list.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const rows = /** @type {HTMLElement[]} */ ([...list.querySelectorAll('.moduleSwitch')]),
+      focused = /** @type {Element} */ (event.target).closest('.moduleSwitch');
+    let at = rows.findIndex(row => row === focused);
+    if (at < 0) at = rows.findIndex(row => row.classList.contains('picked'));
+    if (at < 0) return;
+    event.preventDefault();
+    const next = rows[at + (event.key === 'ArrowDown' ? 1 : -1)];
+    if (!next) return;
+    pick([moduleOf(next)]);
+    const button = /** @type {HTMLButtonElement} (each row has its name's button) */ (
+      next.querySelector('button')
+    );
+    button.focus();
+    button.scrollIntoView({ block: 'nearest' });
   });
   // none picked when the page loads, but those picked before the checklist's reload
   pick((beforeReload.picked || []).filter(listed));
@@ -302,14 +337,19 @@ export const moduleSwitches = (() => {
     if (engaged.length && engaged.join() !== picked.join()) pick(engaged);
   });
   list.addEventListener('change', event => {
-    // a module listed twice: its other box follows
     // the box changed
     const changed = /** @type {HTMLInputElement} */ (event.target),
       boxes = (/** @type {string} */ selector) =>
         /** @type {NodeListOf<HTMLInputElement>} */ (list.querySelectorAll(selector));
-    for (const other of boxes('input[value="' + changed.value + '"]'))
-      other.checked = changed.checked;
-    const nowOff = [...new Set([...boxes('input:not(:checked)')].map(input => input.value))];
+    let nowOff;
+    // the box at the top: every module on, or every one off
+    if (changed.closest('.moduleSwitchAll')) nowOff = changed.checked ? [] : switchable;
+    else {
+      // a module listed twice: its other box follows
+      for (const other of boxes('input[value="' + changed.value + '"]'))
+        other.checked = changed.checked;
+      nowOff = [...new Set([...boxes('input[value]:not(:checked)')].map(input => input.value))];
+    }
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
     location.reload();
   });

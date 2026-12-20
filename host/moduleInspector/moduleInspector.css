@@ -106,6 +106,22 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
   color: var(--muted);
   font-size: 12px;
 }
+/* the box at the top that turns every module on or off, a line under it */
+.moduleSwitchAll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  margin-bottom: 2px;
+  padding: 0 4px 3px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  cursor: pointer;
+}
+.moduleSwitchAll input {
+  margin: 3px;
+  cursor: pointer;
+}
 /* a row: its box, its name (a press picks it, the picked one marked) and a note */
 .moduleSwitch {
   display: flex;

@@ -4,7 +4,7 @@
 // @ts-check
 import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
-import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorLayout } from './scheduleEditorLayout.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
 /** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
@@ -18,21 +18,21 @@ export const scheduleEditorLengthTyping = (() => {
   // which: a step's index, or 'delay'
   /** @param {number | 'delay'} which */
   function open(which) {
-    const { y, base } = scheduleEditorView.geometry(),
+    const { y, base } = scheduleEditorLayout.geometry(),
       steps = scheduleEditorModel.steps(),
       isDelay = which === 'delay',
       seconds = isDelay ? scheduleEditorModel.delay() : steps[which].seconds,
       start = isDelay ? 0 : scheduleEditorModel.stepStartTimes()[which],
-      x = scheduleEditorView.X(start + seconds / 2),
+      x = scheduleEditorLayout.X(start + seconds / 2),
       ly = isDelay ? base : y(steps[which].state);
     // in place: the box sits exactly on the number, in its color, covering it
     const layout = scheduleEditorDrawing.lengthLayout(
         seconds,
-        seconds * scheduleEditorView.pixelsPerSecond(),
+        seconds * scheduleEditorLayout.pixelsPerSecond(),
         isDelay ? 'delay' : ''
       ),
       lift = layout === 'full' ? (isDelay ? 11 : 5) : 0;
-    const timeline = scheduleEditorView.timeline(),
+    const timeline = scheduleEditorLayout.timeline(),
       // the box is the host's, outside the editor, so the editor's own color is read here
       color =
         isDelay || scheduleEditorModel.stateColor(steps[which].state) === 'none'
@@ -41,12 +41,12 @@ export const scheduleEditorLengthTyping = (() => {
       timelineBox = timeline.getBoundingClientRect();
     box().open({
       x: timelineBox.left + clamp(x, 20, timeline.clientWidth - 20),
-      y: timelineBox.top + scheduleEditorView.lengthLabelY(ly) - lift,
+      y: timelineBox.top + scheduleEditorLayout.lengthLabelY(ly) - lift,
       anchor: 'middle',
       text: formatSeconds(seconds),
       fontSize: 12,
       // the number's own font: the host's family, semibold
-      fontFamily: scheduleEditorView.fontFamily(),
+      fontFamily: scheduleEditorLayout.fontFamily(),
       fontWeight: 600,
       fontStyle: 'normal',
       color,

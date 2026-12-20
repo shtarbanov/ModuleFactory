@@ -6,13 +6,13 @@
 // @ts-check
 import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
-import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorLayout } from './scheduleEditorLayout.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
 import { scheduleEditorMenus } from './scheduleEditorMenus.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
 /** @import { ScheduleEditorOptions, ScheduleEditorPoint } from './scheduleEditor.js' */
-/** @import { ScheduleEditorView, ScheduleEditorPress } from './scheduleEditorView.js' */
+/** @import { ScheduleEditorView, ScheduleEditorPress } from './scheduleEditorLayout.js' */
 /** A drag under way: what it holds (an edge or a step's top: its index, -1 for none; or one of the
    others, true) and what it needs from the press.
  * @typedef {object} ScheduleEditorDrag
@@ -68,12 +68,12 @@ export const scheduleEditorPointer = (() => {
   /** @type {ScheduleEditorOptions['afterTap'] | null} */
   let afterTap = null;
   const pointerPosition = (/** @type {{ clientX: number, clientY: number }} */ event) =>
-    scheduleEditorView.pointerPosition(event);
+    scheduleEditorLayout.pointerPosition(event);
   // the view while zoomed in, which there is then
   const shownView = () =>
-    /** @type {ScheduleEditorView} (zoomed in, so there is one) */ (scheduleEditorView.view());
+    /** @type {ScheduleEditorView} (zoomed in, so there is one) */ (scheduleEditorLayout.view());
   const redraw = () => scheduleEditorActions.redraw();
-  const wave = () => scheduleEditorView.elements().wave;
+  const wave = () => scheduleEditorLayout.elements().wave;
 
   // ---- fingers, as the host tells: a hold, and two fingers pinching ----
   // a pinch under way; null when none
@@ -84,7 +84,7 @@ export const scheduleEditorPointer = (() => {
   /** @param {PointerEvent} down */
   function fingerHeld(down) {
     if (pinching) return;
-    const hit = scheduleEditorView.hitOf(down);
+    const hit = scheduleEditorLayout.hitOf(down);
     if (['add', 'minus', 'repeat', 'scrollbar', 'goToEnd'].some(key => hit[key] !== undefined))
       return;
     cancelDrag();
@@ -101,15 +101,15 @@ export const scheduleEditorPointer = (() => {
     if (!dragging) return;
     dragging = null;
     scheduleEditorModel.cancelEdit();
-    scheduleEditorView.cancelFreeze();
+    scheduleEditorLayout.cancelFreeze();
     redraw();
   }
   // the time under a point, and how far into the plot the point is
   /** @param {number} clientX */
   function plotPoint(clientX) {
-    const left = scheduleEditorView.margin.left,
-      pw = scheduleEditorView.plotWidth(),
-      x = clientX - scheduleEditorView.timeline().getBoundingClientRect().left;
+    const left = scheduleEditorLayout.margin.left,
+      pw = scheduleEditorLayout.plotWidth(),
+      x = clientX - scheduleEditorLayout.timeline().getBoundingClientRect().left;
     return clamp(x, left, left + pw) - left;
   }
   // a second finger: what the first began is dropped; middle is the fingers' middle on the screen
@@ -117,12 +117,12 @@ export const scheduleEditorPointer = (() => {
   function pinchStart(middle) {
     cancelDrag();
     const T = scheduleEditorModel.timelineLength(),
-      view = scheduleEditorView.view(),
+      view = scheduleEditorLayout.view(),
       span = view ? view.span : T,
       start = view ? view.start : 0;
     pinching = {
       span,
-      timeAtMiddle: start + (plotPoint(middle.x) * span) / scheduleEditorView.plotWidth()
+      timeAtMiddle: start + (plotPoint(middle.x) * span) / scheduleEditorLayout.plotWidth()
     };
   }
   // the time first under the fingers' middle stays under it, and the span shrinks as they spread
@@ -130,10 +130,10 @@ export const scheduleEditorPointer = (() => {
   function pinchMove({ scale, middle }) {
     if (!pinching) return;
     const T = scheduleEditorModel.timelineLength(),
-      pw = scheduleEditorView.plotWidth(),
+      pw = scheduleEditorLayout.plotWidth(),
       span = clamp(pinching.span / scale, 0.3, Math.max(T, pinching.span)),
       start = pinching.timeAtMiddle - (plotPoint(middle.x) * span) / pw;
-    scheduleEditorView.setView({ span, start: clamp(start, 0, Math.max(0, T - span)) });
+    scheduleEditorLayout.setView({ span, start: clamp(start, 0, Math.max(0, T - span)) });
     scheduleEditorDrawing.draw();
   }
   function pinchEnd() {
@@ -156,11 +156,11 @@ export const scheduleEditorPointer = (() => {
   // area), or null (anything else)
   /** @param {ScheduleEditorPress} event @returns {number | 'delay' | null} */
   function lengthPressed(event) {
-    const hit = scheduleEditorView.hitOf(event);
+    const hit = scheduleEditorLayout.hitOf(event);
     if (hit.delayArea !== undefined || hit.delayLabel !== undefined) return 'delay';
     if (hit.stepTop !== undefined) return +hit.stepTop;
     if (OTHER_PRESSES.some(key => hit[key] !== undefined)) return null;
-    const i = scheduleEditorView.stepAt(pointerPosition(event));
+    const i = scheduleEditorLayout.stepAt(pointerPosition(event));
     return i >= 0 ? i : null;
   }
   // the second press of a double-click or double tap: what the first press began is dropped, and
@@ -207,7 +207,7 @@ export const scheduleEditorPointer = (() => {
         event,
         /** @type {number | 'delay'} (a double tap is on a length) */ (lengthPressed(event))
       );
-    const hit = scheduleEditorView.hitOf(event);
+    const hit = scheduleEditorLayout.hitOf(event);
     // (the delay's area does nothing on one press: a double-click types its length)
     if (hit.delayArea !== undefined || hit.delayLabel !== undefined) return;
     if (hit.goToEnd !== undefined) goToEnd();
@@ -233,9 +233,9 @@ export const scheduleEditorPointer = (() => {
     redraw();
   }
   function goToEnd() {
-    const view = scheduleEditorView.view();
+    const view = scheduleEditorLayout.view();
     if (view)
-      scheduleEditorView.setView({
+      scheduleEditorLayout.setView({
         span: view.span,
         start: scheduleEditorModel.timelineLength() - view.span
       });
@@ -244,10 +244,10 @@ export const scheduleEditorPointer = (() => {
   /** @param {PointerEvent} event */
   function pressDelayHandle(event) {
     scheduleEditorModel.beginEdit();
-    scheduleEditorView.freeze();
+    scheduleEditorLayout.freeze();
     startDrag(event, {
       delayHandle: true,
-      scaleAtPress: scheduleEditorView.pixelsPerSecond(),
+      scaleAtPress: scheduleEditorLayout.pixelsPerSecond(),
       pressX: pointerPosition(event).x,
       delayAtPress: scheduleEditorModel.delay()
     });
@@ -255,16 +255,16 @@ export const scheduleEditorPointer = (() => {
   /** @param {PointerEvent} event @param {number} i */
   function pressEdge(event, i) {
     scheduleEditorModel.beginEdit();
-    scheduleEditorView.freeze();
+    scheduleEditorLayout.freeze();
     startDrag(event, {
       edge: i,
-      scaleAtPress: scheduleEditorView.pixelsPerSecond(),
-      viewStartAtPress: scheduleEditorView.viewStart()
+      scaleAtPress: scheduleEditorLayout.pixelsPerSecond(),
+      viewStartAtPress: scheduleEditorLayout.viewStart()
     });
   }
   function pressMinus() {
     scheduleEditorModel.beginEdit();
-    scheduleEditorView.pinScale();
+    scheduleEditorLayout.pinScale();
     const selected = scheduleEditorModel.selectedStep();
     scheduleEditorModel.removeStep(
       selected >= 0 ? selected : scheduleEditorModel.steps().length - 1
@@ -275,18 +275,18 @@ export const scheduleEditorPointer = (() => {
   /** @param {PointerEvent} event */
   function pressAdd(event) {
     scheduleEditorModel.beginEdit();
-    if (scheduleEditorView.isZoomedIn()) {
-      scheduleEditorView.setView(null);
+    if (scheduleEditorLayout.isZoomedIn()) {
+      scheduleEditorLayout.setView(null);
       scheduleEditorDrawing.draw();
     }
     const steps = scheduleEditorModel.steps(),
       last = steps[steps.length - 1];
     scheduleEditorModel.addStep(scheduleEditorModel.otherState(last.state), limits().stepMin);
-    scheduleEditorView.freeze();
+    scheduleEditorLayout.freeze();
     startDrag(event, {
       edge: scheduleEditorModel.steps().length - 1,
-      scaleAtPress: scheduleEditorView.pixelsPerSecond(),
-      viewStartAtPress: scheduleEditorView.viewStart(),
+      scaleAtPress: scheduleEditorLayout.pixelsPerSecond(),
+      viewStartAtPress: scheduleEditorLayout.viewStart(),
       added: true,
       pressX: pointerPosition(event).x,
       lastLength: last.seconds
@@ -296,24 +296,24 @@ export const scheduleEditorPointer = (() => {
   function pressStepTop(event, i) {
     scheduleEditorModel.select(i);
     scheduleEditorModel.beginEdit();
-    scheduleEditorView.freeze();
+    scheduleEditorLayout.freeze();
     startDrag(event, { stepTop: i, moved: false });
   }
   /** @param {PointerEvent} event */
   function pressRuler(event) {
-    const view = scheduleEditorView.view(),
+    const view = scheduleEditorLayout.view(),
       start = view ? view.start : 0;
     startDrag(event, {
       ruler: true,
       viewStartAtPress: start,
-      grabbedTime: Math.max(start + 0.05, scheduleEditorView.timeAt(pointerPosition(event).x))
+      grabbedTime: Math.max(start + 0.05, scheduleEditorLayout.timeAt(pointerPosition(event).x))
     });
   }
   // empty space: a drag pans when zoomed in (a double-click on a step's area types its length)
   /** @param {PointerEvent} event */
   function pressEmpty(event) {
     scheduleEditorModel.select(-1);
-    if (!scheduleEditorView.isZoomedIn()) return redraw();
+    if (!scheduleEditorLayout.isZoomedIn()) return redraw();
     startDrag(event, {
       pan: true,
       pressX: pointerPosition(event).x,
@@ -343,18 +343,18 @@ export const scheduleEditorPointer = (() => {
   function stretchView(p) {
     const d = held();
     const span = clamp(
-      ((d.grabbedTime - d.viewStartAtPress) * scheduleEditorView.plotWidth()) /
-        Math.max(8, p.x - scheduleEditorView.margin.left),
+      ((d.grabbedTime - d.viewStartAtPress) * scheduleEditorLayout.plotWidth()) /
+        Math.max(8, p.x - scheduleEditorLayout.margin.left),
       0.3,
       50 * scheduleEditorModel.timelineLength()
     );
-    scheduleEditorView.setView({ span, start: d.viewStartAtPress });
+    scheduleEditorLayout.setView({ span, start: d.viewStartAtPress });
   }
   // keeps the view's span and moves its start, within the timeline
   /** @param {number} start */
   function moveViewTo(start) {
     const span = shownView().span;
-    scheduleEditorView.setView({
+    scheduleEditorLayout.setView({
       span,
       start: clamp(start, 0, scheduleEditorModel.timelineLength() - span)
     });
@@ -362,14 +362,14 @@ export const scheduleEditorPointer = (() => {
   /** @param {Place} p */
   function panView(p) {
     const d = held();
-    moveViewTo(d.viewStartAtPress - (p.x - d.pressX) / scheduleEditorView.pixelsPerSecond());
+    moveViewTo(d.viewStartAtPress - (p.x - d.pressX) / scheduleEditorLayout.pixelsPerSecond());
   }
   /** @param {Place} p */
   function scrollView(p) {
     const d = held();
     moveViewTo(
       d.viewStartAtPress +
-        ((p.x - d.pressX) * scheduleEditorModel.timelineLength()) / scheduleEditorView.plotWidth()
+        ((p.x - d.pressX) * scheduleEditorModel.timelineLength()) / scheduleEditorLayout.plotWidth()
     );
   }
   /** @param {Place} p */
@@ -378,7 +378,7 @@ export const scheduleEditorPointer = (() => {
     scheduleEditorModel.setDelay(
       clamp(snapToTenth(d.delayAtPress + (p.x - d.pressX) / d.scaleAtPress), 0, limits().secondsMax)
     );
-    scheduleEditorView.keepWholeTimelineShown(d.scaleAtPress);
+    scheduleEditorLayout.keepWholeTimelineShown(d.scaleAtPress);
   }
   /** @param {Place} p */
   function moveEdge(p) {
@@ -386,7 +386,7 @@ export const scheduleEditorPointer = (() => {
     d.added = false;
     const i = d.edge,
       t = snapToTenth(
-        (p.x - scheduleEditorView.margin.left) / d.scaleAtPress +
+        (p.x - scheduleEditorLayout.margin.left) / d.scaleAtPress +
           d.viewStartAtPress -
           scheduleEditorModel.stepStartTimes()[i]
       );
@@ -396,13 +396,13 @@ export const scheduleEditorPointer = (() => {
       i,
       d.removing ? 0 : clamp(t, limits().stepMin, limits().secondsMax)
     );
-    scheduleEditorView.keepWholeTimelineShown(d.scaleAtPress);
+    scheduleEditorLayout.keepWholeTimelineShown(d.scaleAtPress);
   }
   // the top snaps to the nearest state; dragged out of the timeline, the step goes when it is let go
   /** @param {Place} p */
   function moveStepTop(p) {
     const d = held();
-    const { y, H } = scheduleEditorView.geometry();
+    const { y, H } = scheduleEditorLayout.geometry();
     d.out = scheduleEditorModel.steps().length > 1 && (p.y < -24 || p.y > H + 24);
     if (d.out) return;
     const nearest = scheduleEditorModel
@@ -423,14 +423,14 @@ export const scheduleEditorPointer = (() => {
     if (!dragging) return;
     if (dragging.added) {
       scheduleEditorModel.setStepSeconds(dragging.edge, dragging.lastLength);
-      scheduleEditorView.cancelFreeze();
-      const view = scheduleEditorView.view();
-      if (view && scheduleEditorView.overflows(view.span)) scheduleEditorView.setView(null);
+      scheduleEditorLayout.cancelFreeze();
+      const view = scheduleEditorLayout.view();
+      if (view && scheduleEditorLayout.overflows(view.span)) scheduleEditorLayout.setView(null);
     }
     if (dragging.out) scheduleEditorModel.removeStep(dragging.stepTop);
     else if (dragging.removing) scheduleEditorModel.removeStep(dragging.edge);
     else if (dragging.moved) scheduleEditorModel.mergeSameStates();
-    scheduleEditorView.unfreeze();
+    scheduleEditorLayout.unfreeze();
     dragging = null;
     scheduleEditorActions.commit();
   }
@@ -441,12 +441,12 @@ export const scheduleEditorPointer = (() => {
     if (dragging) return;
     event.preventDefault();
     const T = scheduleEditorModel.timelineLength(),
-      view = scheduleEditorView.view(),
-      left = scheduleEditorView.margin.left,
-      pw = scheduleEditorView.plotWidth(),
+      view = scheduleEditorLayout.view(),
+      left = scheduleEditorLayout.margin.left,
+      pw = scheduleEditorLayout.plotWidth(),
       intoPlot =
         clamp(
-          event.clientX - scheduleEditorView.timeline().getBoundingClientRect().left,
+          event.clientX - scheduleEditorLayout.timeline().getBoundingClientRect().left,
           left,
           left + pw
         ) - left;
@@ -460,11 +460,11 @@ export const scheduleEditorPointer = (() => {
       span = clamp(span * Math.exp(dy * k * 0.0018), 0.3, Math.max(T, span));
       start = timeUnderPointer - (intoPlot * span) / pw;
     } else start += (dx * span) / pw;
-    scheduleEditorView.setView({ span, start: clamp(start, 0, Math.max(0, T - span)) });
+    scheduleEditorLayout.setView({ span, start: clamp(start, 0, Math.max(0, T - span)) });
     scheduleEditorDrawing.draw();
   }
 
-  // listens to the drawing that scheduleEditorView.build() made
+  // listens to the drawing that scheduleEditorLayout.build() made
   /** @param {ScheduleEditorOptions} options */
   function attach(options) {
     afterTap = options.afterTap;
@@ -473,7 +473,7 @@ export const scheduleEditorPointer = (() => {
     wave().addEventListener('pointermove', move);
     wave().addEventListener('pointerup', release);
     wave().addEventListener('pointercancel', release);
-    scheduleEditorView.timeline().addEventListener('wheel', wheel, { passive: false });
+    scheduleEditorLayout.timeline().addEventListener('wheel', wheel, { passive: false });
   }
 
   return { attach, drag: () => dragging, fingerHeld, pinchStart, pinchMove, pinchEnd };

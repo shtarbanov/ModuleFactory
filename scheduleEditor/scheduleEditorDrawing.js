@@ -4,15 +4,15 @@
 // @ts-check
 import { scheduleEditorNumbers } from './scheduleEditorNumbers.js';
 import { scheduleEditorModel } from './scheduleEditorModel.js';
-import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorLayout } from './scheduleEditorLayout.js';
 /** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
-/** @import { ScheduleEditorView } from './scheduleEditorView.js' */
+/** @import { ScheduleEditorView } from './scheduleEditorLayout.js' */
 /** @import { ScheduleEditorDrag } from './scheduleEditorPointer.js' */
 
 export const scheduleEditorDrawing = (() => {
   const { EPSILON, clamp, formatSeconds } = scheduleEditorNumbers;
   const textWidth = (/** @type {string} */ text, /** @type {string} */ font) =>
-    scheduleEditorView.textWidth(text, font);
+    scheduleEditorLayout.textWidth(text, font);
   // the time the run is at on the timeline, or null when not running
   /** @type {number | null} */
   let runTimelineTime = null;
@@ -62,11 +62,11 @@ export const scheduleEditorDrawing = (() => {
   // what every part of the drawing needs: sizes, state heights, time to x, the schedule, the drag and the run
   /** @typedef {ReturnType<typeof frame>} Frame */
   function frame() {
-    const { W, H, y, base } = scheduleEditorView.geometry(),
-      margin = scheduleEditorView.margin,
+    const { W, H, y, base } = scheduleEditorLayout.geometry(),
+      margin = scheduleEditorLayout.margin,
       T = scheduleEditorModel.timelineLength(),
-      X = scheduleEditorView.X,
-      edgeX = margin.left + scheduleEditorView.plotWidth();
+      X = scheduleEditorLayout.X,
+      edgeX = margin.left + scheduleEditorLayout.plotWidth();
     return {
       W,
       H,
@@ -78,8 +78,8 @@ export const scheduleEditorDrawing = (() => {
       edgeX,
       endShown: X(T) <= edgeX + 1,
       rulerY: H - margin.bottom + 6,
-      pixelsPerSecond: scheduleEditorView.pixelsPerSecond(),
-      viewStart: scheduleEditorView.viewStart(),
+      pixelsPerSecond: scheduleEditorLayout.pixelsPerSecond(),
+      viewStart: scheduleEditorLayout.viewStart(),
       steps: scheduleEditorModel.steps(),
       delay: scheduleEditorModel.delay(),
       startTimes: scheduleEditorModel.stepStartTimes(),
@@ -90,10 +90,10 @@ export const scheduleEditorDrawing = (() => {
   }
   function draw() {
     // nothing to draw while the window is closed (it has no width)
-    if (!scheduleEditorView.timeline().clientWidth) return;
-    scheduleEditorView.fitLeftMargin();
-    scheduleEditorView.updateScale();
-    onViewChange(scheduleEditorView.canFit());
+    if (!scheduleEditorLayout.timeline().clientWidth) return;
+    scheduleEditorLayout.fitLeftMargin();
+    scheduleEditorLayout.updateScale();
+    onViewChange(scheduleEditorLayout.canFit());
     const f = frame();
     const clipped =
       background(f) +
@@ -116,12 +116,12 @@ export const scheduleEditorDrawing = (() => {
       endButtons(f) +
       removeTag(f);
     const m = f.margin;
-    scheduleEditorView.elements().wave.innerHTML = `<defs><pattern id="scheduleEditorWaitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--scheduleEditorSurface)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--scheduleEditorMutedText)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="scheduleEditorPlot"><rect x="${m.left - 8}" y="0" width="${f.endShown ? f.W - m.left + 8 : f.edgeX - m.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#scheduleEditorPlot)">${clipped}</g>${unclipped}`;
+    scheduleEditorLayout.elements().wave.innerHTML = `<defs><pattern id="scheduleEditorWaitHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--scheduleEditorSurface)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--scheduleEditorMutedText)" stroke-opacity=".35" stroke-width="1.5"/></pattern><clipPath id="scheduleEditorPlot"><rect x="${m.left - 8}" y="0" width="${f.endShown ? f.W - m.left + 8 : f.edgeX - m.left + 8}" height="${f.H - 12}"/></clipPath></defs><g clip-path="url(#scheduleEditorPlot)">${clipped}</g>${unclipped}`;
   }
 
   /** @param {Frame} f */
   function background(f) {
-    const zoomed = scheduleEditorView.isZoomedIn();
+    const zoomed = scheduleEditorLayout.isZoomedIn();
     return `<rect x="${f.margin.left - 8}" y="0" width="${f.W}" height="${f.H}" fill="transparent" style="cursor:${zoomed ? (f.drag && f.drag.pan ? 'grabbing' : 'grab') : 'default'}"><title>${zoomed ? '[Drag] - go back or forward in time\n[Scroll] - zoom in or out\n[Shift]+[Scroll] - go back or forward in time' : '[Scroll] - zoom in'}</title></rect>`;
   }
   /** @param {Frame} f */
@@ -149,7 +149,7 @@ export const scheduleEditorDrawing = (() => {
   // the time axis is a stretchy ruler: the time you grab stays under the pointer, so dragging left shows more time to the right
   /** @param {Frame} f */
   function rulerGrip(f) {
-    if (scheduleEditorView.isFrozen()) return '';
+    if (scheduleEditorLayout.isFrozen()) return '';
     return `<rect data-ruler="1" x="${f.margin.left - 6}" y="${f.rulerY - 6}" width="${f.edgeX - f.margin.left + 12}" height="30" fill="transparent" style="cursor:${f.drag && f.drag.ruler ? 'grabbing' : 'grab'}"><title>[Drag] - see more or less time\n[Scroll] - zoom in or out\n[Shift]+[Scroll] - go back or forward in time</title></rect>`;
   }
   // each state's title, right-aligned beside its level: one line, or two centered on the level
@@ -180,10 +180,10 @@ export const scheduleEditorDrawing = (() => {
   // While dragging on the whole timeline it stays whole, so no scrollbar until a real zoom.
   /** @param {Frame} f */
   function scrollbarOrPeriod(f) {
-    const plotWidth = scheduleEditorView.plotWidth();
-    if (scheduleEditorView.isZoomedIn() && !scheduleEditorView.isFrozenWhole()) {
+    const plotWidth = scheduleEditorLayout.plotWidth();
+    if (scheduleEditorLayout.isZoomedIn() && !scheduleEditorLayout.isFrozenWhole()) {
       const view = /** @type {ScheduleEditorView} (zoomed in, so there is one) */ (
-        scheduleEditorView.view()
+        scheduleEditorLayout.view()
       );
       const a = f.margin.left + (view.start / f.T) * plotWidth,
         w = Math.max(24, (view.span / f.T) * plotWidth);
@@ -252,7 +252,7 @@ export const scheduleEditorDrawing = (() => {
             scheduleEditorModel.stateColor(x.state) === 'none'
               ? 'var(--scheduleEditorMutedText)'
               : scheduleEditorModel.stateColor(x.state),
-          label = lengthText(x.seconds, w, a + w / 2, scheduleEditorView.lengthLabelY(ly) + 4);
+          label = lengthText(x.seconds, w, a + w / 2, scheduleEditorLayout.lengthLabelY(ly) + 4);
         return (
           (label
             ? `<text text-anchor="middle" style="font-weight:600;font-size:12px;fill:${color}">${label}</text>`
@@ -278,7 +278,7 @@ export const scheduleEditorDrawing = (() => {
     const x = f.X(f.delay),
       width = f.delay * f.pixelsPerSecond,
       cx = (f.X(0) + x) / 2,
-      cy = scheduleEditorView.lengthLabelY(f.base);
+      cy = scheduleEditorLayout.lengthLabelY(f.base);
     let label = '';
     if (lengthLayout(f.delay, width, 'delay') === 'full')
       label = `<text data-delay-label="1" text-anchor="middle" style="font-weight:600;font-size:12px;fill:var(--scheduleEditorMutedText);cursor:text">${lengthText(f.delay, width, cx, cy + 4, 'delay')}<title>Double-click to type the delay</title></text>`;
@@ -328,7 +328,7 @@ export const scheduleEditorDrawing = (() => {
       bx = f.W - 1 - bw,
       by = f.rulerY - 60,
       runtime = formatSeconds(scheduleEditorModel.runLength()) + ' sec';
-    Object.assign(scheduleEditorView.elements().runButton.style, {
+    Object.assign(scheduleEditorLayout.elements().runButton.style, {
       left: bx + 'px',
       top: by + 27 + 'px',
       width: bw + 'px',

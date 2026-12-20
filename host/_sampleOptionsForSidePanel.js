@@ -8,9 +8,8 @@
 import { sidePanel } from '../sidePanel/sidePanel.js';
 import { moduleSwitches } from './moduleInspector/moduleSwitches.js';
 import { $ } from './pageHelpers.js';
-// the tile panel's tiles and the gap between them, as its sample makes them
-export const SAMPLE_TILE_SIZE = 48,
-  SAMPLE_TILE_GAP = 6;
+// the size of the tile panel's tiles, as its sample makes them
+export const SAMPLE_TILE_SIZE = 48;
 // whether the tile panel's sample ran (its checklist box on)
 export const sampleTilesShown = moduleSwitches.isOn('tilePanel');
 // the tile panel its sample made (it runs before this one), when it ran
@@ -39,7 +38,8 @@ export const sampleSidePanel = sidePanel.create({
   areaMinWidth: 160,
   collapsedWidth: 46,
   splitterWidth: 2,
-  columnWidth: () => SAMPLE_TILE_SIZE + SAMPLE_TILE_GAP,
+  // a tile and the gap after it (the panel's reading)
+  columnWidth: () => (sampleTilesShown ? tiles().columnWidth() : SAMPLE_TILE_SIZE),
   // the tiles' padding and scroll bar, less the gap after the last column (the panel's reading)
   edgeWidth: () => {
     if (!sampleTilesShown) return 2;

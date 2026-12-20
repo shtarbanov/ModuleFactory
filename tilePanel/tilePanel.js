@@ -51,9 +51,11 @@
      element        the panel (container)
      details        the details area, which the host fills
      tilesElement   the element holding the sections of tiles
+     columnWidth()  the pixels one column takes: a tile, as wide as it is now, and the gap
+                    after it
      edgeWidth()    the pixels of the tiles' area beyond its columns (the same space on both
                     sides of the tiles, a scroll bar included), less the gap after the last
-                    column: a panel n columns wide is n × (tile size + gap) + edgeWidth()
+                    column: a panel n columns wide is n × columnWidth() + edgeWidth()
      setPicked(key)  marks one tile as picked (null for none)
      showDetails(shown)  shows or hides the details area and its splitter
      setCollapsed(collapsed)  shows the panel empty (collapsed to a thin strip)
@@ -239,6 +241,7 @@ export const tilePanel = (() => {
       tilesElement,
       fingerHeld,
       fingerDragged,
+      columnWidth,
       edgeWidth: () => tilesPadding() + Math.max(tilesPadding(), scrollBarWidth()) - TILE_GAP,
       /** @param {number} pixels */
       setTileSize(pixels) {
@@ -308,13 +311,15 @@ export const tilePanel = (() => {
     /* A panel holding fewer columns than detailsMinColumns: the details area sticks out of it,
        as wide as a panel holding that many (and a pixel to spare). */
     let tileSize = options.tileSize;
+    function columnWidth() {
+      return tileSize + TILE_GAP;
+    }
     function fitDetails() {
       container.style.setProperty('--tilePanel-tiles-right-padding', rightPadding() + 'px');
-      const columnWidth = tileSize + TILE_GAP;
       const columns = Math.floor(
-        (tilesElement.clientWidth - tilesPadding() - rightPadding() + TILE_GAP) / columnWidth
+        (tilesElement.clientWidth - tilesPadding() - rightPadding() + TILE_GAP) / columnWidth()
       );
-      const width = options.detailsMinColumns * columnWidth + controls.edgeWidth() + 1;
+      const width = options.detailsMinColumns * columnWidth() + controls.edgeWidth() + 1;
       container.style.setProperty('--tilePanel-details-min-width', width + 'px');
       container.classList.toggle('tilePanelWideDetails', columns < options.detailsMinColumns);
     }

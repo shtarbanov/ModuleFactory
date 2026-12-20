@@ -33,6 +33,8 @@
      zoomAt(x, y, factor)  zooms by factor about the surface point (x, y), which stays put
      fit(box)       shows box { x1, y1, x2, y2 } of the content in the middle (null: the origin
                     in the middle at zoom 1)
+     bringIntoView(x, y, margin)  moves content point (x, y) to the middle, at the same zoom,
+                    unless it already shows more than margin pixels inside the surface's edges
      startPan(event)  starts a pan from the page's pointerdown event
      pinchStart(middle)  starts a pinch with the fingers' middle { x, y } on the screen (a pan
                     going on stops)
@@ -136,6 +138,16 @@ export const panZoomView = (() => {
         y: r.height / 2 - ((box.y1 + box.y2) / 2) * zoom,
         zoom
       });
+    }
+    /** @param {number} x @param {number} y @param {number} margin */
+    function bringIntoView(x, y, margin) {
+      const r = surface.getBoundingClientRect(),
+        left = x * view.zoom,
+        top = y * view.zoom,
+        shows = (/** @type {number} */ at, /** @type {number} */ size) =>
+          at > margin && at < size - margin;
+      if (shows(view.x + left, r.width) && shows(view.y + top, r.height)) return;
+      setView({ ...view, x: r.width / 2 - left, y: r.height / 2 - top });
     }
 
     /* The wheel */
@@ -246,6 +258,7 @@ export const panZoomView = (() => {
       setView,
       zoomAt,
       fit,
+      bringIntoView,
       startPan,
       cancelPan() {
         if (pan) stopPan();

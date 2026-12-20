@@ -58,6 +58,7 @@ export const SAMPLE_SHORTCUTS = [
 export const sampleOnMac = /Mac|iPhone|iPad/.test(navigator.platform);
 export const sampleShortcuts = keyboardShortcuts.create({
   shortcuts: SAMPLE_SHORTCUTS,
+  changedKeys: {},
   typingFields: 'input, textarea, select',
   commandKeyFields: 'input[type=range]',
   commandKeyText: sampleOnMac ? 'Cmd' : 'Ctrl',

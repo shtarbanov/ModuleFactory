@@ -33,6 +33,8 @@
                      shortcut that also works while typing in a field (Ctrl+S); editable false for
                      one whose keys a person may not change (one the browser carries out, or a key
                      other parts of the page also answer, Esc)
+     changedKeys     keys to start with in place of the table's, { name: keys }: a person's, kept
+                     from before (those keysThatFit gives), or {} for none; an error as setKeys
      typingFields    a CSS selector of where keys are typed, left alone ('input, textarea, select')
      commandKeyFields  a CSS selector of the typing fields where Ctrl shortcuts still work
                      ('input[type=range]'), or '' for none
@@ -48,6 +50,9 @@
      setKeys(changes)  gives shortcuts new keys, all at once: changes is { name: keys, … }, keys a
                      list as in the table; an error, changing nothing, for a shortcut not editable,
                      a key not written as one, or a key two shortcuts would have
+     changedKeys()   the keys now that are not the table's, { name: keys } ({} when all are), to
+                     keep and start with again
+     resetKeys()     gives every shortcut the table's keys again
      clashOf(name, key)  the name of the other shortcut having the key `key` now, or null
      list()          the shortcuts as they are now, for a help page: [{ name, keys (each as
                      shown), description, editable }]
@@ -56,15 +61,20 @@
    written ('Ctrl+Shift+Z'), or null for a modifier pressed alone (to read a new key for setKeys).
    A letter or digit key is the letter or digit on it, whatever it types with Option or Shift
    ('Alt+R', not 'Alt+®'; 'Shift+1', not 'Shift+!'), in keyOf and when matching alike.
-   keyboardShortcuts.keysProblem(shortcuts): what is wrong with a table's keys (a shortcut's keys
-   not a list of keys, a key not written as one, or a key two shortcuts share), or '' when
-   nothing is: to try keys (a person's, kept from before) without an error.
+   keyboardShortcuts.keysThatFit(shortcuts, keys): which of a person's keys, kept from before
+   (whatever was kept: { name: keys }, or anything else for none), still fit a table, without an
+   error: { keys (those that do, for changedKeys), dropped (the names of the shortcuts whose don't:
+   keys not a list of keys, a key not written as one, or one another shortcut now has), shortcuts
+   (the table with the keys that fit) }. As few as it can are dropped: one shortcut's when that is
+   enough, else each is kept in turn while it fits. Names not in the table, or not editable, are
+   left out.
    Every input is required: a missing one is an error naming it.
    It has no stylesheet. */
 // @ts-check
 /** The options (above).
  * @typedef {object} KeyboardShortcutsOptions
  * @property {KeyboardShortcutsShortcut[]} shortcuts
+ * @property {Record<string, string[]>} changedKeys
  * @property {string} typingFields
  * @property {string} commandKeyFields
  * @property {string} commandKeyText
@@ -188,6 +198,32 @@ export const keyboardShortcuts = (() => {
     const problem = keysProblem(shortcuts);
     if (problem) throw new Error('Keyboard shortcuts: ' + problem);
   }
+  /* The keys of `kept` that fit `shortcuts`, and the names of those that don't (above). */
+  /** @param {KeyboardShortcutsShortcut[]} shortcuts @param {any} kept as it was kept, not checked */
+  function keysThatFit(shortcuts, kept) {
+    checkShortcuts(shortcuts);
+    const given = kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {},
+      names = shortcuts.filter(s => s.editable && Object.hasOwn(given, s.name)).map(s => s.name);
+    const tableWith = (/** @type {string[]} */ keep) =>
+        shortcuts.map(s => (keep.includes(s.name) ? { ...s, keys: given[s.name] } : s)),
+      fits = (/** @type {string[]} */ keep) => keysProblem(tableWith(keep)) === '';
+    let keep = names;
+    if (!fits(keep)) {
+      const oneOut = names.find(name => fits(names.filter(each => each !== name)));
+      if (oneOut) keep = names.filter(each => each !== oneOut);
+      else {
+        keep = [];
+        for (const name of names) if (fits([...keep, name])) keep.push(name);
+      }
+    }
+    return {
+      keys: /** @type {Record<string, string[]>} */ (
+        Object.fromEntries(keep.map(name => [name, given[name]]))
+      ),
+      dropped: names.filter(name => !keep.includes(name)),
+      shortcuts: tableWith(keep)
+    };
+  }
   // a key as shown: Ctrl as the page calls it (Ctrl comes first, before any other modifier)
   const shownKey = (/** @type {string} */ written, /** @type {string} */ commandKeyText) =>
     written.replace(/^Ctrl\+/, commandKeyText + '+');
@@ -243,6 +279,8 @@ export const keyboardShortcuts = (() => {
       throw new Error('Keyboard shortcuts need ' + text);
     };
     checkShortcuts(options.shortcuts);
+    if (!options.changedKeys || typeof options.changedKeys !== 'object')
+      needs('changedKeys, { name: keys }');
     if (typeof options.typingFields !== 'string' || !options.typingFields)
       needs('typingFields, a CSS selector');
     if (typeof options.commandKeyFields !== 'string')
@@ -250,10 +288,11 @@ export const keyboardShortcuts = (() => {
     if (typeof options.commandKeyText !== 'string' || !options.commandKeyText)
       needs("commandKeyText, 'Ctrl' or 'Cmd'");
     if (typeof options.onRun !== 'function') needs('onRun, a function');
-    // each shortcut with its keys now (keys and parsed), which setKeys changes
+    // each shortcut with its keys now (keys and parsed), which setKeys changes, and the table's
     const shortcuts = options.shortcuts.map(s => ({
       ...s,
       keys: [...s.keys],
+      tableKeys: [...s.keys],
       parsed: s.keys.map(parseKey)
     }));
     const shortcutNamed = (/** @type {string} */ name) => {
@@ -312,31 +351,34 @@ export const keyboardShortcuts = (() => {
       held.clear();
     });
 
+    /** @param {Record<string, string[]>} changes */
+    function setKeys(changes) {
+      const changed = shortcuts.map(s => {
+        if (!Object.hasOwn(changes, s.name)) return s;
+        const keys = changes[s.name];
+        if (!s.editable)
+          throw new Error('Keyboard shortcuts: the keys of "' + s.name + '" are not editable');
+        if (!Array.isArray(keys) || !keys.length || keys.some(k => typeof k !== 'string'))
+          throw new Error('Keyboard shortcuts: keys for "' + s.name + '" are a list of keys');
+        keys.forEach(parseKey);
+        return { ...s, keys: [...keys] };
+      });
+      for (const name of Object.keys(changes)) shortcutNamed(name);
+      checkOneShortcutEach(changed);
+      changed.forEach((s, i) => {
+        shortcuts[i].keys = s.keys;
+        shortcuts[i].parsed = s.keys.map(parseKey);
+      });
+    }
+    setKeys(options.changedKeys);
+
     return {
       keydown,
       keyup,
       textFor: (/** @type {string} */ name) =>
         shownKey(shortcutNamed(name).keys[0], options.commandKeyText),
       keysOf: (/** @type {string} */ name) => [...shortcutNamed(name).keys],
-      /** @param {Record<string, string[]>} changes */
-      setKeys(changes) {
-        const changed = shortcuts.map(s => {
-          if (!Object.hasOwn(changes, s.name)) return s;
-          const keys = changes[s.name];
-          if (!s.editable)
-            throw new Error('Keyboard shortcuts: the keys of "' + s.name + '" are not editable');
-          if (!Array.isArray(keys) || !keys.length || keys.some(k => typeof k !== 'string'))
-            throw new Error('Keyboard shortcuts: keys for "' + s.name + '" are a list of keys');
-          keys.forEach(parseKey);
-          return { ...s, keys: [...keys] };
-        });
-        for (const name of Object.keys(changes)) shortcutNamed(name);
-        checkOneShortcutEach(changed);
-        changed.forEach((s, i) => {
-          shortcuts[i].keys = s.keys;
-          shortcuts[i].parsed = s.keys.map(parseKey);
-        });
-      },
+      setKeys,
       /** @param {string} name @param {string} key */
       clashOf(name, key) {
         shortcutNamed(name);
@@ -344,9 +386,21 @@ export const keyboardShortcuts = (() => {
           other = shortcuts.find(s => s.name !== name && s.keys.some(k => keyId(k) === id));
         return other ? other.name : null;
       },
+      changedKeys: () =>
+        /** @type {Record<string, string[]>} */ (
+          Object.fromEntries(
+            shortcuts
+              .filter(s => s.keys.join() !== s.tableKeys.join())
+              .map(s => [s.name, [...s.keys]])
+          )
+        ),
+      resetKeys: () =>
+        setKeys(
+          Object.fromEntries(shortcuts.filter(s => s.editable).map(s => [s.name, s.tableKeys]))
+        ),
       list: () => list(shortcuts, options.commandKeyText)
     };
   }
 
-  return { create, list, keyOf, keysProblem };
+  return { create, list, keyOf, keysThatFit };
 })();

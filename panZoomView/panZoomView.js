@@ -4,6 +4,9 @@
    with startPan(event), from its own pointerdown, so the page decides which presses pan (a mode,
    a held key, the middle button), and two fingers zoom and pan as the page passes their pinch on
    (pinchStart, pinchMove, pinchEnd: from the touchGestures module, say, which recognizes it).
+   The right button can pan too and still open the page's menu: some systems ask for the menu on the
+   press (macOS, Linux), others on letting go (Windows); either way onMenu is called once the button
+   is let go without moving, and not at all when it panned.
    While it pans it takes the pointer's events, so the page sees none of them. The view is { x, y, zoom }:
    where the content's origin is in the surface, in pixels, and its scale. Like every module it is
    a block: it knows nothing of the page and takes everything as inputs, with no defaults.
@@ -26,7 +29,12 @@
                     module's dragDistance, so that what it calls a tap does not pan
      onChange(view)          called after every change of the view
      onPanEnd(moved, event)  called when a pan started by startPan() ends; moved is false for a
-                             press that did not move
+                             press that did not move (not called for the right button's:
+                             that is a right-click, onMenu's)
+     onMenu(at)              called when a menu is asked for on the surface (a right-click, or the
+                             keyboard's menu key; the browser's own menu never opens there), but
+                             for a right button that panned: at is { target (the element in the
+                             surface under the pointer when it was asked for), clientX, clientY }
    returns:
      view()         the view now, a copy: { x, y, zoom }
      setView(view)  moves to view { x, y, zoom }, the zoom kept within its limits
@@ -64,7 +72,10 @@
  * @property {number} moveDistance
  * @property {number} fingerMoveDistance
  * @property {(view: PanZoomViewView) => void} onChange
- * @property {(moved: boolean, event: PointerEvent) => void} onPanEnd */
+ * @property {(moved: boolean, event: PointerEvent) => void} onPanEnd
+ * @property {(at: PanZoomViewMenuPlace) => void} onMenu */
+/** Where a menu is asked for: what is under the pointer, and the pointer's place on the screen.
+ * @typedef {{ target: Element, clientX: number, clientY: number }} PanZoomViewMenuPlace */
 /** A view: where the content's origin is in the surface, in pixels, and its scale.
  * @typedef {{ x: number, y: number, zoom: number }} PanZoomViewView */
 /** A point, in pixels.
@@ -86,7 +97,7 @@ export const panZoomView = (() => {
       if (!(options[key] >= 0)) needs(key + ', in pixels');
     if (!(typeof options.panningClass === 'string' && options.panningClass))
       needs('panningClass, a text');
-    for (const key of ['onChange', 'onPanEnd'])
+    for (const key of ['onChange', 'onPanEnd', 'onMenu'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
   }
 
@@ -168,6 +179,10 @@ export const panZoomView = (() => {
     let pan = null;
     /** @type {{ startMiddle: PanZoomViewPoint, viewAtStart: PanZoomViewView } | null} */
     let pinch = null;
+    /* The last press of the right button that started a pan, until its menu is dealt with: whether
+       it was let go, whether it panned, and the menu asked for while it was held. */
+    /** @type {{ ended: boolean, moved: boolean, menu: PanZoomViewMenuPlace | null } | null} */
+    let rightPress = null;
     const capture = (/** @type {PointerEvent} */ event) =>
       surface.setPointerCapture(event.pointerId);
     const surfacePoint = (/** @type {number} */ x, /** @type {number} */ y) => {
@@ -185,6 +200,7 @@ export const panZoomView = (() => {
         viewAtStart: { ...view },
         moved: false
       };
+      rightPress = event.button === 2 ? { ended: false, moved: false, menu: null } : null;
       surface.classList.add(options.panningClass);
       capture(event);
     }
@@ -197,7 +213,16 @@ export const panZoomView = (() => {
       const ended = pan;
       if (!ended) return;
       stopPan();
-      options.onPanEnd(ended.moved, event);
+      const right = rightPress;
+      if (right) {
+        right.ended = true;
+        right.moved = ended.moved;
+      }
+      if (ended.moved || !right) options.onPanEnd(ended.moved, event);
+      else if (right.menu) {
+        rightPress = null;
+        options.onMenu(right.menu);
+      }
     }
     /** @param {PanZoomViewPoint} middle */
     function pinchStart(middle) {
@@ -249,6 +274,30 @@ export const panZoomView = (() => {
         keepFromPage(event);
       }
     }
+    // any other press: a menu asked for from here on is not the last right button's
+    surface.addEventListener(
+      'pointerdown',
+      () => {
+        if (!pan) rightPress = null;
+      },
+      true
+    );
+    surface.addEventListener('contextmenu', (/** @type {MouseEvent} */ event) => {
+      event.preventDefault();
+      // What is under the pointer now, not the event's target: the press may have drawn the content
+      // again, replacing what it was on; the event then goes to the surface itself.
+      const { clientX, clientY } = event,
+        under = document.elementFromPoint(clientX, clientY),
+        target = under && surface.contains(under) ? under : /** @type {Element} */ (event.target),
+        right = rightPress;
+      // the right button still held: the menu waits until it is let go
+      if (right && !right.ended) {
+        right.menu = { target, clientX, clientY };
+        return;
+      }
+      rightPress = null;
+      if (!right || !right.moved) options.onMenu({ target, clientX, clientY });
+    });
     surface.addEventListener('pointerup', pointerEnded, true);
     surface.addEventListener('pointercancel', pointerEnded, true);
     apply();
@@ -261,7 +310,9 @@ export const panZoomView = (() => {
       bringIntoView,
       startPan,
       cancelPan() {
-        if (pan) stopPan();
+        if (!pan) return;
+        stopPan();
+        if (rightPress) rightPress = { ended: true, moved: true, menu: null };
       },
       pinchStart,
       pinchMove,

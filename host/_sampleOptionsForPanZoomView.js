@@ -1,6 +1,7 @@
 /* A sample pan and zoom view (panZoomView/): a box with a drawing that a press drags around, the
    wheel or a pinch zooms (the pinch recognized by a touchGestures module and passed on), and Fit
-   shows whole; what changed is said above. */
+   shows whole; the right button pans too, and a right-click that did not move is said, as a page
+   would open its menu. What changed is said above. */
 // @ts-check
 import { panZoomView } from '../panZoomView/panZoomView.js';
 import { touchGestures } from '../touchGestures/touchGestures.js';
@@ -36,7 +37,9 @@ export const samplePanZoom = panZoomView.create({
       ', zoom ' +
       view.zoom.toFixed(2)),
   onPanEnd: moved =>
-    moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved')
+    moved || ($('panZoomViewOutput').textContent = 'A press on the drawing, not moved'),
+  onMenu: ({ target }) =>
+    ($('panZoomViewOutput').textContent = 'A right-click on <' + target.tagName + '>')
 });
 export const samplePanZoomTouchGestures = touchGestures.create({
   surface: samplePanZoomSurface,
@@ -54,6 +57,6 @@ export const samplePanZoomTouchGestures = touchGestures.create({
 samplePanZoomSurface.addEventListener('pointerdown', event => {
   // (a second finger is the pinch's, not a pan of its own)
   if (samplePanZoomTouchGestures.fingerCount() > 1) return;
-  if (event.button === 0 || event.button === 1) samplePanZoom.startPan(event);
+  samplePanZoom.startPan(event);
 });
 $('samplePanZoomFit').addEventListener('click', () => samplePanZoom.fit(samplePanZoomBox));

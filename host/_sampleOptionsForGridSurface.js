@@ -48,7 +48,8 @@ export const sampleGridSurfacePanZoom = panZoomView.create({
       sampleGridSurface.dotStep() +
       ' grid spaces';
   },
-  onPanEnd: () => {}
+  onPanEnd: () => {},
+  onMenu: () => {}
 });
 sampleGridSurface.element.addEventListener('pointerdown', event => {
   if (event.button === 0 || event.button === 1) sampleGridSurfacePanZoom.startPan(event);

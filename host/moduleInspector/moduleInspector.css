@@ -60,8 +60,16 @@ body.moduleInspectorOpen {
 /* The samples' notices and toast, centered on the page, are centered left of the panel while it
    is open, so it does not cover them (or their buttons). */
 body.moduleInspectorOpen :is(#sampleIdleTimeout, #sampleNewVersionNotice, #sampleToast) {
-  left: calc((100vw - min(460px, 45vw)) / 2);
   max-width: calc(100vw - min(460px, 45vw) - 24px);
+}
+/* the toast and idle notice are centered by left: 50% (and moved back half their width) */
+body.moduleInspectorOpen :is(#sampleIdleTimeout, #sampleToast) {
+  left: calc((100vw - min(460px, 45vw)) / 2);
+}
+/* the new version notice is centered by its margins between left and right, so its right edge
+   stops at the panel */
+body.moduleInspectorOpen #sampleNewVersionNotice {
+  right: min(460px, 45vw);
 }
 .moduleInspectorBar {
   display: flex;

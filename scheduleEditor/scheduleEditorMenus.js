@@ -3,12 +3,12 @@
    Repeat dropdown (×10, ×20, a typed count, or ∞ Forever). */
 // @ts-check
 import { scheduleEditorModel } from './scheduleEditorModel.js';
-import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorLayout } from './scheduleEditorLayout.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
 import { scheduleEditorActions } from './scheduleEditorActions.js';
 /** @import { ScheduleEditorOptions, ScheduleEditorMenuEntry } from './scheduleEditor.js' */
-/** @import { ScheduleEditorPress } from './scheduleEditorView.js' */
+/** @import { ScheduleEditorPress } from './scheduleEditorLayout.js' */
 /** @import { ScheduleEditorDrag } from './scheduleEditorPointer.js' */
 
 export const scheduleEditorMenus = (() => {
@@ -78,9 +78,9 @@ export const scheduleEditorMenus = (() => {
   const emptyMenu = () => [
     {
       label: 'Fit within view',
-      disabled: !scheduleEditorView.canFit(),
+      disabled: !scheduleEditorLayout.canFit(),
       onChoose: () => {
-        scheduleEditorView.setView(null);
+        scheduleEditorLayout.setView(null);
         scheduleEditorDrawing.draw();
       }
     },
@@ -99,7 +99,7 @@ export const scheduleEditorMenus = (() => {
     event.preventDefault();
     if (drag()) return;
     closeRepeatMenu();
-    const hit = scheduleEditorView.hitOf(event);
+    const hit = scheduleEditorLayout.hitOf(event);
     if (
       hit.delayArea !== undefined ||
       hit.delayLabel !== undefined ||
@@ -110,7 +110,7 @@ export const scheduleEditorMenus = (() => {
     if (hit.stepTop !== undefined) i = +hit.stepTop;
     else if (hit.edge !== undefined) i = +hit.edge;
     else if (hit.ruler === undefined)
-      i = scheduleEditorView.stepAt(scheduleEditorView.pointerPosition(event));
+      i = scheduleEditorLayout.stepAt(scheduleEditorLayout.pointerPosition(event));
     if (i < 0) return openContextMenu(event, emptyMenu());
     scheduleEditorModel.select(i);
     scheduleEditorDrawing.draw();
@@ -119,8 +119,8 @@ export const scheduleEditorMenus = (() => {
 
   // ---- the Repeat dropdown ----
   function openRepeatMenu() {
-    const { W, H } = scheduleEditorView.geometry(),
-      rulerY = H - scheduleEditorView.margin.bottom + 6;
+    const { W, H } = scheduleEditorLayout.geometry(),
+      rulerY = H - scheduleEditorLayout.margin.bottom + 6;
     repeatMenu.style.left = W - 96 + 'px';
     repeatMenu.style.top = rulerY - 39 + 'px';
     for (const b of repeatChoices())
@@ -174,17 +174,19 @@ export const scheduleEditorMenus = (() => {
   // one. Given by attach (scheduleEditor.js)
   /** @type {() => ScheduleEditorDrag | null} */
   let drag;
-  // listens to the Repeat dropdown and the drawing that scheduleEditorView.build() made
+  // listens to the Repeat dropdown and the drawing that scheduleEditorLayout.build() made
   /**
    * @param {ScheduleEditorOptions} options
    * @param {{ drag: () => ScheduleEditorDrag | null }} parts */
   function attach(options, parts) {
     menu = options.menu;
     drag = parts.drag;
-    ({ repeatMenu, repeatCustom, repeatInput } = scheduleEditorView.elements());
+    ({ repeatMenu, repeatCustom, repeatInput } = scheduleEditorLayout.elements());
     // (a finger's hold is the host's to tell, the pointer's fingerHeld; its touchGestures
     // keeps the browser's own long press from coming here)
-    scheduleEditorView.elements().wave.addEventListener('contextmenu', event => openMenuAt(event));
+    scheduleEditorLayout
+      .elements()
+      .wave.addEventListener('contextmenu', event => openMenuAt(event));
     for (const b of repeatChoices())
       b.addEventListener('click', () => setRepeat(Number(b.dataset.repeatCount)));
     // Custom…: a box in its place to type any count

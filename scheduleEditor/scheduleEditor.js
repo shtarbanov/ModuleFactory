@@ -76,7 +76,7 @@
    The editor's stylesheet is scheduleEditor/scheduleEditor.css. */
 // @ts-check
 import { scheduleEditorModel } from './scheduleEditorModel.js';
-import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorLayout } from './scheduleEditorLayout.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 import { scheduleEditorLengthTyping } from './scheduleEditorLengthTyping.js';
 import { scheduleEditorMenus } from './scheduleEditorMenus.js';
@@ -131,7 +131,7 @@ export const scheduleEditor = (() => {
     /** @param {ScheduleEditorSchedule} schedule @param {ScheduleEditorState[]} states */
     load(schedule, states) {
       scheduleEditorModel.load(schedule, states);
-      scheduleEditorView.setView(null);
+      scheduleEditorLayout.setView(null);
       draw();
     },
     // the same component's schedule, changed by the host (undo, redo)
@@ -144,13 +144,13 @@ export const scheduleEditor = (() => {
     schedule: () => scheduleEditorModel.copy(),
     // the whole timeline in view again
     fit() {
-      scheduleEditorView.setView(null);
+      scheduleEditorLayout.setView(null);
       draw();
     },
     // the Start button as Stop (running true) or as Start
     /** @param {boolean} running */
     showRunning(running) {
-      const b = scheduleEditorView.elements().runButton,
+      const b = scheduleEditorLayout.elements().runButton,
         run = /** @type {ScheduleEditorRunButton} (set by create) */ (runButtonTexts);
       b.textContent = running ? run.stopLabel : run.startLabel;
       b.setAttribute(run.hintAttribute, running ? run.stopHint : run.startHint);
@@ -161,7 +161,7 @@ export const scheduleEditor = (() => {
       scheduleEditorDrawing.showRunTime(timelineTime),
     redraw: draw,
     // another timeline height in pixels (the host's window was resized); it draws again by itself
-    setHeight: (/** @type {number} */ height) => scheduleEditorView.setHeight(height),
+    setHeight: (/** @type {number} */ height) => scheduleEditorLayout.setHeight(height),
     // closes the textBox (keeping what was typed) and the menus
     closePopups() {
       scheduleEditorLengthTyping.close(true);
@@ -169,7 +169,7 @@ export const scheduleEditor = (() => {
       scheduleEditorMenus.closeContextMenu();
     },
     // the editor's elements: timeline, wave (the SVG drawing), runButton…
-    elements: () => scheduleEditorView.elements(),
+    elements: () => scheduleEditorLayout.elements(),
     // fingers on the timeline, as the host's touchGestures tells them
     fingerHeld: (/** @type {PointerEvent} */ down) => scheduleEditorPointer.fingerHeld(down),
     pinchStart: (/** @type {ScheduleEditorPoint} */ middle) =>
@@ -180,12 +180,12 @@ export const scheduleEditor = (() => {
     /* Where things are drawn, in pixels from the timeline's top left: y(state) a state's height,
        base the rest state's, margin { left, right, top, bottom } and plotWidth. */
     layout() {
-      const { y, base } = scheduleEditorView.geometry();
+      const { y, base } = scheduleEditorLayout.geometry();
       return {
         y,
         base,
-        margin: scheduleEditorView.margin,
-        plotWidth: scheduleEditorView.plotWidth()
+        margin: scheduleEditorLayout.margin,
+        plotWidth: scheduleEditorLayout.plotWidth()
       };
     }
   };
@@ -196,9 +196,9 @@ export const scheduleEditor = (() => {
   ) {
     if (created) throw new Error('One schedule editor per page');
     scheduleEditorModel.setLimits(options.limits);
-    scheduleEditorView.checkInputs(options);
+    scheduleEditorLayout.checkInputs(options);
     created = true;
-    scheduleEditorView.build(container, options);
+    scheduleEditorLayout.build(container, options);
     runButtonTexts = options.runButton;
     controls.showRunning(false);
     // the drawing and the menus read the parts above them through what they are given here, so no
@@ -211,7 +211,7 @@ export const scheduleEditor = (() => {
     scheduleEditorMenus.attach(options, { drag: () => scheduleEditorPointer.drag() });
     scheduleEditorPointer.attach(options);
     scheduleEditorActions.setHost(options);
-    new ResizeObserver(draw).observe(scheduleEditorView.timeline());
+    new ResizeObserver(draw).observe(scheduleEditorLayout.timeline());
     return controls;
   }
   return { create };

@@ -2,7 +2,7 @@
    the new schedule when an edit changed it. */
 // @ts-check
 import { scheduleEditorModel } from './scheduleEditorModel.js';
-import { scheduleEditorView } from './scheduleEditorView.js';
+import { scheduleEditorLayout } from './scheduleEditorLayout.js';
 import { scheduleEditorDrawing } from './scheduleEditorDrawing.js';
 /** @import { ScheduleEditorOptions } from './scheduleEditor.js' */
 /** @import { ScheduleEditorSchedule } from './scheduleEditorModel.js' */
@@ -34,7 +34,7 @@ export const scheduleEditorActions = (() => {
   /** @param {() => void} change */
   function editKeepingScale(change) {
     scheduleEditorModel.beginEdit();
-    scheduleEditorView.keepScaleWhile(change);
+    scheduleEditorLayout.keepScaleWhile(change);
     commit();
   }
   return { setHost, redraw, commit, edit, editKeepingScale };

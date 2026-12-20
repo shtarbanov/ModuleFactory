@@ -18,7 +18,7 @@ import { scheduleEditorModel } from './scheduleEditorModel.js';
 /** A press on the timeline: a pointer's event, a mouse's, or one the editor makes for a finger held.
  * @typedef {{ clientX: number, clientY: number, target: EventTarget | null, pointerType?: string }} ScheduleEditorPress */
 
-export const scheduleEditorView = (() => {
+export const scheduleEditorLayout = (() => {
   const { EPSILON, clamp } = scheduleEditorNumbers;
   // the editor's elements, found once build() has made them; the host's font family and touch target
   let elements = /** @type {ScheduleEditorElements | null} */ (null),

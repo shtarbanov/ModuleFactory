@@ -1,8 +1,10 @@
 /* Icon toolbar (iconToolbar.js): the bar, its main items wrapping in the free width so the end
    items stay at the right end of the first row, the buttons, separators, on/off buttons and
-   toggle buttons (pressed: the hover's background and the accent, with an accent border). Its colors, font, button size and icon size are the host's, set by the script; the
-   space between items goes with the button size, times the spacing the script sets (1, less on a
-   narrow screen to keep one row). */
+   toggle buttons (pressed: the hover's background and the accent, with an accent border, and a
+   wash of the accent more when hovered). A button focused from the keyboard looks hovered, with
+   no ring, as a right-click menu's entry. Its colors, font, button size and icon size are the
+   host's, set by the script; the space between items goes with the button size, times the
+   spacing the script sets (1, less on a narrow screen to keep one row). */
 .iconToolbar {
   display: flex;
   align-items: center;
@@ -38,9 +40,11 @@
   font: inherit;
   cursor: pointer;
 }
-.iconToolbarButton:hover {
+.iconToolbarButton:hover,
+.iconToolbarButton:focus-visible {
   background: var(--iconToolbar-hover);
   color: var(--iconToolbar-accent);
+  outline: none;
 }
 .iconToolbarButton:disabled {
   opacity: 0.35;
@@ -68,18 +72,26 @@
   border-color: var(--iconToolbar-accent);
   color: var(--iconToolbar-accent);
 }
+/* pressed, it already has the hover's background: hovered or focused, a wash of the accent */
+.iconToolbarButton[data-toggle][aria-pressed='true']:hover,
+.iconToolbarButton[data-toggle][aria-pressed='true']:focus-visible {
+  background: color-mix(in srgb, var(--iconToolbar-accent) 22%, var(--iconToolbar-hover));
+}
 .iconToolbarButton[data-on-off],
-.iconToolbarButton[data-on-off]:hover {
+.iconToolbarButton[data-on-off]:hover,
+.iconToolbarButton[data-on-off]:focus-visible {
   background: var(--iconToolbar-off-background);
   border-color: var(--iconToolbar-off-background);
   color: var(--iconToolbar-on-off-text);
 }
 .iconToolbarButton[data-on-off][aria-pressed='true'],
-.iconToolbarButton[data-on-off][aria-pressed='true']:hover {
+.iconToolbarButton[data-on-off][aria-pressed='true']:hover,
+.iconToolbarButton[data-on-off][aria-pressed='true']:focus-visible {
   background: var(--iconToolbar-on-background);
   border-color: var(--iconToolbar-on-background);
 }
-.iconToolbarButton[data-on-off]:hover {
+.iconToolbarButton[data-on-off]:hover,
+.iconToolbarButton[data-on-off]:focus-visible {
   filter: brightness(1.12);
 }
 .iconToolbarButton[data-on-off] svg {

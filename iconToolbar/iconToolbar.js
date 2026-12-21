@@ -27,7 +27,8 @@
      buttonSize       a button's width and height in pixels when the row has room
                       (setButtonSize changes it)
      minButtonSize    the smallest the buttons shrink to keep one row, in pixels
-     colors           text, hover (a hovered button's background), accent (a hovered icon), line
+     colors           text, hover (a hovered or focused button's background), accent (its icon,
+                      and a pressed toggle's border and wash), line
                       (separators), offBackground and onBackground (an on/off button's, off and
                       on), onOffText; any CSS colors
      font             the toolbar's CSS font, for example '500 14px system-ui, sans-serif'

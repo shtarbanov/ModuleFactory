@@ -2,7 +2,7 @@
    items stay at the right end of the first row, the buttons, separators, on/off buttons and
    toggle buttons (pressed: the hover's background and the accent, with an accent border, and a
    wash of the accent more when hovered). A button focused from the keyboard looks hovered, with
-   no ring, as a right-click menu's entry. Its colors, font, button size and icon size are the
+   a ring of the accent around it. Its colors, font, button size and icon size are the
    host's, set by the script; the space between items goes with the button size, times the
    spacing the script sets (1, less on a narrow screen to keep one row). */
 .iconToolbar {
@@ -44,7 +44,10 @@
 .iconToolbarButton:focus-visible {
   background: var(--iconToolbar-hover);
   color: var(--iconToolbar-accent);
-  outline: none;
+}
+.iconToolbarButton:focus-visible {
+  outline: 2px solid var(--iconToolbar-accent);
+  outline-offset: 2px;
 }
 .iconToolbarButton:disabled {
   opacity: 0.35;

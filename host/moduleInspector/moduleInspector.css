@@ -106,6 +106,26 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
   color: var(--muted);
   font-size: 12px;
 }
+/* Select all and Deselect all, beside the list's title, so they stay in view as it scrolls */
+.moduleSwitches legend button {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.moduleSwitches legend button:hover:enabled {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.moduleSwitches legend button:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: default;
+}
 /* a row: its box, its name (a press picks it, the picked one marked) and a note */
 .moduleSwitch {
   display: flex;

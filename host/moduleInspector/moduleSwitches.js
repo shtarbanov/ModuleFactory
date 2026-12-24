@@ -1,5 +1,6 @@
 /* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
-   on or off, and a press on a module's name picks it for the blocks below (moduleBlocks.js);
+   on or off, Select all and Deselect all beside the list's title every module, and a press on a
+   module's name picks it for the blocks below (moduleBlocks.js);
    engaging with the page (pressing, double-clicking, a key, the wheel) picks every module the action involves
    (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
    which then runs only the samples whose modules are all on, in the order below, and hides the
@@ -254,7 +255,9 @@ export const moduleSwitches = (() => {
         ? '<small>' + item.note + '</small>'
         : '';
   list.innerHTML =
-    '<legend>Modules on the page</legend>' +
+    '<legend>Modules on the page' +
+    '<button type="button" data-all="on">Select all</button>' +
+    '<button type="button" data-all="off">Deselect all</button></legend>' +
     SWITCHED.map(
       item =>
         '<div class="moduleSwitch' +
@@ -291,7 +294,8 @@ export const moduleSwitches = (() => {
   }
   list.addEventListener('click', event => {
     const button = /** @type {Element} */ (event.target).closest('button');
-    if (button)
+    if (button?.dataset.all) switchAll(button.dataset.all === 'on');
+    else if (button)
       pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
   });
   // none picked when the page loads, but those picked before the checklist's reload
@@ -301,17 +305,33 @@ export const moduleSwitches = (() => {
     const engaged = names.filter(listed);
     if (engaged.length && engaged.join() !== picked.join()) pick(engaged);
   });
-  list.addEventListener('change', event => {
-    // a module listed twice: its other box follows
-    // the box changed
-    const changed = /** @type {HTMLInputElement} */ (event.target),
-      boxes = (/** @type {string} */ selector) =>
-        /** @type {NodeListOf<HTMLInputElement>} */ (list.querySelectorAll(selector));
-    for (const other of boxes('input[value="' + changed.value + '"]'))
-      other.checked = changed.checked;
+  const boxes = (/** @type {string} */ selector) =>
+    /** @type {NodeListOf<HTMLInputElement>} */ (list.querySelectorAll(selector));
+  // reloads the page with the modules whose boxes are not checked off
+  function reloadAsChecked() {
     const nowOff = [...new Set([...boxes('input:not(:checked)')].map(input => input.value))];
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
     location.reload();
+  }
+  // every box checked or not, those disabled too (all on, what each needs is on)
+  /** @param {boolean} on */
+  function switchAll(on) {
+    for (const input of boxes('input')) input.checked = on;
+    reloadAsChecked();
+  }
+  // nothing to select, or to deselect: its button is disabled
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (
+    list.querySelectorAll('[data-all]')
+  ))
+    button.disabled = !boxes(
+      button.dataset.all === 'on' ? 'input:not(:checked)' : 'input:checked'
+    ).length;
+  list.addEventListener('change', event => {
+    // a module listed twice: its other box follows
+    const changed = /** @type {HTMLInputElement} (the box changed) */ (event.target);
+    for (const other of boxes('input[value="' + changed.value + '"]'))
+      other.checked = changed.checked;
+    reloadAsChecked();
   });
 
   /* The samples: ES modules loaded one after another, in order (async false keeps the order), each

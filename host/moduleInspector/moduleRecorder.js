@@ -7,6 +7,8 @@
      MODULES                the modules watched, each { name, entry }
      recordsOf(name)        each time module `name` was made: { inputs: [[key, value, fromOptions]],
                             outputs: [[key, value]], calledFrom: { file, line }, error }
+     unwatched(name)        module `name`'s own entry function, for the Module Inspector's own use:
+                            what it makes is not the page's, so not recorded
      pageErrors()           the errors on the page, as texts ('file:line message')
      isInput(key)           whether a function a module returns, named key, changes it
      parameterNames(func)   the names of a function's parameters
@@ -272,7 +274,7 @@ export const moduleRecorder = (() => {
           !target ||
           // (a tile's title picks its module itself: moduleSwitches.js)
           target.closest(
-            '#moduleInspector, #showModuleInspector, .moduleBlocksDetails, .sampleTitle'
+            '#moduleInspector, #showModuleInspector, .moduleBlocksDetails, #moduleCodeWindow, .sampleTitle'
           )
         )
           return;
@@ -300,12 +302,15 @@ export const moduleRecorder = (() => {
     onMade(null);
   });
 
+  /** @type {Record<string, Function>} each module's entry function, before it is replaced */
+  const originals = {};
   for (const { name, entry } of MODULES) {
     // its entry function is replaced on the module's own object, which every importer shares
     const module = MODULE_OBJECTS[name];
     if (typeof module[entry] !== 'function') continue;
     const original = module[entry],
       names = parameterNames(original);
+    originals[name] = original;
     module[entry] = watched(
       name,
       (/** @type {any[]} */ ...args) => {
@@ -344,6 +349,7 @@ export const moduleRecorder = (() => {
   return {
     MODULES,
     recordsOf: (/** @type {string} */ name) => made[name],
+    unwatched: (/** @type {string} */ name) => originals[name],
     pageErrors: () => errors,
     isInput,
     parameterNames,

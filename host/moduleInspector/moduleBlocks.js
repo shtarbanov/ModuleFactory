@@ -5,7 +5,7 @@
    readings (the functions it returns that answer the page) and outputs (the functions it is made
    with, which it calls on the page, and the rest it returns, such as its element). On a tile, a
    box shows what it is, its description (from the module's comment) and its value, the one the
-   page's sample gave; a press on it shows its code in place of the tiles, its line marked. What
+   page's sample gave; a press on it opens its code in a window over the page (a windowModal), its line marked. What
    each module was made with is moduleRecorder.js's; the code and descriptions, moduleSources.js's.
    A module made with an error shows the error above its tiles; one not made shows the errors on
    the page (a sample that stopped).
@@ -16,6 +16,8 @@
 // @ts-check
 import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
+import { icon } from '../pageHelpers.js';
+/** @import { windowModal } from '../../windowModal/windowModal.js' */
 /** @import { ModuleRecord } from './moduleRecorder.js' */
 /** @import { ModuleTile } from './moduleSources.js' */
 export const moduleBlocks = (() => {
@@ -205,7 +207,6 @@ export const moduleBlocks = (() => {
 
   function show() {
     tileDetails = [];
-    viewingCode = false;
     hideDetails();
     if (!picked.length) {
       part.innerHTML = '<p>Press a module, on the page or in the list above, to see it here.</p>';
@@ -256,41 +257,72 @@ export const moduleBlocks = (() => {
   function hideDetails() {
     detailBox.hidden = true;
   }
-  /* A tile's code: its file in place of the tiles, scrolled to its line, which is marked; the
-     button above goes back to the tiles */
-  let viewingCode = false;
+  /* The window with a tile's code: its file, scrolled to its line, which is marked. It is a
+     windowModal, made unwatched: the inspector's own, not one of the page's modules. */
+  const createWindow = /** @type {typeof windowModal.create} */ (
+    moduleRecorder.unwatched('windowModal')
+  );
+  const codeWindow = createWindow({
+    id: 'moduleCodeWindow',
+    parent: document.body,
+    title: '',
+    width: 960,
+    closeLabel: 'Close',
+    closeIcon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+    hintAttribute: 'title',
+    colors: {
+      surface: 'var(--pop)',
+      line: 'var(--popline)',
+      text: 'var(--text)',
+      mutedText: 'var(--muted)',
+      hover: 'var(--panel)',
+      accent: 'var(--accent)',
+      textOnAccent: 'var(--bg)',
+      danger: 'var(--stop)',
+      buttonBackground: 'var(--bg)',
+      footerBackground: 'var(--panel)',
+      backdrop: 'rgba(5, 10, 30, 0.5)',
+      shadow: 'var(--shadow)'
+    },
+    titleFont: '600 15px ui-monospace, Consolas, monospace',
+    buttonFont: '500 14px system-ui, sans-serif',
+    noteFont: '12px ui-monospace, Consolas, monospace',
+    closeOnOutsidePress: true,
+    // the focus goes back to the tile, which would show its details
+    onClose: () => hideDetails()
+  });
+  // the keys scroll the code; a right-click has the browser's menu (to copy), not the page's
+  codeWindow.body.tabIndex = 0;
+  codeWindow.element.addEventListener('contextmenu', event => event.stopPropagation());
   /** @param {HTMLElement} tile */
   async function openCode(tile) {
     const { module, item } = tileDetails[Number(tile.dataset.tile)];
     hideDetails();
     const { file, line } = await moduleSources.codeOf(module, item),
       text = await moduleSources.fileText(file);
-    viewingCode = true;
-    part.innerHTML =
-      '<div class="moduleBlocksCodeBar"><button type="button" data-back>← ' +
-      escaped(picked.length > 1 ? 'modules' : module) +
-      '</button><span>' +
-      escaped(file + ':' + line) +
-      '</span></div>' +
-      (text
-        ? '<pre class="moduleBlocksCode">' +
-          text
-            .split('\n')
-            .map(
-              (lineText, i) =>
-                '<span' +
-                (i + 1 === line ? ' class="here"' : '') +
-                '><i>' +
-                (i + 1) +
-                '</i>' +
-                (escaped(lineText) || ' ') +
-                '</span>'
-            )
-            .join('') +
-          '</pre>'
-        : '<p>Could not read ' + escaped(file) + ': serve the folder.</p>');
-    const here = part.querySelector('.here');
-    if (here) here.scrollIntoView({ block: 'center' });
+    codeWindow.setTitle(module + ': ' + item.key);
+    codeWindow.setNote(file + ', line ' + line);
+    codeWindow.body.innerHTML = text
+      ? '<pre class="moduleBlocksCode">' +
+        text
+          .split('\n')
+          .map(
+            (lineText, i) =>
+              '<span' +
+              (i + 1 === line ? ' class="here"' : '') +
+              '><i>' +
+              (i + 1) +
+              '</i>' +
+              (escaped(lineText) || ' ') +
+              '</span>'
+          )
+          .join('') +
+        '</pre>'
+      : '<p>Could not read ' + escaped(file) + ': serve the folder.</p>';
+    codeWindow.open();
+    codeWindow.body.focus();
+    codeWindow.body.scrollTo(0, 0);
+    codeWindow.body.querySelector('.here')?.scrollIntoView({ block: 'center' });
   }
 
   // the tile an event is on, or none (what it is on: an element, or the page)
@@ -310,20 +342,18 @@ export const moduleBlocks = (() => {
   part.addEventListener('focusin', showDetailsAt);
   part.addEventListener('focusout', hideDetails);
   part.addEventListener('click', event => {
-    const back = /** @type {Element} */ (event.target).closest('[data-back]'),
-      tile = tileAt(event);
-    if (back) show();
-    else if (tile) openCode(tile);
+    const tile = tileAt(event);
+    if (tile) openCode(tile);
   });
   part.addEventListener('keydown', event => {
     const tile = tileAt(event);
     if (event.key === 'Enter' && tile) openCode(tile);
   });
 
-  // drawn again while the Module Inspector is open and no code is: a module picked was made, or
+  // drawn again while the Module Inspector is open: a module picked was made, or
   // an error on the page (null) while one picked is not made
   moduleRecorder.whenMade(name => {
-    if (panel.hidden || viewingCode) return;
+    if (panel.hidden) return;
     if (
       (name !== null && picked.includes(name)) ||
       (name === null && picked.some(m => !recordsOf(m).length))

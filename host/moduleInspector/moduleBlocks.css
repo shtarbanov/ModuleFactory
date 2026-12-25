@@ -1,6 +1,6 @@
 /* Module blocks (moduleBlocks.js): the lower part of the Module Inspector (moduleInspector.css),
    under the module checklist: each module picked, as a block with its settings, inputs, readings
-   and outputs as small tiles, the box with a tile's details, a tile's code with its line marked,
+   and outputs as small tiles, the box with a tile's details, the window with a tile's code, its line marked,
    and the errors that left a module with nothing to show. */
 .moduleBlocks {
   flex: 1;
@@ -92,36 +92,22 @@
   margin: 4px 0;
   font-size: 12px;
 }
-/* a tile's code: the bar going back, then the file with line numbers, its line marked */
-.moduleBlocksCodeBar {
-  position: sticky;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 6px;
-  background: var(--bg);
-  font-size: 12px;
+/* a tile's code, in a window over the page: the file with line numbers, its line marked; the
+   window's body scrolls both ways, up to its edges */
+#moduleCodeWindow .windowModalBody {
+  overflow: auto;
+  padding: 0;
+  outline: none;
 }
-.moduleBlocksCodeBar button {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  cursor: pointer;
-}
-.moduleBlocksCodeBar span {
-  color: var(--muted);
-  font-family: ui-monospace, Consolas, monospace;
-  overflow-wrap: anywhere;
+#moduleCodeWindow .windowModalBody p {
+  padding: 0 20px;
 }
 .moduleBlocksCode {
   margin: 0;
   padding: 4px 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  overflow-x: auto;
+  width: max-content;
+  min-width: 100%;
+  background: var(--bg);
   font:
     11.5px/1.5 ui-monospace,
     Consolas,

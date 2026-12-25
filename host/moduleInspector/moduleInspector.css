@@ -91,6 +91,10 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
 }
 /* the module switches: a column of checkboxes. It
    takes at most half the panel and scrolls inside, so the module blocks under it stay in view. */
+/* pressed anywhere, the panel has the keys (the arrow keys: moduleSwitches.js) */
+.moduleInspector:focus {
+  outline: none;
+}
 .moduleSwitches {
   display: flex;
   flex-direction: column;

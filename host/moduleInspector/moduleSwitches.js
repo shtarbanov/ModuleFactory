@@ -1,6 +1,7 @@
 /* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
    on or off (All and None, above them, turn every module on or off at once), and a press on a
-   module's name, here or as its tile's title, picks it for the blocks below (moduleBlocks.js);
+   module's name, here or as its tile's title, picks it for the blocks below (moduleBlocks.js); the
+   up and down arrow keys then pick the one above or below it in the list;
    engaging with the page (pressing, double-clicking, a key, the wheel) picks every module the action involves
    (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
    which then runs only the samples whose modules are all on, in the order below, and hides the
@@ -314,6 +315,12 @@ export const moduleSwitches = (() => {
     }
     moduleBlocks.pick(names, whyEmpty);
   }
+  // the focus on the picked module's row, scrolled into view in the list
+  function focusPicked() {
+    const row = list.querySelector('.moduleSwitch.picked');
+    row?.querySelector('button')?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest' });
+  }
   /** The page again, with these modules off. @param {string[]} nowOff */
   function reloadWithOff(nowOff) {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
@@ -322,8 +329,26 @@ export const moduleSwitches = (() => {
   list.addEventListener('click', event => {
     const button = /** @type {Element} */ (event.target).closest('button');
     if (button?.dataset.switchAll) reloadWithOff(button.dataset.switchAll === 'on' ? [] : SWITCHABLE);
-    else if (button)
+    else if (button) {
       pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
+      // (not every browser focuses a button pressed: the arrow keys below need it)
+      button.focus();
+    }
+  });
+  /* The up and down arrow keys pick the module above or below the one picked (of several, above
+     the first or below the last), while the focus is in the Module Inspector or on a tile's
+     title: elsewhere the keys are the page's. The focus goes to its row, scrolled into view. */
+  document.addEventListener('keydown', event => {
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (!step || event.defaultPrevented || !picked.length) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!(/** @type {Element} */ (event.target).closest('#moduleInspector, .sampleTitle'))) return;
+    event.preventDefault();
+    const places = picked.map(name => SWITCHED.findIndex(item => item.name === name)),
+      next = SWITCHED[(step < 0 ? Math.min(...places) : Math.max(...places)) + step];
+    if (!next) return;
+    pick([next.name]);
+    focusPicked();
   });
   /* A tile's title picks its module, as its name in the list does: the whole strip around the title
      is a button. The panel opens if it is closed, and the list scrolls to the module's row. */
@@ -337,6 +362,7 @@ export const moduleSwitches = (() => {
     button.addEventListener('click', () => {
       moduleInspector.toggle(true);
       pick([name]);
+      button.focus();
       list.querySelector('.moduleSwitch.picked')?.scrollIntoView({ block: 'nearest' });
     });
   }
@@ -369,7 +395,12 @@ export const moduleSwitches = (() => {
       document.body.append(lastScript);
     } else for (const id of sample.elements) $(id).hidden = true;
   }
-  const showPage = () => document.body.classList.remove('loading');
+  function showPage() {
+    document.body.classList.remove('loading');
+    // after the checklist's reload, the arrow keys go on from the module picked (a page not shown
+    // takes no focus)
+    if (picked.length === 1 && document.activeElement === document.body) focusPicked();
+  }
   if (lastScript) lastScript.onload = lastScript.onerror = showPage;
   else showPage();
 

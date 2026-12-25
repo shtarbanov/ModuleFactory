@@ -89,7 +89,7 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
   margin-left: auto;
   font-size: 16px;
 }
-/* the module switches: a column of checkboxes, a module that needs another indented under it. It
+/* the module switches: a column of checkboxes, one kept with another module indented under it. It
    takes at most half the panel and scrolls inside, so the module blocks under it stay in view. */
 .moduleSwitches {
   display: flex;
@@ -169,9 +169,6 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
 .moduleSwitch.picked button {
   color: var(--accent);
   font-weight: 600;
-}
-.moduleSwitch:has(input:disabled) button {
-  color: var(--muted);
 }
 .moduleSwitches small {
   color: var(--muted);

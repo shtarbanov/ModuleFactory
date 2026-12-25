@@ -16,34 +16,23 @@ import { moduleBlocks } from './moduleBlocks.js';
 import { moduleRecorder } from './moduleRecorder.js';
 import { $, PAGE_VERSION } from '../pageHelpers.js';
 export const moduleSwitches = (() => {
-  /* The checklist, in the order of the tiles on the page (below), those without a tile last. A
-     module whose sample needs others is under each of them, indented, with the rest it needs named
-     beside it, or, with a tile of its own, in its tile's place with all it needs named; it cannot be on while they are off, and its
-     rows are one switch. The demo player has no box: it is listed only to be picked. */
-  /** @type {{ name: string, parent?: string, alsoNeeds?: string[], withoutSwitch?: boolean, note?: string }[]} */
+  /* The checklist, in the order of the tiles on the page (below), those without a tile last. What
+     a module's sample needs is named beside it: turning it on turns those on too, and turning one
+     of those off turns it off. A module under another (parent) is indented there, and needs it.
+     The demo player has no box: it is listed only to be picked. */
+  /** @type {{ name: string, parent?: string, needs?: string[], withoutSwitch?: boolean, note?: string }[]} */
   const LISTED = [
     { name: 'windowBeside' },
-    {
-      name: 'scheduleEditor',
-      parent: 'windowBeside',
-      alsoNeeds: ['rightClickMenu', 'textBox', 'touchGestures']
-    },
     { name: 'rightClickMenu' },
-    {
-      name: 'scheduleEditor',
-      parent: 'rightClickMenu',
-      alsoNeeds: ['windowBeside', 'textBox', 'touchGestures']
-    },
     { name: 'textBox' },
     {
       name: 'scheduleEditor',
-      parent: 'textBox',
-      alsoNeeds: ['windowBeside', 'rightClickMenu', 'touchGestures']
+      needs: ['windowBeside', 'rightClickMenu', 'textBox', 'touchGestures']
     },
     { name: 'windowModal' },
     { name: 'contextualToolbar' },
     { name: 'sidePanel' },
-    { name: 'tilePanel', parent: 'sidePanel' },
+    { name: 'tilePanel', parent: 'sidePanel', needs: ['sidePanel', 'touchGestures'] },
     { name: 'tooltips' },
     { name: 'toastMessage' },
     { name: 'idleTimeout' },
@@ -52,15 +41,15 @@ export const moduleSwitches = (() => {
     { name: 'browserStorage' },
     { name: 'fileDrop' },
     { name: 'iconToolbar' },
-    { name: 'panZoomView' },
-    { name: 'gridSurface', alsoNeeds: ['panZoomView'] },
+    { name: 'panZoomView', needs: ['touchGestures'] },
+    { name: 'gridSurface', needs: ['panZoomView'] },
     { name: 'lineRouter' },
     { name: 'undoHistory' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
     { name: 'keyRouter' },
     { name: 'keyboardShortcuts' },
-    { name: 'keyboardShortcutEditor', alsoNeeds: ['keyboardShortcuts'] },
+    { name: 'keyboardShortcutEditor', needs: ['keyboardShortcuts'] },
     { name: 'fieldForm' },
     { name: 'flowVisualization' },
     { name: 'scheduleViewer' },
@@ -247,12 +236,21 @@ export const moduleSwitches = (() => {
      and outputs below (moduleBlocks.js) */
   const list = $('moduleSwitches');
   /** @typedef {(typeof SWITCHED)[number]} Switched */
-  const needs = (/** @type {Switched} */ item) =>
-    (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
-  // every module that can be turned off, once each
-  const SWITCHABLE = [
-    ...new Set(SWITCHED.filter(item => !item.withoutSwitch).map(item => item.name))
-  ];
+  // the modules with those they need, or (by which) with those needing them, all the way
+  /** @param {string} name @param {(name: string) => string[]} by @param {Set<string>} found */
+  function withAll(name, by, found = new Set()) {
+    if (!found.has(name)) {
+      found.add(name);
+      for (const next of by(name)) withAll(next, by, found);
+    }
+    return found;
+  }
+  const neededBy = (/** @type {string} */ name) =>
+    SWITCHED.find(item => item.name === name)?.needs || [];
+  const needing = (/** @type {string} */ name) =>
+    SWITCHED.filter(item => item.needs?.includes(name)).map(item => item.name);
+  // every module that can be turned off
+  const SWITCHABLE = SWITCHED.filter(item => !item.withoutSwitch).map(item => item.name);
   const box = (/** @type {Switched} */ item) =>
     item.withoutSwitch
       ? '<span class="moduleSwitchNoBox"></span>'
@@ -262,11 +260,10 @@ export const moduleSwitches = (() => {
         item.name +
         ' on the page"' +
         (isOn(item.name) ? ' checked' : '') +
-        (needs(item).every(isOn) ? '' : ' disabled') +
         '>';
   const note = (/** @type {Switched} */ item) =>
-    item.alsoNeeds
-      ? '<small>' + (item.parent ? 'also needs ' : 'needs ') + item.alsoNeeds.join(', ') + '</small>'
+    item.needs
+      ? '<small>needs ' + item.needs.join(', ') + '</small>'
       : item.note
         ? '<small>' + item.note + '</small>'
         : '';
@@ -331,14 +328,12 @@ export const moduleSwitches = (() => {
     if (engaged.length && engaged.join() !== picked.join()) pick(engaged);
   });
   list.addEventListener('change', event => {
-    // a module listed twice: its other box follows
-    // the box changed
+    // turned on, all it needs comes on with it; turned off, all that need it go off with it
     const changed = /** @type {HTMLInputElement} */ (event.target),
-      boxes = (/** @type {string} */ selector) =>
-        /** @type {NodeListOf<HTMLInputElement>} */ (list.querySelectorAll(selector));
-    for (const other of boxes('input[value="' + changed.value + '"]'))
-      other.checked = changed.checked;
-    reloadWithOff([...new Set([...boxes('input:not(:checked)')].map(input => input.value))]);
+      nowOff = new Set(SWITCHABLE.filter(name => !isOn(name)));
+    if (changed.checked) for (const name of withAll(changed.value, neededBy)) nowOff.delete(name);
+    else for (const name of withAll(changed.value, needing)) nowOff.add(name);
+    reloadWithOff([...nowOff]);
   });
 
   /* The samples: ES modules loaded one after another, in order (async false keeps the order), each

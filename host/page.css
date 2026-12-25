@@ -82,6 +82,13 @@ body.loading {
 .sampleWide {
   grid-column: 1 / -1;
 }
+/* two tiles needing more room (scheduleViewer, cardGallery): side by side where both fit, one
+   under the other where not; one alone (the other's module off) takes the whole row */
+.sampleWidePair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 16px;
+}
 .sample h2 {
   margin: 0;
   padding-bottom: 4px;

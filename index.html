@@ -67,27 +67,36 @@
     <div class="sampleSidePanel" id="sampleSidePanel">
       <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="tilePanel"></aside>
       <div class="samplePage" id="samplePage">
-        <h1>Module Factory <small id="versionNumber">6.12.25.24</small></h1>
+        <h1>Module Factory <small id="versionNumber">6.12.25.25</small></h1>
         <div class="samples">
           <!-- the tiles from the shortest to the tallest, so those of a row are about as tall and
                little space is left empty; then the wide ones -->
-          <section class="sample" id="toastMessageSample">
-            <h2>toastMessage</h2>
-            <button id="showToast">Toast</button>
-          </section>
           <section class="sample" id="rightClickMenuSample">
             <h2>rightClickMenu</h2>
-            <p class="sampleHint">Right-click anywhere on the page.</p>
+            <p class="sampleHint">Right-click anywhere on the page to open a menu.</p>
             <p class="sampleOutput" id="rightClickMenuOutput"></p>
+          </section>
+          <section class="sample" id="toastMessageSample">
+            <h2>toastMessage</h2>
+            <p class="sampleHint">
+              Click Toast to show a short message at the top of the page. Click again to replace it.
+            </p>
+            <button id="showToast">Toast</button>
           </section>
           <section class="sample" id="windowModalSample">
             <h2>windowModal</h2>
+            <p class="sampleHint">
+              Click Message to open a window that blocks the page until you close it.
+            </p>
             <button id="openWindowModal">Message</button>
             <p class="sampleOutput" id="windowModalOutput"></p>
           </section>
           <section class="sample" id="sidePanelSample">
             <h2>sidePanel</h2>
-            <p class="sampleHint">Drag the line beside the tile panel.</p>
+            <p class="sampleHint">
+              Drag the inner edge of the panel of shapes at the side of the page to resize it, or
+              choose which side it is on.
+            </p>
             <div
               class="typePicker sidePanelSidePicker"
               id="sidePanelSidePicker"
@@ -108,31 +117,12 @@
             <div class="sampleRow"><button id="checkNewVersion">Check now</button></div>
             <p class="sampleOutput" id="newVersionNoticeOutput"></p>
           </section>
-          <section class="sample" id="fileDropSample">
-            <h2>fileDrop</h2>
-            <button id="sampleOpenFile">Open file</button>
-            <div class="sampleFileDropArea" id="sampleFileDropArea">Or drop a text file here</div>
-            <p class="sampleOutput" id="fileDropOutput"></p>
-          </section>
           <section class="sample" id="idleTimeoutSample">
             <h2>idleTimeout</h2>
             <p class="sampleHint">Press Start, then don't click or type for 3 seconds.</p>
             <button id="startIdleTimeout">Start</button>
             <button id="stopIdleTimeout">Stop</button>
             <p class="sampleOutput" id="idleTimeoutOutput"></p>
-          </section>
-          <section class="sample" id="windowBesideSample">
-            <h2>windowBeside</h2>
-            <div class="sampleColumn" id="scheduleEditorSample">
-              <button id="openWindow">ScheduleEditor</button>
-              <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
-                <button data-type="pump" aria-pressed="true">Pump</button>
-                <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
-                <button data-type="valve" aria-pressed="false">Valve</button>
-                <button data-type="syringe" aria-pressed="false">Syringe</button>
-              </div>
-            </div>
-            <button id="openWindowBelow">Settings</button>
           </section>
           <section class="sample" id="browserStorageSample">
             <h2>browserStorage</h2>
@@ -168,24 +158,14 @@
             ></svg>
             <p class="sampleOutput" id="textBoxOutput"></p>
           </section>
-          <section class="sample" id="boxSelectionSample">
-            <h2>boxSelection</h2>
-            <svg
-              class="sampleBoxSelectionDrawing"
-              id="sampleBoxSelectionDrawing"
-              viewBox="0 0 300 180"
-              aria-label="Sample drawing to select in"
-            ></svg>
-            <p class="sampleOutput" id="boxSelectionOutput"></p>
-          </section>
-          <section class="sample" id="panZoomViewSample">
-            <h2>panZoomView</h2>
-            <div
-              class="samplePanZoom"
-              id="samplePanZoom"
-              aria-label="Sample drawing to pan and zoom"
-            ></div>
-            <p class="sampleOutput" id="panZoomViewOutput"></p>
+          <section class="sample" id="fileDropSample">
+            <h2>fileDrop</h2>
+            <p class="sampleHint">
+              Open a text file, or drop one on the box, to see its name, size and first line.
+            </p>
+            <button id="sampleOpenFile">Open file</button>
+            <div class="sampleFileDropArea" id="sampleFileDropArea">Or drop a text file here</div>
+            <p class="sampleOutput" id="fileDropOutput"></p>
           </section>
           <section class="sample" id="touchGesturesSample">
             <h2>touchGestures</h2>
@@ -200,6 +180,23 @@
             ></div>
             <p class="sampleOutput" id="touchGesturesOutput"></p>
           </section>
+          <section class="sample" id="windowBesideSample">
+            <h2>windowBeside</h2>
+            <p class="sampleHint">
+              Click a button to open a window next to it. Choose what the schedule is for in the
+              list. Drag the ScheduleEditor window by its title bar to move it.
+            </p>
+            <div class="sampleColumn" id="scheduleEditorSample">
+              <button id="openWindow">ScheduleEditor</button>
+              <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
+                <button data-type="pump" aria-pressed="true">Pump</button>
+                <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+                <button data-type="valve" aria-pressed="false">Valve</button>
+                <button data-type="syringe" aria-pressed="false">Syringe</button>
+              </div>
+            </div>
+            <button id="openWindowBelow">Settings</button>
+          </section>
           <section class="sample" id="lineRouterSample">
             <h2>lineRouter</h2>
             <p class="sampleHint">
@@ -213,8 +210,62 @@
             ></svg>
             <p class="sampleOutput" id="lineRouterOutput"></p>
           </section>
+          <section class="sample" id="panZoomViewSample">
+            <h2>panZoomView</h2>
+            <p class="sampleHint">
+              Drag to move the drawing and use the wheel to zoom. Click Fit to see all of it.
+            </p>
+            <div
+              class="samplePanZoom"
+              id="samplePanZoom"
+              aria-label="Sample drawing to pan and zoom"
+            ></div>
+            <p class="sampleOutput" id="panZoomViewOutput"></p>
+          </section>
+          <section class="sample" id="keyRouterSample">
+            <h2>keyRouter</h2>
+            <p class="sampleHint">
+              Press the drawing, then the arrow keys; click a button, then Tab into the buttons.
+            </p>
+            <div class="sampleKeyRouter">
+              <div class="sampleFocusDrawing" id="sampleFocusDrawing" aria-label="A drawing">
+                <div class="sampleFocusToolbar" id="sampleFocusToolbar" role="toolbar">
+                  <button type="button">Bold</button><button type="button">Italic</button
+                  ><button type="button">Color</button>
+                </div>
+                <div class="sampleFocusDot" id="sampleFocusDot"></div>
+              </div>
+              <div class="sampleFocusPanel" id="sampleFocusPanel">
+                A panel <input type="text" aria-label="A field in the panel" />
+              </div>
+            </div>
+            <p class="sampleOutput" id="keyRouterOutput"></p>
+          </section>
+          <section class="sample" id="boxSelectionSample">
+            <h2>boxSelection</h2>
+            <p class="sampleHint">
+              Drag to the right to select the shapes completely inside the box, or to the left to
+              also select those it touches. Click an empty spot to clear.
+            </p>
+            <svg
+              class="sampleBoxSelectionDrawing"
+              id="sampleBoxSelectionDrawing"
+              viewBox="0 0 300 180"
+              aria-label="Sample drawing to select in"
+            ></svg>
+            <p class="sampleOutput" id="boxSelectionOutput"></p>
+          </section>
+          <section class="sample" id="gridSurfaceSample">
+            <h2>gridSurface</h2>
+            <p class="sampleHint">
+              Drag to pan, the wheel to zoom: the dots follow, thin out zoomed out, and never end.
+            </p>
+            <div class="sampleGridSurfaceArea" id="sampleGridSurfaceArea"></div>
+            <p class="sampleOutput" id="gridSurfaceOutput"></p>
+          </section>
           <section class="sample" id="flowVisualizationSample">
             <h2>flowVisualization</h2>
+            <p class="sampleHint">Click Start to see the flow, then choose how it looks.</p>
             <svg
               class="sampleFlowDrawing"
               id="sampleFlowDrawing"
@@ -236,38 +287,6 @@
               <button id="stopSampleFlow">Stop</button>
             </div>
             <p class="sampleOutput" id="flowVisualizationOutput"></p>
-          </section>
-          <section class="sample" id="gridSurfaceSample">
-            <h2>gridSurface</h2>
-            <p class="sampleHint">
-              Drag to pan, the wheel to zoom: the dots follow, thin out zoomed out, and never end.
-            </p>
-            <div class="sampleGridSurfaceArea" id="sampleGridSurfaceArea"></div>
-            <p class="sampleOutput" id="gridSurfaceOutput"></p>
-          </section>
-          <section class="sample" id="keyRouterSample">
-            <h2>keyRouter</h2>
-            <p class="sampleHint">
-              Press the drawing, then the arrow keys; click a button, then Tab into the buttons.
-            </p>
-            <div class="sampleKeyRouter">
-              <div class="sampleFocusDrawing" id="sampleFocusDrawing" aria-label="A drawing">
-                <div class="sampleFocusToolbar" id="sampleFocusToolbar" role="toolbar">
-                  <button type="button">Bold</button><button type="button">Italic</button
-                  ><button type="button">Color</button>
-                </div>
-                <div class="sampleFocusDot" id="sampleFocusDot"></div>
-              </div>
-              <div class="sampleFocusPanel" id="sampleFocusPanel">
-                A panel <input type="text" aria-label="A field in the panel" />
-              </div>
-            </div>
-            <p class="sampleOutput" id="keyRouterOutput"></p>
-          </section>
-          <section class="sample" id="contextualToolbarSample">
-            <h2>contextualToolbar</h2>
-            <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
-            <p class="sampleOutput" id="contextualToolbarOutput"></p>
           </section>
           <section class="sample" id="keyboardShortcutsSample">
             <h2>keyboardShortcuts</h2>
@@ -302,6 +321,15 @@
             </div>
             <p class="sampleOutput" id="undoHistoryOutput"></p>
           </section>
+          <section class="sample" id="contextualToolbarSample">
+            <h2>contextualToolbar</h2>
+            <p class="sampleHint">
+              Click the square to show its toolbar, and try the buttons and the slider. Click
+              elsewhere to hide it.
+            </p>
+            <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+            <p class="sampleOutput" id="contextualToolbarOutput"></p>
+          </section>
           <section class="sample" id="keyboardShortcutEditorSample">
             <h2>keyboardShortcutEditor</h2>
             <p class="sampleHint">
@@ -325,6 +353,10 @@
           </section>
           <section class="sample sampleFieldForm" id="fieldFormSample">
             <h2>fieldForm</h2>
+            <p class="sampleHint">
+              Change a setting or click a button: the line at the bottom says what happened. Theme
+              changes the whole page.
+            </p>
             <p class="sampleOutput" id="fieldFormOutput"></p>
           </section>
           <div class="sampleWide sampleWidePair">

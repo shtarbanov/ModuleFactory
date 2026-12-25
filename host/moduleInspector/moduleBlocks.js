@@ -215,7 +215,7 @@ export const moduleBlocks = (() => {
     // what the tiles are for, once above them all (when there are any)
     part.innerHTML =
       (tileDetails.length
-        ? '<p>Click a tile below to see its code. Point at it to see what it does.</p>'
+        ? '<p>Hover over a tile below to see what it does. Click it to see its code.</p>'
         : '') + blocks;
     // the descriptions, once each module's comment is read (if this is still what is shown)
     const shownDetails = tileDetails;

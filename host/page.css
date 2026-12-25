@@ -1,7 +1,7 @@
 /* The bare page around the modules (the Module Factory): the line saying what was chosen, the
-   samples in sections, each under a subheading naming its module (Message with Toast under it;
-   ScheduleEditor right above the kinds of component for the schedule, in a column, and Settings
-   under them; the component the sample toolbar belongs to; the drawing to pan and zoom), and the
+   samples in a grid of tiles, each headed by its module's name (ScheduleEditor right above the
+   kinds of component for the schedule, in a column, and Settings under them; the component the
+   sample toolbar belongs to; the drawing to pan and zoom), and the
    sample side panel holding them beside the sample tile panel, with the shapes dragged out of it. */
 body {
   display: flex;
@@ -49,13 +49,12 @@ body.loading {
 .samplePage [hidden] {
   display: none;
 }
-/* the samples: sections side by side as wide as they need, wrapping to the next row, each under
-   its module's name */
+/* the samples: a grid of tiles, one for each module, headed by its name; as many columns as fit,
+   the tiles of a row as tall as its tallest */
 .samples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 28px 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(336px, 100%), 1fr));
+  gap: 16px;
   margin-top: 16px;
 }
 .sample {
@@ -63,6 +62,18 @@ body.loading {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 1px 3px rgba(5, 10, 30, 0.08);
+}
+/* a sample needing more room: a tile across the whole grid (these are last, so no gap is left
+   in a row among the others) */
+.sampleWide {
+  grid-column: 1 / -1;
 }
 .sample h2 {
   margin: 0;
@@ -73,13 +84,6 @@ body.loading {
     600 13px/1.5 ui-monospace,
     Consolas,
     monospace;
-}
-/* sections one under another in a single place of the row (windowModal, toastMessage, then
-   rightClickMenu) */
-.sampleStack {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
 }
 /* one under another in a section (ScheduleEditor right above the kinds of component) */
 .sampleColumn {
@@ -152,6 +156,7 @@ body.loading {
    the keys framed in the accent color */
 .sampleKeyRouter {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 .sampleFocusDrawing,
@@ -321,8 +326,8 @@ body.loading {
   --level: 0%;
   width: 90px;
   height: 90px;
-  /* room above for its toolbar */
-  margin: 132px 0 0 40px;
+  /* room above and beside for its toolbar, inside the tile */
+  margin: 186px 0 0 74px;
   border: 2px solid var(--line);
   border-radius: 8px;
   background: linear-gradient(to top, var(--panel) var(--level), transparent var(--level));
@@ -379,32 +384,19 @@ body.loading {
   color: var(--accent);
   pointer-events: none;
 }
-/* the keyboard shortcut editor's sample: as wide as its list, its output under it */
-.sampleKeyboardShortcutEditor {
-  width: fit-content;
-}
 /* the field form's sample: a settings window's width, its output under the form */
-.sampleFieldForm {
-  width: 260px;
-}
 .sampleFieldForm .fieldForm {
-  align-self: stretch;
+  width: min(260px, 100%);
   order: 1;
 }
 .sampleFieldForm .sampleOutput {
   order: 2;
 }
-/* the card gallery sample: wide enough for three columns of cards */
-.sampleCardGallery {
-  width: min(520px, 100%);
-}
+/* the card gallery sample: across its tile */
 .sampleCardGalleryArea {
   align-self: stretch;
 }
-/* the schedule viewer sample: wide, with room for its four rows */
-.sampleScheduleViewer {
-  width: min(640px, 100%);
-}
+/* the schedule viewer sample: across its tile, with room for its four rows */
 .sampleScheduleViewerArea {
   align-self: stretch;
   height: 210px;
@@ -422,10 +414,7 @@ body.loading {
   font-size: 13px;
   text-align: center;
 }
-/* the icon toolbar sample: a box as wide as the samples allow, which can be dragged narrower */
-.sampleIconToolbar {
-  width: min(760px, 100%);
-}
+/* the icon toolbar sample: a box as wide as its tile, which can be dragged narrower */
 .sampleIconToolbarBox {
   align-self: stretch;
   box-sizing: border-box;
@@ -439,6 +428,7 @@ body.loading {
 }
 .sampleRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .sampleRow button {
@@ -456,6 +446,7 @@ body.loading {
 }
 /* the sample undo history: a text box above its buttons */
 .sampleUndoText {
+  box-sizing: border-box;
   display: block;
   width: 300px;
   margin-bottom: 8px;

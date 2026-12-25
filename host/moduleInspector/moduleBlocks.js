@@ -8,20 +8,22 @@
    page's sample gave; a press on it opens its code in a window over the page
    (floatingWindow.js), its line marked. What
    each module was made with is moduleRecorder.js's; the code and descriptions, moduleSources.js's.
-   A module made with an error shows the error above its tiles; one not made shows the errors on
-   the page (a sample that stopped).
+   What it lists is all the module offers, by its comment, not only what this page uses: what the
+   page gave no value (an optional setting, or everything of a module that is off) has a dashed
+   border. A module made with an error shows the error above its tiles; one not made shows the
+   errors on the page (a sample that stopped).
    returns:
      show()        draws it again (the Module Inspector calls it when it opens)
      pick(names, whyEmpty)  shows the modules named, one under another; none for an empty list.
-                   whyEmpty(name) says why a module the page has not made has nothing to show */
+                   whyEmpty(name) says why a module the page has not made has no values */
 // @ts-check
 import { floatingWindow } from './floatingWindow.js';
 import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
-/** @import { ModuleRecord } from './moduleRecorder.js' */
-/** @import { ModuleTile } from './moduleSources.js' */
+/** @import { ModuleTile, ReferenceEntry } from './moduleSources.js' */
 export const moduleBlocks = (() => {
-  const { recordsOf, pageErrors, isInput, parameterNames, isOptions } = moduleRecorder;
+  const { recordsOf, ownFunctions, unwatched, pageErrors, isInput, parameterNames, isOptions } =
+    moduleRecorder;
   const part = document.createElement('section');
   part.className = 'moduleBlocks';
   part.setAttribute('aria-label', 'Settings, inputs, readings and outputs of the modules');
@@ -101,61 +103,87 @@ export const moduleBlocks = (() => {
     return shown(value);
   }
 
+  /* What each module offers, by its comment, once its script is read (show) */
+  /** @typedef {{ key: string, isFunction: boolean, optional: boolean }} Offered */
+  /** @type {Record<string, { options: Offered[], returns: Offered[] }>} */
+  const offers = {};
+  const isOptional = (/** @type {string} */ module, /** @type {ModuleTile} */ { key, where }) =>
+    where === 'option' &&
+    !!offers[module]?.options.some(option => option.key === key && option.optional);
+
   /* A module seen as a block in a diagram: its settings, inputs, readings and outputs, each item
-     { key, value, where, calledFrom }; its optional settings the page left out, after those given. */
-  /** @param {string} name @param {ModuleRecord} record @returns {[string, string, ModuleTile[]][]} */
-  function groupsOf(name, record) {
-    const unset = (/** @type {boolean} */ functions) =>
-      (optionalSettings[name] || [])
-        .filter(
-          option =>
-            option.isFunction === functions && !record.inputs.some(([key]) => key === option.key)
-        )
-        .map(({ key }) => ({ key, value: undefined, where: 'unset' }));
-    const given = (/** @type {[string, any, boolean]} */ [key, value, fromOptions]) => ({
-        key,
-        value,
-        where: fromOptions ? 'option' : 'argument',
-        calledFrom: record.calledFrom
-      }),
-      returned = (/** @type {[string, any]} */ [key, value]) => ({ key, value, where: 'returned' }),
-      isFunction = (/** @type {[string, any, boolean?]} */ [, value]) =>
-        typeof value === 'function',
-      returnedFunctions = record.outputs.filter(isFunction);
-    return [
-      [
-        'Settings',
-        'set when it is made',
-        [...record.inputs.filter(e => !isFunction(e)).map(given), ...unset(false)]
-      ],
-      [
-        'Inputs',
-        'the page calls them to change it',
-        returnedFunctions.filter(([key]) => isInput(key)).map(returned)
-      ],
-      [
-        'Readings',
-        'the page asks, it answers',
-        returnedFunctions.filter(([key]) => !isInput(key)).map(returned)
-      ],
+     { key, value, where, calledFrom, absent }: those the page gave or got a value for (the first
+     time it made the module with one), then the others the module offers, absent. */
+  /** @param {string} name @returns {[string, string, ModuleTile[]][]} */
+  function groupsOf(name) {
+    const records = recordsOf(name),
+      given = /** @type {(ModuleTile & { isFunction: boolean })[]} */ ([]),
+      returned = /** @type {(ModuleTile & { isFunction: boolean })[]} */ ([]);
+    /** @param {(ModuleTile & { isFunction: boolean })[]} list @param {ModuleTile & { isFunction: boolean }} item */
+    const add = (list, item) => {
+      if (!list.some(({ key }) => key === item.key)) list.push(item);
+    };
+    for (const { inputs, outputs, calledFrom } of records) {
+      for (const [key, value, fromOptions] of inputs)
+        add(given, {
+          key,
+          value,
+          where: fromOptions ? 'option' : 'argument',
+          calledFrom,
+          isFunction: typeof value === 'function'
+        });
+      for (const [key, value] of outputs)
+        add(returned, { key, value, where: 'returned', isFunction: typeof value === 'function' });
+    }
+    const { options, returns } = offers[name] || { options: [], returns: [] },
+      absent = { value: undefined, absent: true };
+    if (!records.length)
+      for (const key of parameterNames(unwatched(name)))
+        if (key !== 'options') add(given, { ...absent, key, where: 'argument', isFunction: false });
+    for (const { key, isFunction } of options)
+      add(given, { ...absent, key, where: 'option', isFunction });
+    // (a module made with an error returned nothing)
+    for (const { key, isFunction } of returns)
+      add(returned, { ...absent, key, where: 'returned', isFunction });
+    const own = ownFunctions(name).map(([key, value]) => ({ key, value, where: 'own' })),
+      functions = returned.filter(item => item.isFunction);
+    /** @type {[string, string, ModuleTile[]][]} */
+    const groups = [
+      ['Settings', 'set when it is made', given.filter(item => !item.isFunction)],
+      ['Inputs', 'the page calls them to change it', functions.filter(item => isInput(item.key))],
+      ['Readings', 'the page asks, it answers', functions.filter(item => !isInput(item.key))],
       [
         'Outputs',
         'it calls them on the page, or hands them back',
-        [
-          ...record.inputs.filter(isFunction).map(given),
-          ...unset(true),
-          ...record.outputs.filter(e => !isFunction(e)).map(returned)
-        ]
+        [...given.filter(item => item.isFunction), ...returned.filter(item => !item.isFunction)]
       ]
     ];
+    if (own.length)
+      groups.push(['On the module itself', 'called as ' + name + '.' + own[0].key + '(…)', own]);
+    return groups;
   }
-
-  /* The settings each module can be made without, once its script is read (show) */
-  /** @type {Record<string, { key: string, isFunction: boolean }[]>} */
-  const optionalSettings = {};
-  const isOptional = (/** @type {string} */ module, /** @type {ModuleTile} */ { key, where }) =>
-    where === 'unset' ||
-    (where === 'option' && !!optionalSettings[module]?.some(option => option.key === key));
+  /* An item's value, for its tile's hover; made several times with different ones, each with where
+     the page made it. */
+  /** @param {string} name @param {ModuleTile} item */
+  function valuesOf(name, item) {
+    const records = recordsOf(name);
+    if (item.absent)
+      return records.length ? 'Not set on this page.' : 'No value while the module is not in use.';
+    if (item.where === 'own') return detailsOf(item.value);
+    const values = records.map(({ inputs, outputs, calledFrom }) => {
+      const list = /** @type {[string, any, boolean?][]} */ (
+          item.where === 'returned' ? outputs : inputs
+        ),
+        found = list.find(([key]) => key === item.key);
+      return {
+        from: calledFrom ? calledFrom.file + ', line ' + calledFrom.line : 'elsewhere',
+        text: found ? detailsOf(found[1]) : 'Not set.'
+      };
+    });
+    return values.every(({ text }) => text === values[0].text)
+      ? values[0].text
+      : values.map(({ from, text }) => from + ':\n' + text.replace(/^/gm, '  ')).join('\n');
+  }
 
   /* The tiles of one group; each keeps its item, module and details for the hover box and its
      code. */
@@ -170,14 +198,13 @@ export const moduleBlocks = (() => {
               module,
               item,
               kind:
-                (item.where === 'unset' ? '' : kindOf(item.value)) +
+                (item.absent ? '' : kindOf(item.value)) +
                 (isOptional(module, item) ? ' (optional)' : ''),
-              details:
-                item.where === 'unset' ? 'Not set on this page.' : detailsOf(item.value)
+              details: valuesOf(module, item)
             });
             return (
               '<span class="moduleBlocksTile' +
-              (item.where === 'unset' ? ' unset' : '') +
+              (item.absent ? ' unset' : '') +
               '" tabindex="0" data-tile="' +
               (tileDetails.length - 1) +
               '">' +
@@ -203,20 +230,9 @@ export const moduleBlocks = (() => {
       escaped(name) +
       '</h2>' +
       (first
-        ? (first.error
-            ? errorText('Making it stopped with an error: ' + (first.error.message || first.error))
-            : '') +
-          groupsOf(name, first)
-            .map(
-              ([title, meaning, items]) =>
-                '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(name, items)
-            )
-            .join('') +
-          (records.length > 1
-            ? '<p>Made ' +
-              records.length +
-              ' times on this page; the values are from the first.</p>'
-            : '')
+        ? first.error
+          ? errorText('Making it stopped with an error: ' + (first.error.message || first.error))
+          : ''
         : '<p>' +
           escaped(whyEmpty(name)) +
           '</p>' +
@@ -226,6 +242,17 @@ export const moduleBlocks = (() => {
               escaped(errors.join('\n')) +
               '</pre>'
             : '')) +
+      groupsOf(name)
+        .map(
+          ([title, meaning, items]) =>
+            '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(name, items)
+        )
+        .join('') +
+      (records.length > 1
+        ? '<p>Made ' +
+          records.length +
+          ' times on this page. Where their values differ, hovering shows each.</p>'
+        : '') +
       '</section>'
     );
   }
@@ -250,15 +277,22 @@ export const moduleBlocks = (() => {
         for (const tile of shownDetails)
           if (tile.module === name) tile.description = describe(tile.item.key, tile.item.where);
       });
-    // the optional settings of a module shown for the first time: drawn again if it has any
+    // what a module shown for the first time offers: drawn again if that adds to it
     for (const name of picked)
-      if (!optionalSettings[name])
-        moduleSources.referenceOf(name).then(({ options }) => {
-          const known = !!optionalSettings[name];
-          optionalSettings[name] = options
-            .filter(option => option.optional)
-            .map(({ head }) => ({ key: head.replace(/\W.*$/, ''), isFunction: head.includes('(') }));
-          if (!known && optionalSettings[name].length && picked.includes(name)) show();
+      if (!offers[name])
+        moduleSources.referenceOf(name).then(({ options, functions, returns }) => {
+          if (offers[name]) return;
+          const offered = (/** @type {ReferenceEntry[]} */ entries) =>
+            entries.flatMap(entry =>
+              moduleSources.keysOf(entry).map(({ key, isFunction }) => ({
+                key,
+                isFunction: isFunction || (entries === options && functions.includes(key)),
+                optional: entry.optional
+              }))
+            );
+          offers[name] = { options: offered(options), returns: offered(returns) };
+          const adds = !recordsOf(name).length || options.some(option => option.optional);
+          if (adds && picked.includes(name)) show();
         });
   }
 

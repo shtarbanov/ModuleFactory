@@ -10,6 +10,8 @@
      unwatched(name)        module `name`'s own entry function, for the Module Inspector's own use:
                             what it makes is not the page's, so not recorded
      pageErrors()           the errors on the page, as texts ('file:line message')
+     ownFunctions(name)     the functions of module `name` itself besides its entry function, called
+                            without making one (windowBeside.tab), each [key, function]
      isInput(key)           whether a function a module returns, named key, changes it
      parameterNames(func)   the names of a function's parameters
      isOptions(value)       whether a value is a plain object (an options object)
@@ -116,10 +118,14 @@ export const moduleRecorder = (() => {
     !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 
   /* A returned function named by an action (open, setView, showDetails) changes the module: an
-     input. Any other (isOpen, view, pointerToContent, button) is a question it answers. */
+     input. So does one the page passes keys and fingers on with (PASSED_ON), and the like, but
+     calling it is not engaging with the module: the page passes it every key. Any other (isOpen,
+     view, pointerToContent, button) is a question it answers. */
   const ACTION =
     /^(open|close|show|hide|set|fit|start|stop|zoom|load|redraw|draw|place|scroll|move|add|remove|clear|reset|play|pause|toggle|update|run|select|focus|save|forget|write|undo|redo|cancel|note)([A-Z]|$)/;
-  const isInput = (/** @type {string} */ key) => ACTION.test(key);
+  const PASSED_ON =
+    /^(keydown|keyup|pinch|fingerHeld|fingerDragged|detach|attach|activate|leave|bring|sizeTo|pick|check)([A-Z]|$)/;
+  const isInput = (/** @type {string} */ key) => ACTION.test(key) || PASSED_ON.test(key);
 
   /* The inputs of one call: an options object key by key, any other argument by its name (the
      third item says which). */
@@ -335,7 +341,7 @@ export const moduleRecorder = (() => {
           for (const [key, value] of Object.entries(result)) {
             own(name, value);
             if (typeof value === 'function')
-              result[key] = watched(name, value, isInput(key) && !NOT_ENGAGING.test(key));
+              result[key] = watched(name, value, ACTION.test(key) && !NOT_ENGAGING.test(key));
           }
         else own(name, result);
         onMade(name);
@@ -350,6 +356,12 @@ export const moduleRecorder = (() => {
     MODULES,
     recordsOf: (/** @type {string} */ name) => made[name],
     unwatched: (/** @type {string} */ name) => originals[name],
+    ownFunctions: (/** @type {string} */ name) =>
+      /** @type {[string, Function][]} */ (
+        Object.entries(MODULE_OBJECTS[name]).filter(
+          ([key, value]) => typeof value === 'function' && key !== 'create' && key !== 'loop'
+        )
+      ),
     pageErrors: () => errors,
     isInput,
     parameterNames,

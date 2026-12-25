@@ -295,13 +295,13 @@ export const moduleSwitches = (() => {
   const listed = (/** @type {string} */ name) => SWITCHED.some(item => item.name === name);
   // a module's row's name, which each row has
   const moduleOf = (/** @type {HTMLElement} */ row) => /** @type {string} */ (row.dataset.module);
-  // why a module picked has nothing to show under the list
+  // why a module picked has no values under the list
   const whyEmpty = (/** @type {string} */ name) =>
     SWITCHED.find(item => item.name === name)?.withoutSwitch
-      ? 'Only the help demos use this module, so there is nothing to show here.'
+      ? 'Only the help demos use this module, so it has no values here.'
       : isOn(name)
-        ? 'The page has not used this module yet. Its details show here once it does.'
-        : 'This module is off. Check its box in the list above to see its details.';
+        ? 'The page has not used this module yet, so it has no values here.'
+        : 'This module is off, so it has no values here. Check its box in the list above to turn it on.';
   /** @param {string[]} names */
   function pick(names) {
     picked = names;

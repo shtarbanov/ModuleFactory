@@ -10,6 +10,7 @@
 // @ts-check
 import { floatingWindow } from './floatingWindow.js';
 import { MODULE_HELP_TEXTS } from './moduleHelpTexts.js';
+import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
 /** @import { ReferenceEntry } from './moduleSources.js' */
 export const moduleHelp = (() => {
@@ -93,8 +94,9 @@ export const moduleHelp = (() => {
     shown = name;
     const text = MODULE_HELP_TEXTS[name],
       file = 'host/' + text.example,
-      [{ options, returns }, sample] = await Promise.all([
+      [{ options, returns }, describe, sample] = await Promise.all([
         moduleSources.referenceOf(name),
+        moduleSources.descriptionsOf(name),
         moduleSources.fileText(file)
       ]);
     // (another one was opened meanwhile)
@@ -124,6 +126,16 @@ export const moduleHelp = (() => {
       ) +
       section('Settings (options)', reference(options)) +
       section('What you get back', reference(returns)) +
+      section(
+        'On the module itself',
+        reference(
+          moduleRecorder.ownFunctions(name).map(([key, func]) => ({
+            head: name + '.' + key + '(' + moduleRecorder.parameterNames(func).join(', ') + ')',
+            parts: [{ name: '', text: describe(key, 'own') }],
+            optional: false
+          }))
+        )
+      ) +
       section(
         'Example',
         sample &&

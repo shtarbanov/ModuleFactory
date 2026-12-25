@@ -3,14 +3,15 @@
    and Help at the end. The box around it can
    be dragged narrower (its bottom right corner): to keep one row the space between items narrows,
    then the buttons shrink, down to 24 pixels; narrower still the main items wrap while Settings and
-   Help stay on the first row. Smaller and Larger change the buttons' size; Redo is disabled until
+   Help stay on the first row. Smaller and Larger change the buttons' size
+   (Smaller from the size they have, shrunk or not), and the line says it; Redo is disabled until
    Undo is pressed. Each item carries its own action; a line under it says what was pressed. */
 // @ts-check
 import { iconToolbar } from '../iconToolbar/iconToolbar.js';
 import { $ } from './pageHelpers.js';
 /** @import { IconToolbarItem } from '../iconToolbar/iconToolbar.js' */
-export const SAMPLE_BUTTON_SIZES = [32, 36, 40, 44, 48];
-export let sampleButtonSize = 2;
+export const SAMPLE_BUTTON_SIZES = [24, 28, 32, 36, 40, 44, 48];
+export let sampleButtonSize = 4;
 export const showSamplePress = (/** @type {string} */ text) =>
   ($('iconToolbarOutput').textContent = text);
 /** @param {string} id @param {string} label @param {string} icon @param {() => void} [onPress] @returns {IconToolbarItem} */
@@ -119,7 +120,7 @@ export const sampleIconToolbar = iconToolbar.create({
   minButtonSize: 24,
   colors: {
     text: 'var(--text)',
-    hover: 'var(--panel)',
+    hover: 'var(--bg)',
     accent: 'var(--accent)',
     line: 'var(--line)',
     offBackground: 'var(--go)',
@@ -133,8 +134,18 @@ sampleIconToolbar.setDisabled('sampleRedo', true);
 // the buttons beside it, which the page has
 const pageButton = (/** @type {string} */ id) => /** @type {HTMLButtonElement} */ ($(id));
 export const changeSampleButtonSize = (/** @type {number} */ step) => {
+  // shrunk to keep one row, the buttons go to the next size below the one they have
+  if (step < 0)
+    while (
+      sampleButtonSize > 1 &&
+      SAMPLE_BUTTON_SIZES[sampleButtonSize - 1] >= sampleIconToolbar.buttonSize()
+    )
+      sampleButtonSize--;
   sampleButtonSize = Math.min(SAMPLE_BUTTON_SIZES.length - 1, Math.max(0, sampleButtonSize + step));
-  sampleIconToolbar.setButtonSize(SAMPLE_BUTTON_SIZES[sampleButtonSize]);
+  const size = SAMPLE_BUTTON_SIZES[sampleButtonSize];
+  sampleIconToolbar.setButtonSize(size);
+  const shown = Math.round(sampleIconToolbar.buttonSize());
+  showSamplePress(`Buttons: ${shown} pixels` + (shown < size ? ', the largest that fit' : ''));
   pageButton('sampleSmallerButtons').disabled = sampleButtonSize === 0;
   pageButton('sampleLargerButtons').disabled = sampleButtonSize === SAMPLE_BUTTON_SIZES.length - 1;
 };

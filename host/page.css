@@ -78,8 +78,8 @@ body.loading {
   background: var(--bg);
   box-shadow: 0 1px 3px rgba(5, 10, 30, 0.08);
 }
-/* a sample needing more room: a tile across the whole grid (these are last, so no gap is left
-   in a row among the others) */
+/* the samples needing more room: across the whole grid (last, so no gap is left in a row among
+   the others) */
 .sampleWide {
   grid-column: 1 / -1;
 }
@@ -440,6 +440,8 @@ body.loading {
   border-radius: 8px;
   overflow: hidden;
   resize: horizontal;
+  /* a bar told apart from its tile */
+  background: var(--panel);
 }
 .sampleRow {
   display: flex;

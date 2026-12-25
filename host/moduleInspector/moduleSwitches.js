@@ -18,9 +18,8 @@ import { $, PAGE_VERSION } from '../pageHelpers.js';
 export const moduleSwitches = (() => {
   /* The checklist, in the order of the tiles on the page (below), those without a tile last. What
      a module's sample needs is named beside it: turning it on turns those on too, and turning one
-     of those off turns it off. A module under another (parent) is indented there, and needs it.
-     The demo player has no box: it is listed only to be picked. */
-  /** @type {{ name: string, parent?: string, needs?: string[], withoutSwitch?: boolean, note?: string }[]} */
+     of those off turns it off. The demo player has no box: it is listed only to be picked. */
+  /** @type {{ name: string, needs?: string[], withoutSwitch?: boolean, note?: string }[]} */
   const LISTED = [
     { name: 'windowBeside' },
     { name: 'rightClickMenu' },
@@ -32,7 +31,7 @@ export const moduleSwitches = (() => {
     { name: 'windowModal' },
     { name: 'contextualToolbar' },
     { name: 'sidePanel' },
-    { name: 'tilePanel', parent: 'sidePanel', needs: ['sidePanel', 'touchGestures'] },
+    { name: 'tilePanel', needs: ['sidePanel', 'touchGestures'] },
     { name: 'tooltips' },
     { name: 'toastMessage' },
     { name: 'idleTimeout' },
@@ -60,12 +59,12 @@ export const moduleSwitches = (() => {
   const TILES = [...document.querySelectorAll('.sample')].map(tile =>
     tile.id.replace(/Sample$/, '')
   );
-  // a row's place: its tile's, or for an indented one that of the module it is under
+  // a row's place: its tile's
   const placeOf = (/** @type {(typeof LISTED)[number]} */ item) => {
-    const place = TILES.indexOf(item.parent || item.name);
+    const place = TILES.indexOf(item.name);
     return place < 0 ? TILES.length : place;
   };
-  // (sorting keeps rows of one place in the order above: a module, then those under it)
+  // (sorting keeps those without a tile in the order above)
   const SWITCHED = [...LISTED].sort((a, b) => placeOf(a) - placeOf(b));
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
      under a subheading, hidden with it). */
@@ -277,9 +276,7 @@ export const moduleSwitches = (() => {
     '>None</button></div>' +
     SWITCHED.map(
       item =>
-        '<div class="moduleSwitch' +
-        (item.parent ? ' moduleSwitchChild' : '') +
-        '" data-module="' +
+        '<div class="moduleSwitch" data-module="' +
         item.name +
         '">' +
         box(item) +

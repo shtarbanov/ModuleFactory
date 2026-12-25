@@ -93,7 +93,8 @@
   font-size: 12px;
 }
 /* a tile's code, in a window over the page and the panel: the file with line numbers, its line
-   marked; a line longer than the window is wide goes on under itself, past the numbers */
+   marked; in a window narrower than the code it scrolls sideways. Only a line longer than the
+   usual 100 characters goes on under itself, so that a few such lines do not make every window scroll */
 #moduleCodeWindow {
   z-index: 62;
 }
@@ -112,6 +113,11 @@
   padding: 0 12px;
 }
 .moduleBlocksCode {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  /* 100 characters, with the numbers and the space around them */
+  max-width: max(100%, calc(100ch + 3.5em + 22px));
   margin: 0;
   padding: 4px 0;
   background: var(--bg);

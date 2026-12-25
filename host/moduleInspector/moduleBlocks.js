@@ -11,7 +11,8 @@
    the page (a sample that stopped).
    returns:
      show()        draws it again (the Module Inspector calls it when it opens)
-     pick(names)   shows the modules named, one under another; none for an empty list */
+     pick(names, whyEmpty)  shows the modules named, one under another; none for an empty list.
+                   whyEmpty(name) says why a module the page has not made has nothing to show */
 // @ts-check
 import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
@@ -189,7 +190,9 @@ export const moduleBlocks = (() => {
               records.length +
               ' times on this page; the values are from the first.</p>'
             : '')
-        : '<p>Not made on this page: its settings, inputs, readings and outputs show once its sample makes it.</p>' +
+        : '<p>' +
+          escaped(whyEmpty(name)) +
+          '</p>' +
           (errors.length
             ? errorText('Errors on the page:') +
               '<pre class="moduleBlocksError">' +
@@ -323,9 +326,12 @@ export const moduleBlocks = (() => {
       show();
   });
 
-  /** @param {string[]} names */
-  function pick(names) {
+  /** @type {(name: string) => string} */
+  let whyEmpty = () => '';
+  /** @param {string[]} names @param {(name: string) => string} why */
+  function pick(names, why) {
     picked = names;
+    whyEmpty = why;
     show();
   }
 

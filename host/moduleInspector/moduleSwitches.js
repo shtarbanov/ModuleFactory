@@ -16,11 +16,12 @@ import { moduleBlocks } from './moduleBlocks.js';
 import { moduleRecorder } from './moduleRecorder.js';
 import { $, PAGE_VERSION } from '../pageHelpers.js';
 export const moduleSwitches = (() => {
-  /* The checklist, top to bottom: a module whose sample needs others is under each of them,
-     indented, with the rest it needs named beside it; it cannot be on while they are off, and its
+  /* The checklist, in the order of the tiles on the page (below), those without a tile last. A
+     module whose sample needs others is under each of them, indented, with the rest it needs named
+     beside it, or, with a tile of its own, in its tile's place with all it needs named; it cannot be on while they are off, and its
      rows are one switch. The demo player has no box: it is listed only to be picked. */
   /** @type {{ name: string, parent?: string, alsoNeeds?: string[], withoutSwitch?: boolean, note?: string }[]} */
-  const SWITCHED = [
+  const LISTED = [
     { name: 'windowBeside' },
     {
       name: 'scheduleEditor',
@@ -52,20 +53,31 @@ export const moduleSwitches = (() => {
     { name: 'fileDrop' },
     { name: 'iconToolbar' },
     { name: 'panZoomView' },
-    { name: 'gridSurface', parent: 'panZoomView' },
+    { name: 'gridSurface', alsoNeeds: ['panZoomView'] },
     { name: 'lineRouter' },
     { name: 'undoHistory' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
     { name: 'keyRouter' },
     { name: 'keyboardShortcuts' },
-    { name: 'keyboardShortcutEditor', parent: 'keyboardShortcuts' },
+    { name: 'keyboardShortcutEditor', alsoNeeds: ['keyboardShortcuts'] },
     { name: 'fieldForm' },
     { name: 'flowVisualization' },
     { name: 'scheduleViewer' },
     { name: 'newVersionNotice' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
   ];
+  // the page's tiles, top to bottom (each one's id is its module's name and Sample)
+  const TILES = [...document.querySelectorAll('.sample')].map(tile =>
+    tile.id.replace(/Sample$/, '')
+  );
+  // a row's place: its tile's, or for an indented one that of the module it is under
+  const placeOf = (/** @type {(typeof LISTED)[number]} */ item) => {
+    const place = TILES.indexOf(item.parent || item.name);
+    return place < 0 ? TILES.length : place;
+  };
+  // (sorting keeps rows of one place in the order above: a module, then those under it)
+  const SWITCHED = [...LISTED].sort((a, b) => placeOf(a) - placeOf(b));
   /* Each sample: its script, the modules it needs, and the page elements it uses (its section
      under a subheading, hidden with it). */
   const SAMPLES = [
@@ -254,7 +266,7 @@ export const moduleSwitches = (() => {
         '>';
   const note = (/** @type {Switched} */ item) =>
     item.alsoNeeds
-      ? '<small>also needs ' + item.alsoNeeds.join(', ') + '</small>'
+      ? '<small>' + (item.parent ? 'also needs ' : 'needs ') + item.alsoNeeds.join(', ') + '</small>'
       : item.note
         ? '<small>' + item.note + '</small>'
         : '';

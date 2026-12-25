@@ -57,7 +57,7 @@ body.loading {
   display: none;
 }
 /* the samples: a grid of tiles, one for each module, headed by its name; as many columns as fit,
-   the tiles of a row as tall as its tallest */
+   the tiles of a row as tall as its tallest (index.html has them in order of height) */
 .samples {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(336px, 100%), 1fr));

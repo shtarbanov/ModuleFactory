@@ -15,8 +15,8 @@ export const sampleIdleTimeout = idleTimeout.create({
   countdownTime: 10000,
   checkEvery: 250,
   bottom: 20,
-  textBefore: 'No activity: stopping in ',
-  textAfter: ' s.',
+  textBefore: 'Are you still there? Timing out in ',
+  textAfter: ' s. Click, type or scroll to keep running.',
   keepLabel: 'Keep running',
   colors: {
     surface: 'var(--pop)',
@@ -30,13 +30,13 @@ export const sampleIdleTimeout = idleTimeout.create({
   font: '13.5px/1.45 system-ui, sans-serif',
   buttonFont: '500 14px system-ui, sans-serif',
   onTimeout: () =>
-    ($('idleTimeoutOutput').textContent = 'Timed out: 13 seconds with no press, key or wheel.')
+    ($('idleTimeoutOutput').textContent = 'Timed out: no click, typing or scrolling for 13 seconds. Click Start to try again.')
 });
 $('startIdleTimeout').addEventListener('click', () => {
   sampleIdleTimeout.start();
-  $('idleTimeoutOutput').textContent = 'Watching: a notice shows at the bottom in 3 seconds.';
+  $('idleTimeoutOutput').textContent = 'Running: the countdown shows after 3 seconds without a click, typing or scrolling.';
 });
 $('stopIdleTimeout').addEventListener('click', () => {
   sampleIdleTimeout.stop();
-  $('idleTimeoutOutput').textContent = 'Stopped watching.';
+  $('idleTimeoutOutput').textContent = 'Stopped: it no longer times out.';
 });

@@ -13,13 +13,13 @@
    the page, the host hands to windowBeside.tab(event): they go through each open window as if it
    sat right after its button, in one order both ways. It can take the focus (tabindex -1, with no outline: its frame
    shows when it is active). Each time it opens, it has its
-   original size again. With a detach button in its title bar (buttons) a person can
+   original size again (unless it remembers: remember). With a detach button in its title bar (buttons) a person can
    detach it, with that button or by dragging the title bar over 4 pixels, when it follows the
    pointer; the host can too (detach()). It then loses its arrow, stays where
    it is however its button moves, or with no button at all, is moved by dragging its title bar,
    is resized from any edge or corner (a double-click on a corner: its original size, the corner
    across from it staying put), and stays open on a press outside it, until it is closed or
-   attached again; it opens attached. Opening it or a press in it
+   attached again; it opens attached (unless it remembers being detached). Opening it or a press in it
    brings it in front of the page's other windows. The host says which window is active (the one
    the page's keys go to: setActive), from the presses it is told of (onPress): an active
    window's frame is in its accent color. Like every module it is a block: it knows nothing of
@@ -65,10 +65,19 @@
                    begins, before what is pressed answers it (the host makes the window active)
      staysOpenFor(event)  true for a press outside the window that leaves it open (a press on the
                    button it is beside always does)
+     remember      optional, the only option that is: left out, the window opens beside its button
+                   at its original size each time. { place, onChange }: it opens as a person last
+                   left it, detached where it was put, at the size it was given (smaller while the
+                   screen has no room for it); a double-click on a corner still gives its original
+                   size. place is where it starts, { left, top, width, bodyHeight } in pixels as
+                   onChange gave it (left and top null for beside its button, width or bodyHeight
+                   null for its original one), or null for none; onChange(place) is called each
+                   time a person moved, resized, detached or attached it (not when the host did),
+                   for the host to keep the place past the page's closing, if it wants
    returns:
      element       the window element
      body          its body, which the host fills
-     open(buttonNow)  opens it, at its original size, beside the element buttonNow() returns
+     open(buttonNow)  opens it, at its original size (or as remembered), beside the element buttonNow() returns
                    (asked again each time it is placed: null closes it)
      close()       closes it (then onClose is called)
      isOpen()      whether it is open
@@ -93,7 +102,7 @@
    button stays where it is on the page. Past the order's ends the browser's own Tab leaves
    the page, unless the page has more that way (the windows, last on the page): then it goes
    round to the other end.
-   Every input is required: a missing one is an error naming it.
+   Every input but remember is required: a missing one is an error naming it.
    Its stylesheet is windowBeside/windowBeside.css. */
 // @ts-check
 /** The options (above).
@@ -115,7 +124,8 @@
  * @property {(size: WindowBesideSize & { fitsContent: boolean }) => void} onResize
  * @property {() => void} onClose
  * @property {(event: PointerEvent) => void} onPress
- * @property {(event: PointerEvent) => boolean} staysOpenFor */
+ * @property {(event: PointerEvent) => boolean} staysOpenFor
+ * @property {{ place: WindowBesidePlace | null, onChange: (place: WindowBesidePlace) => void }} [remember] */
 /** A title bar button (options.buttons).
  * @typedef {{ name: string, label: string, icon: string, hint: string, onClick: (event: MouseEvent) => void }} WindowBesideButton */
 /** How a title bar button looks.
@@ -124,6 +134,9 @@
  * @typedef {{ name: string, detach: WindowBesideButtonLook, attach: WindowBesideButtonLook }} WindowBesideDetachButton */
 /** A window's size in pixels.
  * @typedef {{ width: number, bodyHeight: number }} WindowBesideSize */
+/** Where a person put a window and the size they gave it, null for what they did not change
+ * (options.remember).
+ * @typedef {{ left: number | null, top: number | null, width: number | null, bodyHeight: number | null }} WindowBesidePlace */
 /** Which way a resize handle moves the window's edges (edgesMovedBy).
  * @typedef {{ x: number, y: number }} WindowBesideEdges */
 export const windowBeside = (() => {
@@ -166,7 +179,7 @@ export const windowBeside = (() => {
   const resizeArea = (/** @type {string} */ which) =>
     '<span class="windowBesideResize" data-resize="' + which + '" aria-hidden="true"></span>';
 
-  /* Every input is required: a missing one is an error naming it. */
+  /* Every input but remember is required: a missing one is an error naming it. */
   /** @param {any} options what the host gave, checked here */
   function checkInputs(options) {
     const needs = (/** @type {string} */ name) => {
@@ -212,6 +225,20 @@ export const windowBeside = (() => {
       if (!(options.colors && typeof options.colors[key] === 'string')) needs('colors.' + key);
     for (const key of ['onResize', 'onClose', 'onPress', 'staysOpenFor'])
       if (typeof options[key] !== 'function') needs(key + ', a function');
+    const { remember } = options;
+    if (remember === undefined) return;
+    if (!remember || typeof remember.onChange !== 'function')
+      needs('remember.onChange, a function (or no remember)');
+    if (
+      remember.place !== null &&
+      !(
+        remember.place &&
+        ['left', 'top', 'width', 'bodyHeight'].every(
+          key => remember.place[key] === null || Number.isFinite(remember.place[key])
+        )
+      )
+    )
+      needs('remember.place, with left, top, width and bodyHeight each a number or null, or null');
   }
 
   /** @param {WindowBesideOptions} options */
@@ -274,7 +301,11 @@ export const windowBeside = (() => {
     for (const b of options.buttons)
       if (isDetachButton(b)) {
         showButton(b.name, b.detach);
-        buttonNamed(b.name).addEventListener('click', () => (detached ? attach() : detach()));
+        buttonNamed(b.name).addEventListener('click', () => {
+          if (detached) attach();
+          else detach();
+          keepPlace();
+        });
       } else {
         showButton(b.name, b);
         buttonNamed(b.name).addEventListener('click', b.onClick);
@@ -287,6 +318,8 @@ export const windowBeside = (() => {
       detached = false,
       // over the page (coverWidth), the last time it was placed
       covering = false,
+      // how a person last left it (options.remember; null: as it was made)
+      kept = /** @type {WindowBesidePlace | null} */ (options.remember?.place ?? null),
       // the button marked as open, and its aria-expanded before (null: none)
       marked = /** @type {{ button: Element, before: string | null } | null} */ (null);
     const isOpen = () => !element.hidden;
@@ -324,7 +357,7 @@ export const windowBeside = (() => {
         covering = false;
         element.classList.remove('windowBesideCover');
         body.style.height = body.style.maxHeight = '';
-        return resize(options.size.width, options.size.bodyHeight);
+        return restore();
       }
       limitBody(EDGE);
       const r = b.getBoundingClientRect(),
@@ -460,8 +493,40 @@ export const windowBeside = (() => {
       options.onResize({ ...size, fitsContent: isFittingContent() });
       place();
     }
+    /* Remembered (options.remember): how a person has just left it, `sized` the size they gave it,
+       if they did (null: its original one); told to the host. */
+    /** @param {{ width: number | null, bodyHeight: number | null }} [sized] */
+    function keepPlace(sized) {
+      if (!options.remember || !isOpen()) return;
+      kept = {
+        left: detached ? element.offsetLeft : null,
+        top: detached ? element.offsetTop : null,
+        width: sized ? sized.width : (kept?.width ?? null),
+        bodyHeight: sized ? sized.bodyHeight : (kept?.bodyHeight ?? null)
+      };
+      options.remember.onChange({ ...kept });
+    }
+    const keepSize = () =>
+      keepPlace({ width: size.width, bodyHeight: isFittingContent() ? null : size.bodyHeight });
+    /* At its original size, beside its button; or as it was last left, no larger than the
+       screen. */
+    function restore() {
+      const { left = null, top = null, width = null, bodyHeight = null } = kept || {};
+      resize(
+        width === null ? options.size.width : Math.min(width, innerWidth - 2 * EDGE),
+        bodyHeight === null ? options.size.bodyHeight : bodyHeight
+      );
+      if (!isOpen() || covering) return;
+      const over = element.offsetHeight - (innerHeight - 2 * EDGE);
+      if (bodyHeight !== null && over > 0) resize(size.width, size.bodyHeight - over);
+      if (left === null || top === null) return;
+      detach();
+      element.style.left = left + 'px';
+      element.style.top = top + 'px';
+      keepOnScreen();
+    }
     /* Opens beside the element that buttonNow() returns (asked again each time it is placed:
-       null closes it), at its original size, on the right if it fits. */
+       null closes it), at its original size, on the right if it fits; or as remembered. */
     /** @param {() => Element | null} buttonNow */
     function open(buttonNow) {
       anchor = buttonNow;
@@ -472,7 +537,7 @@ export const windowBeside = (() => {
       forget(element);
       openOrder.push(element);
       toFront();
-      resize(options.size.width, options.size.bodyHeight);
+      restore();
     }
     function close() {
       if (!isOpen()) return;
@@ -552,7 +617,7 @@ export const windowBeside = (() => {
     /* Dragging a detached window's title bar (not its buttons) moves it, kept on the screen. With a
        detach button, dragging an attached one over DRAG_DETACH_PIXELS detaches it first. */
     const head = part('.windowBesideHead');
-    /** @type {{ x: number, y: number, startX: number, startY: number } | null} */
+    /** @type {{ x: number, y: number, startX: number, startY: number, wasDetached: boolean } | null} */
     let moving = null;
     head.addEventListener('pointerdown', event => {
       if (
@@ -567,7 +632,8 @@ export const windowBeside = (() => {
         x: event.clientX - element.offsetLeft,
         y: event.clientY - element.offsetTop,
         startX: event.clientX,
-        startY: event.clientY
+        startY: event.clientY,
+        wasDetached: detached
       };
     });
     head.addEventListener('pointermove', event => {
@@ -586,7 +652,16 @@ export const windowBeside = (() => {
     });
     for (const type of ['pointerup', 'pointercancel'])
       head.addEventListener(type, () => {
+        const m = moving;
         moving = null;
+        // (not a press that moved nothing)
+        if (
+          m &&
+          (detached !== m.wasDetached ||
+            element.offsetLeft !== m.startX - m.x ||
+            element.offsetTop !== m.startY - m.y)
+        )
+          keepPlace();
       });
 
     /* ---- resizing ----
@@ -668,7 +743,10 @@ export const windowBeside = (() => {
       });
       for (const type of ['pointerup', 'pointercancel'])
         handle.addEventListener(type, () => {
+          const r = resizing;
           resizing = null;
+          if (r && (size.width !== r.size.width || size.bodyHeight !== r.size.bodyHeight))
+            keepSize();
         });
     }
     // double-clicking a corner: the original size, the corner across from it staying where it was
@@ -685,6 +763,7 @@ export const windowBeside = (() => {
         // sized what is in it (onResize)
         if (x < 0) element.style.left = left + width - element.offsetWidth + 'px';
         if (y < 0) element.style.top = top + height - element.offsetHeight + 'px';
+        keepPlace({ width: null, bodyHeight: null });
       });
     // arrow keys on the corner: left and right move the far side, up and down the bottom
     corner.addEventListener('keydown', event => {
@@ -706,6 +785,7 @@ export const windowBeside = (() => {
         now.width + Math.min(far < 0 ? r.left : r.right, step[0] * far),
         keepsContentHeight ? 'content' : now.bodyHeight + Math.min(r.bottom, step[1])
       );
+      keepSize();
     });
 
     return {

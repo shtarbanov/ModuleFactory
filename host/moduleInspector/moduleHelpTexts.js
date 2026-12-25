@@ -167,6 +167,7 @@ export const MODULE_HELP_TEXTS = {
       'Double-click a corner to go back to the original size.'
     ],
     know: [
+      'It opens next to its button at its original size each time. With the optional `remember` setting, it opens where it was last put, at the size it was given.',
       'It moves to the other side of the button, or below it, when there is no room.',
       'The page fills the window, and passes it the keys with `keydown()`: without that, Escape does not close it.',
       'Use `windowModal` when the rest of the page should wait.'

@@ -85,6 +85,14 @@ export const moduleHelp = (() => {
     );
   }
 
+  // which settings are needed, as the module's comment says
+  /** @param {string} comment */
+  function neededNote(comment) {
+    const [, but] = comment.match(/Every (?:input|option)(?: but (\w+))? is required/) || [null];
+    if (but === null) return 'Those marked required are needed.';
+    return 'All of them are needed' + (but ? ', except `' + but + '`.' : '.');
+  }
+
   // the module whose page is shown, or being read
   let shown = '';
   /** @param {string} name @param {HTMLElement} button */
@@ -115,9 +123,7 @@ export const moduleHelp = (() => {
           '<p>' +
           prose(
             '`options` holds the settings below. ' +
-              (/Every (input|option) is required/.test(lines.join(' '))
-                ? 'All of them are needed.'
-                : 'Those marked required are needed.')
+              neededNote(lines.join(' '))
           ) +
           '</p>'
       ) +

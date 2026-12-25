@@ -13,7 +13,7 @@
 // @ts-check
 import { moduleRecorder } from './moduleRecorder.js';
 import { $, icon } from '../pageHelpers.js';
-/** @import { windowBeside } from '../../windowBeside/windowBeside.js' */
+/** @import { windowBeside, WindowBesidePlace } from '../../windowBeside/windowBeside.js' */
 export const floatingWindow = (() => {
   const COVER_WIDTH = 640;
   // how far a window opens from another one in the same place
@@ -21,14 +21,14 @@ export const floatingWindow = (() => {
   const createWindow = /** @type {typeof windowBeside.create} */ (
     moduleRecorder.unwatched('windowBeside')
   );
-  /** Where a window was put, and its size.
-   * @typedef {{ left: number, top: number, width: number, bodyHeight: number }} KeptPlace */
   // the place kept in the browser under this key, or null (none, or a browser refusing storage)
-  /** @param {string} key @returns {KeptPlace | null} */
+  /** @param {string} key @returns {WindowBesidePlace | null} */
   function keptPlace(key) {
     try {
       const place = JSON.parse(String(localStorage.getItem(key)));
-      return ['left', 'top', 'width', 'bodyHeight'].every(name => Number.isFinite(place[name]))
+      return ['left', 'top', 'width', 'bodyHeight'].every(
+        name => place[name] === null || Number.isFinite(place[name])
+      )
         ? place
         : null;
     } catch {
@@ -40,12 +40,7 @@ export const floatingWindow = (() => {
     const area = document.createElement('div');
     area.className = 'floatingWindowArea';
     area.tabIndex = 0;
-    const originalSize = { width, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
-      // read by the window each time it opens
-      size = { ...originalSize },
-      key = 'moduleFactory.' + id;
-    let sizeNow = originalSize,
-      place = keptPlace(key);
+    const key = 'moduleFactory.' + id;
     const made = createWindow({
       id,
       parent: document.body,
@@ -65,7 +60,7 @@ export const floatingWindow = (() => {
       hintAttribute: 'title',
       resizeLabel: 'Resize the window',
       resizeHint: 'Drag to resize (double-click: original size)',
-      size,
+      size: { width, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
       minSize: { width: 280, bodyHeight: 100 },
       colors: {
         surface: 'var(--frame)',
@@ -77,17 +72,24 @@ export const floatingWindow = (() => {
         shadow: '0 12px 40px rgba(5, 10, 30, 0.45)'
       },
       titleFont: '600 14px system-ui, sans-serif',
-      onResize: now => {
-        sizeNow = { width: now.width, bodyHeight: now.bodyHeight };
-        area.style.height = now.bodyHeight + 'px';
-      },
+      onResize: ({ bodyHeight }) => (area.style.height = bodyHeight + 'px'),
       // the window pressed is active; a press outside it (below) makes it not
       onPress: () => made.setActive(true),
       onClose: () => {
         made.setActive(false);
         onClose();
       },
-      staysOpenFor: () => true
+      staysOpenFor: () => true,
+      remember: {
+        place: keptPlace(key),
+        onChange: place => {
+          try {
+            localStorage.setItem(key, JSON.stringify(place));
+          } catch {
+            // a browser refusing storage: remembered until the page is refreshed
+          }
+        }
+      }
     });
     const { element } = made;
     element.classList.add('floatingWindow');
@@ -103,23 +105,6 @@ export const floatingWindow = (() => {
       // (closed by Escape, the focus goes back to the button, which may show its details)
       if (made.keydown(event)) onClose();
     });
-    /* Kept once a person has moved or resized it: when a press or a key that began in it ends with
-       it somewhere else than before (not when it only had to fit a smaller screen). */
-    const placeNow = () => ({ left: element.offsetLeft, top: element.offsetTop, ...sizeNow });
-    let before = placeNow();
-    for (const type of ['pointerdown', 'keydown'])
-      element.addEventListener(type, () => (before = placeNow()), true);
-    for (const type of ['pointerup', 'keyup', 'dblclick'])
-      element.addEventListener(type, () => {
-        const now = placeNow();
-        if (!made.isDetached() || JSON.stringify(now) === JSON.stringify(before)) return;
-        place = now;
-        try {
-          localStorage.setItem(key, JSON.stringify(place));
-        } catch {
-          // a browser refusing storage: kept until the page is refreshed
-        }
-      });
     // a right-click has the browser's menu (to copy), not the page's
     element.addEventListener('contextmenu', event => event.stopPropagation());
 
@@ -139,19 +124,12 @@ export const floatingWindow = (() => {
     /** @param {HTMLElement} button */
     function openFrom(button) {
       const wasOpen = made.isOpen();
-      // at the size it was given, as far as the screen has room; a double-click on a corner still
-      // gives its original size
-      if (place)
-        Object.assign(size, {
-          width: Math.min(place.width, innerWidth - 16),
-          bodyHeight: Math.min(place.bodyHeight, innerHeight - 72)
-        });
       made.open(() => button);
-      Object.assign(size, originalSize);
       made.setActive(true);
-      if (!wasOpen && innerWidth > COVER_WIDTH) {
+      // the first time (it then remembers where it is put)
+      if (!wasOpen && !made.isDetached() && innerWidth > COVER_WIDTH) {
         made.detach();
-        const { left, top } = place || middle();
+        const { left, top } = middle();
         element.style.left = left + 'px';
         element.style.top = top + 'px';
         // (kept on the screen)

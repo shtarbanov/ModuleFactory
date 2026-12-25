@@ -1,7 +1,8 @@
 /* Check: what to run before each commit.
      node developerScripts/check.mjs   (npm run check) lints the page's scripts and checks their
                                        types (lint.mjs, types.mjs: it stops here unless both
-                                       pass), then writes the page's version
+                                       pass), then writes the page's version and
+                                       its version number
    The page's version (?v=3f9a1c2e) is a fingerprint of every script and stylesheet of the page,
    written after each file the pages (PAGES) load, and added to the files loaded from code
    (PAGE_VERSION, host/pageHelpers.js): a browser keeps files for a while (GitHub Pages: 10
@@ -9,7 +10,9 @@
    are ES modules, importing one another by plain paths, so each page's import map
    (<script type="importmap">) gives every module's script the version too. Every file of the page
    counts, but these developer scripts (.mjs), the development tools (package.json,
-   package-lock.json, jsconfig.json, node_modules) and dotfiles. */
+   package-lock.json, jsconfig.json, node_modules) and dotfiles.
+   The version number (6.12.25.4) is what a person reads, beside the page's name: the last digit
+   of the year, the month, the day, and which commit of that day the one about to be made is. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -57,6 +60,28 @@ function writeVersion() {
   console.log('page version: ' + version);
 }
 
+/* The version number, written into index.html. Days are counted in one time zone (UTC+9, the
+   repository's), whichever computer commits, so the numbers only go up. With nothing to commit it
+   is left as it is: it is the last commit's. */
+function writeVersionNumber() {
+  if (!git('status', '--porcelain')) return;
+  const dayOf = milliseconds =>
+    new Date(milliseconds + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const today = dayOf(Date.now()),
+    commitsToday = git('log', '--format=%ct')
+      .split('\n')
+      .filter(seconds => dayOf(seconds * 1000) === today).length;
+  const [year, month, day] = today.split('-').map(Number),
+    number = [year % 10, month, day, commitsToday + 1].join('.');
+  const page = join(root, 'index.html'),
+    text = readFileSync(page, 'utf8'),
+    place = /(<small id="versionNumber">)[^<]*/;
+  if (!place.test(text)) throw new Error('index.html has no place for the version number');
+  const numbered = text.replace(place, (all, tag) => tag + number);
+  if (numbered !== text) writeFileSync(page, numbered);
+  console.log('version number: ' + number);
+}
+
 const isPageFile = file =>
   !file.endsWith('.mjs') &&
   !['package.json', 'package-lock.json', 'jsconfig.json'].includes(file) &&
@@ -95,3 +120,4 @@ for (const [script, what] of [
     process.exit(1);
   }
 writeVersion();
+writeVersionNumber();

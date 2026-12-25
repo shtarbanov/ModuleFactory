@@ -24,6 +24,13 @@ h1 {
   font-size: 20px;
   font-weight: 600;
 }
+/* the version number, beside the page's name */
+h1 small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
 /* text in the sample windows */
 p {
   margin: 0 0 12px;

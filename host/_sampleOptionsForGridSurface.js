@@ -5,7 +5,7 @@
 // @ts-check
 import { gridSurface } from '../gridSurface/gridSurface.js';
 import { panZoomView } from '../panZoomView/panZoomView.js';
-import { $ } from './pageHelpers.js';
+import { $, keepInMiddle } from './pageHelpers.js';
 export const sampleGridSurface = gridSurface.create({
   id: 'sampleGridSurface',
   contentId: 'sampleGridSurfaceContent',
@@ -54,3 +54,5 @@ export const sampleGridSurfacePanZoom = panZoomView.create({
 sampleGridSurface.element.addEventListener('pointerdown', event => {
   if (event.button === 0 || event.button === 1) sampleGridSurfacePanZoom.startPan(event);
 });
+// drawn for 300 pixels: moved to the middle of the width its tile has
+keepInMiddle($('sampleGridSurfaceArea'), sampleGridSurfacePanZoom, 200, 300);

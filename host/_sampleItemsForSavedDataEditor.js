@@ -34,7 +34,7 @@ export const sampleSavedDataEditor = savedDataEditor.create({
   },
   font: '14px/1.45 system-ui, sans-serif',
   codeFont: '12px/1.4 ui-monospace, Menlo, monospace',
-  titleWidth: 110,
+  titleWidth: 84,
   narrowWidth: 560,
   keyLabel: 'Key',
   valueLabel: 'Value',

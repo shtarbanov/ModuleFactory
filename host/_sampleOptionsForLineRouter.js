@@ -4,7 +4,7 @@
    ports and each other. */
 // @ts-check
 import { lineRouter } from '../lineRouter/lineRouter.js';
-import { $ } from './pageHelpers.js';
+import { $, pointInDrawing } from './pageHelpers.js';
 export const sampleLineRouter = lineRouter.create({
   gridSpacing: 10,
   straightOut: 16,
@@ -20,7 +20,9 @@ export const SAMPLE_ROUTER_LINES = [
   { id: 'toUpper', from: ['pump', 'out'], to: ['upper', 'in'] },
   { id: 'toLower', from: ['pump', 'out'], to: ['lower', 'in'] }
 ];
-const sampleRouterSvg = $('sampleLineRouterDrawing');
+const sampleRouterSvg = /** @type {SVGSVGElement} */ (/** @type {unknown} */ (
+  $('sampleLineRouterDrawing')
+));
 /* An end of a line at port `port` of box `name`. */
 const sampleEnd = (/** @type {string[]} */ [name, port]) => {
   const box = SAMPLE_ROUTER_BOXES[name],
@@ -77,10 +79,8 @@ drawSampleLines();
 /* Dragging a box, snapped to the grid. */
 /** @type {{ name: string, dx: number, dy: number } | null} */
 let sampleRouterDrag = null;
-const sampleRouterPoint = (/** @type {PointerEvent} */ event) => {
-  const r = sampleRouterSvg.getBoundingClientRect();
-  return { x: event.clientX - r.left, y: event.clientY - r.top };
-};
+const sampleRouterPoint = (/** @type {PointerEvent} */ event) =>
+  pointInDrawing(sampleRouterSvg, event);
 sampleRouterSvg.addEventListener('pointerdown', event => {
   const target = /** @type {Element} */ (event.target);
   const name = target.getAttribute('data-name');

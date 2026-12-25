@@ -4,7 +4,7 @@
    says what the box selected. */
 // @ts-check
 import { boxSelection } from '../boxSelection/boxSelection.js';
-import { $ } from './pageHelpers.js';
+import { $, pointInDrawing } from './pageHelpers.js';
 /** @import { BoxSelectionBox } from '../boxSelection/boxSelection.js' */
 export const SAMPLE_SELECTABLE_SHAPES = [
   { name: 'circle', x1: 30, y1: 30, x2: 80, y2: 80, drawing: '<circle cx="55" cy="55" r="25"/>' },
@@ -33,7 +33,9 @@ export const SAMPLE_SELECTABLE_SHAPES = [
     drawing: '<rect x="40" y="130" width="130" height="20"/>'
   }
 ];
-export const sampleSelectionDrawing = $('sampleBoxSelectionDrawing');
+export const sampleSelectionDrawing = /** @type {SVGSVGElement} */ (/** @type {unknown} */ (
+  $('sampleBoxSelectionDrawing')
+));
 sampleSelectionDrawing.innerHTML =
   SAMPLE_SELECTABLE_SHAPES.map(
     shape => '<g class="sampleSelectable" data-shape="' + shape.name + '">' + shape.drawing + '</g>'
@@ -55,10 +57,7 @@ export const sampleShapesIn = (/** @type {BoxSelectionBox} */ box) =>
 export const sampleBoxSelection = boxSelection.create({
   surface: sampleSelectionDrawing,
   layer: /** @type {SVGGElement} */ (document.querySelector('#sampleBoxSelectionLayer')),
-  pointToLayer(event) {
-    const box = sampleSelectionDrawing.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  },
+  pointToLayer: event => pointInDrawing(sampleSelectionDrawing, event),
   dragDistance: 3,
   colors: { enclosing: 'var(--accent)', crossing: 'var(--go)' },
   onChange: box => markSampleSelection(sampleShapesIn(box)),

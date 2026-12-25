@@ -5,7 +5,7 @@
 // @ts-check
 import { panZoomView } from '../panZoomView/panZoomView.js';
 import { touchGestures } from '../touchGestures/touchGestures.js';
-import { $ } from './pageHelpers.js';
+import { $, keepInMiddle } from './pageHelpers.js';
 export const samplePanZoomBox = { x1: -120, y1: -70, x2: 120, y2: 70 };
 $('samplePanZoom').innerHTML =
   '<svg aria-hidden="true"><g id="samplePanZoomContent">' +
@@ -60,3 +60,5 @@ samplePanZoomSurface.addEventListener('pointerdown', event => {
   samplePanZoom.startPan(event);
 });
 $('samplePanZoomFit').addEventListener('click', () => samplePanZoom.fit(samplePanZoomBox));
+// drawn for 300 pixels: moved to the middle of the width its tile has
+keepInMiddle($('samplePanZoom'), samplePanZoom, 270, 300);

@@ -57,12 +57,17 @@ body.loading {
 .samplePage [hidden] {
   display: none;
 }
-/* the samples: a grid of tiles, one for each module, headed by its name; as many columns as fit,
-   the tiles of a row as tall as its tallest (index.html has them in order of height) */
+/* the samples: a grid of tiles, one for each module, headed by its name: three columns on a
+   usual window at 100% zoom (tiles from 250 to 490 pixels wide), fewer on a narrower one and more on
+   a very wide one (or zoomed far out); the tiles of a row as tall as its tallest (index.html has them in order of height) */
 .samples {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(336px, 100%), 1fr));
-  gap: 16px;
+  /* a third of the width, less a pixel for rounding, while it is within those limits */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(max(250px, min((100% - 24px) / 3 - 1px, 490px)), 100%), 1fr)
+  );
+  gap: 12px;
   margin-top: 16px;
 }
 .sample {
@@ -72,7 +77,7 @@ body.loading {
   gap: 12px;
   box-sizing: border-box;
   min-width: 0;
-  padding: 12px 16px;
+  padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg);
@@ -87,8 +92,8 @@ body.loading {
    under the other where not; one alone (the other's module off) takes the whole row */
 .sampleWidePair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 12px;
 }
 .sample h2 {
   margin: 0;
@@ -141,7 +146,9 @@ body.loading {
 }
 /* the sample touch gestures: an area to touch */
 .sampleTouchGesturesArea {
-  width: 300px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
   height: 140px;
   border: 1px dashed var(--line);
   border-radius: 8px;
@@ -149,8 +156,10 @@ body.loading {
 /* the sample box selection: shapes in a box to drag a box over, the selected ones marked */
 .sampleBoxSelectionDrawing {
   display: block;
-  width: 300px;
-  height: 180px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
   touch-action: none;
@@ -237,7 +246,9 @@ body.loading {
 /* the sample text editing in place: a label and a length to double-click */
 .sampleTextBoxDrawing {
   display: block;
-  width: 300px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
   height: 110px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -266,7 +277,9 @@ body.loading {
 /* the sample pan and zoom view: a drawing in a box, with its Fit button in a corner */
 .samplePanZoom {
   position: relative;
-  width: 300px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
   height: 180px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -289,7 +302,9 @@ body.loading {
 }
 .sampleGridSurfaceArea {
   position: relative;
-  width: 300px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
   height: 180px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -306,8 +321,10 @@ body.loading {
 }
 .sampleLineRouterDrawing {
   display: block;
-  width: 300px;
-  height: 180px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
   touch-action: none;
@@ -341,8 +358,9 @@ body.loading {
   --level: 0%;
   width: 90px;
   height: 90px;
-  /* room above and beside for its toolbar, inside the tile */
-  margin: 186px 0 0 74px;
+  /* in the middle, with room above for its toolbar, inside the tile */
+  align-self: center;
+  margin: 186px 0 0;
   border: 2px solid var(--line);
   border-radius: 8px;
   background: linear-gradient(to top, var(--panel) var(--level), transparent var(--level));
@@ -466,6 +484,7 @@ body.loading {
   box-sizing: border-box;
   display: block;
   width: 300px;
+  max-width: 100%;
   margin-bottom: 8px;
   padding: 6px;
   border: 1px solid var(--line);
@@ -477,8 +496,10 @@ body.loading {
 /* the sample flow visualization: lines in a drawing, the flow drawn over them */
 .sampleFlowDrawing {
   display: block;
-  width: 300px;
-  height: 160px;
+  box-sizing: border-box;
+  width: 302px;
+  max-width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
 }

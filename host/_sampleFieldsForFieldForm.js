@@ -41,8 +41,9 @@ export const sampleFieldForm = fieldForm.create({
       sampleFieldForm.setValue('systemTheme', false);
     }
     if (name === 'systemTheme') {
-      if (value) delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = String(sampleFieldForm.shownValue('theme'));
+      document.documentElement.dataset.theme = value
+        ? 'system'
+        : String(sampleFieldForm.shownValue('theme'));
     }
     if (name === 'valve') sampleFieldForm.setNote('valve', SAMPLE_VALVE_NOTES[String(value)]);
     if (name === 'flow' && !(Number(value) >= 0.1 && Number(value) <= 20)) {
@@ -87,7 +88,7 @@ sampleFieldForm.show([
         kind: 'toggle',
         title: 'Use system theme',
         place: 'after',
-        value: true
+        value: false
       },
       {
         name: 'size',

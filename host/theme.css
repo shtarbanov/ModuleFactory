@@ -1,4 +1,5 @@
-/* Theme colors: light and dark, following the system unless the page sets data-theme. Shared by
+/* Theme colors: light and dark, as the page's data-theme says (light as it opens; dark; or system,
+   following the computer's). Shared by
    the module page and its help page. */
 :root {
   color-scheme: light dark;

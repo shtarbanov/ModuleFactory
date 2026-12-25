@@ -1,6 +1,6 @@
 /* Help demos: with ?demo=<key> (one of scheduleEditorDemos, in scheduleEditor/) the page shows
    only the schedule editor window's timeline and plays that demo over and over with the demo player
-   (demoPlayer/). ?type= picks the component (pump by default). scheduleEditorHelp.html shows each demo in a
+   (demoPlayer/). ?type= picks the component (pump by default), ?theme= the theme (light by default). scheduleEditorHelp.html shows each demo in a
    frame. The schedule editor window's sample calls playHelpDemo with its window, editor and
    setComponentType. */
 // @ts-check
@@ -16,6 +16,8 @@ export function playHelpDemo(key, { scheduleEditorWindow, editor, setComponentTy
   const demo = scheduleEditorDemos.find(d => d.key === key);
   if (!demo) return;
   document.documentElement.classList.add('demo');
+  const theme = new URLSearchParams(location.search).get('theme');
+  if (theme) document.documentElement.dataset.theme = theme;
   scheduleEditorWindow.element.hidden = false;
   const typeKey = new URLSearchParams(location.search).get('type');
   demoPlayer.loop(

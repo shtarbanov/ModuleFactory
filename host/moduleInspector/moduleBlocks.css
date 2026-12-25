@@ -58,7 +58,7 @@
 /* the box with a tile's details, beside it */
 .moduleBlocksDetails {
   position: fixed;
-  z-index: 62;
+  z-index: 63;
   max-width: 340px;
   padding: 6px 8px;
   border: 1px solid var(--line);
@@ -92,15 +92,24 @@
   margin: 4px 0;
   font-size: 12px;
 }
-/* a tile's code, in a window over the page: the file with line numbers, its line marked; the
-   window's body scrolls both ways, up to its edges */
-#moduleCodeWindow .windowModalBody {
+/* a tile's code, in a window over the page and the panel: the file with line numbers, its line
+   marked, scrolling both ways */
+#moduleCodeWindow {
+  z-index: 62;
+}
+.moduleBlocksCodeArea {
+  position: relative;
+  box-sizing: border-box;
   overflow: auto;
-  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.moduleBlocksCodeArea:focus {
   outline: none;
 }
-#moduleCodeWindow .windowModalBody p {
-  padding: 0 20px;
+.moduleBlocksCodeArea p {
+  padding: 0 12px;
 }
 .moduleBlocksCode {
   margin: 0;

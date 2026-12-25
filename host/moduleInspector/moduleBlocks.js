@@ -5,7 +5,7 @@
    readings (the functions it returns that answer the page) and outputs (the functions it is made
    with, which it calls on the page, and the rest it returns, such as its element). On a tile, a
    box shows what it is, its description (from the module's comment) and its value, the one the
-   page's sample gave; a press on it opens its code in a window over the page (a windowModal), its line marked. What
+   page's sample gave; a press on it opens its code in a window over the page (a windowBeside), its line marked. What
    each module was made with is moduleRecorder.js's; the code and descriptions, moduleSources.js's.
    A module made with an error shows the error above its tiles; one not made shows the errors on
    the page (a sample that stopped).
@@ -17,7 +17,7 @@
 import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
 import { icon } from '../pageHelpers.js';
-/** @import { windowModal } from '../../windowModal/windowModal.js' */
+/** @import { windowBeside } from '../../windowBeside/windowBeside.js' */
 /** @import { ModuleRecord } from './moduleRecorder.js' */
 /** @import { ModuleTile } from './moduleSources.js' */
 export const moduleBlocks = (() => {
@@ -258,18 +258,39 @@ export const moduleBlocks = (() => {
     detailBox.hidden = true;
   }
   /* The window with a tile's code: its file, scrolled to its line, which is marked. It is a
-     windowModal, made unwatched: the inspector's own, not one of the page's modules. */
-  const createWindow = /** @type {typeof windowModal.create} */ (
-    moduleRecorder.unwatched('windowModal')
+     windowBeside, detached as it opens: moved by its title bar, resized from its edges, and open
+     until it is closed, the page and the tiles in use meanwhile; another tile pressed shows its
+     code in it, where it is. On a screen too narrow for it, it covers the page. It is made
+     unwatched: the inspector's own, not one of the page's modules. */
+  const COVER_WIDTH = 640;
+  const createWindow = /** @type {typeof windowBeside.create} */ (
+    moduleRecorder.unwatched('windowBeside')
   );
+  const code = document.createElement('div');
+  code.className = 'moduleBlocksCodeArea';
+  // the keys scroll the code
+  code.tabIndex = 0;
   const codeWindow = createWindow({
     id: 'moduleCodeWindow',
     parent: document.body,
-    title: '',
-    width: 960,
-    closeLabel: 'Close',
-    closeIcon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+    placement: 'side',
+    coverWidth: COVER_WIDTH,
+    title: 'Code',
+    showTitle: true,
+    buttons: [
+      {
+        name: 'close',
+        label: 'Close',
+        hint: 'Close',
+        icon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+        onClick: () => codeWindow.close()
+      }
+    ],
     hintAttribute: 'title',
+    resizeLabel: 'Resize the window',
+    resizeHint: 'Drag to resize (double-click: original size)',
+    size: { width: 780, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
+    minSize: { width: 280, bodyHeight: 100 },
     colors: {
       surface: 'var(--pop)',
       line: 'var(--popline)',
@@ -277,32 +298,54 @@ export const moduleBlocks = (() => {
       mutedText: 'var(--muted)',
       hover: 'var(--panel)',
       accent: 'var(--accent)',
-      textOnAccent: 'var(--bg)',
-      danger: 'var(--stop)',
-      buttonBackground: 'var(--bg)',
-      footerBackground: 'var(--panel)',
-      backdrop: 'rgba(5, 10, 30, 0.5)',
       shadow: 'var(--shadow)'
     },
-    titleFont: '600 15px ui-monospace, Consolas, monospace',
-    buttonFont: '500 14px system-ui, sans-serif',
-    noteFont: '12px ui-monospace, Consolas, monospace',
-    closeOnOutsidePress: true,
-    // the focus goes back to the tile, which would show its details
-    onClose: () => hideDetails()
+    titleFont: '600 14px system-ui, sans-serif',
+    onResize: ({ bodyHeight }) => (code.style.height = bodyHeight + 'px'),
+    // the window pressed is active; a press outside it (below) makes it not
+    onPress: () => codeWindow.setActive(true),
+    onClose: () => codeWindow.setActive(false),
+    staysOpenFor: () => true
   });
-  // the keys scroll the code; a right-click has the browser's menu (to copy), not the page's
-  codeWindow.body.tabIndex = 0;
+  codeWindow.body.append(code);
+  document.addEventListener(
+    'pointerdown',
+    event => {
+      if (codeWindow.isActive() && !event.composedPath().includes(codeWindow.element))
+        codeWindow.setActive(false);
+    },
+    true
+  );
+  codeWindow.element.addEventListener('keydown', event => {
+    // closed by Escape, the focus goes back to the tile, which would show its details
+    if (codeWindow.keydown(event)) hideDetails();
+  });
+  // a right-click has the browser's menu (to copy), not the page's
   codeWindow.element.addEventListener('contextmenu', event => event.stopPropagation());
+  /* Opens the window in the middle of the page left of the panel; open already, it stays where it
+     is. */
+  /** @param {HTMLElement} tile */
+  function openCodeWindow(tile) {
+    const wasOpen = codeWindow.isOpen(),
+      { element } = codeWindow;
+    codeWindow.open(() => tile);
+    codeWindow.setActive(true);
+    if (wasOpen || innerWidth <= COVER_WIDTH) return;
+    codeWindow.detach();
+    element.style.left =
+      (panel.getBoundingClientRect().left - element.offsetWidth) / 2 + 'px';
+    element.style.top = (innerHeight - element.offsetHeight) / 2 + 'px';
+    // (kept on the screen)
+    codeWindow.place();
+  }
   /** @param {HTMLElement} tile */
   async function openCode(tile) {
     const { module, item } = tileDetails[Number(tile.dataset.tile)];
     hideDetails();
     const { file, line } = await moduleSources.codeOf(module, item),
       text = await moduleSources.fileText(file);
-    codeWindow.setTitle(module + ': ' + item.key);
-    codeWindow.setNote(file + ', line ' + line);
-    codeWindow.body.innerHTML = text
+    codeWindow.setTitle(item.key + ' (' + file + ', line ' + line + ')');
+    code.innerHTML = text
       ? '<pre class="moduleBlocksCode">' +
         text
           .split('\n')
@@ -319,10 +362,11 @@ export const moduleBlocks = (() => {
           .join('') +
         '</pre>'
       : '<p>Could not read ' + escaped(file) + ': serve the folder.</p>';
-    codeWindow.open();
-    codeWindow.body.focus();
-    codeWindow.body.scrollTo(0, 0);
-    codeWindow.body.querySelector('.here')?.scrollIntoView({ block: 'center' });
+    openCodeWindow(tile);
+    code.focus({ preventScroll: true });
+    // the line in the middle of the area, the page itself not scrolled
+    const here = /** @type {HTMLElement | null} */ (code.querySelector('.here'));
+    code.scrollTo(0, here ? here.offsetTop - (code.clientHeight - here.offsetHeight) / 2 : 0);
   }
 
   // the tile an event is on, or none (what it is on: an element, or the page)

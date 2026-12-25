@@ -270,7 +270,10 @@ export const moduleRecorder = (() => {
         const target = event.target instanceof Element ? event.target : null;
         if (
           !target ||
-          target.closest('#moduleInspector, #showModuleInspector, .moduleBlocksDetails')
+          // (a tile's title picks its module itself: moduleSwitches.js)
+          target.closest(
+            '#moduleInspector, #showModuleInspector, .moduleBlocksDetails, .sampleTitle'
+          )
         )
           return;
         // the events of one action (a press, then its click) arriving before it is told, one

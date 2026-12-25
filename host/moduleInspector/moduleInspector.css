@@ -145,6 +145,8 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
   align-self: stretch;
   padding: 0 4px;
   border-radius: 4px;
+  /* scrolled to, it stops under All and None, which stay in view */
+  scroll-margin: 34px 0 8px;
 }
 .moduleSwitch.picked {
   background: var(--panel);

@@ -1,6 +1,6 @@
 /* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
    on or off (All and None, above them, turn every module on or off at once), and a press on a
-   module's name picks it for the blocks below (moduleBlocks.js);
+   module's name, here or as its tile's title, picks it for the blocks below (moduleBlocks.js);
    engaging with the page (pressing, double-clicking, a key, the wheel) picks every module the action involves
    (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
    which then runs only the samples whose modules are all on, in the order below, and hides the
@@ -13,6 +13,7 @@
    data. */
 // @ts-check
 import { moduleBlocks } from './moduleBlocks.js';
+import { moduleInspector } from './moduleInspector.js';
 import { moduleRecorder } from './moduleRecorder.js';
 import { $, PAGE_VERSION } from '../pageHelpers.js';
 export const moduleSwitches = (() => {
@@ -324,6 +325,21 @@ export const moduleSwitches = (() => {
     else if (button)
       pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
   });
+  /* A tile's title picks its module, as its name in the list does: the whole strip around the title
+     is a button. The panel opens if it is closed, and the list scrolls to the module's row. */
+  for (const title of document.querySelectorAll('.sample > h2')) {
+    const name = String(title.textContent),
+      button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sampleTitle';
+    button.textContent = name;
+    title.replaceChildren(button);
+    button.addEventListener('click', () => {
+      moduleInspector.toggle(true);
+      pick([name]);
+      list.querySelector('.moduleSwitch.picked')?.scrollIntoView({ block: 'nearest' });
+    });
+  }
   // none picked when the page loads, but those picked before the checklist's reload
   pick((beforeReload.picked || []).filter(listed));
   // the modules engaged with on the page are picked (moduleRecorder.js tells which)

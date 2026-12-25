@@ -67,7 +67,7 @@
     <div class="sampleSidePanel" id="sampleSidePanel">
       <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="tilePanel"></aside>
       <div class="samplePage" id="samplePage">
-        <h1>Module Factory <small id="versionNumber">6.12.25.27</small></h1>
+        <h1>Module Factory <small id="versionNumber">6.12.25.28</small></h1>
         <div class="samples">
           <!-- the tiles from the shortest to the tallest, so those of a row are about as tall and
                little space is left empty; then the wide ones -->
@@ -131,6 +131,19 @@
             </div>
             <p class="sampleOutput" id="browserStorageOutput"></p>
           </section>
+          <section class="sample" id="idleTimeoutSample">
+            <h2>idleTimeout</h2>
+            <p class="sampleHint">
+              Click Start, then do nothing. After 3 seconds a 10-second countdown shows at the bottom
+              of the page. Click, type or scroll to cancel it and start the 3 seconds again. If you
+              don't, it times out.
+            </p>
+            <div class="sampleRow">
+              <button id="startIdleTimeout">Start</button>
+              <button id="stopIdleTimeout">Stop</button>
+            </div>
+            <p class="sampleOutput" id="idleTimeoutOutput"></p>
+          </section>
           <section class="sample" id="iconToolbarSample">
             <h2>iconToolbar</h2>
             <p class="sampleHint">Drag the box's bottom right corner to make it narrower.</p>
@@ -159,17 +172,6 @@
             <button id="sampleOpenFile">Open file</button>
             <div class="sampleFileDropArea" id="sampleFileDropArea">Or drop a text file here</div>
             <p class="sampleOutput" id="fileDropOutput"></p>
-          </section>
-          <section class="sample" id="idleTimeoutSample">
-            <h2>idleTimeout</h2>
-            <p class="sampleHint">
-              Click Start, then do nothing. After 3 seconds a 10-second countdown shows at the bottom
-              of the page. Click, type or scroll to cancel it and start the 3 seconds again. If you
-              don't, it times out.
-            </p>
-            <button id="startIdleTimeout">Start</button>
-            <button id="stopIdleTimeout">Stop</button>
-            <p class="sampleOutput" id="idleTimeoutOutput"></p>
           </section>
           <section class="sample" id="touchGesturesSample">
             <h2>touchGestures</h2>

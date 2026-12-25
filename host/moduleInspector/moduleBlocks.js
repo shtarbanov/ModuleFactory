@@ -102,9 +102,16 @@ export const moduleBlocks = (() => {
   }
 
   /* A module seen as a block in a diagram: its settings, inputs, readings and outputs, each item
-     { key, value, where, calledFrom }. */
-  /** @param {ModuleRecord} record @returns {[string, string, ModuleTile[]][]} */
-  function groupsOf(record) {
+     { key, value, where, calledFrom }; its optional settings the page left out, after those given. */
+  /** @param {string} name @param {ModuleRecord} record @returns {[string, string, ModuleTile[]][]} */
+  function groupsOf(name, record) {
+    const unset = (/** @type {boolean} */ functions) =>
+      (optionalSettings[name] || [])
+        .filter(
+          option =>
+            option.isFunction === functions && !record.inputs.some(([key]) => key === option.key)
+        )
+        .map(({ key }) => ({ key, value: undefined, where: 'unset' }));
     const given = (/** @type {[string, any, boolean]} */ [key, value, fromOptions]) => ({
         key,
         value,
@@ -116,7 +123,11 @@ export const moduleBlocks = (() => {
         typeof value === 'function',
       returnedFunctions = record.outputs.filter(isFunction);
     return [
-      ['Settings', 'set when it is made', record.inputs.filter(e => !isFunction(e)).map(given)],
+      [
+        'Settings',
+        'set when it is made',
+        [...record.inputs.filter(e => !isFunction(e)).map(given), ...unset(false)]
+      ],
       [
         'Inputs',
         'the page calls them to change it',
@@ -132,11 +143,19 @@ export const moduleBlocks = (() => {
         'it calls them on the page, or hands them back',
         [
           ...record.inputs.filter(isFunction).map(given),
+          ...unset(true),
           ...record.outputs.filter(e => !isFunction(e)).map(returned)
         ]
       ]
     ];
   }
+
+  /* The settings each module can be made without, once its script is read (show) */
+  /** @type {Record<string, { key: string, isFunction: boolean }[]>} */
+  const optionalSettings = {};
+  const isOptional = (/** @type {string} */ module, /** @type {ModuleTile} */ { key, where }) =>
+    where === 'unset' ||
+    (where === 'option' && !!optionalSettings[module]?.some(option => option.key === key));
 
   /* The tiles of one group; each keeps its item, module and details for the hover box and its
      code. */
@@ -150,14 +169,20 @@ export const moduleBlocks = (() => {
             tileDetails.push({
               module,
               item,
-              kind: kindOf(item.value),
-              details: detailsOf(item.value)
+              kind:
+                (item.where === 'unset' ? '' : kindOf(item.value)) +
+                (isOptional(module, item) ? ' (optional)' : ''),
+              details:
+                item.where === 'unset' ? 'Not set on this page.' : detailsOf(item.value)
             });
             return (
-              '<span class="moduleBlocksTile" tabindex="0" data-tile="' +
+              '<span class="moduleBlocksTile' +
+              (item.where === 'unset' ? ' unset' : '') +
+              '" tabindex="0" data-tile="' +
               (tileDetails.length - 1) +
               '">' +
               escaped(item.key) +
+              (isOptional(module, item) ? ' <small>optional</small>' : '') +
               '</span>'
             );
           })
@@ -181,7 +206,7 @@ export const moduleBlocks = (() => {
         ? (first.error
             ? errorText('Making it stopped with an error: ' + (first.error.message || first.error))
             : '') +
-          groupsOf(first)
+          groupsOf(name, first)
             .map(
               ([title, meaning, items]) =>
                 '<h2>' + title + ' <small>' + meaning + '</small></h2>' + tiles(name, items)
@@ -225,6 +250,16 @@ export const moduleBlocks = (() => {
         for (const tile of shownDetails)
           if (tile.module === name) tile.description = describe(tile.item.key, tile.item.where);
       });
+    // the optional settings of a module shown for the first time: drawn again if it has any
+    for (const name of picked)
+      if (!optionalSettings[name])
+        moduleSources.referenceOf(name).then(({ options }) => {
+          const known = !!optionalSettings[name];
+          optionalSettings[name] = options
+            .filter(option => option.optional)
+            .map(({ head }) => ({ key: head.replace(/\W.*$/, ''), isFunction: head.includes('(') }));
+          if (!known && optionalSettings[name].length && picked.includes(name)) show();
+        });
   }
 
   /* The hover box: a tile's name, what it is, its description and its value, beside the tile */

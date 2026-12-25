@@ -50,6 +50,12 @@
   color: var(--accent);
   overflow-wrap: anywhere;
 }
+.moduleHelp dt small {
+  color: var(--muted);
+  font:
+    italic 12px/1 system-ui,
+    sans-serif;
+}
 .moduleHelp dd {
   margin: 2px 0 8px;
   overflow-wrap: anywhere;

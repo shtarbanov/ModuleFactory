@@ -55,6 +55,17 @@
   color: var(--accent);
   outline: none;
 }
+.moduleBlocksTile small {
+  color: var(--muted);
+  font:
+    italic 11px/1 system-ui,
+    sans-serif;
+}
+/* an optional setting this page leaves out */
+.moduleBlocksTile.unset {
+  border-style: dashed;
+  background: none;
+}
 /* the box with a tile's details, beside it */
 .moduleBlocksDetails {
   position: fixed;

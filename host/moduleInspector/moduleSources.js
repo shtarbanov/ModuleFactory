@@ -4,19 +4,19 @@
    returns:
      fileText(file)          a promise of a script's text ('' when it cannot be read)
      codeOf(name, item)      a promise of where a tile's code is, { file, line }: item is
-                             { key, value, where, calledFrom } (where: 'option', 'argument' or
-                             'returned')
+                             { key, value, where, calledFrom } (where: 'option', 'argument',
+                             'returned', or 'unset' for an optional setting the page left out)
      descriptionsOf(name)    a promise of describe(key, where), a tile's description
      referenceOf(name)       a promise of what the module's comment lists, { options, returns, lines }
-                             (lines: the comment's), for its help page */
+                             (lines: the comment's), for its help page and its optional settings */
 // @ts-check
 /** Where some code is: a file of the page and a line in it (from 1).
  * @typedef {{ file: string, line: number }} CodePlace */
 /** A tile of the Module Inspector: an input or output of a module, and where the page made it.
  * @typedef {{ key: string, value: any, where: string, calledFrom?: CodePlace | null }} ModuleTile */
 /** An option of a module, or something it returns: its name (or names) with its parameters, and what
- * it is, in its parts (each named, or not).
- * @typedef {{ head: string, parts: { name: string, text: string }[] }} ReferenceEntry */
+ * it is, in its parts (each named, or not); and whether it is an option that can be left out.
+ * @typedef {{ head: string, parts: { name: string, text: string }[], optional: boolean }} ReferenceEntry */
 export const moduleSources = (() => {
   /* Each file read once from the served page. */
   /** @type {Record<string, Promise<string>>} */
@@ -122,6 +122,12 @@ export const moduleSources = (() => {
      scripts); else where a setting was given, or where a returned value is named. */
   /** @param {string} name @param {ModuleTile} tile @returns {Promise<CodePlace>} */
   async function codeOf(name, { key, value, where, calledFrom }) {
+    // not in the page's code: where the module's comment lists it
+    if (where === 'unset') {
+      const file = name + '/' + name + '.js',
+        lines = (await fileText(file)).split('\n');
+      return { file, line: lineMatching(lines, new RegExp('^\\s+' + key + '\\b')) || 1 };
+    }
     const given = where !== 'returned' && calledFrom;
     if (typeof value === 'function') {
       const found = await functionCode(value, given ? [calledFrom.file] : scriptsOf(name));
@@ -152,7 +158,7 @@ export const moduleSources = (() => {
       if (indent === entryIndent) {
         // the keys, then the text after a space
         const [, head, rest = ''] = text.match(HEAD) || ['', text];
-        entries.push({ head, parts: [{ name: '', text: rest }] });
+        entries.push({ head, parts: [{ name: '', text: rest }], optional: false });
         partIndent = 0;
         continue;
       }
@@ -171,17 +177,20 @@ export const moduleSources = (() => {
     }
     return entries;
   }
+  // an entry's name, without parameters
+  const keyOf = (/** @type {ReferenceEntry} */ { head }) => head.replace(/\W.*$/, '');
   /** @type {Record<string, Promise<{ lines: string[], options: ReferenceEntry[], returns: ReferenceEntry[] }>>} */
   const references = {};
   /** @param {string} name */
   function referenceOf(name) {
     return (references[name] ??= fileText(name + '/' + name + '.js').then(text => {
       const lines = (text.match(/^\/\*([\s\S]*?)\*\//) || ['', ''])[1].split('\n');
-      return {
-        lines,
-        options: entriesOf(lines, 'options'),
-        returns: entriesOf(lines, 'returns')
-      };
+      const options = entriesOf(lines, 'options'),
+        // its options' type, where one that can be left out is in brackets: @property {…} [name]
+        type = (text.match(/@typedef \{object\} \w*Options\n([\s\S]*?)\*\//) || ['', ''])[1],
+        optional = [...type.matchAll(/@property \{.*\} \[(\w+)\]/g)].map(found => found[1]);
+      for (const entry of options) entry.optional = optional.includes(keyOf(entry));
+      return { lines, options, returns: entriesOf(lines, 'returns') };
     }));
   }
 

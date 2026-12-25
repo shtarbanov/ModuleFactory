@@ -43,9 +43,10 @@ export const moduleHelp = (() => {
       ? '<dl>' +
         entries
           .map(
-            ({ head, parts }) =>
+            ({ head, parts, optional }) =>
               '<dt>' +
               escaped(head) +
+              (optional ? ' <small>optional</small>' : '') +
               '</dt>' +
               parts
                 .filter(({ text }) => text)
@@ -85,14 +86,6 @@ export const moduleHelp = (() => {
     );
   }
 
-  // which settings are needed, as the module's comment says
-  /** @param {string} comment */
-  function neededNote(comment) {
-    const [, but] = comment.match(/Every (?:input|option)(?: but (\w+))? is required/) || [null];
-    if (but === null) return 'Those marked required are needed.';
-    return 'All of them are needed' + (but ? ', except `' + but + '`.' : '.');
-  }
-
   // the module whose page is shown, or being read
   let shown = '';
   /** @param {string} name @param {HTMLElement} button */
@@ -100,7 +93,7 @@ export const moduleHelp = (() => {
     shown = name;
     const text = MODULE_HELP_TEXTS[name],
       file = 'host/' + text.example,
-      [{ options, returns, lines }, sample] = await Promise.all([
+      [{ options, returns }, sample] = await Promise.all([
         moduleSources.referenceOf(name),
         moduleSources.fileText(file)
       ]);
@@ -123,7 +116,9 @@ export const moduleHelp = (() => {
           '<p>' +
           prose(
             '`options` holds the settings below. ' +
-              neededNote(lines.join(' '))
+              (options.some(option => option.optional)
+                ? 'All of them are needed, except those marked optional.'
+                : 'All of them are needed.')
           ) +
           '</p>'
       ) +

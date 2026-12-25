@@ -36,9 +36,9 @@
   margin: 8px 0;
   padding: 8px 10px;
   overflow: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--sheetline);
   border-radius: 6px;
-  background: var(--panel);
+  background: var(--sheetpanel);
 }
 /* each setting or function, over what it is */
 .moduleHelp dl {
@@ -46,7 +46,7 @@
 }
 .moduleHelp dt {
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--sheetline);
   color: var(--accent);
   overflow-wrap: anywhere;
 }

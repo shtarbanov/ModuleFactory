@@ -103,7 +103,6 @@
   max-width: max(100%, calc(100ch + 3.5em + 22px));
   margin: 0;
   padding: 4px 0;
-  background: var(--bg);
   font:
     11.5px/1.5 ui-monospace,
     Consolas,

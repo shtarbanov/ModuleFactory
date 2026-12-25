@@ -47,13 +47,13 @@ export const floatingWindow = (() => {
       size: { width, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
       minSize: { width: 280, bodyHeight: 100 },
       colors: {
-        surface: 'var(--pop)',
-        line: 'var(--popline)',
-        text: 'var(--text)',
-        mutedText: 'var(--muted)',
-        hover: 'var(--panel)',
+        surface: 'var(--frame)',
+        line: 'var(--frame)',
+        text: 'var(--onframe)',
+        mutedText: 'var(--onframe)',
+        hover: 'color-mix(in srgb, var(--onframe) 22%, transparent)',
         accent: 'var(--accent)',
-        shadow: 'var(--shadow)'
+        shadow: '0 12px 40px rgba(5, 10, 30, 0.45)'
       },
       titleFont: '600 14px system-ui, sans-serif',
       onResize: ({ bodyHeight }) => (area.style.height = bodyHeight + 'px'),

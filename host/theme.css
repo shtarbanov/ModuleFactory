@@ -14,6 +14,13 @@
   --run: light-dark(#e2553f, #ff6a50);
   --reverse: light-dark(#3d8fd8, #5cb4ff);
   --pop: light-dark(#ffffff, #1a2142);
+  /* the windows over the page (floatingWindow.js): their frame, the text on it, and what is in
+     them, unlike the tiles and what is behind those */
+  --frame: light-dark(#2b3a78, #5468bd);
+  --onframe: #ffffff;
+  --sheet: light-dark(#fff7e0, #2a2f4d);
+  --sheetline: light-dark(#e6d7a8, #4b5488);
+  --sheetpanel: light-dark(#fbebbd, #1d2140);
   --popline: light-dark(#c9d3f5, #4a5aa0);
   --shadow: light-dark(0 8px 24px rgba(5, 10, 30, 0.18), 0 10px 30px rgba(0, 0, 0, 0.65));
   --go: light-dark(#178a3e, #23a455);

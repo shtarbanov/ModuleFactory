@@ -93,7 +93,7 @@
   font-size: 12px;
 }
 /* a tile's code, in a window over the page and the panel: the file with line numbers, its line
-   marked, scrolling both ways */
+   marked; a line longer than the window is wide goes on under itself, past the numbers */
 #moduleCodeWindow {
   z-index: 62;
 }
@@ -114,8 +114,6 @@
 .moduleBlocksCode {
   margin: 0;
   padding: 4px 0;
-  width: max-content;
-  min-width: 100%;
   background: var(--bg);
   font:
     11.5px/1.5 ui-monospace,
@@ -124,12 +122,14 @@
 }
 .moduleBlocksCode span {
   display: block;
-  padding-right: 8px;
-  white-space: pre;
+  padding: 0 8px 0 calc(3.5em + 14px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .moduleBlocksCode i {
   display: inline-block;
   width: 3.5em;
+  margin-left: calc(-3.5em - 14px);
   margin-right: 8px;
   padding-right: 6px;
   color: var(--muted);

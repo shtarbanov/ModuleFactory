@@ -289,7 +289,8 @@ export const moduleBlocks = (() => {
     hintAttribute: 'title',
     resizeLabel: 'Resize the window',
     resizeHint: 'Drag to resize (double-click: original size)',
-    size: { width: 780, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
+    // (wide enough for the code's usual 100 characters a line)
+    size: { width: 820, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
     minSize: { width: 280, bodyHeight: 100 },
     colors: {
       surface: 'var(--pop)',

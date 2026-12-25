@@ -1,5 +1,6 @@
 /* Module switches: the checklist in the Module Inspector (moduleInspector.js). A box turns a module
-   on or off, and a press on a module's name picks it for the blocks below (moduleBlocks.js);
+   on or off (All and None, above them, turn every module on or off at once), and a press on a
+   module's name picks it for the blocks below (moduleBlocks.js);
    engaging with the page (pressing, double-clicking, a key, the wheel) picks every module the action involves
    (moduleRecorder.js tells which). None is picked when the page loads. A change reloads the page,
    which then runs only the samples whose modules are all on, in the order below, and hides the
@@ -236,6 +237,10 @@ export const moduleSwitches = (() => {
   /** @typedef {(typeof SWITCHED)[number]} Switched */
   const needs = (/** @type {Switched} */ item) =>
     (item.parent ? [item.parent] : []).concat(item.alsoNeeds || []);
+  // every module that can be turned off, once each
+  const SWITCHABLE = [
+    ...new Set(SWITCHED.filter(item => !item.withoutSwitch).map(item => item.name))
+  ];
   const box = (/** @type {Switched} */ item) =>
     item.withoutSwitch
       ? '<span class="moduleSwitchNoBox"></span>'
@@ -255,6 +260,12 @@ export const moduleSwitches = (() => {
         : '';
   list.innerHTML =
     '<legend>Modules on the page</legend>' +
+    '<div class="moduleSwitchesAll" role="group" aria-label="Every module">' +
+    '<button type="button" data-switch-all="on"' +
+    (SWITCHABLE.every(isOn) ? ' disabled' : '') +
+    '>All</button><button type="button" data-switch-all="off"' +
+    (SWITCHABLE.some(isOn) ? '' : ' disabled') +
+    '>None</button></div>' +
     SWITCHED.map(
       item =>
         '<div class="moduleSwitch' +
@@ -289,9 +300,15 @@ export const moduleSwitches = (() => {
     }
     moduleBlocks.pick(names);
   }
+  /** The page again, with these modules off. @param {string[]} nowOff */
+  function reloadWithOff(nowOff) {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
+    location.reload();
+  }
   list.addEventListener('click', event => {
     const button = /** @type {Element} */ (event.target).closest('button');
-    if (button)
+    if (button?.dataset.switchAll) reloadWithOff(button.dataset.switchAll === 'on' ? [] : SWITCHABLE);
+    else if (button)
       pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
   });
   // none picked when the page loads, but those picked before the checklist's reload
@@ -309,9 +326,7 @@ export const moduleSwitches = (() => {
         /** @type {NodeListOf<HTMLInputElement>} */ (list.querySelectorAll(selector));
     for (const other of boxes('input[value="' + changed.value + '"]'))
       other.checked = changed.checked;
-    const nowOff = [...new Set([...boxes('input:not(:checked)')].map(input => input.value))];
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ off: nowOff, picked }));
-    location.reload();
+    reloadWithOff([...new Set([...boxes('input:not(:checked)')].map(input => input.value))]);
   });
 
   /* The samples: ES modules loaded one after another, in order (async false keeps the order), each

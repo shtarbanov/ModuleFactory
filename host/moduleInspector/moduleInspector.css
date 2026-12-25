@@ -106,6 +106,33 @@ body.moduleInspectorOpen #sampleNewVersionNotice {
   color: var(--muted);
   font-size: 12px;
 }
+/* All and None, staying in view above the boxes as the list scrolls */
+.moduleSwitchesAll {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  align-self: stretch;
+  margin-top: -6px;
+  padding: 6px 4px 4px;
+  background: var(--bg);
+}
+.moduleSwitchesAll button {
+  padding: 1px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 12px;
+  cursor: pointer;
+}
+.moduleSwitchesAll button:hover:enabled {
+  background: var(--panel);
+}
+.moduleSwitchesAll button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 /* a row: its box, its name (a press picks it, the picked one marked) and a note */
 .moduleSwitch {
   display: flex;

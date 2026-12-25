@@ -9,7 +9,8 @@ body {
   box-sizing: border-box;
   height: 100vh;
   margin: 0;
-  background: var(--bg);
+  /* behind the tiles, which are --bg */
+  background: var(--behind);
   color: var(--text);
   font:
     14px/1.5 system-ui,

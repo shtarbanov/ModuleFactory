@@ -3,6 +3,7 @@
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #0a0d18);
+  --behind: light-dark(#dfe5f5, #1c2340);
   --panel: light-dark(#eef2ff, #11162b);
   --text: light-dark(#0b1020, #e6eaff);
   --muted: light-dark(#4a5578, #9aa6d6);

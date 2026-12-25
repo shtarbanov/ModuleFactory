@@ -67,99 +67,149 @@
     <div class="sampleSidePanel" id="sampleSidePanel">
       <aside class="sampleTilePanel" id="sampleTilePanel" aria-label="tilePanel"></aside>
       <div class="samplePage" id="samplePage">
-        <h1>Module Factory <small id="versionNumber">6.12.25.10</small></h1>
+        <h1>Module Factory <small id="versionNumber">6.12.25.11</small></h1>
         <div class="samples">
-          <!-- the tiles from the tallest to the shortest, so those of a row are about as tall and
+          <!-- the tiles from the shortest to the tallest, so those of a row are about as tall and
                little space is left empty; then the wide ones -->
-          <section class="sample sampleFieldForm" id="fieldFormSample">
-            <h2>fieldForm</h2>
-            <p class="sampleOutput" id="fieldFormOutput"></p>
+          <section class="sample" id="toastMessageSample">
+            <h2>toastMessage</h2>
+            <button id="showToast">Toast</button>
           </section>
-          <section class="sample" id="savedDataEditorSample">
-            <h2>savedDataEditor</h2>
-            <p class="sampleHint">
-              Change a value: the item is marked, and JSON that does not parse says why. Empty a box
-              to remove it.
-            </p>
-            <div id="sampleSavedDataEditorArea"></div>
-            <div class="sampleRow">
-              <button id="saveSampleSavedData">Save</button>
-              <button id="resetSampleSavedData">Start again</button>
+          <section class="sample" id="rightClickMenuSample">
+            <h2>rightClickMenu</h2>
+            <p class="sampleHint">Right-click anywhere on the page.</p>
+            <p class="sampleOutput" id="rightClickMenuOutput"></p>
+          </section>
+          <section class="sample" id="windowModalSample">
+            <h2>windowModal</h2>
+            <button id="openWindowModal">Message</button>
+            <p class="sampleOutput" id="windowModalOutput"></p>
+          </section>
+          <section class="sample" id="sidePanelSample">
+            <h2>sidePanel</h2>
+            <p class="sampleHint">Drag the line beside the tile panel.</p>
+            <div
+              class="typePicker sidePanelSidePicker"
+              id="sidePanelSidePicker"
+              role="group"
+              aria-label="Panel side"
+            >
+              <button data-side="left" aria-pressed="true">Left</button>
+              <button data-side="right" aria-pressed="false">Right</button>
             </div>
-            <p class="sampleOutput" id="savedDataEditorOutput"></p>
+            <p class="sampleOutput" id="sidePanelOutput"></p>
           </section>
-          <section class="sample" id="keyboardShortcutEditorSample">
-            <h2>keyboardShortcutEditor</h2>
+          <section class="sample" id="newVersionNoticeSample">
+            <h2>newVersionNotice</h2>
             <p class="sampleHint">
-              Click a key and press new ones; a key another shortcut has is refused. Esc keeps it.
+              When the server has a newer version of this page (as it opens, and when its tab comes
+              back into view), a notice at the bottom asks to reload.
             </p>
-            <div id="sampleKeyboardShortcutEditorArea"></div>
-            <p class="sampleOutput" id="keyboardShortcutEditorOutput"></p>
+            <div class="sampleRow"><button id="checkNewVersion">Check now</button></div>
+            <p class="sampleOutput" id="newVersionNoticeOutput"></p>
           </section>
-          <section class="sample" id="undoHistorySample">
-            <h2>undoHistory</h2>
-            <p class="sampleHint">
-              Type: a run of typing is one step. Upper case is a step of its own, which ends the run;
-              Cancel takes it back as if it never began. Undo size takes back only the size, whatever
-              was typed since.
-            </p>
-            <textarea class="sampleUndoText" id="sampleUndoText" rows="3" aria-label="Text to edit">Edit me</textarea>
-            <div class="sampleRow">
-              <button type="button" id="sampleUndoButton">Undo</button>
-              <button type="button" id="sampleRedoButton">Redo</button>
-              <button type="button" id="sampleUndoUpperCase">Upper case</button>
-              <button type="button" id="sampleUndoCancel">Cancel</button>
-            </div>
-            <div class="sampleRow">
-              <label>Size <input type="range" id="sampleUndoSize" min="10" max="24" value="14" /></label>
-              <button type="button" id="sampleUndoSizeButton">Undo size</button>
-              <button type="button" id="sampleRedoSizeButton">Redo size</button>
-            </div>
-            <p class="sampleOutput" id="undoHistoryOutput"></p>
+          <section class="sample" id="fileDropSample">
+            <h2>fileDrop</h2>
+            <button id="sampleOpenFile">Open file</button>
+            <div class="sampleFileDropArea" id="sampleFileDropArea">Or drop a text file here</div>
+            <p class="sampleOutput" id="fileDropOutput"></p>
           </section>
-          <section class="sample" id="keyboardShortcutsSample">
-            <h2>keyboardShortcuts</h2>
-            <p class="sampleHint">
-              Press R, Shift+R, hold B, or Ctrl+K; then try them in the field.
-            </p>
-            <div class="sampleShortcutSquare" id="sampleShortcutSquare"></div>
-            <input type="text" aria-label="A field to type in" placeholder="Type here" />
-            <table class="sampleShortcutList">
-              <tbody id="sampleShortcutList"></tbody>
-            </table>
-            <p class="sampleOutput" id="keyboardShortcutsOutput"></p>
+          <section class="sample" id="idleTimeoutSample">
+            <h2>idleTimeout</h2>
+            <p class="sampleHint">Press Start, then don't click or type for 3 seconds.</p>
+            <button id="startIdleTimeout">Start</button>
+            <button id="stopIdleTimeout">Stop</button>
+            <p class="sampleOutput" id="idleTimeoutOutput"></p>
           </section>
-          <section class="sample" id="contextualToolbarSample">
-            <h2>contextualToolbar</h2>
-            <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
-            <p class="sampleOutput" id="contextualToolbarOutput"></p>
-          </section>
-          <section class="sample" id="keyRouterSample">
-            <h2>keyRouter</h2>
-            <p class="sampleHint">
-              Press the drawing, then the arrow keys; click a button, then Tab into the buttons.
-            </p>
-            <div class="sampleKeyRouter">
-              <div class="sampleFocusDrawing" id="sampleFocusDrawing" aria-label="A drawing">
-                <div class="sampleFocusToolbar" id="sampleFocusToolbar" role="toolbar">
-                  <button type="button">Bold</button><button type="button">Italic</button
-                  ><button type="button">Color</button>
-                </div>
-                <div class="sampleFocusDot" id="sampleFocusDot"></div>
-              </div>
-              <div class="sampleFocusPanel" id="sampleFocusPanel">
-                A panel <input type="text" aria-label="A field in the panel" />
+          <section class="sample" id="windowBesideSample">
+            <h2>windowBeside</h2>
+            <div class="sampleColumn" id="scheduleEditorSample">
+              <button id="openWindow">ScheduleEditor</button>
+              <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
+                <button data-type="pump" aria-pressed="true">Pump</button>
+                <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
+                <button data-type="valve" aria-pressed="false">Valve</button>
+                <button data-type="syringe" aria-pressed="false">Syringe</button>
               </div>
             </div>
-            <p class="sampleOutput" id="keyRouterOutput"></p>
+            <button id="openWindowBelow">Settings</button>
           </section>
-          <section class="sample" id="gridSurfaceSample">
-            <h2>gridSurface</h2>
+          <section class="sample" id="browserStorageSample">
+            <h2>browserStorage</h2>
             <p class="sampleHint">
-              Drag to pan, the wheel to zoom: the dots follow, thin out zoomed out, and never end.
+              Save a color or a count, then refresh the page: they are kept. Clear saves nothing more
+              until the page reloads.
             </p>
-            <div class="sampleGridSurfaceArea" id="sampleGridSurfaceArea"></div>
-            <p class="sampleOutput" id="gridSurfaceOutput"></p>
+            <div class="sampleRow">
+              <button id="nextSampleColor">Next color</button>
+              <button id="countSampleUp">Count up</button>
+              <button id="forgetSampleCount">Forget the count</button>
+              <button id="clearSampleStorage">Clear</button>
+            </div>
+            <p class="sampleOutput" id="browserStorageOutput"></p>
+          </section>
+          <section class="sample" id="iconToolbarSample">
+            <h2>iconToolbar</h2>
+            <p class="sampleHint">Drag the box's bottom right corner to make it narrower.</p>
+            <div class="sampleIconToolbarBox" id="sampleIconToolbarBox"></div>
+            <div class="sampleRow">
+              <button id="sampleSmallerButtons">Smaller</button>
+              <button id="sampleLargerButtons">Larger</button>
+            </div>
+            <p class="sampleOutput" id="iconToolbarOutput"></p>
+          </section>
+          <section class="sample" id="textBoxSample">
+            <h2>textBox</h2>
+            <p class="sampleHint">Double-click the label, the length or the note to change it.</p>
+            <svg
+              class="sampleTextBoxDrawing"
+              id="sampleTextBoxDrawing"
+              aria-label="Sample drawing with text to change"
+            ></svg>
+            <p class="sampleOutput" id="textBoxOutput"></p>
+          </section>
+          <section class="sample" id="boxSelectionSample">
+            <h2>boxSelection</h2>
+            <svg
+              class="sampleBoxSelectionDrawing"
+              id="sampleBoxSelectionDrawing"
+              aria-label="Sample drawing to select in"
+            ></svg>
+            <p class="sampleOutput" id="boxSelectionOutput"></p>
+          </section>
+          <section class="sample" id="panZoomViewSample">
+            <h2>panZoomView</h2>
+            <div
+              class="samplePanZoom"
+              id="samplePanZoom"
+              aria-label="Sample drawing to pan and zoom"
+            ></div>
+            <p class="sampleOutput" id="panZoomViewOutput"></p>
+          </section>
+          <section class="sample" id="touchGesturesSample">
+            <h2>touchGestures</h2>
+            <p class="sampleHint">
+              With fingers (on a computer, the browser's device mode): hold, drag, tap then drag,
+              double tap, pinch.
+            </p>
+            <div
+              class="sampleTouchGesturesArea"
+              id="sampleTouchGesturesArea"
+              aria-label="Area to touch"
+            ></div>
+            <p class="sampleOutput" id="touchGesturesOutput"></p>
+          </section>
+          <section class="sample" id="lineRouterSample">
+            <h2>lineRouter</h2>
+            <p class="sampleHint">
+              Drag a box: the lines are routed again, keeping off the other ports and each other.
+            </p>
+            <svg
+              class="sampleLineRouterDrawing"
+              id="sampleLineRouterDrawing"
+              aria-label="Sample boxes joined by routed lines"
+            ></svg>
+            <p class="sampleOutput" id="lineRouterOutput"></p>
           </section>
           <section class="sample" id="flowVisualizationSample">
             <h2>flowVisualization</h2>
@@ -184,145 +234,95 @@
             </div>
             <p class="sampleOutput" id="flowVisualizationOutput"></p>
           </section>
-          <section class="sample" id="lineRouterSample">
-            <h2>lineRouter</h2>
+          <section class="sample" id="gridSurfaceSample">
+            <h2>gridSurface</h2>
             <p class="sampleHint">
-              Drag a box: the lines are routed again, keeping off the other ports and each other.
+              Drag to pan, the wheel to zoom: the dots follow, thin out zoomed out, and never end.
             </p>
-            <svg
-              class="sampleLineRouterDrawing"
-              id="sampleLineRouterDrawing"
-              aria-label="Sample boxes joined by routed lines"
-            ></svg>
-            <p class="sampleOutput" id="lineRouterOutput"></p>
+            <div class="sampleGridSurfaceArea" id="sampleGridSurfaceArea"></div>
+            <p class="sampleOutput" id="gridSurfaceOutput"></p>
           </section>
-          <section class="sample" id="touchGesturesSample">
-            <h2>touchGestures</h2>
+          <section class="sample" id="keyRouterSample">
+            <h2>keyRouter</h2>
             <p class="sampleHint">
-              With fingers (on a computer, the browser's device mode): hold, drag, tap then drag,
-              double tap, pinch.
+              Press the drawing, then the arrow keys; click a button, then Tab into the buttons.
             </p>
-            <div
-              class="sampleTouchGesturesArea"
-              id="sampleTouchGesturesArea"
-              aria-label="Area to touch"
-            ></div>
-            <p class="sampleOutput" id="touchGesturesOutput"></p>
-          </section>
-          <section class="sample" id="panZoomViewSample">
-            <h2>panZoomView</h2>
-            <div
-              class="samplePanZoom"
-              id="samplePanZoom"
-              aria-label="Sample drawing to pan and zoom"
-            ></div>
-            <p class="sampleOutput" id="panZoomViewOutput"></p>
-          </section>
-          <section class="sample" id="boxSelectionSample">
-            <h2>boxSelection</h2>
-            <svg
-              class="sampleBoxSelectionDrawing"
-              id="sampleBoxSelectionDrawing"
-              aria-label="Sample drawing to select in"
-            ></svg>
-            <p class="sampleOutput" id="boxSelectionOutput"></p>
-          </section>
-          <section class="sample" id="textBoxSample">
-            <h2>textBox</h2>
-            <p class="sampleHint">Double-click the label, the length or the note to change it.</p>
-            <svg
-              class="sampleTextBoxDrawing"
-              id="sampleTextBoxDrawing"
-              aria-label="Sample drawing with text to change"
-            ></svg>
-            <p class="sampleOutput" id="textBoxOutput"></p>
-          </section>
-          <section class="sample" id="iconToolbarSample">
-            <h2>iconToolbar</h2>
-            <p class="sampleHint">Drag the box's bottom right corner to make it narrower.</p>
-            <div class="sampleIconToolbarBox" id="sampleIconToolbarBox"></div>
-            <div class="sampleRow">
-              <button id="sampleSmallerButtons">Smaller</button>
-              <button id="sampleLargerButtons">Larger</button>
-            </div>
-            <p class="sampleOutput" id="iconToolbarOutput"></p>
-          </section>
-          <section class="sample" id="browserStorageSample">
-            <h2>browserStorage</h2>
-            <p class="sampleHint">
-              Save a color or a count, then refresh the page: they are kept. Clear saves nothing more
-              until the page reloads.
-            </p>
-            <div class="sampleRow">
-              <button id="nextSampleColor">Next color</button>
-              <button id="countSampleUp">Count up</button>
-              <button id="forgetSampleCount">Forget the count</button>
-              <button id="clearSampleStorage">Clear</button>
-            </div>
-            <p class="sampleOutput" id="browserStorageOutput"></p>
-          </section>
-          <section class="sample" id="windowBesideSample">
-            <h2>windowBeside</h2>
-            <div class="sampleColumn" id="scheduleEditorSample">
-              <button id="openWindow">ScheduleEditor</button>
-              <div class="typePicker" id="typePicker" role="group" aria-label="Schedule of a">
-                <button data-type="pump" aria-pressed="true">Pump</button>
-                <button data-type="pumpReversible" aria-pressed="false">Reversible pump</button>
-                <button data-type="valve" aria-pressed="false">Valve</button>
-                <button data-type="syringe" aria-pressed="false">Syringe</button>
+            <div class="sampleKeyRouter">
+              <div class="sampleFocusDrawing" id="sampleFocusDrawing" aria-label="A drawing">
+                <div class="sampleFocusToolbar" id="sampleFocusToolbar" role="toolbar">
+                  <button type="button">Bold</button><button type="button">Italic</button
+                  ><button type="button">Color</button>
+                </div>
+                <div class="sampleFocusDot" id="sampleFocusDot"></div>
+              </div>
+              <div class="sampleFocusPanel" id="sampleFocusPanel">
+                A panel <input type="text" aria-label="A field in the panel" />
               </div>
             </div>
-            <button id="openWindowBelow">Settings</button>
+            <p class="sampleOutput" id="keyRouterOutput"></p>
           </section>
-          <section class="sample" id="idleTimeoutSample">
-            <h2>idleTimeout</h2>
-            <p class="sampleHint">Press Start, then don't click or type for 3 seconds.</p>
-            <button id="startIdleTimeout">Start</button>
-            <button id="stopIdleTimeout">Stop</button>
-            <p class="sampleOutput" id="idleTimeoutOutput"></p>
+          <section class="sample" id="contextualToolbarSample">
+            <h2>contextualToolbar</h2>
+            <div class="sampleComponent" id="sampleComponent" aria-label="Sample component"></div>
+            <p class="sampleOutput" id="contextualToolbarOutput"></p>
           </section>
-          <section class="sample" id="fileDropSample">
-            <h2>fileDrop</h2>
-            <button id="sampleOpenFile">Open file</button>
-            <div class="sampleFileDropArea" id="sampleFileDropArea">Or drop a text file here</div>
-            <p class="sampleOutput" id="fileDropOutput"></p>
-          </section>
-          <section class="sample" id="newVersionNoticeSample">
-            <h2>newVersionNotice</h2>
+          <section class="sample" id="keyboardShortcutsSample">
+            <h2>keyboardShortcuts</h2>
             <p class="sampleHint">
-              When the server has a newer version of this page (as it opens, and when its tab comes
-              back into view), a notice at the bottom asks to reload.
+              Press R, Shift+R, hold B, or Ctrl+K; then try them in the field.
             </p>
-            <div class="sampleRow"><button id="checkNewVersion">Check now</button></div>
-            <p class="sampleOutput" id="newVersionNoticeOutput"></p>
+            <div class="sampleShortcutSquare" id="sampleShortcutSquare"></div>
+            <input type="text" aria-label="A field to type in" placeholder="Type here" />
+            <table class="sampleShortcutList">
+              <tbody id="sampleShortcutList"></tbody>
+            </table>
+            <p class="sampleOutput" id="keyboardShortcutsOutput"></p>
           </section>
-          <section class="sample" id="sidePanelSample">
-            <h2>sidePanel</h2>
-            <p class="sampleHint">Drag the line beside the tile panel.</p>
-            <div
-              class="typePicker sidePanelSidePicker"
-              id="sidePanelSidePicker"
-              role="group"
-              aria-label="Panel side"
-            >
-              <button data-side="left" aria-pressed="true">Left</button>
-              <button data-side="right" aria-pressed="false">Right</button>
+          <section class="sample" id="undoHistorySample">
+            <h2>undoHistory</h2>
+            <p class="sampleHint">
+              Type: a run of typing is one step. Upper case is a step of its own, which ends the run;
+              Cancel takes it back as if it never began. Undo size takes back only the size, whatever
+              was typed since.
+            </p>
+            <textarea class="sampleUndoText" id="sampleUndoText" rows="3" aria-label="Text to edit">Edit me</textarea>
+            <div class="sampleRow">
+              <button type="button" id="sampleUndoButton">Undo</button>
+              <button type="button" id="sampleRedoButton">Redo</button>
+              <button type="button" id="sampleUndoUpperCase">Upper case</button>
+              <button type="button" id="sampleUndoCancel">Cancel</button>
             </div>
-            <p class="sampleOutput" id="sidePanelOutput"></p>
+            <div class="sampleRow">
+              <label>Size <input type="range" id="sampleUndoSize" min="10" max="24" value="14" /></label>
+              <button type="button" id="sampleUndoSizeButton">Undo size</button>
+              <button type="button" id="sampleRedoSizeButton">Redo size</button>
+            </div>
+            <p class="sampleOutput" id="undoHistoryOutput"></p>
           </section>
-          <section class="sample" id="windowModalSample">
-            <h2>windowModal</h2>
-            <button id="openWindowModal">Message</button>
-            <p class="sampleOutput" id="windowModalOutput"></p>
+          <section class="sample" id="keyboardShortcutEditorSample">
+            <h2>keyboardShortcutEditor</h2>
+            <p class="sampleHint">
+              Click a key and press new ones; a key another shortcut has is refused. Esc keeps it.
+            </p>
+            <div id="sampleKeyboardShortcutEditorArea"></div>
+            <p class="sampleOutput" id="keyboardShortcutEditorOutput"></p>
           </section>
-          <section class="sample" id="rightClickMenuSample">
-            <h2>rightClickMenu</h2>
-            <p class="sampleHint">Right-click anywhere on the page.</p>
-            <p class="sampleOutput" id="rightClickMenuOutput"></p>
+          <section class="sample" id="savedDataEditorSample">
+            <h2>savedDataEditor</h2>
+            <p class="sampleHint">
+              Change a value: the item is marked, and JSON that does not parse says why. Empty a box
+              to remove it.
+            </p>
+            <div id="sampleSavedDataEditorArea"></div>
+            <div class="sampleRow">
+              <button id="saveSampleSavedData">Save</button>
+              <button id="resetSampleSavedData">Start again</button>
+            </div>
+            <p class="sampleOutput" id="savedDataEditorOutput"></p>
           </section>
-          <section class="sample" id="toastMessageSample">
-            <h2>toastMessage</h2>
-            <button id="showToast">Toast</button>
+          <section class="sample sampleFieldForm" id="fieldFormSample">
+            <h2>fieldForm</h2>
+            <p class="sampleOutput" id="fieldFormOutput"></p>
           </section>
           <div class="sampleWide sampleWidePair">
             <section class="sample" id="scheduleViewerSample">

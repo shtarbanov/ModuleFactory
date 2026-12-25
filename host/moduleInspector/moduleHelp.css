@@ -1,0 +1,76 @@
+/* A module's help page (moduleHelp.js), in its window */
+.moduleHelp {
+  padding: 4px 18px 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.moduleHelp h3 {
+  margin: 20px 0 6px;
+  font-size: 14px;
+}
+.moduleHelp p,
+.moduleHelp ul {
+  margin: 6px 0;
+  color: var(--text);
+}
+.moduleHelp ul {
+  padding-left: 20px;
+}
+.moduleHelp li + li {
+  margin-top: 4px;
+}
+.moduleHelp .moduleHelpWhat {
+  margin-top: 12px;
+  font-size: 15px;
+}
+.moduleHelp code,
+.moduleHelp pre,
+.moduleHelp dt,
+.moduleHelpLink {
+  font:
+    12.5px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.moduleHelp pre {
+  margin: 8px 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+/* each setting or function, over what it is */
+.moduleHelp dl {
+  margin: 0;
+}
+.moduleHelp dt {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.moduleHelp dd {
+  margin: 2px 0 8px;
+  overflow-wrap: anywhere;
+}
+/* a part of one, listed under it */
+.moduleHelp dd.part {
+  margin-left: 20px;
+}
+.moduleHelp summary {
+  cursor: pointer;
+}
+.moduleHelpLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.moduleHelpRelated {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

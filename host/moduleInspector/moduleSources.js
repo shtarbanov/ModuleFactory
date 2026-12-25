@@ -6,12 +6,17 @@
      codeOf(name, item)      a promise of where a tile's code is, { file, line }: item is
                              { key, value, where, calledFrom } (where: 'option', 'argument' or
                              'returned')
-     descriptionsOf(name)    a promise of describe(key, where), a tile's description */
+     descriptionsOf(name)    a promise of describe(key, where), a tile's description
+     referenceOf(name)       a promise of what the module's comment lists, { options, returns, lines }
+                             (lines: the comment's), for its help page */
 // @ts-check
 /** Where some code is: a file of the page and a line in it (from 1).
  * @typedef {{ file: string, line: number }} CodePlace */
 /** A tile of the Module Inspector: an input or output of a module, and where the page made it.
  * @typedef {{ key: string, value: any, where: string, calledFrom?: CodePlace | null }} ModuleTile */
+/** An option of a module, or something it returns: its name (or names) with its parameters, and what
+ * it is, in its parts (each named, or not).
+ * @typedef {{ head: string, parts: { name: string, text: string }[] }} ReferenceEntry */
 export const moduleSources = (() => {
   /* Each file read once from the served page. */
   /** @type {Record<string, Promise<string>>} */
@@ -125,67 +130,98 @@ export const moduleSources = (() => {
     return given ? givenCode(calledFrom, key, where) : returnedCode(name, key);
   }
 
-  /* Descriptions, from the comment at the top of a module's main script, which lists its options
-     after "options:" and what it returns after "returns:", one to a line (`key   what it is`, or
-     `a, b   what they are`, each key perhaps with its parameters, longer ones going on in lines
-     indented further); an argument of
-     create (container) is the sentence calling create. Each module's are read once, as
-     describe(key, where). */
-  /** @typedef {(key: string, where: string) => string} Describe */
-  /** @type {Record<string, Promise<Describe>>} */
-  const descriptionTexts = {};
-  /** @param {string} name */
-  function descriptionsOf(name) {
-    return (descriptionTexts[name] ??= fileText(name + '/' + name + '.js').then(text => {
-      const lines = (text.match(/^\/\*([\s\S]*?)\*\//) || ['', ''])[1].split('\n');
-      /* One list, { key: text } */
-      /** @param {string} title */
-      function list(title) {
-        const start = lines.findIndex(line =>
-            new RegExp('^\\s*' + title + '\\b.*:\\s*$').test(line)
-          ),
-          entries = /** @type {Record<string, string>} */ ({});
-        if (start < 0) return entries;
-        const entryIndent = (lines[start + 1] || '').search(/\S/);
-        /** @type {string[]} */
-        let keys = [];
-        for (const line of lines.slice(start + 1)) {
-          const indent = line.search(/\S/);
-          if (indent < entryIndent) break;
-          if (indent === entryIndent) {
-            // the keys (each perhaps with its parameters), then the text after a space
-            const [, head, rest = ''] = line
-              .trim()
-              .match(/^([\w$]+(?:\([^)]*\))?(?:,\s*[\w$]+(?:\([^)]*\))?)*)(?:\s+(.*))?$/) || [
-              '',
-              ''
-            ];
-            keys = head
-              .split(/,\s*/)
-              .map((/** @type {string} */ part) => (part.match(/^[\w$]+/) || [''])[0])
-              .filter(Boolean);
-            for (const key of keys) entries[key] = rest;
-          } else for (const key of keys) entries[key] = (entries[key] + ' ' + line.trim()).trim();
-        }
-        return entries;
+  /* The reference of a module, from the comment at the top of its main script, which lists its
+     options after "options:" and what it returns after "returns:", one to a line (`key   what it
+     is`, or `a, b   what they are`, each key perhaps with its parameters, longer ones going on in
+     lines indented further, which may list parts of their own, each `part   what it is`). Each
+     module's is read once. */
+  const HEAD = /^([\w$]+(?:\([^)]*\))?(?:,\s*[\w$]+(?:\([^)]*\))?)*)(?:\s+(.*))?$/,
+    PART = /^([\w$]+(?:\([^)]*\))?)\s{2,}(.*)$/;
+  /** @param {string[]} lines the comment's @param {string} title @returns {ReferenceEntry[]} */
+  function entriesOf(lines, title) {
+    const start = lines.findIndex(line => new RegExp('^\\s*' + title + '\\b.*:\\s*$').test(line)),
+      entries = /** @type {ReferenceEntry[]} */ ([]);
+    if (start < 0) return entries;
+    const entryIndent = (lines[start + 1] || '').search(/\S/);
+    // how far the part being read is indented (0: none)
+    let partIndent = 0;
+    for (const line of lines.slice(start + 1)) {
+      const indent = line.search(/\S/),
+        text = line.trim();
+      if (indent < entryIndent) break;
+      if (indent === entryIndent) {
+        // the keys, then the text after a space
+        const [, head, rest = ''] = text.match(HEAD) || ['', text];
+        entries.push({ head, parts: [{ name: '', text: rest }] });
+        partIndent = 0;
+        continue;
       }
-      const options = list('options'),
-        returns = list('returns'),
-        createSentence = (
-          lines
-            .join(' ')
-            .replace(/\s+/g, ' ')
-            .split(/(?<=\.)\s+/)
-            .find(sentence => /\.(create|loop)\(/.test(sentence)) || ''
-        ).trim();
-      return (/** @type {string} */ key, /** @type {string} */ where) =>
-        where === 'returned'
-          ? returns[key] || ''
-          : where === 'argument'
-            ? createSentence
-            : options[key] || '';
+      const { parts } = entries[entries.length - 1],
+        last = parts[parts.length - 1],
+        part = text.match(PART);
+      // a part of its own: named, or an object after the text announcing it or another one
+      if (part || (/^\[?\{/.test(text) && /[:}]$/.test(last.text))) {
+        parts.push(part ? { name: part[1], text: part[2] } : { name: '', text });
+        partIndent = indent;
+      } else if (indent < partIndent) {
+        // after the parts, the entry's own text again
+        parts.push({ name: '', text });
+        partIndent = 0;
+      } else last.text = (last.text + ' ' + text).trim();
+    }
+    return entries;
+  }
+  /** @type {Record<string, Promise<{ lines: string[], options: ReferenceEntry[], returns: ReferenceEntry[] }>>} */
+  const references = {};
+  /** @param {string} name */
+  function referenceOf(name) {
+    return (references[name] ??= fileText(name + '/' + name + '.js').then(text => {
+      const lines = (text.match(/^\/\*([\s\S]*?)\*\//) || ['', ''])[1].split('\n');
+      return {
+        lines,
+        options: entriesOf(lines, 'options'),
+        returns: entriesOf(lines, 'returns')
+      };
     }));
   }
 
-  return { fileText, codeOf, descriptionsOf };
+  /* Descriptions of a module's tiles, from its reference; an argument of create (container) is the
+     sentence calling create. */
+  /** @param {ReferenceEntry[]} entries @returns {Record<string, string>} */
+  const textsByKey = entries =>
+    Object.fromEntries(
+      entries.flatMap(({ head, parts }) => {
+        const text = parts
+          .map(part => (part.name + ' ' + part.text).trim())
+          .join(' ')
+          .trim();
+        // each of its keys, without parameters
+        return head
+          .replace(/\([^)]*\)/g, '')
+          .split(/,\s*/)
+          .map(key => [key, text]);
+      })
+    );
+  /** @typedef {(key: string, where: string) => string} Describe */
+  /** @param {string} name @returns {Promise<Describe>} */
+  async function descriptionsOf(name) {
+    const { lines, ...reference } = await referenceOf(name),
+      options = textsByKey(reference.options),
+      returns = textsByKey(reference.returns),
+      createSentence = (
+        lines
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .split(/(?<=\.)\s+/)
+          .find(sentence => /\.(create|loop)\(/.test(sentence)) || ''
+      ).trim();
+    return (key, where) =>
+      where === 'returned'
+        ? returns[key] || ''
+        : where === 'argument'
+          ? createSentence
+          : options[key] || '';
+  }
+
+  return { fileText, codeOf, referenceOf, descriptionsOf };
 })();

@@ -14,9 +14,10 @@
    data. */
 // @ts-check
 import { moduleBlocks } from './moduleBlocks.js';
+import { moduleHelp } from './moduleHelp.js';
 import { moduleInspector } from './moduleInspector.js';
 import { moduleRecorder } from './moduleRecorder.js';
-import { $, PAGE_VERSION } from '../pageHelpers.js';
+import { $, icon, PAGE_VERSION } from '../pageHelpers.js';
 export const moduleSwitches = (() => {
   /* The checklist, in the order of the tiles on the page (below), those without a tile last. What
      a module's sample needs is named beside it: turning it on turns those on too, and turning one
@@ -351,7 +352,8 @@ export const moduleSwitches = (() => {
     focusPicked();
   });
   /* A tile's title picks its module, as its name in the list does: the whole strip around the title
-     is a button. The panel opens if it is closed, and the list scrolls to the module's row. */
+     is a button. The panel opens if it is closed, and the list scrolls to the module's row. The ?
+     at its right picks the module too, and opens its help page (moduleHelp.js). */
   for (const title of document.querySelectorAll('.sample > h2')) {
     const name = String(title.textContent),
       button = document.createElement('button');
@@ -364,6 +366,21 @@ export const moduleSwitches = (() => {
       pick([name]);
       button.focus();
       list.querySelector('.moduleSwitch.picked')?.scrollIntoView({ block: 'nearest' });
+    });
+    if (!moduleHelp.has(name)) continue;
+    const help = document.createElement('button');
+    help.type = 'button';
+    help.className = 'sampleHelp';
+    help.title = name + ' help';
+    help.setAttribute('aria-label', help.title);
+    help.innerHTML = icon(
+      '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8M12 17.3v.2"/>'
+    );
+    title.append(help);
+    help.addEventListener('click', () => {
+      pick([name]);
+      list.querySelector('.moduleSwitch.picked')?.scrollIntoView({ block: 'nearest' });
+      moduleHelp.open(name, help);
     });
   }
   // none picked when the page loads, but those picked before the checklist's reload

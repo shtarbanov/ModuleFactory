@@ -1,0 +1,22 @@
+/* The Module Inspector's windows over the page (floatingWindow.js), over its panel too, the one
+   used last in front: what is in one scrolls, both ways when it is narrower than that */
+.windowBeside.floatingWindow {
+  z-index: 62;
+}
+.windowBeside.floatingWindow.windowBesideFront {
+  z-index: 63;
+}
+.floatingWindowArea {
+  position: relative;
+  box-sizing: border-box;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.floatingWindowArea:focus {
+  outline: none;
+}
+.floatingWindowArea > p {
+  padding: 0 12px;
+}

@@ -272,9 +272,9 @@ export const moduleRecorder = (() => {
         const target = event.target instanceof Element ? event.target : null;
         if (
           !target ||
-          // (a tile's title picks its module itself: moduleSwitches.js)
+          // (a tile's title and help button pick its module themselves: moduleSwitches.js)
           target.closest(
-            '#moduleInspector, #showModuleInspector, .moduleBlocksDetails, #moduleCodeWindow, .sampleTitle'
+            '#moduleInspector, #showModuleInspector, .moduleBlocksDetails, .floatingWindow, .sampleTitle, .sampleHelp'
           )
         )
           return;

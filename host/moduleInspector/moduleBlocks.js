@@ -5,7 +5,8 @@
    readings (the functions it returns that answer the page) and outputs (the functions it is made
    with, which it calls on the page, and the rest it returns, such as its element). On a tile, a
    box shows what it is, its description (from the module's comment) and its value, the one the
-   page's sample gave; a press on it opens its code in a window over the page (a windowBeside), its line marked. What
+   page's sample gave; a press on it opens its code in a window over the page
+   (floatingWindow.js), its line marked. What
    each module was made with is moduleRecorder.js's; the code and descriptions, moduleSources.js's.
    A module made with an error shows the error above its tiles; one not made shows the errors on
    the page (a sample that stopped).
@@ -14,10 +15,9 @@
      pick(names, whyEmpty)  shows the modules named, one under another; none for an empty list.
                    whyEmpty(name) says why a module the page has not made has nothing to show */
 // @ts-check
+import { floatingWindow } from './floatingWindow.js';
 import { moduleRecorder } from './moduleRecorder.js';
 import { moduleSources } from './moduleSources.js';
-import { icon } from '../pageHelpers.js';
-/** @import { windowBeside } from '../../windowBeside/windowBeside.js' */
 /** @import { ModuleRecord } from './moduleRecorder.js' */
 /** @import { ModuleTile } from './moduleSources.js' */
 export const moduleBlocks = (() => {
@@ -257,88 +257,15 @@ export const moduleBlocks = (() => {
   function hideDetails() {
     detailBox.hidden = true;
   }
-  /* The window with a tile's code: its file, scrolled to its line, which is marked. It is a
-     windowBeside, detached as it opens: moved by its title bar, resized from its edges, and open
-     until it is closed, the page and the tiles in use meanwhile; another tile pressed shows its
-     code in it, where it is. On a screen too narrow for it, it covers the page. It is made
-     unwatched: the inspector's own, not one of the page's modules. */
-  const COVER_WIDTH = 640;
-  const createWindow = /** @type {typeof windowBeside.create} */ (
-    moduleRecorder.unwatched('windowBeside')
-  );
-  const code = document.createElement('div');
-  code.className = 'moduleBlocksCodeArea';
-  // the keys scroll the code
-  code.tabIndex = 0;
-  const codeWindow = createWindow({
-    id: 'moduleCodeWindow',
-    parent: document.body,
-    placement: 'side',
-    coverWidth: COVER_WIDTH,
-    title: 'Code',
-    showTitle: true,
-    buttons: [
-      {
-        name: 'close',
-        label: 'Close',
-        hint: 'Close',
-        icon: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
-        onClick: () => codeWindow.close()
-      }
-    ],
-    hintAttribute: 'title',
-    resizeLabel: 'Resize the window',
-    resizeHint: 'Drag to resize (double-click: original size)',
-    // (wide enough for the code's usual 100 characters a line)
-    size: { width: 820, bodyHeight: Math.max(160, Math.min(560, innerHeight - 120)) },
-    minSize: { width: 280, bodyHeight: 100 },
-    colors: {
-      surface: 'var(--pop)',
-      line: 'var(--popline)',
-      text: 'var(--text)',
-      mutedText: 'var(--muted)',
-      hover: 'var(--panel)',
-      accent: 'var(--accent)',
-      shadow: 'var(--shadow)'
-    },
-    titleFont: '600 14px system-ui, sans-serif',
-    onResize: ({ bodyHeight }) => (code.style.height = bodyHeight + 'px'),
-    // the window pressed is active; a press outside it (below) makes it not
-    onPress: () => codeWindow.setActive(true),
-    onClose: () => codeWindow.setActive(false),
-    staysOpenFor: () => true
-  });
-  codeWindow.body.append(code);
-  document.addEventListener(
-    'pointerdown',
-    event => {
-      if (codeWindow.isActive() && !event.composedPath().includes(codeWindow.element))
-        codeWindow.setActive(false);
-    },
-    true
-  );
-  codeWindow.element.addEventListener('keydown', event => {
-    // closed by Escape, the focus goes back to the tile, which would show its details
-    if (codeWindow.keydown(event)) hideDetails();
-  });
-  // a right-click has the browser's menu (to copy), not the page's
-  codeWindow.element.addEventListener('contextmenu', event => event.stopPropagation());
-  /* Opens the window in the middle of the page left of the panel; open already, it stays where it
-     is. */
-  /** @param {HTMLElement} tile */
-  function openCodeWindow(tile) {
-    const wasOpen = codeWindow.isOpen(),
-      { element } = codeWindow;
-    codeWindow.open(() => tile);
-    codeWindow.setActive(true);
-    if (wasOpen || innerWidth <= COVER_WIDTH) return;
-    codeWindow.detach();
-    element.style.left =
-      (panel.getBoundingClientRect().left - element.offsetWidth) / 2 + 'px';
-    element.style.top = (innerHeight - element.offsetHeight) / 2 + 'px';
-    // (kept on the screen)
-    codeWindow.place();
-  }
+  /* The window with a tile's code: its file, scrolled to its line, which is marked (wide enough
+     for the code's usual 100 characters a line). Another tile pressed shows its code in it. */
+  const codeWindow = floatingWindow.create({
+      id: 'moduleCodeWindow',
+      title: 'Code',
+      width: 820,
+      onClose: hideDetails
+    }),
+    code = codeWindow.area;
   /** @param {HTMLElement} tile */
   async function openCode(tile) {
     const { module, item } = tileDetails[Number(tile.dataset.tile)];
@@ -363,8 +290,7 @@ export const moduleBlocks = (() => {
           .join('') +
         '</pre>'
       : '<p>Could not read ' + escaped(file) + ': serve the folder.</p>';
-    openCodeWindow(tile);
-    code.focus({ preventScroll: true });
+    codeWindow.openFrom(tile);
     // the line in the middle of the area, the page itself not scrolled
     const here = /** @type {HTMLElement | null} */ (code.querySelector('.here'));
     code.scrollTo(0, here ? here.offsetTop - (code.clientHeight - here.offsetHeight) / 2 : 0);

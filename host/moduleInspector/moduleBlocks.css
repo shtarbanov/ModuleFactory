@@ -58,7 +58,7 @@
 /* the box with a tile's details, beside it */
 .moduleBlocksDetails {
   position: fixed;
-  z-index: 63;
+  z-index: 64;
   max-width: 340px;
   padding: 6px 8px;
   border: 1px solid var(--line);
@@ -95,23 +95,6 @@
 /* a tile's code, in a window over the page and the panel: the file with line numbers, its line
    marked; in a window narrower than the code it scrolls sideways. Only a line longer than the
    usual 100 characters goes on under itself, so that a few such lines do not make every window scroll */
-#moduleCodeWindow {
-  z-index: 62;
-}
-.moduleBlocksCodeArea {
-  position: relative;
-  box-sizing: border-box;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-}
-.moduleBlocksCodeArea:focus {
-  outline: none;
-}
-.moduleBlocksCodeArea p {
-  padding: 0 12px;
-}
 .moduleBlocksCode {
   box-sizing: border-box;
   width: max-content;

@@ -211,7 +211,12 @@ export const moduleBlocks = (() => {
       part.innerHTML = '<p>Press a module, on the page or in the list above, to see it here.</p>';
       return;
     }
-    part.innerHTML = picked.map(moduleBlock).join('');
+    const blocks = picked.map(moduleBlock).join('');
+    // what the tiles are for, once above them all (when there are any)
+    part.innerHTML =
+      (tileDetails.length
+        ? '<p>Click a tile below to see its code. Point at it to see what it does.</p>'
+        : '') + blocks;
     // the descriptions, once each module's comment is read (if this is still what is shown)
     const shownDetails = tileDetails;
     for (const name of picked)

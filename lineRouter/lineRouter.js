@@ -19,7 +19,8 @@
 
    options:
      gridSpacing    the grid's spacing: corners are put on grid lines
-     straightOut    how far, at least, a line runs straight out of an end before it turns
+     straightOut    how far, at least, a line runs straight out of an end before it turns (less
+                    between two ends facing each other too close for it: one grid step or more)
      maxShift       how many grid steps a stretch may move aside to get clear, each way
    returns:
      routeLines(lines, ports)  the points of each line, a Map by id: lines in the order they were
@@ -315,7 +316,11 @@ export const lineRouter = (() => {
       }
       const a1 = { x: outTo(a.x, da.x), y: a.y },
         b1 = { x: outTo(b.x, db.x), y: b.y };
-      if (da.x === -db.x && (b1.x - a1.x) * da.x >= 0) {
+      // Ends facing each other: one step across between them, also when they are too close to run
+      // straightOut from both (going out past each other would double the line back on itself).
+      const facing = da.x === -db.x,
+        closeButClear = (b.x - a.x) * da.x >= 2 * gridSpacing;
+      if (facing && (closeButClear || (b1.x - a1.x) * da.x >= 0)) {
         const mx = middleOf(a.x, b.x);
         return [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b];
       }

@@ -38,8 +38,11 @@
    keys move through the list, and Tab closes it; the keys a list uses (the arrow keys, Escape) go no
    further, so the page behind takes none of them. A button that had the focus keeps it when the
    rows are made again (a choice that changes its icon).
-   place is { target, area, stay }: target and area two screen rectangles { left, top, right,
-   bottom }, what the toolbar belongs to (including its label) and the area it stays in; stay true
+   place is { target, area, keepOff, stay }: target and area two screen rectangles { left, top,
+   right, bottom }, what the toolbar belongs to (including its label) and the area it stays in;
+   keepOff a list of rectangles it does not cover where it can help it (a reading beside the
+   target; [] for none): it moves sideways as little as it needs, still over the target's middle,
+   else goes below the target, and only with no such place covers them; stay true
    keeps the toolbar where it is (when shown) for a target that changed size (a text restyled), so
    it doesn't slide about, unless it would then cover the target or leave the area.
    Showing it again with rows of the same buttons and sliders only updates what is pressed, the
@@ -418,8 +421,8 @@ export const contextualToolbar = (() => {
       },
       true
     );
-    /** @param {ContextualToolbarContent} content @param {{ target: ContextualToolbarRect, area: ContextualToolbarRect, stay: boolean }} place */
-    function show(content, { target, area, stay }) {
+    /** @param {ContextualToolbarContent} content @param {{ target: ContextualToolbarRect, area: ContextualToolbarRect, keepOff: ContextualToolbarRect[], stay: boolean }} place */
+    function show(content, { target, area, keepOff, stay }) {
       const onScreen =
         target.right > area.left &&
         target.left < area.right &&
@@ -451,12 +454,44 @@ export const contextualToolbar = (() => {
           top + h <= area.bottom;
         if (!coversTarget && inArea) return true;
       }
-      let y = target.top - h - GAP;
-      if (y < area.top + EDGE) y = target.bottom + GAP;
-      const x = (target.left + target.right) / 2 - w / 2;
-      element.style.left = Math.max(area.left + EDGE, Math.min(area.right - w - EDGE, x)) + 'px';
+      const above = target.top - h - GAP,
+        below = target.bottom + GAP,
+        fitsAbove = above >= area.top + EDGE,
+        fitsBelow = below + h <= area.bottom - EDGE,
+        middle = (target.left + target.right) / 2,
+        centered = Math.max(area.left + EDGE, Math.min(area.right - w - EDGE, middle - w / 2));
+      let x = centered,
+        y = fitsAbove ? above : below;
+      const clearOfAll = [...(fitsAbove ? [above] : []), ...(fitsBelow ? [below] : [])]
+        .map(top => ({ top, left: clearLeft(top) }))
+        .find(({ left }) => left !== null);
+      if (clearOfAll && clearOfAll.left !== null) {
+        x = clearOfAll.left;
+        y = clearOfAll.top;
+      }
+      element.style.left = x + 'px';
       element.style.top = y + 'px';
       return true;
+
+      /* The left nearest to centered where the toolbar, at this top, covers nothing it keeps off,
+         still over the target's middle and in the area; null when there is none. */
+      /** @param {number} top @returns {number | null} */
+      function clearLeft(top) {
+        const inTheWay = keepOff.filter(r => r.top < top + h && r.bottom > top),
+          isClear = (/** @type {number} */ left) =>
+            inTheWay.every(r => r.left >= left + w || r.right <= left),
+          isOver = (/** @type {number} */ left) =>
+            left <= middle &&
+            left + w >= middle &&
+            left >= area.left + EDGE &&
+            left + w <= area.right - EDGE;
+        if (isClear(centered)) return centered;
+        const beside = inTheWay
+          .flatMap(r => [r.right + GAP, r.left - GAP - w])
+          .filter(left => isOver(left) && isClear(left))
+          .sort((a, b) => Math.abs(a - centered) - Math.abs(b - centered));
+        return beside.length ? beside[0] : null;
+      }
     }
 
     element.addEventListener('click', event => {

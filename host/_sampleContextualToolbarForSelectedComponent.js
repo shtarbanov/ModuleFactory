@@ -133,6 +133,8 @@ export function showSampleComponent() {
     {
       target: r,
       area: { left: 0, top: 0, right: innerWidth, bottom: innerHeight },
+      // nothing beside the box to stay clear of
+      keepOff: [],
       // kept in place while the box stays selected (it does not resize, so this changes nothing)
       stay: true
     }

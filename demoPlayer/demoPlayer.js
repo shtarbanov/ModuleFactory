@@ -1,7 +1,7 @@
 /* Demo player: plays a demo of an interface over and over, with a drawn pointer that moves,
    presses, drags, clicks and scrolls by firing the same pointer, mouse and wheel events a person's
    hand would, so the real interface responds. It knows nothing of the page or of what a demo
-   shows: each demo is a script of the pointer's actions. A module of PneumaticStudio_MODULES,
+   shows: each demo is a script of the pointer's actions. A module of ModuleFactory,
    made there and copied to PneumaticStudio by its developerScripts/copyModules.mjs. Its
    stylesheet is demoPlayer.css, beside it.
 

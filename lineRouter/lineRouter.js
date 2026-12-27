@@ -359,6 +359,16 @@ export const lineRouter = (() => {
         x: Math.sign(q.x - p.x),
         y: Math.sign(q.y - p.y)
       });
+      // Turning right round on the way, along where it has just been.
+      const doublesBack = (/** @type {LineRouterPoint[]} */ pts) =>
+        pts.some((q, i) => {
+          if (i < 1 || i > pts.length - 2) return false;
+          let k = i + 1;
+          while (k < pts.length - 1 && pts[k].x === q.x && pts[k].y === q.y) k++;
+          const p = pts[i - 1],
+            n = pts[k];
+          return (q.x - p.x) * (n.x - q.x) + (q.y - p.y) * (n.y - q.y) < -0.5;
+        });
       const shapes = [first];
       // The longer shape: out of each end along its way out, then across between.
       const sa = da || dirOf(a, first[1]),
@@ -376,6 +386,8 @@ export const lineRouter = (() => {
           for (const d of [k * gridSpacing, -k * gridSpacing])
             for (let i = 1; i + 2 < pts.length; i++) {
               const across = Math.abs(pts[i].y - pts[i + 1].y) < 0.5;
+              // (one of no length is a corner: moving it would slant the stretch beside it)
+              if (across && Math.abs(pts[i].x - pts[i + 1].x) < 0.5) continue;
               const t = pts.map((q, j) =>
                 j === i || j === i + 1
                   ? across
@@ -387,7 +399,7 @@ export const lineRouter = (() => {
               const o = dirOf(t[0], t[1]),
                 n = dirOf(t[t.length - 1], t[t.length - 2]);
               if (o.x !== out.x || o.y !== out.y || n.x !== inn.x || n.y !== inn.y) continue;
-              if (!blocked(t)) return t;
+              if (!doublesBack(t) && !blocked(t)) return t;
             }
       }
       return first;

@@ -27,7 +27,13 @@ const sampleRouterSvg = /** @type {SVGSVGElement} */ (/** @type {unknown} */ (
 const sampleEnd = (/** @type {string[]} */ [name, port]) => {
   const box = SAMPLE_ROUTER_BOXES[name],
     [dx, dy, ex, ey] = box.ports[port];
-  return { x: box.x + dx, y: box.y + dy, direction: { x: ex, y: ey } };
+  return {
+    x: box.x + dx,
+    y: box.y + dy,
+    direction: { x: ex, y: ey },
+    // (as the boxes are drawn)
+    box: { x1: box.x - 30, y1: box.y - 15, x2: box.x + 30, y2: box.y + 15 }
+  };
 };
 export function drawSampleLines() {
   const ports = Object.keys(SAMPLE_ROUTER_BOXES).flatMap(name =>

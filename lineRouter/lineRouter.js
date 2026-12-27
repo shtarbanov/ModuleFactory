@@ -11,11 +11,9 @@
    between calls. Like every module it is a block: it knows nothing of the page and takes
    everything as inputs, with no defaults.
 
-   A point is { x, y }. An end of a line is { x, y, direction }: direction the way the line leaves
-   it, { x: 1, y: 0 } (right), { x: 0, y: -1 } (up)…, or null to let the router choose.
-
-   An end of a line drawn corner by corner is { x, y, direction, box }: box what is at the end, to
-   keep clear of, { x1, y1, x2, y2 }; with no direction (null) the line leaves it any way.
+   A point is { x, y }. An end of a line is { x, y, direction, box }: direction the way the line
+   leaves it, { x: 1, y: 0 } (right), { x: 0, y: -1 } (up)…, or null to let the router choose; box
+   what is at the end, to keep clear of, { x1, y1, x2, y2 }, or null when nothing is.
 
    options:
      gridSpacing    the grid's spacing: corners are put on grid lines
@@ -27,7 +25,7 @@
                     drawn, each { id, from, to, corners } (from and to its ends; corners a list of
                     points to run through, or null to route it), ports every point to keep off
                     (each line passes its own ends)
-     route(from, to)  the plain route between two ends, kept off nothing
+     route(from, to)  the plain route between two ends, kept off nothing but what is at them
      routeAround(from, to, { ports, lines })  the route kept off these ports (but its own ends) and
                     these lines (each a list of points)
      throughCorners(from, corners, to)  the points of a line through its corners, the first and
@@ -55,10 +53,11 @@
  * @property {number} maxShift */
 /** A point.
  * @typedef {{ x: number, y: number }} LineRouterPoint */
-/** An end of a line: where it is, and the way the line leaves it (null: the router chooses).
- * @typedef {{ x: number, y: number, direction: LineRouterPoint | null }} LineRouterEnd */
-/** An end of a line drawn corner by corner: an end, and the box of what is there.
- * @typedef {LineRouterEnd & { box: { x1: number, y1: number, x2: number, y2: number } }} LineRouterDrawnEnd */
+/** A box.
+ * @typedef {{ x1: number, y1: number, x2: number, y2: number }} LineRouterBox */
+/** An end of a line: where it is, the way the line leaves it (null: the router chooses), and the
+ * box of what is there (null: nothing).
+ * @typedef {{ x: number, y: number, direction: LineRouterPoint | null, box: LineRouterBox | null }} LineRouterEnd */
 /** A line to route (routeLines).
  * @typedef {{ id: string, from: LineRouterEnd, to: LineRouterEnd, corners: LineRouterPoint[] | null }} LineRouterLine */
 /** A routed line for junctionDots: its points and the ports it joins, named as the page likes.
@@ -284,7 +283,166 @@ export const lineRouter = (() => {
     /* The grid line nearest halfway between u and v. */
     const middleOf = (/** @type {number} */ u, /** @type {number} */ v) => snapToGrid((u + v) / 2);
 
-    /* The plain route from a to b (leaving a along da, arriving at b along db, either may be
+    /* The way from p to q, along one axis: a step. */
+    const stepOf = (/** @type {LineRouterPoint} */ p, /** @type {LineRouterPoint} */ q) => ({
+      x: Math.sign(q.x - p.x),
+      y: Math.sign(q.y - p.y)
+    });
+
+    /* Whether a line turns right round on the way, along where it has just been. */
+    const doublesBack = (/** @type {LineRouterPoint[]} */ pts) =>
+      pts.some((q, i) => {
+        if (i < 1 || i > pts.length - 2) return false;
+        let k = i + 1;
+        while (k < pts.length - 1 && pts[k].x === q.x && pts[k].y === q.y) k++;
+        const p = pts[i - 1],
+          n = pts[k];
+        return (q.x - p.x) * (n.x - q.x) + (q.y - p.y) * (n.y - q.y) < -0.5;
+      });
+
+    /* Whether the straight stretch from p to q runs through a box (along its edge does not). */
+    /** @param {LineRouterPoint} p @param {LineRouterPoint} q @param {LineRouterBox | null} box */
+    const runsThrough = (p, q, box) =>
+      !!box &&
+      Math.max(p.x, q.x) > box.x1 + 0.5 &&
+      Math.min(p.x, q.x) < box.x2 - 0.5 &&
+      Math.max(p.y, q.y) > box.y1 + 0.5 &&
+      Math.min(p.y, q.y) < box.y2 - 0.5;
+
+    /* The plain route between two ends, kept off nothing but what is at them: the usual shape
+       (usualRoute) when it sets off from both ends the way they face (or straight sideways, along
+       what is there), never doubles back and runs through neither one's box; else the shortest of the fewest corners that does so. */
+    /** @param {LineRouterEnd} from @param {LineRouterEnd} to @returns {LineRouterPoint[]} */
+    function plainRoute(from, to) {
+      const a = pointOf(from),
+        b = pointOf(to),
+        usual = usualRoute(a, from.direction, b, to.direction);
+      if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5) return usual;
+      const points = cleanPoints(usual),
+        // (sideways only along what is at the end)
+        setsOff = (/** @type {LineRouterEnd} */ end, /** @type {LineRouterPoint} */ next) =>
+          !end.direction || ahead(end, end.direction, next) > (end.box ? -0.5 : 0.5),
+        isClear =
+          setsOff(from, usual[1]) &&
+          setsOff(to, usual[usual.length - 2]) &&
+          !doublesBack(usual) &&
+          points.every(
+            (q, i) =>
+              !i ||
+              (!runsThrough(points[i - 1], q, from.box) && !runsThrough(points[i - 1], q, to.box))
+          );
+      return isClear ? usual : shortestRoute(from, to) || usual;
+    }
+
+    /* The shortest route of the fewest corners between two ends, leaving and reaching them the
+       way they face, straight out for straightOut when it can, and round what is at them; null
+       when there is none (one end is inside what is at the other). */
+    /** @param {LineRouterEnd} from @param {LineRouterEnd} to @returns {LineRouterPoint[] | null} */
+    function shortestRoute(from, to) {
+      const ends = [from, to],
+        boxes = ends.flatMap(end => end.box ?? []),
+        edges = boxes.map(({ x1, y1, x2, y2 }) => ({
+          x1: x1 - 1,
+          y1: y1 - 1,
+          x2: x2 + 1,
+          y2: y2 + 1
+        }));
+      // the tracks it may run along: through the ends, out from them, between, and round the boxes
+      const tracks = (/** @type {'x' | 'y'} */ axis) => {
+        const values = ends.flatMap(end => [
+          end[axis],
+          outTo(end[axis], 1),
+          outTo(end[axis], -1),
+          ...(end.box
+            ? [
+                Math.floor(end.box[axis === 'x' ? 'x1' : 'y1'] / gridSpacing - 0.5) * gridSpacing,
+                Math.ceil(end.box[axis === 'x' ? 'x2' : 'y2'] / gridSpacing + 0.5) * gridSpacing
+              ]
+            : [])
+        ]);
+        return [...new Set([...values, middleOf(from[axis], to[axis])])].sort((p, q) => p - q);
+      };
+      const xs = tracks('x'),
+        ys = tracks('y'),
+        ways = [
+          { x: 1, y: 0 },
+          { x: 0, y: -1 },
+          { x: -1, y: 0 },
+          { x: 0, y: 1 }
+        ],
+        isWay = (/** @type {LineRouterPoint | null} */ d, /** @type {number} */ w) =>
+          !d || (ways[w].x === Math.sign(d.x) && ways[w].y === Math.sign(d.y));
+      // what a corner costs against length, and one closer to an end than straightOut or a
+      // stretch right along a box
+      const cornerCost = 1000,
+        shortCost = 100;
+      /** @typedef {{ i: number, j: number, w: number, cost: number, out: number, turned: boolean, before: Step | null }} Step */
+      const goalI = xs.indexOf(to.x),
+        goalJ = ys.indexOf(to.y);
+      /** @type {Step[]} */
+      const open = [0, 1, 2, 3]
+        .filter(w => isWay(from.direction, w))
+        .map(w => ({
+          i: xs.indexOf(from.x),
+          j: ys.indexOf(from.y),
+          w,
+          cost: 0,
+          out: 0,
+          turned: false,
+          before: null
+        }));
+      const settled = new Set();
+      while (open.length) {
+        const at = open.reduce((best, step) => (step.cost < best.cost ? step : best));
+        open.splice(open.indexOf(at), 1);
+        const key = at.i + ',' + at.j + ',' + at.w;
+        if (settled.has(key)) continue;
+        settled.add(key);
+        if (at.i === goalI && at.j === goalJ) {
+          /** @type {LineRouterPoint[]} */
+          const points = [];
+          for (let step = /** @type {Step | null} */ (at); step; step = step.before)
+            points.unshift({ x: xs[step.i], y: ys[step.j] });
+          return cleanPoints(points);
+        }
+        const p = { x: xs[at.i], y: ys[at.j] };
+        ways.forEach((way, w) => {
+          const turns = w !== at.w;
+          // never back, nor turning where it starts
+          if ((w + 2) % 4 === at.w || (turns && !at.before)) return;
+          const i = at.i + way.x,
+            j = at.j + way.y;
+          if (i < 0 || j < 0 || i >= xs.length || j >= ys.length) return;
+          const q = { x: xs[i], y: ys[j] },
+            length = Math.abs(q.x - p.x) + Math.abs(q.y - p.y),
+            isGoal = i === goalI && j === goalJ;
+          if (isGoal && !isWay(to.direction && { x: -to.direction.x, y: -to.direction.y }, w))
+            return;
+          if (q.x === from.x && q.y === from.y) return;
+          if (boxes.some(box => runsThrough(p, q, box))) return;
+          const isAlongBox = !!at.before && !isGoal && edges.some(edge => runsThrough(p, q, edge));
+          // (`out`: how far it has run straight, since the start or the last corner)
+          open.push({
+            i,
+            j,
+            w,
+            cost:
+              at.cost +
+              length +
+              (turns ? cornerCost : 0) +
+              (isAlongBox ? shortCost : 0) +
+              (turns && !at.turned && at.out < straightOut ? shortCost : 0) +
+              (isGoal && (turns ? 0 : at.out) + length < straightOut && at.before ? shortCost : 0),
+            out: (turns ? 0 : at.out) + length,
+            turned: at.turned || turns,
+            before: at
+          });
+        });
+      }
+      return null;
+    }
+
+    /* The usual route from a to b (leaving a along da, arriving at b along db, either may be
        null): straight when they line up, else turning at right angles, with a short stretch
        straight out of an end when the line must first leave it before turning. Its corners are on
        the grid, but where they line up with an end that is not. */
@@ -294,7 +452,7 @@ export const lineRouter = (() => {
      * @param {LineRouterPoint} b
      * @param {LineRouterPoint | null} db
      * @returns {LineRouterPoint[]} */
-    function plainRoute(a, da, b, db) {
+    function usualRoute(a, da, b, db) {
       if (Math.abs(a.x - b.x) < 0.5 || Math.abs(a.y - b.y) < 0.5) return [a, b];
       /** @param {LineRouterPoint} p @param {LineRouterPoint} q */
       const g = (p, q) =>
@@ -305,7 +463,7 @@ export const lineRouter = (() => {
       db = db || g(b, a);
       if (da.y !== 0) {
         const tp = (/** @type {LineRouterPoint} */ p) => ({ x: p.y, y: p.x });
-        return plainRoute(tp(a), tp(da), tp(b), tp(db)).map(tp);
+        return usualRoute(tp(a), tp(da), tp(b), tp(db)).map(tp);
       }
       if (db.x === 0) {
         const c = { x: b.x, y: a.y };
@@ -347,7 +505,7 @@ export const lineRouter = (() => {
         b = pointOf(to),
         da = from.direction,
         db = to.direction;
-      const first = plainRoute(a, da, b, db);
+      const first = plainRoute(from, to);
       const others = keepOff.ports.filter(
         q => (q.x !== a.x || q.y !== a.y) && (q.x !== b.x || q.y !== b.y)
       );
@@ -355,24 +513,10 @@ export const lineRouter = (() => {
       const blocked = (/** @type {LineRouterPoint[]} */ pts) =>
         others.some(q => onPath(pts, q)) || keepOff.lines.some(l => sharedStretches(pts, l).length);
       if (!blocked(first)) return first;
-      const dirOf = (/** @type {LineRouterPoint} */ p, /** @type {LineRouterPoint} */ q) => ({
-        x: Math.sign(q.x - p.x),
-        y: Math.sign(q.y - p.y)
-      });
-      // Turning right round on the way, along where it has just been.
-      const doublesBack = (/** @type {LineRouterPoint[]} */ pts) =>
-        pts.some((q, i) => {
-          if (i < 1 || i > pts.length - 2) return false;
-          let k = i + 1;
-          while (k < pts.length - 1 && pts[k].x === q.x && pts[k].y === q.y) k++;
-          const p = pts[i - 1],
-            n = pts[k];
-          return (q.x - p.x) * (n.x - q.x) + (q.y - p.y) * (n.y - q.y) < -0.5;
-        });
       const shapes = [first];
       // The longer shape: out of each end along its way out, then across between.
-      const sa = da || dirOf(a, first[1]),
-        sb = db || dirOf(b, first[first.length - 2]);
+      const sa = da || stepOf(a, first[1]),
+        sb = db || stepOf(b, first[first.length - 2]);
       const a1 = { x: outTo(a.x, sa.x), y: outTo(a.y, sa.y) },
         b1 = { x: outTo(b.x, sb.x), y: outTo(b.y, sb.y) };
       if (sa.x && sb.x) shapes.push([a, a1, { x: a1.x, y: a.y }, { x: b1.x, y: a.y }, b1, b]);
@@ -380,8 +524,8 @@ export const lineRouter = (() => {
       else if (sa.x) shapes.push([a, a1, { x: a1.x, y: b1.y }, b1, b]);
       else shapes.push([a, a1, { x: b1.x, y: a1.y }, b1, b]);
       for (const pts of shapes) {
-        const out = dirOf(pts[0], pts[1]),
-          inn = dirOf(pts[pts.length - 1], pts[pts.length - 2]);
+        const out = stepOf(pts[0], pts[1]),
+          inn = stepOf(pts[pts.length - 1], pts[pts.length - 2]);
         for (let k = 1; k <= maxShift; k++)
           for (const d of [k * gridSpacing, -k * gridSpacing])
             for (let i = 1; i + 2 < pts.length; i++) {
@@ -396,8 +540,8 @@ export const lineRouter = (() => {
                   : q
               );
               // Still leaving and entering the ends the same way.
-              const o = dirOf(t[0], t[1]),
-                n = dirOf(t[t.length - 1], t[t.length - 2]);
+              const o = stepOf(t[0], t[1]),
+                n = stepOf(t[t.length - 1], t[t.length - 2]);
               if (o.x !== out.x || o.y !== out.y || n.x !== inn.x || n.y !== inn.y) continue;
               if (!doublesBack(t) && !blocked(t)) return t;
             }
@@ -413,11 +557,15 @@ export const lineRouter = (() => {
         : { x: last.x, y: q.y };
 
     /* The way out of an end facing `direction`: the point one grid step straight out from it. */
-    /** @param {LineRouterDrawnEnd} end @param {LineRouterPoint} direction the end's */
+    /** @param {LineRouterEnd} end @param {LineRouterPoint} direction the end's */
     const wayOut = (end, direction) => ({
       x: end.x + direction.x * gridSpacing,
       y: end.y + direction.y * gridSpacing
     });
+
+    /* The box to keep clear of at an end: just the end itself when nothing is there. */
+    const boxOf = (/** @type {LineRouterEnd} */ { x, y, box }) =>
+      box || { x1: x, y1: y, x2: x, y2: y };
 
     /* How far q is ahead of p along direction d (negative: behind it). */
     /** @param {LineRouterPoint} p @param {LineRouterPoint} d @param {LineRouterPoint} q */
@@ -438,7 +586,7 @@ export const lineRouter = (() => {
         : Math.floor((low - gridSpacing / 2) / gridSpacing) * gridSpacing;
     }
 
-    /** @param {LineRouterDrawnEnd} from @param {LineRouterPoint[]} corners @param {LineRouterPoint} toward @returns {LineRouterPoint} */
+    /** @param {LineRouterEnd} from @param {LineRouterPoint[]} corners @param {LineRouterPoint} toward @returns {LineRouterPoint} */
     function nextCorner(from, corners, toward) {
       const last = corners.at(-1),
         d = from.direction;
@@ -446,12 +594,13 @@ export const lineRouter = (() => {
       if (!d) return squareTo(from, toward);
       const out = wayOut(from, d);
       if (ahead(out, d, toward) >= 0) return squareTo(out, toward);
+      const box = boxOf(from);
       return d.x
-        ? { x: out.x, y: clearOf(toward.y, from.box.y1, from.box.y2, from.y) }
-        : { x: clearOf(toward.x, from.box.x1, from.box.x2, from.x), y: out.y };
+        ? { x: out.x, y: clearOf(toward.y, box.y1, box.y2, from.y) }
+        : { x: clearOf(toward.x, box.x1, box.x2, from.x), y: out.y };
     }
 
-    /** @param {LineRouterDrawnEnd} from @param {LineRouterPoint[]} corners @param {LineRouterDrawnEnd | null} to @returns {LineRouterPoint[]} */
+    /** @param {LineRouterEnd} from @param {LineRouterPoint[]} corners @param {LineRouterEnd | null} to @returns {LineRouterPoint[]} */
     function cornersWithTurns(from, corners, to) {
       const turned = corners.map(pointOf);
       if (from.direction && turned.length && !straightAhead(from, from.direction, turned[0]))
@@ -460,12 +609,13 @@ export const lineRouter = (() => {
       if (to && to.direction && !straightAhead(to, to.direction, last)) {
         const d = to.direction,
           out = wayOut(to, d),
+          box = boxOf(to),
           behind = ahead(out, d, last) < 0;
         if (d.x) {
-          const y = behind ? clearOf(last.y, to.box.y1, to.box.y2, to.y) : last.y;
+          const y = behind ? clearOf(last.y, box.y1, box.y2, to.y) : last.y;
           turned.push({ x: last.x, y }, { x: out.x, y });
         } else {
-          const x = behind ? clearOf(last.x, to.box.x1, to.box.x2, to.x) : last.x;
+          const x = behind ? clearOf(last.x, box.x1, box.x2, to.x) : last.x;
           turned.push({ x, y: last.y }, { x, y: out.y });
         }
         turned.push(out);
@@ -495,7 +645,7 @@ export const lineRouter = (() => {
         return routed;
       },
       /** @param {LineRouterEnd} from @param {LineRouterEnd} to */
-      route: (from, to) => plainRoute(pointOf(from), from.direction, pointOf(to), to.direction),
+      route: plainRoute,
       routeAround,
       throughCorners,
       nextCorner,

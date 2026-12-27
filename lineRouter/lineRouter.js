@@ -336,9 +336,14 @@ export const lineRouter = (() => {
 
     /* The shortest route of the fewest corners between two ends, leaving and reaching them the
        way they face, straight out for straightOut when it can, and round what is at them; null
-       when there is none (one end is inside what is at the other). */
-    /** @param {LineRouterEnd} from @param {LineRouterEnd} to @returns {LineRouterPoint[] | null} */
-    function shortestRoute(from, to) {
+       when there is none (one end is inside what is at the other). Clear of what else is in the
+       way, when `isBlocked` says whether a path is. */
+    /**
+     * @param {LineRouterEnd} from
+     * @param {LineRouterEnd} to
+     * @param {(points: LineRouterPoint[]) => boolean} [isBlocked]
+     * @returns {LineRouterPoint[] | null} */
+    function shortestRoute(from, to, isBlocked) {
       const ends = [from, to],
         boxes = ends.flatMap(end => end.box ?? []),
         edges = boxes.map(({ x1, y1, x2, y2 }) => ({
@@ -360,7 +365,12 @@ export const lineRouter = (() => {
               ]
             : [])
         ]);
-        return [...new Set([...values, middleOf(from[axis], to[axis])])].sort((p, q) => p - q);
+        values.push(middleOf(from[axis], to[axis]));
+        // (and beside each of them, to get past what is in the way)
+        const all = isBlocked
+          ? values.flatMap(v => [v, snapToGrid(v - gridSpacing), snapToGrid(v + gridSpacing)])
+          : values;
+        return [...new Set(all)].sort((p, q) => p - q);
       };
       const xs = tracks('x'),
         ys = tracks('y'),
@@ -419,7 +429,7 @@ export const lineRouter = (() => {
           if (isGoal && !isWay(to.direction && { x: -to.direction.x, y: -to.direction.y }, w))
             return;
           if (q.x === from.x && q.y === from.y) return;
-          if (boxes.some(box => runsThrough(p, q, box))) return;
+          if (boxes.some(box => runsThrough(p, q, box)) || isBlocked?.([p, q])) return;
           const isAlongBox = !!at.before && !isGoal && edges.some(edge => runsThrough(p, q, edge));
           // (`out`: how far it has run straight, since the start or the last corner)
           open.push({
@@ -513,6 +523,8 @@ export const lineRouter = (() => {
       const blocked = (/** @type {LineRouterPoint[]} */ pts) =>
         others.some(q => onPath(pts, q)) || keepOff.lines.some(l => sharedStretches(pts, l).length);
       if (!blocked(first)) return first;
+      const isThroughEnd = (/** @type {LineRouterPoint[]} */ pts) =>
+        pts.some((q, i) => i && [from, to].some(({ box }) => runsThrough(pts[i - 1], q, box)));
       const shapes = [first];
       // The longer shape: out of each end along its way out, then across between.
       const sa = da || stepOf(a, first[1]),
@@ -543,10 +555,10 @@ export const lineRouter = (() => {
               const o = stepOf(t[0], t[1]),
                 n = stepOf(t[t.length - 1], t[t.length - 2]);
               if (o.x !== out.x || o.y !== out.y || n.x !== inn.x || n.y !== inn.y) continue;
-              if (!doublesBack(t) && !blocked(t)) return t;
+              if (!doublesBack(t) && !isThroughEnd(t) && !blocked(t)) return t;
             }
       }
-      return first;
+      return shortestRoute(from, to, blocked) || first;
     }
 
     /* The point straight across or straight down from `last`, toward q, whichever is nearer q. */

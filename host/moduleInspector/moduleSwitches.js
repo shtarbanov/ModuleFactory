@@ -54,6 +54,7 @@ export const moduleSwitches = (() => {
     { name: 'keyboardShortcutEditor', needs: ['keyboardShortcuts'] },
     { name: 'fieldForm' },
     { name: 'flowVisualization' },
+    { name: 'symbolPreview' },
     { name: 'scheduleViewer' },
     { name: 'newVersionNotice' },
     { name: 'demoPlayer', withoutSwitch: true, note: 'only the help demos use it' }
@@ -198,6 +199,11 @@ export const moduleSwitches = (() => {
       elements: ['flowVisualizationSample']
     },
     {
+      script: 'host/_sampleOptionsForSymbolPreview.js',
+      modules: ['symbolPreview'],
+      elements: ['symbolPreviewSample']
+    },
+    {
       script: 'host/_sampleOptionsForScheduleViewer.js',
       modules: ['scheduleViewer'],
       elements: ['scheduleViewerSample']
@@ -329,7 +335,8 @@ export const moduleSwitches = (() => {
   }
   list.addEventListener('click', event => {
     const button = /** @type {Element} */ (event.target).closest('button');
-    if (button?.dataset.switchAll) reloadWithOff(button.dataset.switchAll === 'on' ? [] : SWITCHABLE);
+    if (button?.dataset.switchAll)
+      reloadWithOff(button.dataset.switchAll === 'on' ? [] : SWITCHABLE);
     else if (button) {
       pick([moduleOf(/** @type {HTMLElement} (its row) */ (button.closest('.moduleSwitch')))]);
       // (not every browser focuses a button pressed: the arrow keys below need it)

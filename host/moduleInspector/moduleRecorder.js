@@ -45,6 +45,7 @@ import { keyboardShortcuts } from '../../keyboardShortcuts/keyboardShortcuts.js'
 import { keyboardShortcutEditor } from '../../keyboardShortcutEditor/keyboardShortcutEditor.js';
 import { fieldForm } from '../../fieldForm/fieldForm.js';
 import { flowVisualization } from '../../flowVisualization/flowVisualization.js';
+import { symbolPreview } from '../../symbolPreview/symbolPreview.js';
 import { scheduleViewer } from '../../scheduleViewer/scheduleViewer.js';
 import { newVersionNotice } from '../../newVersionNotice/newVersionNotice.js';
 import { demoPlayer } from '../../demoPlayer/demoPlayer.js';
@@ -85,6 +86,7 @@ export const MODULE_OBJECTS = {
   keyboardShortcutEditor,
   fieldForm,
   flowVisualization,
+  symbolPreview,
   scheduleViewer,
   newVersionNotice,
   demoPlayer

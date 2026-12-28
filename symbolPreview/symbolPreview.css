@@ -1,0 +1,55 @@
+/* Symbol preview (symbolPreview.js): the box, its label in one corner and its play and stop button
+   in the other, over the drawing. Its size is the host's; its colors and font are the host's, set
+   by the script. */
+.symbolPreview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid var(--symbolPreview-line);
+  border-radius: 8px;
+  background: var(--symbolPreview-background);
+  color: var(--symbolPreview-text);
+}
+.symbolPreview > svg {
+  width: 80%;
+  height: 80%;
+}
+.symbolPreviewLabel {
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  color: var(--symbolPreview-label);
+  letter-spacing: 0.02em;
+}
+.symbolPreviewLabel.highlighted {
+  color: var(--symbolPreview-highlighted-label);
+}
+.symbolPreviewButton {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--symbolPreview-play);
+  cursor: pointer;
+}
+.symbolPreviewButton[hidden] {
+  display: none;
+}
+.symbolPreview.playing .symbolPreviewButton {
+  color: var(--symbolPreview-stop);
+}
+.symbolPreviewButton:hover {
+  background: var(--symbolPreview-button-hover);
+}
+.symbolPreviewButton svg {
+  width: 18px;
+  height: 18px;
+}

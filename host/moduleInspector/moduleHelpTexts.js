@@ -28,7 +28,10 @@ export const MODULE_HELP_TEXTS = {
   },
   toastMessage: {
     what: 'A short message near the top of the page that fades out by itself. Use it to confirm something without interrupting.',
-    use: ['Nothing to click: read it, and it goes away.', 'A new message replaces the one showing.'],
+    use: [
+      'Nothing to click: read it, and it goes away.',
+      'A new message replaces the one showing.'
+    ],
     know: [
       'The page says how long each message stays, so a long one can stay longer.',
       'Screen readers announce it.',
@@ -241,6 +244,20 @@ export const MODULE_HELP_TEXTS = {
     example: '_sampleOptionsForGridSurface.js',
     related: ['panZoomView', 'boxSelection', 'lineRouter']
   },
+  symbolPreview: {
+    what: 'Shows a symbol going through its states over and over, such as a switch off and on or a tank filling and emptying.',
+    use: [
+      'Watch the label in the corner: it names the state shown.',
+      'Click the button in the other corner to stop it, and again to play it.'
+    ],
+    know: [
+      'A picture is a list of stages, each a drawing with a label for some seconds. A drawing can change during its stage.',
+      'Stopped, it shows the picture’s resting stage, or stays where it was if the picture has none.',
+      'It stays still, with no button, for people who asked their system for reduced motion.'
+    ],
+    example: '_sampleOptionsForSymbolPreview.js',
+    related: ['tilePanel', 'flowVisualization']
+  },
   flowVisualization: {
     what: 'Shows a fluid flowing along the lines of a drawing, in one of three looks.',
     use: [
@@ -361,7 +378,9 @@ export const MODULE_HELP_TEXTS = {
   },
   scheduleEditor: {
     what: 'A timeline for making a schedule: which state something is in, for how long, and how often it repeats.',
-    use: ['Its own help shows each action in a short demo: click Help in the title bar of the ScheduleEditor window.'],
+    use: [
+      'Its own help shows each action in a short demo: click Help in the title bar of the ScheduleEditor window.'
+    ],
     know: [
       'There can be one on a page.',
       'It only edits the schedule. Running it, undoing changes and the window around it are up to the page.'

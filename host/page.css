@@ -566,3 +566,9 @@ body.loading {
   flex-direction: row;
   align-self: flex-start;
 }
+
+/* The sample symbol preview: its size, which the module leaves to the page. */
+.sampleSymbolPreviewArea > .symbolPreview {
+  height: 120px;
+  margin-bottom: 8px;
+}

@@ -2,8 +2,7 @@
    on them while Start has been pressed: one pump's flow splitting in two (the spheres slow down
    after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
    line closed at its end, where the spheres stay and shake. Spheres, Colored lines (colored by
-   pressure, with arrows; the closed line dashed, with a bar at its dead end) and Moving dashes
-   choose the look. The page
+   pressure, with arrows; the closed line dashed) and Moving dashes choose the look. The page
    runs the frames; the module only draws each one. */
 // @ts-check
 import { flowVisualization } from '../flowVisualization/flowVisualization.js';
@@ -30,8 +29,7 @@ export const SAMPLE_FLOW_STALLS = [
     pressureLevel: 2.5,
     suction: false,
     atStart: false,
-    noEnd: false,
-    closed: true
+    noEnd: false
   }
 ];
 $('sampleFlowDrawing').innerHTML =
@@ -65,8 +63,7 @@ export const sampleFlow = flowVisualization.create({
     palest: 0.35,
     deepestLevel: 3,
     arrowSpacing: 20,
-    dash: 4,
-    deadEndSize: 12
+    dash: 4
   },
   movingDashes: { width: 3, dash: 8, gap: 6, speed: 30, slowest: 0.3, fastest: 3 },
   colors: { pressure: '#e2553f', suction: '#3d8fd8', background: 'var(--bg)' },

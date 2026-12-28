@@ -8,12 +8,12 @@
                     pressing toward the dead end
      coloredLines   each line is colored by its pressure, from pale to deep, with arrows inside it
                     (standing out from it) pointing the way the fluid runs; where it has nowhere
-                    to go the line is dashed, with no arrows, and a bar marks the dead end.
+                    to go the line is dashed, with no arrows.
                     Nothing moves, so a still picture shows it all
      movingDashes   dashes slide along each line the way the fluid runs, faster where more flows,
                     in the spheres' colors, fully solid, wider under pressure as the spheres
                     grow; where it has nowhere to go they shake toward its dead end as the
-                    spheres do, and a bar marks the dead end. Each frame only moves the dashes
+                    spheres do. Each frame only moves the dashes
    On the suction side every look has its own color. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults.
 
@@ -46,8 +46,6 @@
                    arrowSpacing    distance between arrows along a line (each arrow, a
                                    triangle, fits inside the line: as wide as it, a little longer)
                    dash            the length of the dashes of a line with nowhere to go
-                   deadEndSize     the length of the bar across a dead end (also for the moving
-                                   dashes)
      movingDashes   the moving dashes' look (in the spheres' colors, fully solid; growing with
                  pressure and shaking as the spheres do, by spheres.growthPerLevel, largest,
                  shakeDistance and shakeSpeed):
@@ -72,12 +70,9 @@
                          how much runs (1 for one source), pressureLevel 1 or more, suction true
                          on the suction side
                  stalls  lines where the fluid presses with nowhere to go, each { points,
-                         pressureLevel, suction, atStart, noEnd, closed }: points the line's
+                         pressureLevel, suction, atStart, noEnd }: points the line's
                          corners { x, y }, its dead end the last one, or the first when atStart;
-                         noEnd true for a line with none; closed true where the dead end is
-                         closed (a closed port, a full actuator), marked with a bar in the
-                         colored lines and moving dashes, false where something else stops the
-                         fluid (a pump that cannot push). Spheres are laid back from each dead end,
+                         noEnd true for a line with none. Spheres are laid back from each dead end,
                          evenly spaced over every stalled line together, through corners and
                          junctions, each pressing toward its own dead end (worked out once for
                          each stalls list)
@@ -97,7 +92,7 @@
  * @property {SVGGElement} underLayer
  * @property {FlowVisualizationLook} look
  * @property {{ spacing: number, radius: number, growthPerLevel: number, largest: number, speed: number, slowest: number, fastest: number, shakeDistance: number, shakeSpeed: number, firstDistance: number, opacity: number }} spheres
- * @property {{ width: number, palest: number, deepestLevel: number, arrowSpacing: number, dash: number, deadEndSize: number }} coloredLines
+ * @property {{ width: number, palest: number, deepestLevel: number, arrowSpacing: number, dash: number }} coloredLines
  * @property {{ width: number, dash: number, gap: number, speed: number, slowest: number, fastest: number }} movingDashes
  * @property {{ pressure: string, suction: string, background: string }} colors
  * @property {string} ringWidth */
@@ -120,8 +115,7 @@
  * @property {number} pressureLevel
  * @property {boolean} suction
  * @property {boolean} atStart
- * @property {boolean} noEnd
- * @property {boolean} closed */
+ * @property {boolean} noEnd */
 /** Where a sphere sits on stalled lines, before shaking, and toward its dead end (dx, dy).
  * @typedef {{ x: number, y: number, dx: number, dy: number, pressureLevel: number, suction: boolean }} FlowVisualizationStallSphere */
 /** A piece of the stalled lines, cut at every corner (layStallSpheres).
@@ -130,14 +124,7 @@ export const flowVisualization = (() => {
   /** @type {FlowVisualizationLook[]} */
   const LOOKS = ['spheres', 'coloredLines', 'movingDashes'];
   const MOVING_DASH_SETTINGS = ['width', 'dash', 'gap', 'speed', 'slowest', 'fastest'];
-  const COLORED_LINE_SETTINGS = [
-    'width',
-    'palest',
-    'deepestLevel',
-    'arrowSpacing',
-    'dash',
-    'deadEndSize'
-  ];
+  const COLORED_LINE_SETTINGS = ['width', 'palest', 'deepestLevel', 'arrowSpacing', 'dash'];
   const SPHERE_SETTINGS = [
     'spacing',
     'radius',
@@ -500,27 +487,6 @@ export const flowVisualization = (() => {
       const color = arrowColor(line.pressureLevel, line.suction);
       return places.map(d => arrow(at(d), ux, uy, color)).join('');
     }
-    /* A bar across a stalled line's dead end. */
-    /** @param {FlowVisualizationStall} stall */
-    function deadEnd(stall) {
-      const points = stall.atStart ? [...stall.points].reverse() : stall.points,
-        end = points[points.length - 1],
-        before = points[points.length - 2],
-        length = Math.hypot(end.x - before.x, end.y - before.y);
-      if (length < 1e-6) return '';
-      const half = coloredLines.deadEndSize / 2,
-        nx = -(end.y - before.y) / length,
-        ny = (end.x - before.x) / length;
-      return (
-        '<path class="flowDeadEnd" d="M' +
-        point({ x: end.x + nx * half, y: end.y + ny * half }) +
-        'L' +
-        point({ x: end.x - nx * half, y: end.y - ny * half }) +
-        '"' +
-        strokeStyle(colorName(stall.suction)) +
-        '/>'
-      );
-    }
     /** @param {FlowVisualizationLine[]} lines @param {FlowVisualizationStall[]} stalls */
     function drawColoredLines(lines, stalls) {
       // the stalled lines under the moving ones, the higher pressure over the lower
@@ -544,8 +510,6 @@ export const flowVisualization = (() => {
           strokeStyle(lineColor(line.pressureLevel, line.suction)) +
           '/>';
       for (const line of lines) if (line.len > 0) markup += lineArrows(line);
-      for (const stall of byLevel)
-        if (stall.closed && !stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
       return markup;
     }
 
@@ -581,8 +545,6 @@ export const flowVisualization = (() => {
           '"' +
           dashStyle(line.pressureLevel, line.suction) +
           '/>';
-      for (const stall of byLevel)
-        if (stall.closed && !stall.noEnd && stall.points.length > 1) markup += deadEnd(stall);
       return markup;
     }
     /* Where a line's dashes are at this time: the pattern runs on along the whole path (from

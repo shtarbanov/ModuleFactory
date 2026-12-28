@@ -1,6 +1,6 @@
 /* Flow visualization (flowVisualization.js): the spheres, in the pressure color, or the suction
    color on the suction side, each with a ring round it, as solid as the host says; or the colored
-   lines (dashed where the fluid has nowhere to go), their arrows (inside them) and dead-end bars;
+   lines (dashed where the fluid has nowhere to go), and their arrows (inside them);
    or the moving dashes, in the spheres' colors, fully solid.
    Its colors and sizes are the host's, set by the script; each colored line's color is set on
    it. */
@@ -32,9 +32,6 @@
 }
 .flowVisualization .flowArrow {
   stroke: none;
-}
-.flowVisualization .flowDeadEnd {
-  stroke-width: 2;
 }
 .flowVisualization .flowDashes {
   stroke-width: var(--flowVisualization-dashWidth);

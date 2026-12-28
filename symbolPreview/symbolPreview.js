@@ -2,8 +2,8 @@
    a symbol going through its states, over and over: a switch off and on, a tank filling and
    emptying. What it shows is a picture of one or more stages, each a drawing with a label for a
    number of seconds; a stage's drawing can change as it goes on (a tank's level). A stage can have
-   something moving in it (its motion: fluid flowing, drawn by the host with SVG animations), which
-   a button in the corner plays and stops together with the stages. Stopped, it shows the picture's
+   something moving in it (its motion: fluid flowing, drawn by the host at each frame), which a
+   button in the corner plays and stops together with the stages. Stopped, it shows the picture's
    resting stage, or stays where it was. For a person who asked the system for reduced motion it is
    as if stopped, with no button. Like every module it is a block: it knows nothing of the page and
    takes everything as inputs, with no defaults.
@@ -33,7 +33,10 @@
      stages      one after another, then again from the first:
                    seconds      how long it lasts
                    drawing      its SVG, or drawing(progress), progress going from 0 to 1
-                   motion       SVG over it that moves ('' for none)
+                   motion(overLayer, underLayer, seconds)  draws what moves over everything, in
+                                overLayer, or under everything (the backdrop too), in underLayer
+                                (SVG groups, empty when the stage starts), as it is
+                                `seconds` into the preview; null for none
                    label        the text in the corner ('' for none), or label(progress, playing)
                    highlighted  whether the label is in the highlighted color while it plays
      restingStage  the stage shown while stopped, by its place in stages; null to stay where it was,
@@ -46,7 +49,7 @@
  * @typedef {object} SymbolPreviewStage
  * @property {number} seconds
  * @property {string | ((progress: number) => string)} drawing
- * @property {string} motion
+ * @property {((overLayer: SVGGElement, underLayer: SVGGElement, seconds: number) => void) | null} motion
  * @property {string | ((progress: number, playing: boolean) => string)} label
  * @property {boolean} highlighted */
 /** A picture (above).
@@ -110,7 +113,8 @@ export const symbolPreview = (() => {
     if (!Array.isArray(picture.stages) || !picture.stages.length) needs("a picture's stages");
     for (const stage of picture.stages) {
       if (!(stage.seconds > 0)) needs("a stage's seconds, above 0");
-      if (typeof stage.motion !== 'string') needs("a stage's motion, a text");
+      if (stage.motion !== null && typeof stage.motion !== 'function')
+        needs("a stage's motion, a function or null");
       if (typeof stage.highlighted !== 'boolean') needs("a stage's highlighted, true or false");
       for (const key of ['drawing', 'label'])
         if (typeof stage[key] !== 'string' && typeof stage[key] !== 'function')
@@ -160,25 +164,32 @@ export const symbolPreview = (() => {
       return { index, progress: Math.min(1, left / stages[index].seconds) };
     }
 
+    // the motion of the stage drawn last, whose drawing the layers hold
+    let motionDrawn = /** @type {SymbolPreviewStage['motion']} */ (null);
     /* Draws the picture as it is now. */
     function draw() {
       if (!picture || !svg) return;
       const { stages, restingStage } = picture,
+        seconds = svg.getCurrentTime(),
         isMoving = moves(),
         isResting = !isMoving && restingStage !== null,
         { index, progress } = isResting
           ? { index: restingStage, progress: 0 }
-          : stageAt(stages, svg.getCurrentTime()),
+          : stageAt(stages, seconds),
         stage = stages[index];
-      svg.querySelectorAll(':scope > .symbolPreviewStage').forEach((group, i) => {
-        /** @type {SVGGElement} */ (group).style.display = i === index ? '' : 'none';
-        if (i !== index) return;
-        const [drawing, motion] = /** @type {SVGGElement[]} (as show() made them) */ ([
-          ...group.children
-        ]);
-        if (typeof stage.drawing === 'function') drawing.innerHTML = stage.drawing(progress);
-        motion.style.display = isMoving || isResting ? '' : 'none';
-      });
+      const [underLayer, , drawings, overLayer] =
+          /** @type {SVGGElement[]} (as show() made them) */ ([...svg.children]),
+        drawing = /** @type {SVGGElement} (one for each stage) */ (drawings.children[index]);
+      for (const other of /** @type {Iterable<SVGGElement>} */ (drawings.children))
+        other.style.display = other === drawing ? '' : 'none';
+      if (typeof stage.drawing === 'function') drawing.innerHTML = stage.drawing(progress);
+      const motion = isMoving || isResting ? stage.motion : null;
+      if (motion !== motionDrawn) {
+        underLayer.replaceChildren();
+        overLayer.replaceChildren();
+        motionDrawn = motion;
+      }
+      motion?.(overLayer, underLayer, seconds);
       const text =
         typeof stage.label === 'function' ? stage.label(progress, isMoving) : stage.label;
       if (label.textContent !== text) label.textContent = text;
@@ -221,20 +232,16 @@ export const symbolPreview = (() => {
       picture = shown;
       const box = document.createElement('div');
       box.innerHTML =
-        `<svg viewBox="${shown.viewBox}" aria-hidden="true"><g>${shown.backdrop}</g>` +
+        `<svg viewBox="${shown.viewBox}" aria-hidden="true"><g></g><g>${shown.backdrop}</g><g>` +
         shown.stages
-          .map(
-            stage =>
-              '<g class="symbolPreviewStage">' +
-              `<g>${typeof stage.drawing === 'string' ? stage.drawing : ''}</g>` +
-              `<g>${stage.motion}</g></g>`
-          )
+          .map(stage => `<g>${typeof stage.drawing === 'string' ? stage.drawing : ''}</g>`)
           .join('') +
-        '</svg>';
+        '</g><g></g></svg>';
       const drawn = /** @type {SVGSVGElement} (just made) */ (box.firstElementChild);
       if (svg) svg.replaceWith(drawn);
       else element.append(drawn);
       svg = drawn;
+      motionDrawn = null;
       if (!playing && stoppedAt) svg.setCurrentTime(stoppedAt);
       update();
     }

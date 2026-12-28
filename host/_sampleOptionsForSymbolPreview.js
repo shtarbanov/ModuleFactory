@@ -8,14 +8,18 @@ import { $ } from './pageHelpers.js';
 const tank = (/** @type {number} */ level) =>
     `<rect x="-20" y="${20 - 40 * level}" width="40" height="${40 * level}" fill="var(--reverse)" opacity="0.5"/>` +
     '<path d="M-20 -20V20H20V-20M-50 10H-20" fill="none" stroke="currentColor" stroke-width="2"/>',
-  drops = (/** @type {number} */ from, /** @type {number} */ to) =>
-    [0, 0.25, 0.5]
-      .map(
-        begin =>
-          '<circle r="3" fill="var(--reverse)"><animateMotion dur="0.75s" repeatCount="indefinite"' +
-          ` begin="${-begin}s" path="M${from} 10H${to}"/></circle>`
-      )
-      .join(''),
+  // three drops running from one place in the pipe to another in 0.75 seconds
+  drops =
+    (/** @type {number} */ from, /** @type {number} */ to) =>
+    (
+      /** @type {SVGGElement} */ overLayer,
+      /** @type {SVGGElement} */ underLayer,
+      /** @type {number} */ seconds
+    ) =>
+      (overLayer.innerHTML = [0, 1, 2]
+        .map(i => from + (to - from) * ((seconds / 0.75 + i / 3) % 1))
+        .map(x => `<circle r="3" cx="${x.toFixed(1)}" cy="10" fill="var(--reverse)"/>`)
+        .join('')),
   lamp = (/** @type {string} */ fill) =>
     `<circle r="16" fill="${fill}" stroke="currentColor" stroke-width="2"/>` +
     '<path d="M-6 16V24H6V16" fill="none" stroke="currentColor" stroke-width="2"/>';
@@ -33,7 +37,7 @@ const PICTURES = {
         label: (progress, playing) => (playing ? 'Filling' : `${Math.round(progress * 100)}% full`),
         highlighted: true
       },
-      { seconds: 1, drawing: tank(1), motion: '', label: 'Full', highlighted: true },
+      { seconds: 1, drawing: tank(1), motion: null, label: 'Full', highlighted: true },
       {
         seconds: 2,
         drawing: progress => tank(1 - progress),
@@ -42,7 +46,7 @@ const PICTURES = {
           playing ? 'Emptying' : `${Math.round((1 - progress) * 100)}% full`,
         highlighted: false
       },
-      { seconds: 1, drawing: tank(0), motion: '', label: 'Empty', highlighted: false }
+      { seconds: 1, drawing: tank(0), motion: null, label: 'Empty', highlighted: false }
     ],
     restingStage: null,
     hasMotion: true
@@ -52,8 +56,8 @@ const PICTURES = {
     viewBox: '-60 -30 120 60',
     backdrop: '',
     stages: [
-      { seconds: 1.5, drawing: lamp('gold'), motion: '', label: 'On', highlighted: true },
-      { seconds: 1.5, drawing: lamp('none'), motion: '', label: 'Off', highlighted: false }
+      { seconds: 1.5, drawing: lamp('gold'), motion: null, label: 'On', highlighted: true },
+      { seconds: 1.5, drawing: lamp('none'), motion: null, label: 'Off', highlighted: false }
     ],
     restingStage: 1,
     hasMotion: true

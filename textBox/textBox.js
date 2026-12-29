@@ -2,10 +2,10 @@
    box for typing a new value over text on the screen, a label or a number, in that text's place
    and size: the box grows with what is typed, from where the text is anchored (its start, middle
    or end). Enter or a press elsewhere keeps what was typed, Escape drops it (in a box of several
-   lines Enter starts a new line, the box growing down, and Ctrl+Enter or Cmd+Enter keeps it); the keys typed in it
-   go no further (the page's shortcuts don't see them), and an Escape it used is marked with
-   preventDefault(), so a host that closes a window on Escape should skip events with
-   defaultPrevented. The page opens it with open(place), saying where, what text and what to do
+   lines Enter starts a new line, the box growing down, and Ctrl+Enter or Cmd+Enter keeps it); the Enter
+   and Escape it uses go no further, and every other key goes on to the page as from any field, so
+   a host's shortcuts should leave alone the keys typed in fields but for those meant to work there
+   too (Ctrl+S, say). The page opens it with open(place), saying where, what text and what to do
    with the result; the text's own elements can be hidden while the box is over them. Like every
    module it is a block: it knows nothing of the page and takes everything as inputs, with no
    defaults.
@@ -165,14 +165,11 @@ export const textBox = (() => {
 
     element.addEventListener('input', () => open && fitSize());
     element.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
-      if (event.key === 'Enter' && (!lines || event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        close(true);
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        close(false);
-      }
+      const keeps = event.key === 'Enter' && (!lines || event.ctrlKey || event.metaKey);
+      if (!keeps && event.key !== 'Escape') return;
+      event.preventDefault();
       event.stopPropagation();
+      close(keeps);
     });
     element.addEventListener('blur', () => close(true));
 

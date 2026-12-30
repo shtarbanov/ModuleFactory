@@ -2,7 +2,7 @@
    box for typing a new value over text on the screen, a label or a number, in that text's place
    and size: the box grows with what is typed, from where the text is anchored (its start, middle
    or end). Enter or a press elsewhere keeps what was typed, Escape drops it (in a box of several
-   lines Enter starts a new line, the box growing down, and Ctrl+Enter or Cmd+Enter keeps it); the Enter
+   lines Shift+Enter starts a new line, the box growing down); the Enter
    and Escape it uses go no further, and every other key goes on to the page as from any field, so
    a host's shortcuts should leave alone the keys typed in fields but for those meant to work there
    too (Ctrl+S, say). The page opens it with open(place), saying where, what text and what to do
@@ -165,7 +165,7 @@ export const textBox = (() => {
 
     element.addEventListener('input', () => open && fitSize());
     element.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
-      const keeps = event.key === 'Enter' && (!lines || event.ctrlKey || event.metaKey);
+      const keeps = event.key === 'Enter' && !(lines && event.shiftKey);
       if (!keeps && event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();

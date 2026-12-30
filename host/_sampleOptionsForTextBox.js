@@ -1,7 +1,7 @@
 /* A sample of text editing in place (textBox/): a drawing with a label (P1) anchored at its
    start, a length in seconds in its middle and a note of two lines. Double-click one to type over
    it: the label in a text box, the length in a number box, the note in a box of several lines
-   (Enter starts a new line there, Ctrl+Enter keeps it). Enter or a press elsewhere keeps it, Escape
+   (Shift+Enter starts a new line there). Enter or a press elsewhere keeps it, Escape
    drops it; a line under the drawing says what happened. */
 // @ts-check
 import { textBox } from '../textBox/textBox.js';

@@ -125,7 +125,7 @@ export const MODULE_HELP_TEXTS = {
     use: [
       'Type the new value. The box grows as you type.',
       'Press Enter or click elsewhere to keep it, or press Escape to cancel.',
-      'In a box with several lines, Enter starts a new line, and Ctrl+Enter (Cmd+Enter on a Mac) keeps the text.'
+      'In a box with several lines, Shift+Enter starts a new line, and Enter keeps the text.'
     ],
     know: [
       'The page opens the box with `open()`, for example on a double-click, and says where it goes and what to do with the result.',

@@ -303,14 +303,29 @@ export const MODULE_HELP_TEXTS = {
     what: 'A small toolbar that floats above whatever is selected, with the buttons and sliders that apply to it.',
     use: [
       'Click a button, or drag a slider, to change the selected thing.',
-      'Some buttons open a short list of choices, or a grid of them.'
+      'Some buttons open a short list of choices, or a panel of the page’s own, such as a `colorPicker`.'
     ],
     know: [
       'It goes below the selected thing when there is no room above, and hides when that thing is out of view.',
       'The page shows it, fills it and hides it, usually when the selection changes.'
     ],
     example: '_sampleContextualToolbarForSelectedComponent.js',
-    related: ['rightClickMenu', 'iconToolbar']
+    related: ['rightClickMenu', 'iconToolbar', 'colorPicker']
+  },
+  colorPicker: {
+    what: 'A grid of colors to choose from, with a + for any other color.',
+    use: [
+      'Click a color to choose it. The one in use has a ring round it.',
+      'Click + to open the browser’s own color picker.',
+      'Use the arrow keys to move between the colors, and Enter to choose one.'
+    ],
+    know: [
+      'The page puts it where it likes: on the page itself, in a toolbar or in a menu.',
+      'The colors under the title are others that the page has in use.',
+      'Each color tried in the browser’s picker is told to the page at once, so it can show it.'
+    ],
+    example: '_sampleOptionsForColorPicker.js',
+    related: ['contextualToolbar', 'rightClickMenu']
   },
   keyboardShortcutEditor: {
     what: 'A list of keyboard shortcuts that people can change to their liking.',

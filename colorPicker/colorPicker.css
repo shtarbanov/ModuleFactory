@@ -1,0 +1,80 @@
+/* The color picker (colorPicker.js): its round swatches in lines, the one in use ringed, the title
+   over the other colors on a line of its own, and the + that opens the browser's picker, whose
+   input is never seen. Its colors, font and number of columns are the host's, set by the script. */
+.colorPicker {
+  display: grid;
+  grid-template-columns: repeat(var(--colorPicker-columns), auto);
+  justify-content: start;
+  gap: 2px;
+  color: var(--colorPicker-text);
+}
+.colorPicker button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+/* (its faint edge shows a color as light, or as dark, as what it is on) */
+.colorPicker button[data-color]::before,
+.colorPicker svg {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, var(--colorPicker-text) 25%, transparent);
+  border-radius: 50%;
+}
+.colorPicker button[data-color]::before {
+  content: '';
+  background: var(--colorPicker-swatch);
+}
+.colorPicker svg {
+  border: 1.5px solid;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.colorPicker button:hover {
+  background: color-mix(in srgb, var(--colorPicker-text) 18%, transparent);
+}
+.colorPicker button:focus-visible,
+.colorPicker button[aria-checked='true'] {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--colorPicker-accent);
+}
+.colorPicker button[aria-checked='true']:focus-visible {
+  box-shadow: 0 0 0 3px var(--colorPicker-accent);
+}
+.colorPickerTitle {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: var(--colorPicker-muted-text);
+  font-size: 11px;
+}
+.colorPickerInput {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* a touch screen: swatches a finger can hit */
+@media (pointer: coarse) {
+  .colorPicker button {
+    width: 29px;
+    height: 29px;
+  }
+}

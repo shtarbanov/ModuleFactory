@@ -25,6 +25,8 @@
                  else to its right, else to its left, wherever it fits
      close()     closes it and its side menu
      isOpen()    whether it is open
+     markOpener()  marks the entry whose side menu is open as the chosen one of its row (something
+                 was chosen in the element shown there)
      element     the menu element
      sideElement  the side menu's element
    An entry is '-' for a divider, { row: [entries], iconsOnly, toggles } for entries that go
@@ -38,7 +40,9 @@
    icon SVG markup, shortcut its text (Ctrl+C), shortLabel (in a row, if any) a shorter name shown
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
-   of entries opening beside it (instead of onChoose), keepsOpen true for an entry whose choosing
+   of entries opening beside it (instead of onChoose), or a function giving an element of the
+   page's to show there (a colorPicker's, say), called as it opens with { close, markOpener } (below): its keys and clicks are its own, but Escape,
+   which goes back, and the page says with these what choosing there does to the menu, keepsOpen true for an entry whose choosing
    leaves the menu open (a step that may be taken again, as a quarter turn; or one of a row's
    choices, the chosen mark then moving to it, and to the row's entry whose side menu it was chosen
    in; or a toggle; or a choice in a side menu, the tick
@@ -69,7 +73,7 @@
  * @property {boolean} [checked]
  * @property {boolean} [disabled]
  * @property {boolean} [danger]
- * @property {RightClickMenuEntry[]} [sideMenu]
+ * @property {RightClickMenuEntry[] | ((menu: { close: () => void, markOpener: () => void }) => HTMLElement)} [sideMenu]
  * @property {string} [shortLabel]
  * @property {boolean} [keepsOpen]
  * @property {'icon' | 'label'} [showsChoice]
@@ -282,13 +286,18 @@ export const rightClickMenu = (() => {
       closeSide();
       sideIndex = i;
       b.classList.add('sideMenuOpen'); // stays highlighted while its side menu is used
-      const layout = menuLayout(
-        /** @type {RightClickMenuEntry[]} (opened only for an entry with one) */ (
-          entries[i].sideMenu
-        )
-      );
-      sideEntries = layout.flat;
-      side.innerHTML = layout.markup;
+      const { sideMenu = [] } = entries[i],
+        isElement = typeof sideMenu === 'function';
+      side.classList.toggle('panel', isElement);
+      side.setAttribute('role', isElement ? 'dialog' : 'menu');
+      if (isElement) {
+        sideEntries = [];
+        side.replaceChildren(sideMenu({ close, markOpener }));
+      } else {
+        const layout = menuLayout(sideMenu);
+        sideEntries = layout.flat;
+        side.innerHTML = layout.markup;
+      }
       side.hidden = false;
       const r = b.getBoundingClientRect(),
         m = menu.getBoundingClientRect(),
@@ -373,6 +382,15 @@ export const rightClickMenu = (() => {
       }
       if (entry.onChoose) entry.onChoose();
     }
+    /* Moves the chosen mark of a row to the entry whose side menu is open, if it can have it. */
+    function markOpener() {
+      const opener = /** @type {HTMLButtonElement | null} */ (
+          menu.querySelector(`[data-index="${sideIndex}"]`)
+        ),
+        row = opener?.closest('.rightClickMenuRow');
+      if (opener && row && entries[sideIndex].checked !== undefined)
+        markChosen(row, entries, opener);
+    }
     // the entry under the pointer takes the focus, so only one entry is highlighted
     const focusUnderPointer = (/** @type {Event} */ event, /** @type {HTMLElement} */ element) => {
       const b = buttonOf(event);
@@ -403,8 +421,9 @@ export const rightClickMenu = (() => {
     /** @param {HTMLButtonElement} b */
     function openSideAndFocus(b) {
       openSide(b);
-      const f = side.querySelector('button');
-      if (f) f.focus();
+      /** @type {HTMLElement | null} */ (
+        side.querySelector('[aria-checked="true"]') ?? side.querySelector('button')
+      )?.focus();
     }
 
     menu.addEventListener('pointerover', event => {
@@ -440,29 +459,28 @@ export const rightClickMenu = (() => {
         close();
       }
     });
-    side.addEventListener('pointerover', event => focusUnderPointer(event, side));
+    // (an element of the page's there has its own ways)
+    const isPanel = () => side.classList.contains('panel');
+    side.addEventListener('pointerover', event => {
+      if (!isPanel()) focusUnderPointer(event, side);
+    });
     side.addEventListener('click', event => {
       const b = buttonOf(event);
-      if (!b || b.disabled) return;
+      if (!b || b.disabled || isPanel()) return;
       const entry = sideEntries[indexOf(b)];
       if (!entry.keepsOpen) return choose(entry);
       // the mark moves to it, from the side menu's entry that had it, and in the row the side menu
       // was opened from to its opener
       if (entry.checked !== undefined) {
         markChosen(side, sideEntries, b);
-        const opener = /** @type {HTMLButtonElement | null} */ (
-            menu.querySelector(`[data-index="${sideIndex}"]`)
-          ),
-          row = opener?.closest('.rightClickMenuRow');
-        if (opener && row && entries[sideIndex].checked !== undefined)
-          markChosen(row, entries, opener);
+        markOpener();
       }
       showChoice(entry);
       if (entry.onChoose) entry.onChoose();
     });
     side.addEventListener('keydown', event => {
-      if (moveFocus(event, side, false)) return;
-      if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+      if (!isPanel() && moveFocus(event, side, false)) return;
+      if ((event.key === 'ArrowLeft' && !isPanel()) || event.key === 'Escape') {
         event.preventDefault();
         const entryButton = /** @type {HTMLElement | null} */ (
           menu.querySelector(`[data-index="${sideIndex}"]`)
@@ -490,7 +508,7 @@ export const rightClickMenu = (() => {
     addEventListener('blur', close);
     addEventListener('resize', close);
 
-    return { open, close, isOpen, element: menu, sideElement: side };
+    return { open, close, isOpen, markOpener, element: menu, sideElement: side };
   }
   return { create };
 })();

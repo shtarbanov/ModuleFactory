@@ -41,8 +41,8 @@
   display: flex;
 }
 
-/* every button */
-.contextualToolbar button {
+/* every button (but those of an element of the page's in the list: .panel) */
+.contextualToolbar button:where(:not(.contextualToolbarChoices.panel *)) {
   min-width: 0;
   padding: 0 10px;
   border: 1px solid var(--contextualToolbar-button-line);
@@ -57,8 +57,8 @@
 }
 /* hovered or focused from the keyboard, a button is tinted as a right-click menu's entry is,
    with no ring */
-.contextualToolbar button:hover,
-.contextualToolbar button:focus-visible {
+.contextualToolbar button:where(:not(.contextualToolbarChoices.panel *)):hover,
+.contextualToolbar button:where(:not(.contextualToolbarChoices.panel *)):focus-visible {
   background: var(--contextualToolbar-hover);
   outline: none;
 }
@@ -66,7 +66,7 @@
   outline: 2px solid var(--contextualToolbar-accent);
   outline-offset: 2px;
 }
-.contextualToolbar button svg {
+.contextualToolbar button:where(:not(.contextualToolbarChoices.panel *)) svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -180,7 +180,7 @@
 .contextualToolbarChoices[hidden] {
   display: none;
 }
-.contextualToolbar .contextualToolbarChoices button {
+.contextualToolbar .contextualToolbarChoices button:where(:not(.contextualToolbarChoices.panel *)) {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -190,11 +190,11 @@
   background: transparent;
   text-align: left;
 }
-.contextualToolbar .contextualToolbarChoices button:hover,
-.contextualToolbar .contextualToolbarChoices button:focus-visible {
+.contextualToolbar .contextualToolbarChoices button:where(:not(.contextualToolbarChoices.panel *)):hover,
+.contextualToolbar .contextualToolbarChoices button:where(:not(.contextualToolbarChoices.panel *)):focus-visible {
   background: var(--contextualToolbar-hover);
 }
-.contextualToolbarChoices svg {
+.contextualToolbarChoices svg:where(:not(.contextualToolbarChoices.panel *)) {
   width: 18px;
   height: 18px;
   flex: none;
@@ -204,37 +204,8 @@
   flex: none;
   color: var(--contextualToolbar-accent);
 }
-/* choices as a grid: their icons alone, the one in use ringed; a heading takes a line of its own */
-.contextualToolbarChoices.grid {
-  display: grid;
-  gap: 2px;
+/* an element of the page's in place of choices */
+.contextualToolbarChoices.panel {
   min-width: 0;
   padding: 8px;
-}
-.contextualToolbarChoices.grid[hidden] {
-  display: none;
-}
-.contextualToolbar .contextualToolbarChoices.grid button {
-  justify-content: center;
-  width: 22px;
-  min-width: 0;
-  height: 22px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-}
-.contextualToolbar .contextualToolbarChoices.grid button[aria-checked='true'] {
-  box-shadow: 0 0 0 2px var(--contextualToolbar-accent);
-}
-.contextualToolbarHeading {
-  grid-column: 1 / -1;
-  min-height: 5px;
-  color: var(--contextualToolbar-muted-text);
-  font-size: 11px;
-}
-@media (pointer: coarse) {
-  .contextualToolbar .contextualToolbarChoices.grid button {
-    width: 29px;
-    height: 29px;
-  }
 }

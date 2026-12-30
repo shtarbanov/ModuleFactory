@@ -1,11 +1,12 @@
 /* A sample contextual toolbar (contextualToolbar/) on the bare page: a box stands for a selected
    component. Clicking it selects it (clicking elsewhere unselects it), and the toolbar above it
    holds its state buttons (Off, On, and the Schedule state as an icon), a Corners button opening
-   its choices (Square, Round) in a list, a Color button opening its in a grid, a Level slider that fills the box, and a Properties
+   its choices (Square, Round) in a list, a Color button opening a color picker (colorPicker/), a Level slider that fills the box, and a Properties
    button; the line under the box says what was pressed. */
 // @ts-check
 import { contextualToolbar } from '../contextualToolbar/contextualToolbar.js';
 import { $, icon } from './pageHelpers.js';
+import { sampleColorPicker } from './_sampleOptionsForColorPicker.js';
 export const sampleComponent = {
   state: 'off',
   level: 40,
@@ -14,16 +15,29 @@ export const sampleComponent = {
   corners: 'square',
   color: '#1240e0'
 };
-/* The colors of the grid, three to a line, the last under a heading. */
-const SAMPLE_COLORS = [
-  { color: '#1240e0', name: 'Blue' },
-  { color: '#178a3e', name: 'Green' },
-  { color: '#d0342c', name: 'Red' },
-  { color: '#8fa6f3', name: 'Light blue' },
-  { color: '#93d3a8', name: 'Light green' },
-  { color: '#f0a09b', name: 'Light red' },
-  { color: '#000000', name: 'Black', heading: 'More' }
-];
+const toolbarColors = sampleColorPicker('sampleToolbarColorPicker');
+/* The Color button's panel: the picker, coloring the box. */
+function colorPanel() {
+  const colorBox = (/** @type {string} */ color) => {
+    sampleComponent.color = color;
+    showSampleComponent();
+  };
+  const before = sampleComponent.color;
+  toolbarColors.show({
+    inUse: before,
+    others: [],
+    startColor: before,
+    onChoose(color) {
+      sampleToolbar.closeList();
+      $('contextualToolbarOutput').textContent = 'Chose: ' + color;
+      colorBox(color);
+    },
+    onOther: () => sampleToolbar.closeList(),
+    onTry: color => colorBox(color ?? before),
+    onTried() {}
+  });
+  return toolbarColors.element;
+}
 const sampleSwatch = (/** @type {string} */ color) =>
   icon(`<circle cx="12" cy="12" r="11" stroke="none" fill="${color}"/>`);
 const SAMPLE_CORNER_ICONS = {
@@ -57,7 +71,6 @@ export const sampleToolbar = contextualToolbar.create({
   onPress(action) {
     if (action === 'properties') sampleComponent.propertiesOpen = !sampleComponent.propertiesOpen;
     else if (action.startsWith('corners:')) sampleComponent.corners = action.slice(8);
-    else if (action.startsWith('color:')) sampleComponent.color = action.slice(6);
     else sampleComponent.state = action;
     $('contextualToolbarOutput').textContent = 'Pressed: ' + action;
     showSampleComponent();
@@ -128,14 +141,7 @@ export function showSampleComponent() {
               icon: sampleSwatch(c.color),
               iconOnly: true,
               hint: 'Color',
-              choiceColumns: 3,
-              choices: SAMPLE_COLORS.map(({ color, name, heading }) => ({
-                action: 'color:' + color,
-                label: name,
-                icon: sampleSwatch(color),
-                heading,
-                pressed: c.color === color
-              }))
+              panel: colorPanel
             }
           ]
         },

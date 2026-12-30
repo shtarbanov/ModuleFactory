@@ -32,7 +32,8 @@ export const moduleSwitches = (() => {
       needs: ['windowBeside', 'rightClickMenu', 'textBox', 'touchGestures']
     },
     { name: 'windowModal' },
-    { name: 'contextualToolbar' },
+    { name: 'colorPicker' },
+    { name: 'contextualToolbar', needs: ['colorPicker'] },
     { name: 'sidePanel' },
     { name: 'tilePanel', needs: ['sidePanel', 'touchGestures'] },
     { name: 'tooltips' },
@@ -89,8 +90,13 @@ export const moduleSwitches = (() => {
       elements: ['rightClickMenuSample']
     },
     {
+      script: 'host/_sampleOptionsForColorPicker.js',
+      modules: ['colorPicker'],
+      elements: ['colorPickerSample']
+    },
+    {
       script: 'host/_sampleContextualToolbarForSelectedComponent.js',
-      modules: ['contextualToolbar'],
+      modules: ['contextualToolbar', 'colorPicker'],
       elements: ['contextualToolbarSample']
     },
     {

@@ -28,9 +28,9 @@
      { kind: 'button', action, label, icon, hint, pressed }  a single button
      { kind: 'slider', name, label, min, max, step, value, valueText, reversed }  a labeled slider
                                     with valueText after it; reversed puts its maximum on the left
-   and a button in a group is { action, label, icon, iconOnly, hint, pressed, choices, choiceColumns }: icon SVG
+   and a button in a group is { action, label, icon, iconOnly, hint, pressed, choices, panel }: icon SVG
    markup, iconOnly to show the icon without the label (which still names it), pressed true or
-   false. A button with choices (a list of { action, label, icon, iconOnly, pressed, labelFont, heading }, iconOnly to show
+   false. A button with choices (a list of { action, label, icon, iconOnly, pressed, labelFont }, iconOnly to show
    the icon alone, its label its hint, labelFont
    a CSS font family its label is shown in) opens them in a list
    under it on a click, Enter or Space, the pressed one ticked and taking the focus, rather than sending its own action;
@@ -39,9 +39,11 @@
    keys move through the list, and Tab closes it; the keys a list uses (the arrow keys, Escape) go no
    further, so the page behind takes none of them. A button that had the focus keeps it when the
    rows are made again (a choice that changes its icon).
-   With choiceColumns, a number, the list is a grid of that many columns (swatches of colors, say):
-   each choice its icon alone, its label its hint, the pressed one ringed; a choice with heading, a
-   text, starts a new line under it ('' for only a gap), and all four arrow keys move.
+   A button with panel instead, a function giving an element of the page's (a colorPicker's, say),
+   opens that element there, filled in by the page: panel is called as it opens, and again each time
+   the toolbar is shown meanwhile. Its button with aria-checked true, or its first, takes the focus;
+   its keys and clicks are its own, but Escape and Tab, which close it as a list; the page closes it
+   with closeList() once something is chosen there.
    place is { target, area, keepOff, stay }: target and area two screen rectangles { left, top,
    right, bottom }, what the toolbar belongs to (including its label) and the area it stays in;
    keepOff a list of rectangles it does not cover where it can help it (a reading beside the
@@ -57,6 +59,7 @@
                     whether it is shown
      hide()         hides it
      isShown()      whether it is shown
+     closeList()    closes an open list or panel, its button taking the focus
      button(action)  one of its buttons' elements, by action (null while it is hidden)
      element        the toolbar element
      keydown(event)  a key the host hands it while the toolbar has the keys (from a
@@ -95,9 +98,9 @@
  * @property {string} [hint]
  * @property {boolean} [pressed]
  * @property {ContextualToolbarChoice[]} [choices]
- * @property {number} [choiceColumns] */
+ * @property {() => HTMLElement} [panel] */
 /** One of a button's choices (above).
- * @typedef {{ action: string, label: string, icon?: string, iconOnly?: boolean, pressed?: boolean, labelFont?: string, heading?: string }} ContextualToolbarChoice */
+ * @typedef {{ action: string, label: string, icon?: string, iconOnly?: boolean, pressed?: boolean, labelFont?: string }} ContextualToolbarChoice */
 /** A labeled slider (above).
  * @typedef {{ kind: 'slider', name: string, label: string, min: number, max: number, step: number, value: number, valueText: string, reversed?: boolean }} ContextualToolbarSlider */
 /** A rectangle on the screen, in pixels (show's place).
@@ -185,7 +188,9 @@ export const contextualToolbar = (() => {
       attribute('class', className + (b.iconOnly ? ' iconOnly' : '')) +
       attribute('data-action', b.action) +
       (b.iconOnly ? attribute('aria-label', b.label) : '') +
-      (b.choices ? ' aria-haspopup="menu" aria-expanded="false"' : '') +
+      (b.choices || b.panel
+        ? attribute('aria-haspopup', b.panel ? 'dialog' : 'menu') + ' aria-expanded="false"'
+        : '') +
       '>' +
       (b.icon || '') +
       (b.iconOnly ? '' : '<span>' + escapeText(b.label) + '</span>') +
@@ -301,23 +306,22 @@ export const contextualToolbar = (() => {
       element.hidden = true;
     }
 
-    // the button with this action that has choices, in the rows shown
-    const buttonWithChoices = (/** @type {string} */ action) => {
+    // the button with this action that has choices or a panel, in the rows shown
+    const buttonWithList = (/** @type {string} */ action) => {
       for (const row of shownContent ? shownContent.rows : []) {
         const buttons = row.kind === 'buttons' ? row.buttons : row.kind === 'button' ? [row] : [];
-        for (const b of buttons) if (b.action === action && b.choices) return b;
+        for (const b of buttons) if (b.action === action && (b.choices || b.panel)) return b;
       }
       return null;
     };
-    // the label of a choice shown by its icon alone: said by screen readers, and its hint
-    const iconLabel = (/** @type {ContextualToolbarChoice} */ choice) =>
-      attribute('aria-label', choice.label) + attribute(options.hintAttribute, choice.label);
     /** @param {ContextualToolbarChoice} choice */
     const choiceMarkup = choice =>
       '<button type="button" role="menuitemradio"' +
       attribute('aria-checked', String(!!choice.pressed)) +
       attribute('data-choice', choice.action) +
-      (choice.iconOnly ? iconLabel(choice) : '') +
+      (choice.iconOnly
+        ? attribute('aria-label', choice.label) + attribute(options.hintAttribute, choice.label)
+        : '') +
       '><span class="contextualToolbarTick">' +
       (choice.pressed ? '✓' : '') +
       '</span>' +
@@ -330,31 +334,23 @@ export const contextualToolbar = (() => {
           escapeText(choice.label) +
           '</span>') +
       '</button>';
-    // one in a grid: its icon alone, after its heading if it has one
-    /** @param {ContextualToolbarChoice} choice */
-    const gridChoiceMarkup = choice =>
-      (choice.heading === undefined
-        ? ''
-        : '<div class="contextualToolbarHeading" role="presentation">' +
-          escapeText(choice.heading) +
-          '</div>') +
-      '<button type="button" role="menuitemradio"' +
-      attribute('aria-checked', String(!!choice.pressed)) +
-      iconLabel(choice) +
-      attribute('data-choice', choice.action) +
-      '>' +
-      (choice.icon || '') +
-      '</button>';
     // the open list's entries, from its button's choices as shown; left as they are when they
     // would be the same, so a choice being pressed (the host may show the toolbar again between
     // its press and its click) is not replaced
     function fillList() {
       const button = /** @type {HTMLElement} (open) */ (listButton);
-      const shown = buttonWithChoices(/** @type {string} */ (button.dataset.action)),
-        columns = shown?.choiceColumns;
-      list.classList.toggle('grid', !!columns);
-      list.style.gridTemplateColumns = columns ? `repeat(${columns}, auto)` : '';
-      const markup = (shown?.choices || []).map(columns ? gridChoiceMarkup : choiceMarkup).join('');
+      const shown = buttonWithList(/** @type {string} */ (button.dataset.action)),
+        panel = shown?.panel?.();
+      list.classList.toggle('panel', !!panel);
+      list.setAttribute('role', panel ? 'dialog' : 'menu');
+      if (panel) {
+        list.setAttribute('aria-label', /** @type {ContextualToolbarButton} */ (shown).label);
+        if (panel.parentElement !== list) list.replaceChildren(panel);
+        listMarkup = '';
+        return;
+      }
+      list.removeAttribute('aria-label');
+      const markup = (shown?.choices || []).map(choiceMarkup).join('');
       if (markup !== listMarkup) list.innerHTML = listMarkup = markup;
     }
     /** @param {HTMLElement} button */
@@ -377,6 +373,12 @@ export const contextualToolbar = (() => {
       listButton = null;
       list.hidden = true;
     }
+    // closed by a choice or Escape: its button takes the focus
+    function closeListToButton() {
+      const button = listButton;
+      closeList();
+      if (button?.isConnected) button.focus();
+    }
     const listEntries = () => /** @type {HTMLElement[]} */ ([...list.querySelectorAll('button')]);
     // the open list's ticked entry takes the focus, or its first when none is ticked
     const focusChosenEntry = () =>
@@ -389,29 +391,6 @@ export const contextualToolbar = (() => {
       /** @type {HTMLButtonElement[]} */ ([
         ...element.querySelectorAll('button:not(:disabled)')
       ]).filter(b => b.getClientRects().length && !list.contains(b));
-    /* The entry one step from `entry` as an arrow key goes: in a list the next one down or up, round
-       its ends; in a grid the next one right or left, round its ends, or the nearest on the line
-       below or above (none past the last). Null for a key that does not move. */
-    /** @param {HTMLElement} entry @param {string} key */
-    function entryBeside(entry, key) {
-      const entries = listEntries(),
-        isGrid = list.classList.contains('grid'),
-        on = isGrid ? 'ArrowRight' : 'ArrowDown',
-        back = isGrid ? 'ArrowLeft' : 'ArrowUp';
-      if (key === on || key === back) {
-        const step = key === on ? 1 : -1;
-        return entries[(entries.indexOf(entry) + step + entries.length) % entries.length];
-      }
-      if (!isGrid || (key !== 'ArrowDown' && key !== 'ArrowUp')) return null;
-      const way = key === 'ArrowDown' ? 1 : -1,
-        beyond = entries.filter(other => (other.offsetTop - entry.offsetTop) * way > 0),
-        line = Math.min(...beyond.map(other => other.offsetTop * way)) * way,
-        away = (/** @type {HTMLElement} */ other) => Math.abs(other.offsetLeft - entry.offsetLeft);
-      return (
-        beyond.filter(other => other.offsetTop === line).sort((a, b) => away(a) - away(b))[0] ??
-        entry
-      );
-    }
     function focusFirst() {
       const first = reachableButtons()[0];
       first?.focus();
@@ -451,20 +430,22 @@ export const contextualToolbar = (() => {
     // an open list's own keys
     element.addEventListener('keydown', event => {
       if (!listButton) return;
-      const beside = entryBeside(
-        /** @type {HTMLElement} (an open list has the focus) */ (document.activeElement),
-        event.key
-      );
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        const b = listButton;
-        closeList();
-        b.focus();
-      } else if (beside) {
+        closeListToButton();
+      } else if (
+        (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+        !(list.classList.contains('panel') && list.contains(document.activeElement))
+      ) {
         event.preventDefault();
         event.stopPropagation();
-        beside.focus();
+        // (into an element of the page's, opened with a click)
+        if (list.classList.contains('panel')) return focusChosenEntry();
+        const entries = listEntries(),
+          at = entries.findIndex(entry => entry === document.activeElement),
+          step = event.key === 'ArrowDown' ? 1 : -1;
+        entries[(at + step + entries.length) % entries.length].focus();
       } else if (event.key === 'Tab') closeList(); // the focus moves on as usual
     });
     // a press outside the list and its button closes it
@@ -557,9 +538,7 @@ export const contextualToolbar = (() => {
         /** @type {Element} (a click in the toolbar) */ (event.target).closest('[data-choice]')
       );
       if (choice) {
-        const opener = listButton;
-        closeList();
-        if (opener && opener.isConnected) opener.focus();
+        closeListToButton();
         options.onPress(/** @type {string} (found by it) */ (choice.dataset.choice));
         return;
       }
@@ -596,6 +575,7 @@ export const contextualToolbar = (() => {
       show,
       hide,
       isShown: () => !element.hidden,
+      closeList: closeListToButton,
       button: (/** @type {string} */ action) =>
         element.hidden
           ? null

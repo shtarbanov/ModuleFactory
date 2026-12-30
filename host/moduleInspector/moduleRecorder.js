@@ -22,6 +22,7 @@ import { scheduleEditor } from '../../scheduleEditor/scheduleEditor.js';
 import { windowBeside } from '../../windowBeside/windowBeside.js';
 import { windowModal } from '../../windowModal/windowModal.js';
 import { rightClickMenu } from '../../rightClickMenu/rightClickMenu.js';
+import { colorPicker } from '../../colorPicker/colorPicker.js';
 import { contextualToolbar } from '../../contextualToolbar/contextualToolbar.js';
 import { tilePanel } from '../../tilePanel/tilePanel.js';
 import { tooltips } from '../../tooltips/tooltips.js';
@@ -63,6 +64,7 @@ export const MODULE_OBJECTS = {
   windowBeside,
   windowModal,
   rightClickMenu,
+  colorPicker,
   contextualToolbar,
   tilePanel,
   tooltips,

@@ -23,7 +23,8 @@
 .rightClickMenu:focus {
   outline: none;
 }
-.rightClickMenu button {
+/* (an element of the page's as a side menu, .panel, keeps its own buttons as they are) */
+.rightClickMenu button:where(:not(.rightClickMenu.panel *)) {
   display: flex;
   width: 100%;
   align-items: center;
@@ -38,13 +39,13 @@
   text-align: left;
   cursor: pointer;
 }
-.rightClickMenu button:hover,
-.rightClickMenu button:focus-visible,
+.rightClickMenu button:where(:not(.rightClickMenu.panel *)):hover,
+.rightClickMenu button:where(:not(.rightClickMenu.panel *)):focus-visible,
 .rightClickMenu button.sideMenuOpen {
   background: var(--rightClickMenu-hover);
   outline: none;
 }
-.rightClickMenu button:disabled {
+.rightClickMenu button:where(:not(.rightClickMenu.panel *)):disabled {
   opacity: 0.4;
   background: none;
   cursor: default;
@@ -157,13 +158,14 @@
   width: 16px;
   height: 16px;
 }
-/* in a side menu several such rows are a grid: a shorter one's icons stay under those above */
-.rightClickMenu.side .rightClickMenuRow.iconsOnly button {
-  flex: none;
+/* an element of the page's as a side menu */
+.rightClickMenu.panel {
+  min-width: 0;
+  padding: 8px;
 }
 /* a touch screen: entries a finger can hit, and no keyboard shortcuts */
 @media (pointer: coarse) {
-  .rightClickMenu button {
+  .rightClickMenu button:where(:not(.rightClickMenu.panel *)) {
     min-height: 44px;
   }
   .rightClickMenu kbd {

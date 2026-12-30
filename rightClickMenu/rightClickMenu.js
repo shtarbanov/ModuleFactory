@@ -40,7 +40,8 @@
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
    of entries opening beside it (instead of onChoose), keepsOpen true for an entry whose choosing
    leaves the menu open (a step that may be taken again, as a quarter turn; or one of a row's
-   choices, the chosen mark then moving to it; or a toggle; or a choice in a side menu, the tick
+   choices, the chosen mark then moving to it, and to the row's entry whose side menu it was chosen
+   in; or a toggle; or a choice in a side menu, the tick
    then moving to it from the side menu's other ticked entry), showsChoice 'icon' or 'label' for
    an entry with a side menu that shows the choice made there: 'icon' its icon is the chosen
    entry's (a font's sample, say), 'label' its shortLabel is the chosen entry's label (a size);
@@ -340,6 +341,22 @@ export const rightClickMenu = (() => {
       close();
       if (entry && entry.onChoose) entry.onChoose();
     }
+    /* Moves the chosen mark to button b, from the others in `within` (a row, or a side menu) that can
+       have it, whose entries are in `list`: a tint in a row, else a tick. */
+    /** @param {Element} within @param {RightClickMenuItem[]} list @param {HTMLButtonElement} b */
+    function markChosen(within, list, b) {
+      for (const other of within.querySelectorAll('button')) {
+        const otherEntry = list[indexOf(other)],
+          tick = other.querySelector('.rightClickMenuTick');
+        if (otherEntry.checked === undefined) continue;
+        otherEntry.checked = other === b;
+        if (other.closest('.rightClickMenuRow')) {
+          other.setAttribute('aria-checked', String(otherEntry.checked));
+          other.classList.toggle('chosen', otherEntry.checked);
+        }
+        if (tick) tick.textContent = otherEntry.checked ? '✓' : '';
+      }
+    }
     /* Chooses the entry on button b of the menu itself, leaving the menu open: in a row of
        choices, the chosen mark moves to it; in a row of toggles, it turns on or off. */
     /** @param {RightClickMenuItem} entry @param {HTMLButtonElement} b */
@@ -349,13 +366,11 @@ export const rightClickMenu = (() => {
         entry.checked = !entry.checked;
         b.setAttribute('aria-checked', String(entry.checked));
         b.classList.toggle('chosen', entry.checked);
-      } else if (row && entry.checked !== undefined)
-        for (const other of row.querySelectorAll('button')) {
-          const chosen = other === b;
-          entries[indexOf(other)].checked = chosen;
-          other.setAttribute('aria-checked', String(chosen));
-          other.classList.toggle('chosen', chosen);
-        }
+      } else if (row && entry.checked !== undefined) {
+        // (what a side menu opened from this row has marked is no longer chosen)
+        if (row.querySelector('.sideMenuOpen')) closeSide();
+        markChosen(row, entries, b);
+      }
       if (entry.onChoose) entry.onChoose();
     }
     // the entry under the pointer takes the focus, so only one entry is highlighted
@@ -431,15 +446,17 @@ export const rightClickMenu = (() => {
       if (!b || b.disabled) return;
       const entry = sideEntries[indexOf(b)];
       if (!entry.keepsOpen) return choose(entry);
-      // the tick moves to it, from the side menu's entry that had it
-      if (entry.checked !== undefined)
-        for (const other of side.querySelectorAll('button')) {
-          const otherEntry = sideEntries[indexOf(other)],
-            tick = other.querySelector('.rightClickMenuTick');
-          if (otherEntry.checked === undefined) continue;
-          otherEntry.checked = other === b;
-          if (tick) tick.textContent = otherEntry.checked ? '✓' : '';
-        }
+      // the mark moves to it, from the side menu's entry that had it, and in the row the side menu
+      // was opened from to its opener
+      if (entry.checked !== undefined) {
+        markChosen(side, sideEntries, b);
+        const opener = /** @type {HTMLButtonElement | null} */ (
+            menu.querySelector(`[data-index="${sideIndex}"]`)
+          ),
+          row = opener?.closest('.rightClickMenuRow');
+        if (opener && row && entries[sideIndex].checked !== undefined)
+          markChosen(row, entries, opener);
+      }
       showChoice(entry);
       if (entry.onChoose) entry.onChoose();
     });

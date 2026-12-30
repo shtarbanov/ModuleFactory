@@ -204,3 +204,37 @@
   flex: none;
   color: var(--contextualToolbar-accent);
 }
+/* choices as a grid: their icons alone, the one in use ringed; a heading takes a line of its own */
+.contextualToolbarChoices.grid {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+}
+.contextualToolbarChoices.grid[hidden] {
+  display: none;
+}
+.contextualToolbar .contextualToolbarChoices.grid button {
+  justify-content: center;
+  width: 22px;
+  min-width: 0;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.contextualToolbar .contextualToolbarChoices.grid button[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--contextualToolbar-accent);
+}
+.contextualToolbarHeading {
+  grid-column: 1 / -1;
+  min-height: 5px;
+  color: var(--contextualToolbar-muted-text);
+  font-size: 11px;
+}
+@media (pointer: coarse) {
+  .contextualToolbar .contextualToolbarChoices.grid button {
+    width: 29px;
+    height: 29px;
+  }
+}

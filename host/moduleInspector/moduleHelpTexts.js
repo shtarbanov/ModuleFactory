@@ -303,7 +303,7 @@ export const MODULE_HELP_TEXTS = {
     what: 'A small toolbar that floats above whatever is selected, with the buttons and sliders that apply to it.',
     use: [
       'Click a button, or drag a slider, to change the selected thing.',
-      'Some buttons open a short list of choices.'
+      'Some buttons open a short list of choices, or a grid of them.'
     ],
     know: [
       'It goes below the selected thing when there is no room above, and hides when that thing is out of view.',

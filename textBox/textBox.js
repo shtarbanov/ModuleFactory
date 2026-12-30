@@ -26,14 +26,16 @@
      element         the box, an <input>, or a <textarea> for 'lines' (hidden while closed)
      open(place)     opens the box (closing one already open, keeping what was typed): place is
                      { x, y, anchor, text, fontSize, fontFamily, fontWeight, fontStyle, color,
-                     minWidth, hide, onDone(text) }: x and
+                     minWidth, wrapWidth, hide, onDone(text) }: x and
                      y are where the text is on the screen (client pixels), x at its anchor
                      ('start', 'middle' or 'end') and y at its middle (its first line's, for
                      'lines', each line lined up at the anchor); text is the text to change;
                      fontSize in pixels; fontFamily, fontWeight and fontStyle ('normal' or
                      'italic') the text's font, so the box matches it ('system-ui, sans-serif',
                      500, 'normal'); color the text's color; minWidth the narrowest the box
-                     gets, in pixels; hide the elements to hide while it is open (the text, its
+                     gets, in pixels; wrapWidth the width in pixels that the text wraps in, for
+                     'lines': the box is that wide, growing down (null: as wide as its lines);
+                     hide the elements to hide while it is open (the text, its
                      outline; [] for none); onDone(text) is called once when it closes, with what
                      was typed, or null when it was dropped (Escape)
      close(keep)     closes it, keeping what was typed when keep is true
@@ -64,6 +66,7 @@
  * @property {'normal' | 'italic'} fontStyle
  * @property {string} color
  * @property {number} minWidth
+ * @property {number | null} wrapWidth
  * @property {(HTMLElement | SVGElement)[]} hide
  * @property {(text: string | null) => void} onDone */
 export const textBox = (() => {
@@ -89,6 +92,8 @@ export const textBox = (() => {
     };
     for (const key of ['x', 'y', 'fontSize', 'fontWeight', 'minWidth'])
       if (!(typeof place[key] === 'number' && isFinite(place[key]))) needs(key + ', a number');
+    if (place.wrapWidth !== null && !(typeof place.wrapWidth === 'number' && place.wrapWidth > 0))
+      needs('wrapWidth, a number or null');
     if (!['start', 'middle', 'end'].includes(place.anchor))
       needs("anchor, 'start', 'middle' or 'end'");
     if (typeof place.text !== 'string') needs('text, a string');
@@ -141,10 +146,17 @@ export const textBox = (() => {
       const typed = element.value.split('\n'),
         textWidth =
           Math.ceil(Math.max(...typed.map(line => measure.measureText(line || '0').width))) + 2,
-        width = Math.max(textWidth + 2 * (padding + borderWidth), open.minWidth),
-        { x, anchor } = open;
+        { x, anchor, wrapWidth } = open,
+        edges = 2 * (padding + borderWidth),
+        // (a pixel more, or a line that just fits would wrap)
+        width = wrapWidth ? wrapWidth + edges + 1 : Math.max(textWidth + edges, open.minWidth);
       element.style.width = width + 'px';
-      if (lines) element.style.height = typed.length * linePixels + 2 * borderWidth + 'px';
+      if (lines) {
+        // (as tall as its text wrapped, told once it is no taller than a line)
+        if (wrapWidth) element.style.height = linePixels + 2 * borderWidth + 'px';
+        const height = wrapWidth ? element.scrollHeight : typed.length * linePixels;
+        element.style.height = height + 2 * borderWidth + 'px';
+      }
       element.style.left =
         (anchor === 'start'
           ? x - padding - borderWidth
@@ -193,10 +205,11 @@ export const textBox = (() => {
           color: place.color,
           textAlign: { start: 'left', middle: 'center', end: 'right' }[place.anchor]
         });
+        element.classList.toggle('textBoxWraps', lines && place.wrapWidth !== null);
         element.value = place.text;
+        element.hidden = false;
         fitSize();
         for (const hidden of place.hide) hidden.style.visibility = 'hidden';
-        element.hidden = false;
         element.focus();
         element.select();
       },

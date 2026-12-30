@@ -22,6 +22,11 @@ textarea.textBox {
   overflow: hidden;
   resize: none;
 }
+/* one with a width of its own: its lines wrap in it, a longer word breaking */
+textarea.textBoxWraps {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .textBox[hidden] {
   display: none;
 }

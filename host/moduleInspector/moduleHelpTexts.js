@@ -129,7 +129,8 @@ export const MODULE_HELP_TEXTS = {
     ],
     know: [
       'The page opens the box with `open()`, for example on a double-click, and says where it goes and what to do with the result.',
-      'What is typed does not set off the page’s own shortcuts.'
+      'What is typed does not set off the page’s own shortcuts.',
+      'A box with several lines can be given a width to wrap its text in.'
     ],
     example: '_sampleOptionsForTextBox.js',
     related: ['fieldForm', 'keyboardShortcuts']

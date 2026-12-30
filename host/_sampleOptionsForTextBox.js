@@ -57,6 +57,7 @@ export function editSampleText(box, textElement, anchor, fontSize, fontWeight, c
     fontStyle: 'normal',
     color,
     minWidth,
+    wrapWidth: null,
     hide: [textElement],
     onDone(text) {
       if (text === null) return textBoxSaid('Dropped (Escape)');
@@ -83,6 +84,7 @@ sampleTextDrawing.addEventListener('dblclick', event => {
       fontStyle: 'normal',
       color: 'var(--text)',
       minWidth: 60,
+      wrapWidth: null,
       hide: [note],
       onDone(text) {
         if (text === null) return textBoxSaid('Dropped (Escape)');

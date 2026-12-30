@@ -113,6 +113,7 @@ import { scheduleEditorActions } from './scheduleEditorActions.js';
  * @property {'normal' | 'italic'} fontStyle
  * @property {string} color
  * @property {number} minWidth
+ * @property {null} wrapWidth
  * @property {(HTMLElement | SVGElement)[]} hide
  * @property {(text: string | null) => void} onDone */
 /** An entry of the right-click menu, or '-' for a line between entries.

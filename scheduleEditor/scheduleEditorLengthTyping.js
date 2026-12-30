@@ -51,6 +51,7 @@ export const scheduleEditorLengthTyping = (() => {
       fontStyle: 'normal',
       color,
       minWidth: 22,
+      wrapWidth: null,
       hide: [],
       onDone(text) {
         const v = Math.round(Number(text) * 100) / 100;

@@ -2,7 +2,8 @@
    math: given where lines start and end, it works out the points each runs through, and the page
    draws them however it likes (SVG paths, a canvas, a PDF). lineRouter.create(options) routes
    lines between ports at right angles, with few bends, on a grid: a line runs straight out of each
-   end the way that end faces before it turns, never passes over another port (where it would look
+   end the way that end faces before it turns (straight sideways, along what is at the end, when
+   nothing else is clear), never passes over another port (where it would look
    connected) and never runs along another line (where the two would look like one), moving a
    middle stretch aside a grid step at a time until it is clear. Lines routed together each keep
    off the ones before them (the newer line gives way). A line given corners (from a drag) runs
@@ -337,13 +338,15 @@ export const lineRouter = (() => {
     /* The shortest route of the fewest corners between two ends, leaving and reaching them the
        way they face, straight out for straightOut when it can, and round what is at them; null
        when there is none (one end is inside what is at the other). Clear of what else is in the
-       way, when `isBlocked` says whether a path is. */
+       way, when `isBlocked` says whether a path is. With `sideways` it may also leave and reach
+       them straight sideways, along what is there, rather than the way they face. */
     /**
      * @param {LineRouterEnd} from
      * @param {LineRouterEnd} to
      * @param {(points: LineRouterPoint[]) => boolean} [isBlocked]
+     * @param {boolean} [sideways]
      * @returns {LineRouterPoint[] | null} */
-    function shortestRoute(from, to, isBlocked) {
+    function shortestRoute(from, to, isBlocked, sideways = false) {
       const ends = [from, to],
         boxes = ends.flatMap(end => end.box ?? []),
         edges = boxes.map(({ x1, y1, x2, y2 }) => ({
@@ -380,8 +383,9 @@ export const lineRouter = (() => {
           { x: -1, y: 0 },
           { x: 0, y: 1 }
         ],
+        // (the way an end faces, or, `sideways`, any but back into it)
         isWay = (/** @type {LineRouterPoint | null} */ d, /** @type {number} */ w) =>
-          !d || (ways[w].x === Math.sign(d.x) && ways[w].y === Math.sign(d.y));
+          !d || ways[w].x * d.x + ways[w].y * d.y > (sideways ? -0.5 : 0.5);
       // what a corner costs against length, and one closer to an end than straightOut or a
       // stretch right along a box
       const cornerCost = 1000,
@@ -504,7 +508,8 @@ export const lineRouter = (() => {
        line may cross a line, but not pass over a port or run along a line. If the plain route
        does, one of its middle stretches is moved sideways a grid step at a time until it is clear.
        A straight or single-bend line has no middle stretch, so it is first given the longer
-       shape, which does. */
+       shape, which does. When none is clear: the shortest route that is, one leaving or reaching
+       its ends sideways last. */
     /**
      * @param {LineRouterEnd} from
      * @param {LineRouterEnd} to
@@ -558,7 +563,7 @@ export const lineRouter = (() => {
               if (!doublesBack(t) && !isThroughEnd(t) && !blocked(t)) return t;
             }
       }
-      return shortestRoute(from, to, blocked) || first;
+      return shortestRoute(from, to, blocked) || shortestRoute(from, to, blocked, true) || first;
     }
 
     /* The point straight across or straight down from `last`, toward q, whichever is nearer q. */

@@ -25,8 +25,9 @@
                  else to its right, else to its left, wherever it fits
      close()     closes it and its side menu
      isOpen()    whether it is open
-     markOpener()  marks the entry whose side menu is open as the chosen one of its row (something
-                 was chosen in the element shown there)
+     markInRow(label)  marks the entry whose side menu is open as the chosen one of its row (something
+                 was chosen in the element shown there), or, given a label, the row's entry with
+                 that label (the same can be chosen there)
      element     the menu element
      sideElement  the side menu's element
    An entry is '-' for a divider, { row: [entries], iconsOnly, toggles } for entries that go
@@ -41,7 +42,7 @@
    under its icon ('Above'; screen readers still say its label), checked true or false for an entry
    with a tick (before its icon, if it has one; in a row, true for the chosen one), sideMenu a list
    of entries opening beside it (instead of onChoose), or a function giving an element of the
-   page's to show there (a colorPicker's, say), called as it opens with { close, markOpener } (below): its keys and clicks are its own, but Escape,
+   page's to show there (a colorPicker's, say), called as it opens with { close, markInRow } (above): its keys and clicks are its own, but Escape,
    which goes back, and the page says with these what choosing there does to the menu, keepsOpen true for an entry whose choosing
    leaves the menu open (a step that may be taken again, as a quarter turn; or one of a row's
    choices, the chosen mark then moving to it, and to the row's entry whose side menu it was chosen
@@ -73,7 +74,7 @@
  * @property {boolean} [checked]
  * @property {boolean} [disabled]
  * @property {boolean} [danger]
- * @property {RightClickMenuEntry[] | ((menu: { close: () => void, markOpener: () => void }) => HTMLElement)} [sideMenu]
+ * @property {RightClickMenuEntry[] | ((menu: { close: () => void, markInRow: (label?: string) => void }) => HTMLElement)} [sideMenu]
  * @property {string} [shortLabel]
  * @property {boolean} [keepsOpen]
  * @property {'icon' | 'label'} [showsChoice]
@@ -292,7 +293,7 @@ export const rightClickMenu = (() => {
       side.setAttribute('role', isElement ? 'dialog' : 'menu');
       if (isElement) {
         sideEntries = [];
-        side.replaceChildren(sideMenu({ close, markOpener }));
+        side.replaceChildren(sideMenu({ close, markInRow }));
       } else {
         const layout = menuLayout(sideMenu);
         sideEntries = layout.flat;
@@ -382,14 +383,19 @@ export const rightClickMenu = (() => {
       }
       if (entry.onChoose) entry.onChoose();
     }
-    /* Moves the chosen mark of a row to the entry whose side menu is open, if it can have it. */
-    function markOpener() {
+    /* Moves the chosen mark of a row to the entry whose side menu is open, if it can have it, or to the
+       row's entry with this label. */
+    /** @param {string} [label] */
+    function markInRow(label) {
       const opener = /** @type {HTMLButtonElement | null} */ (
           menu.querySelector(`[data-index="${sideIndex}"]`)
         ),
         row = opener?.closest('.rightClickMenuRow');
-      if (opener && row && entries[sideIndex].checked !== undefined)
-        markChosen(row, entries, opener);
+      if (!opener || !row || entries[sideIndex].checked === undefined) return;
+      const named = [...row.querySelectorAll('button')].find(
+        b => entries[indexOf(b)].label === label
+      );
+      markChosen(row, entries, named ?? opener);
     }
     // the entry under the pointer takes the focus, so only one entry is highlighted
     const focusUnderPointer = (/** @type {Event} */ event, /** @type {HTMLElement} */ element) => {
@@ -473,7 +479,7 @@ export const rightClickMenu = (() => {
       // was opened from to its opener
       if (entry.checked !== undefined) {
         markChosen(side, sideEntries, b);
-        markOpener();
+        markInRow();
       }
       showChoice(entry);
       if (entry.onChoose) entry.onChoose();
@@ -508,7 +514,7 @@ export const rightClickMenu = (() => {
     addEventListener('blur', close);
     addEventListener('resize', close);
 
-    return { open, close, isOpen, markOpener, element: menu, sideElement: side };
+    return { open, close, isOpen, markInRow, element: menu, sideElement: side };
   }
   return { create };
 })();

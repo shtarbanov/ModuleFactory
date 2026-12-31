@@ -70,16 +70,19 @@
   margin: 0 4px;
   color: var(--colorPicker-muted-text);
 }
-/* (its swatch beside its name) */
+/* (its name, then its swatch) */
 .colorPicker .colorPickerUsual {
   display: flex;
   gap: 5px;
   align-items: center;
   width: auto;
-  padding: 0 7px 0 2px;
+  padding: 0 2px 0 7px;
   border-radius: 11px;
   color: var(--colorPicker-text);
   font: inherit;
+}
+.colorPicker .colorPickerUsual::before {
+  order: 1;
 }
 .colorPickerInput {
   position: fixed;

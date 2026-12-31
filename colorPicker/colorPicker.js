@@ -27,8 +27,9 @@
                      startColor the CSS color the browser's picker opens on;
                      onChoose(color) a swatch was chosen, ringed at once;
                      onOther() the + was pressed, just before the browser's picker opens (to put
-                     away a menu the swatches are in); then, as each color is tried in it,
-                     onTry(color), or onTry(null) back on the color it opened on (Escape there goes
+                     away a menu the swatches are in); then, as colors are tried in it,
+                     onTry(color), the latest one at most once a frame (the picker reports every
+                     small move of the mouse in it, more than a page can show), or onTry(null) back on the color it opened on (Escape there goes
                      back to it), and onTried() when it closes, or another use of it begins (some
                      browsers don't say when it closes on the color it opened on).
                      Shown again as they are, no swatch is replaced (one being pressed keeps its
@@ -136,7 +137,9 @@ export const colorPicker = (() => {
       // what the element was last filled with
       markup = '',
       // the use the browser's picker is open for, and the color it opened on
-      trying = /** @type {{ use: ColorPickerUse, startColor: string } | null} */ (null);
+      trying = /** @type {{ use: ColorPickerUse, startColor: string } | null} */ (null),
+      // the frame that tells the color tried last, asked for and not come yet (0: none)
+      tellingFrame = 0;
 
     const swatchMarkup = (/** @type {ColorPickerSwatch} */ { color, name }) =>
       '<button type="button" role="radio"' +
@@ -189,7 +192,14 @@ export const colorPicker = (() => {
       const [red, green, blue] = paint.getImageData(0, 0, 1, 1).data;
       return '#' + [red, green, blue].map(part => part.toString(16).padStart(2, '0')).join('');
     }
+    /* Tells the host the color tried last. */
+    function tellTried() {
+      cancelAnimationFrame(tellingFrame);
+      tellingFrame = 0;
+      trying?.use.onTry(input.value === trying.startColor ? null : input.value);
+    }
     function endTrying() {
+      if (tellingFrame) tellTried();
       const ended = trying;
       trying = null;
       ended?.use.onTried();
@@ -203,7 +213,7 @@ export const colorPicker = (() => {
       input.click();
     }
     input.addEventListener('input', () => {
-      trying?.use.onTry(input.value === trying.startColor ? null : input.value);
+      if (trying) tellingFrame ||= requestAnimationFrame(tellTried);
     });
     input.addEventListener('change', endTrying);
 

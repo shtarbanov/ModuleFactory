@@ -25,10 +25,10 @@ function colorPanel() {
   const before = sampleComponent.color;
   toolbarColors.show({
     inUse: before,
+    usualColor: null,
     others: [],
     startColor: before,
     onChoose(color) {
-      sampleToolbar.closeList();
       $('contextualToolbarOutput').textContent = 'Chose: ' + color;
       colorBox(color);
     },

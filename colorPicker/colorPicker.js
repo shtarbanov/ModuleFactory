@@ -1,6 +1,7 @@
 /* Color picker: the one thing a host page uses. colorPicker.create(options) makes a grid of color
    swatches, under it a line of other colors the host has in use, and a + at its end that opens the
-   browser's own color picker for any color. The host puts its element where it likes (on the page,
+   browser's own color picker for any color; and, when the host asks, a button for the color things
+   usually have. The host puts its element where it likes (on the page,
    in a menu, in a toolbar's list) and calls show(use) each time it is seen, saying which color is
    the one in use and what to do with a color chosen. Like every module it is a block: it knows
    nothing of the page and takes everything as inputs, with no defaults.
@@ -19,13 +20,17 @@
      swatches        the grid's colors, line by line: { color, name }, the color '#rrggbb'
      otherTitle      the title over the other colors ('Custom')
      otherLabel      the name of the + ('Custom…')
+     usualLabel      the name of the button for the usual color ('Default')
    returns:
      element         the swatches
-     show(use)       shows them as use says, { inUse, others, startColor, onChoose, onOther,
-                     onTry, onTried }: inUse the color ringed, '#rrggbb' (or anything else for
-                     none); others more colors, '#rrggbb' (those in the grid are not repeated);
+     show(use)       shows them as use says, { inUse, usualColor, others, startColor, onChoose,
+                     onOther, onTry, onTried }: inUse the color ringed, '#rrggbb', 'usual' for
+                     the usual one (or anything else for none); usualColor what the usual color
+                     looks like, a CSS color, on a button beside the title of the other colors
+                     (null: no such button); others more colors, '#rrggbb' (those in the grid are not repeated);
                      startColor the CSS color the browser's picker opens on;
-                     onChoose(color) a swatch was chosen, ringed at once;
+                     onChoose(color) a swatch was chosen, ringed at once ('usual' for the
+                     usual color);
                      onOther() the + was pressed, just before the browser's picker opens (to put
                      away a menu the swatches are in); then, as colors are tried in it,
                      onTry(color), the latest one at most once a frame (the picker reports every
@@ -51,12 +56,14 @@
  * @property {number} columns
  * @property {ColorPickerSwatch[]} swatches
  * @property {string} otherTitle
- * @property {string} otherLabel */
+ * @property {string} otherLabel
+ * @property {string} usualLabel */
 /** A color of the grid (above).
  * @typedef {{ color: string, name: string }} ColorPickerSwatch */
 /** What the swatches are shown for (above).
  * @typedef {object} ColorPickerUse
  * @property {string | null} inUse
+ * @property {string | null} usualColor
  * @property {string[]} others
  * @property {string} startColor
  * @property {(color: string) => void} onChoose
@@ -64,6 +71,8 @@
  * @property {(color: string | null) => void} onTry
  * @property {() => void} onTried */
 export const colorPicker = (() => {
+  // what the usual color is called, in place of a '#rrggbb'
+  const USUAL = 'usual';
   const COLOR_KEYS = /** @type {const} */ (['text', 'mutedText', 'accent']);
   const PLUS = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 5v8M5 9h8"/></svg>';
 
@@ -72,7 +81,15 @@ export const colorPicker = (() => {
     const needs = (/** @type {string} */ name) => {
       throw new Error('A color picker needs ' + name);
     };
-    for (const key of ['id', 'fontFamily', 'hintAttribute', 'label', 'otherTitle', 'otherLabel'])
+    for (const key of [
+      'id',
+      'fontFamily',
+      'hintAttribute',
+      'label',
+      'otherTitle',
+      'otherLabel',
+      'usualLabel'
+    ])
       if (!(typeof options[key] === 'string' && options[key])) needs(key + ', a text');
     if (!(options.inputParent instanceof Element)) needs('inputParent, an element');
     for (const key of COLOR_KEYS)
@@ -86,6 +103,8 @@ export const colorPicker = (() => {
       throw new Error('colorPicker.show() needs ' + name);
     };
     if (use.inUse !== null && typeof use.inUse !== 'string') needs('inUse, a color or null');
+    if (use.usualColor !== null && typeof use.usualColor !== 'string')
+      needs('usualColor, a CSS color or null');
     if (!Array.isArray(use.others)) needs('others, a list of colors');
     if (typeof use.startColor !== 'string') needs('startColor, a CSS color');
     for (const key of ['onChoose', 'onOther', 'onTry', 'onTried'])
@@ -148,6 +167,13 @@ export const colorPicker = (() => {
       attribute(options.hintAttribute, name) +
       attribute('style', '--colorPicker-swatch:' + color) +
       '></button>';
+    const usualMarkup = (/** @type {string} */ color) =>
+      '<button type="button" role="radio" class="colorPickerUsual"' +
+      attribute('data-color', USUAL) +
+      attribute('style', '--colorPicker-swatch:' + color) +
+      '>' +
+      escapeText(options.usualLabel) +
+      '</button>';
     /* Rings the color in use. */
     function ringInUse() {
       for (const b of swatchButtons())
@@ -165,8 +191,10 @@ export const colorPicker = (() => {
       );
       const now =
         options.swatches.map(swatchMarkup).join('') +
-        '<div class="colorPickerTitle">' +
+        '<div class="colorPickerTitle"><span>' +
         escapeText(options.otherTitle) +
+        '</span>' +
+        (newUse.usualColor === null ? '' : usualMarkup(newUse.usualColor)) +
         '</div>' +
         others.map(color => swatchMarkup({ color, name: color })).join('') +
         '<button type="button" class="colorPickerOther"' +

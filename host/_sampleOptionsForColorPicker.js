@@ -1,5 +1,5 @@
 /* A sample color picker (colorPicker/) on the bare page: three lines of three colors that color the
-   word under them, the other colors tried and the + for any color; the line below says what was
+   word under them, the other colors tried, the + for any color and Default for its usual one; the line below says what was
    chosen. The contextual toolbar's sample has it in its Color button too, with a picker of its
    own. */
 // @ts-check
@@ -26,16 +26,20 @@ export const sampleColorPicker = (/** @type {string} */ id) =>
       { color: '#ffffff', name: 'White' }
     ],
     otherTitle: 'Custom',
-    otherLabel: 'Custom…'
+    otherLabel: 'Custom…',
+    usualLabel: 'Default'
   });
 export const sampleColors = sampleColorPicker('sampleColorPicker');
 $('sampleColorPickerPlace').append(sampleColors.element);
-let color = '#1240e0';
+/* The word's usual color. */
+const USUAL_COLOR = '#1240e0';
+/** @type {string} */
+let color = 'usual';
 /** @type {string[]} */
 const others = [];
 export function showSampleColors() {
   const colorWord = (/** @type {string} */ shown) => {
-    $('sampleColoredWord').style.color = shown;
+    $('sampleColoredWord').style.color = shown === 'usual' ? USUAL_COLOR : shown;
   };
   const say = (/** @type {string} */ text) => {
     $('colorPickerOutput').textContent = text;
@@ -44,8 +48,9 @@ export function showSampleColors() {
   colorWord(color);
   sampleColors.show({
     inUse: color,
+    usualColor: USUAL_COLOR,
     others,
-    startColor: color,
+    startColor: color === 'usual' ? USUAL_COLOR : color,
     onChoose(chosen) {
       color = chosen;
       colorWord(color);

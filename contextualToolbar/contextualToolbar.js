@@ -34,16 +34,16 @@
    the icon alone, its label its hint, labelFont
    a CSS font family its label is shown in) opens them in a list
    under it on a click, Enter or Space, the pressed one ticked and taking the focus, rather than sending its own action;
-   (above it when there is no room below, in the area), a choice sends its action and closes
-   the list, as do Escape and a press outside it. The arrow
+   (above it when there is no room below, in the area), a choice sends its action and leaves
+   the list open, to try another; Escape and a press outside it close it. The arrow
    keys move through the list, and Tab closes it; the keys a list uses (the arrow keys, Escape) go no
    further, so the page behind takes none of them. A button that had the focus keeps it when the
    rows are made again (a choice that changes its icon).
    A button with panel instead, a function giving an element of the page's (a colorPicker's, say),
    opens that element there, filled in by the page: panel is called as it opens, and again each time
    the toolbar is shown meanwhile. Its button with aria-checked true, or its first, takes the focus;
-   its keys and clicks are its own, but Escape and Tab, which close it as a list; the page closes it
-   with closeList() once something is chosen there.
+   its keys and clicks are its own, but Escape and Tab, which close it as a list; the page can close it
+   with closeList().
    place is { target, area, keepOff, stay }: target and area two screen rectangles { left, top,
    right, bottom }, what the toolbar belongs to (including its label) and the area it stays in;
    keepOff a list of rectangles it does not cover where it can help it (a reading beside the
@@ -280,7 +280,14 @@ export const contextualToolbar = (() => {
     }
     /** @param {ContextualToolbarContent} content */
     function fill(content) {
-      const s = structureOf(content);
+      const s = structureOf(content),
+        // (what is open when the rows are made again, as a choice changes its button's icon: its
+        // list opens again there)
+        opened = s === structure ? undefined : listButton?.dataset.action,
+        focusedInList =
+          opened && list.contains(document.activeElement)
+            ? /** @type {HTMLElement} */ (document.activeElement)
+            : null;
       if (s !== structure) {
         closeList();
         // the button that had the focus gets it back in the new rows (a choice changed its icon)
@@ -300,6 +307,19 @@ export const contextualToolbar = (() => {
       element.setAttribute('aria-label', content.label);
       update(content);
       if (listButton) fillList();
+      const button =
+        opened &&
+        buttonWithList(opened) &&
+        element.querySelector('[data-action="' + CSS.escape(opened) + '"]');
+      if (!button) return;
+      openList(/** @type {HTMLElement} */ (button));
+      if (!focusedInList) return;
+      // (an entry was made again, one of a panel's is the same)
+      const { choice } = focusedInList.dataset;
+      (choice
+        ? listEntries().find(entry => entry.dataset.choice === choice)
+        : focusedInList
+      )?.focus();
     }
     function hide() {
       closeList();
@@ -351,7 +371,16 @@ export const contextualToolbar = (() => {
       }
       list.removeAttribute('aria-label');
       const markup = (shown?.choices || []).map(choiceMarkup).join('');
-      if (markup !== listMarkup) list.innerHTML = listMarkup = markup;
+      if (markup === listMarkup) return;
+      // (the entry with the focus is made again: the new one takes it)
+      const focused = list.contains(document.activeElement)
+        ? /** @type {HTMLElement} */ (document.activeElement).dataset.choice
+        : undefined;
+      list.innerHTML = listMarkup = markup;
+      if (focused)
+        listEntries()
+          .find(entry => entry.dataset.choice === focused)
+          ?.focus();
     }
     /** @param {HTMLElement} button */
     function openList(button) {
@@ -373,7 +402,7 @@ export const contextualToolbar = (() => {
       listButton = null;
       list.hidden = true;
     }
-    // closed by a choice or Escape: its button takes the focus
+    // closed by Escape or the page: its button takes the focus
     function closeListToButton() {
       const button = listButton;
       closeList();
@@ -538,7 +567,6 @@ export const contextualToolbar = (() => {
         /** @type {Element} (a click in the toolbar) */ (event.target).closest('[data-choice]')
       );
       if (choice) {
-        closeListToButton();
         options.onPress(/** @type {string} (found by it) */ (choice.dataset.choice));
         return;
       }

@@ -55,10 +55,24 @@
   box-shadow: 0 0 0 3px var(--colorPicker-accent);
 }
 .colorPickerTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   grid-column: 1 / -1;
   margin-top: 4px;
   color: var(--colorPicker-muted-text);
   font-size: 11px;
+}
+/* (its swatch beside its name) */
+.colorPicker .colorPickerUsual {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: auto;
+  padding: 0 7px 0 2px;
+  border-radius: 11px;
+  color: var(--colorPicker-text);
+  font: inherit;
 }
 .colorPickerInput {
   position: fixed;
@@ -76,5 +90,9 @@
   .colorPicker button {
     width: 29px;
     height: 29px;
+  }
+  .colorPicker .colorPickerUsual {
+    width: auto;
+    border-radius: 15px;
   }
 }

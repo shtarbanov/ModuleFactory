@@ -1,7 +1,7 @@
 /* A sample flow visualization (flowVisualization/): a few lines in a drawing, with the flow shown
    on them while Start has been pressed: one pump's flow splitting in two (the spheres slow down
    after the split, and are bigger on the branch under more pressure), a suction line (blue) and a
-   line closed at its end, where the spheres stay and shake. Spheres, Colored lines (colored by
+   line closed at its end, where the spheres stay and shake; the branch down is drawn thicker, and the flow on it wider. Spheres, Colored lines (colored by
    pressure, with arrows; the closed line dashed) and Moving dashes choose the look. The page
    runs the frames; the module only draws each one. */
 // @ts-check
@@ -16,6 +16,8 @@ export const SAMPLE_FLOW_LINES = [
 ].map(line => ({
   ...line,
   len: Math.hypot(line.end.x - line.start.x, line.end.y - line.start.y),
+  // the branch down is a thicker line
+  widthAdded: line.end.x === 150 && line.start.x === 150 ? 4 : 0,
   // the pieces after the split go on from where the first one ends
   startOffset: line.start.x === 150 ? 130 : 0
 }));
@@ -29,14 +31,25 @@ export const SAMPLE_FLOW_STALLS = [
     pressureLevel: 2.5,
     suction: false,
     atStart: false,
-    noEnd: false
+    noEnd: false,
+    widthAdded: 0
   }
 ];
 $('sampleFlowDrawing').innerHTML =
   '<g class="sampleFlowLines">' +
   SAMPLE_FLOW_LINES.map(
     line =>
-      '<path d="M' + line.start.x + ' ' + line.start.y + 'L' + line.end.x + ' ' + line.end.y + '"/>'
+      '<path d="M' +
+      line.start.x +
+      ' ' +
+      line.start.y +
+      'L' +
+      line.end.x +
+      ' ' +
+      line.end.y +
+      '"' +
+      (line.widthAdded ? ' style="stroke-width:' + (2 + line.widthAdded) + '"' : '') +
+      '/>'
   ).join('') +
   '<path d="M190 140H280M280 132V148"/></g><g id="sampleFlowLayer"></g>';
 // the sample has no parts drawn over its lines: the colored lines go in the same group

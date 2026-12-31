@@ -64,13 +64,14 @@
                  piece of line drawn the last time too runs on from where it was, so its flow
                  can change from one draw to the next without its spheres or dashes jumping):
                  lines   pieces of line the fluid runs along, each { start, end, len, startOffset,
-                         flow, pressureLevel, suction }: start and end points { x, y }, len the
+                         flow, pressureLevel, suction, widthAdded }: start and end points { x, y }, len the
                          piece's length, startOffset how far along its whole path the piece
                          starts (so the spheres run on unbroken from one piece to the next), flow
                          how much runs (1 for one source), pressureLevel 1 or more, suction true
-                         on the suction side
+                         on the suction side, widthAdded how much wider than usual the page
+                         draws the line there (0: as usual): the flow is as much wider
                  stalls  lines where the fluid presses with nowhere to go, each { points,
-                         pressureLevel, suction, atStart, noEnd }: points the line's
+                         pressureLevel, suction, atStart, noEnd, widthAdded }: points the line's
                          corners { x, y }, its dead end the last one, or the first when atStart;
                          noEnd true for a line with none. Spheres are laid back from each dead end,
                          evenly spaced over every stalled line together, through corners and
@@ -81,7 +82,7 @@
                  or 'movingDashes'
      look()      the look it shows
      stallSpherePlaces(stalls)  where the spheres sit on these stalled lines, before shaking, each
-                 { x, y, dx, dy, pressureLevel, suction }: (dx, dy) the direction, of length 1,
+                 { x, y, dx, dy, pressureLevel, suction, widthAdded }: (dx, dy) the direction, of length 1,
                  toward its dead end
    Every input is required: a missing one is an error naming it.
    Its stylesheet is flowVisualization/flowVisualization.css. */
@@ -108,18 +109,20 @@
  * @property {number} startOffset
  * @property {number} flow
  * @property {number} pressureLevel
- * @property {boolean} suction */
+ * @property {boolean} suction
+ * @property {number} widthAdded */
 /** A line where the fluid presses with nowhere to go (draw's stalls, above).
  * @typedef {object} FlowVisualizationStall
  * @property {FlowVisualizationPoint[]} points
  * @property {number} pressureLevel
  * @property {boolean} suction
  * @property {boolean} atStart
- * @property {boolean} noEnd */
+ * @property {boolean} noEnd
+ * @property {number} widthAdded */
 /** Where a sphere sits on stalled lines, before shaking, and toward its dead end (dx, dy).
- * @typedef {{ x: number, y: number, dx: number, dy: number, pressureLevel: number, suction: boolean }} FlowVisualizationStallSphere */
+ * @typedef {{ x: number, y: number, dx: number, dy: number, pressureLevel: number, suction: boolean, widthAdded: number }} FlowVisualizationStallSphere */
 /** A piece of the stalled lines, cut at every corner (layStallSpheres).
- * @typedef {{ fromPoint: FlowVisualizationPoint, toPoint: FlowVisualizationPoint, fromKey: string, toKey: string, pressureLevel: number, suction: boolean, done: boolean }} FlowVisualizationPiece */
+ * @typedef {{ fromPoint: FlowVisualizationPoint, toPoint: FlowVisualizationPoint, fromKey: string, toKey: string, pressureLevel: number, suction: boolean, widthAdded: number, done: boolean }} FlowVisualizationPiece */
 export const flowVisualization = (() => {
   /** @type {FlowVisualizationLook[]} */
   const LOOKS = ['spheres', 'coloredLines', 'movingDashes'];
@@ -143,7 +146,7 @@ export const flowVisualization = (() => {
      together, so they are evenly spaced however those lines were split up: from each dead end the
      spheres are laid back along the lines every `spacing` (the first `firstDistance` from the dead
      end), on through corners and junctions, each line only once. Each sphere shakes along its line
-     toward the dead end it was laid from: { x, y, dx, dy, pressureLevel, suction }. */
+     toward the dead end it was laid from: { x, y, dx, dy, pressureLevel, suction, widthAdded }. */
   /** @param {FlowVisualizationStall[]} stalled @param {number} spacing @param {number} firstDistance */
   function layStallSpheres(stalled, spacing, firstDistance) {
     const key = (/** @type {FlowVisualizationPoint} */ q) => q.x.toFixed(1) + ',' + q.y.toFixed(1),
@@ -151,7 +154,7 @@ export const flowVisualization = (() => {
     for (const p of stalled) for (const q of p.points) cornersByKey.set(key(q), q);
     // The lines cut into pieces at every corner of any of them, each once:
     // { fromPoint, toPoint, fromKey, toKey (the points' keys), pressureLevel,
-    // suction, done (spheres laid) }.
+    // suction, widthAdded, done (spheres laid) }.
     const pieces = /** @type {Map<string, FlowVisualizationPiece>} */ (new Map()),
       piecesAt = /** @type {Map<string, FlowVisualizationPiece[]>} */ (new Map()); // point key -> pieces touching it
     for (const p of stalled)
@@ -189,6 +192,7 @@ export const flowVisualization = (() => {
               toKey,
               pressureLevel: p.pressureLevel || 1,
               suction: !!p.suction,
+              widthAdded: p.widthAdded,
               done: false
             };
             pieces.set(pieceKey, piece);
@@ -200,6 +204,7 @@ export const flowVisualization = (() => {
             }
           }
           piece.pressureLevel = Math.max(piece.pressureLevel, p.pressureLevel || 1);
+          piece.widthAdded = Math.max(piece.widthAdded, p.widthAdded);
           piece.suction = piece.suction && !!p.suction; // red wins where red and blue meet
         }
       }
@@ -239,7 +244,8 @@ export const flowVisualization = (() => {
                 dx: -ux,
                 dy: -uy,
                 pressureLevel: piece.pressureLevel,
-                suction: piece.suction
+                suction: piece.suction,
+                widthAdded: piece.widthAdded
               });
           }
           if ((piecesAt.get(farKey) || []).length > 2) junctions.push([farKey, d - L]);
@@ -296,9 +302,8 @@ export const flowVisualization = (() => {
   function create(options) {
     checkInputs(options);
     const { overLayer, underLayer, spheres, coloredLines, movingDashes } = options;
-    // an arrow's half width (the line's) and its length
-    const arrowHalfWidth = coloredLines.width / 2,
-      arrowLength = coloredLines.width * 1.3;
+    // how long an arrow is, by the width of its line (which it is as wide as)
+    const ARROW_LENGTH = 1.3;
     let look = options.look;
     for (const layer of [overLayer, underLayer]) layer.classList.add('flowVisualization');
     for (const [name, value] of Object.entries({
@@ -343,14 +348,15 @@ export const flowVisualization = (() => {
     // how much a sphere (or a moving dash's width) grows at this pressure level
     const growth = (/** @type {number} */ pressureLevel) =>
       Math.min(spheres.largest, 1 + spheres.growthPerLevel * ((pressureLevel || 1) - 1));
-    // a sphere's radius at this pressure level
-    const sphereRadius = (/** @type {number} */ pressureLevel) =>
-      (spheres.radius * growth(pressureLevel)).toFixed(2);
+    // a sphere's radius at this pressure level, on a line this much wider than usual
+    const sphereRadius = (/** @type {number} */ pressureLevel, /** @type {number} */ widthAdded) =>
+      (spheres.radius * growth(pressureLevel) + widthAdded / 2).toFixed(2);
     const sphere = (
       /** @type {number} */ x,
       /** @type {number} */ y,
       /** @type {number} */ pressureLevel,
-      /** @type {boolean} */ suction
+      /** @type {boolean} */ suction,
+      /** @type {number} */ widthAdded
     ) =>
       '<circle' +
       (suction ? ' class="suction"' : '') +
@@ -359,7 +365,7 @@ export const flowVisualization = (() => {
       '" cy="' +
       y.toFixed(1) +
       '" r="' +
-      sphereRadius(pressureLevel) +
+      sphereRadius(pressureLevel, widthAdded) +
       '"/>';
 
     /* The spheres along one piece of line: evenly spaced, run on by how much flows. */
@@ -379,7 +385,8 @@ export const flowVisualization = (() => {
           line.start.x + (line.end.x - line.start.x) * f,
           line.start.y + (line.end.y - line.start.y) * f,
           line.pressureLevel,
-          line.suction
+          line.suction,
+          line.widthAdded
         );
       }
       return markup;
@@ -410,7 +417,8 @@ export const flowVisualization = (() => {
           stall.x + stall.dx * shake,
           stall.y + stall.dy * shake,
           stall.pressureLevel,
-          stall.suction
+          stall.suction,
+          stall.widthAdded
         );
       return markup;
     }
@@ -441,16 +449,21 @@ export const flowVisualization = (() => {
         '%, var(--flowVisualization-background))'
       );
     }
-    const strokeStyle = (/** @type {string} */ color) => ' style="stroke:' + color + '"';
+    const strokeStyle = (/** @type {string} */ color, /** @type {number} */ widthAdded) =>
+      ' style="stroke:' +
+      color +
+      (widthAdded ? ';stroke-width:' + (coloredLines.width + widthAdded).toFixed(2) + 'px' : '') +
+      '"';
     /* An arrow's color, standing out on its line: the full color on a pale line, the background
        on a deep one. */
     const arrowColor = (/** @type {number} */ pressureLevel, /** @type {boolean} */ suction) =>
       lineShare(pressureLevel) < 65 ? colorName(suction) : 'var(--flowVisualization-background)';
     /* An arrow (a filled triangle) at q pointing along (ux, uy), centered on q, inside the line:
-       as wide as the line and a little longer. */
-    /** @param {FlowVisualizationPoint} q @param {number} ux @param {number} uy @param {string} color */
-    function arrow(q, ux, uy, color) {
-      const half = arrowHalfWidth,
+       as wide as the line (`width`) and a little longer. */
+    /** @param {FlowVisualizationPoint} q @param {number} ux @param {number} uy @param {string} color @param {number} width */
+    function arrow(q, ux, uy, color, width) {
+      const half = width / 2,
+        arrowLength = width * ARROW_LENGTH,
         tip = { x: q.x + (ux * arrowLength) / 2, y: q.y + (uy * arrowLength) / 2 },
         back = { x: q.x - (ux * arrowLength) / 2, y: q.y - (uy * arrowLength) / 2 };
       return (
@@ -472,6 +485,8 @@ export const flowVisualization = (() => {
     /** @param {FlowVisualizationLine} line */
     function lineArrows(line) {
       const spacing = coloredLines.arrowSpacing,
+        width = coloredLines.width + line.widthAdded,
+        arrowLength = width * ARROW_LENGTH,
         half = arrowLength / 2,
         ux = (line.end.x - line.start.x) / line.len,
         uy = (line.end.y - line.start.y) / line.len,
@@ -485,7 +500,7 @@ export const flowVisualization = (() => {
         if (line.len >= arrowLength) places.push(Math.min(Math.max(d, half), line.len - half));
       if (!places.length && line.len >= 4 * half) places.push(line.len / 2);
       const color = arrowColor(line.pressureLevel, line.suction);
-      return places.map(d => arrow(at(d), ux, uy, color)).join('');
+      return places.map(d => arrow(at(d), ux, uy, color, width)).join('');
     }
     /** @param {FlowVisualizationLine[]} lines @param {FlowVisualizationStall[]} stalls */
     function drawColoredLines(lines, stalls) {
@@ -498,7 +513,7 @@ export const flowVisualization = (() => {
             '<path class="flowLine stalled" d="M' +
             stall.points.map(point).join('L') +
             '"' +
-            strokeStyle(lineColor(stall.pressureLevel, stall.suction)) +
+            strokeStyle(lineColor(stall.pressureLevel, stall.suction), stall.widthAdded) +
             '/>';
       for (const line of lines)
         markup +=
@@ -507,7 +522,7 @@ export const flowVisualization = (() => {
           'L' +
           point(line.end) +
           '"' +
-          strokeStyle(lineColor(line.pressureLevel, line.suction)) +
+          strokeStyle(lineColor(line.pressureLevel, line.suction), line.widthAdded) +
           '/>';
       for (const line of lines) if (line.len > 0) markup += lineArrows(line);
       return markup;
@@ -516,11 +531,12 @@ export const flowVisualization = (() => {
     /* Moving dashes: each line once, wider under pressure as the spheres grow; on a line with
        nowhere to go they shake toward its dead end as the spheres do. The moving ones (the lines'
        paths, in order) and the shaking ones are only slid along at each frame. */
-    const dashStyle = (/** @type {number} */ pressureLevel, /** @type {boolean} */ suction) =>
+    /** @param {FlowVisualizationLine | FlowVisualizationStall} piece */
+    const dashStyle = ({ pressureLevel, suction, widthAdded }) =>
       ' style="stroke:' +
       colorName(suction) +
       ';stroke-width:' +
-      (movingDashes.width * growth(pressureLevel)).toFixed(2) +
+      (movingDashes.width * growth(pressureLevel) + widthAdded).toFixed(2) +
       'px"';
     /** @param {FlowVisualizationLine[]} lines @param {FlowVisualizationStall[]} stalls */
     function drawMovingDashes(lines, stalls) {
@@ -534,7 +550,7 @@ export const flowVisualization = (() => {
             '" d="M' +
             stall.points.map(point).join('L') +
             '"' +
-            dashStyle(stall.pressureLevel, stall.suction) +
+            dashStyle(stall) +
             '/>';
       for (const line of lines)
         markup +=
@@ -543,7 +559,7 @@ export const flowVisualization = (() => {
           'L' +
           point(line.end) +
           '"' +
-          dashStyle(line.pressureLevel, line.suction) +
+          dashStyle(line) +
           '/>';
       return markup;
     }

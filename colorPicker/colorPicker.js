@@ -191,11 +191,11 @@ export const colorPicker = (() => {
       );
       const now =
         options.swatches.map(swatchMarkup).join('') +
-        '<div class="colorPickerTitle"><span>' +
-        escapeText(options.otherTitle) +
-        '</span>' +
+        '<div class="colorPickerTitle">' +
         (newUse.usualColor === null ? '' : usualMarkup(newUse.usualColor)) +
-        '</div>' +
+        '<span>' +
+        escapeText(options.otherTitle) +
+        '</span></div>' +
         others.map(color => swatchMarkup({ color, name: color })).join('') +
         '<button type="button" class="colorPickerOther"' +
         attribute('aria-label', options.otherLabel) +

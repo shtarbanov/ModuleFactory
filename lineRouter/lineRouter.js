@@ -25,7 +25,9 @@
      routeLines(lines, ports)  the points of each line, a Map by id: lines in the order they were
                     drawn, each { id, from, to, corners } (from and to its ends; corners a list of
                     points to run through, or null to route it), ports every point to keep off
-                    (each line passes its own ends)
+                    (each line passes its own ends). Called again, it routes again only the lines
+                    that changed or had something change in their way; the others keep the very
+                    same list of points
      route(from, to)  the plain route between two ends, kept off nothing but what is at them
      routeAround(from, to, { ports, lines })  the route kept off these ports (but its own ends) and
                     these lines (each a list of points)
@@ -104,6 +106,27 @@ export const lineRouter = (() => {
     }
     return o;
   }
+
+  /* A box around nothing yet, and `box` grown to hold these points too. */
+  /** @returns {LineRouterBox} */
+  const noBox = () => ({ x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity });
+  /** @param {LineRouterBox} box @param {LineRouterPoint[]} points */
+  function growBox(box, points) {
+    for (const { x, y } of points) {
+      box.x1 = Math.min(box.x1, x);
+      box.y1 = Math.min(box.y1, y);
+      box.x2 = Math.max(box.x2, x);
+      box.y2 = Math.max(box.y2, y);
+    }
+    return box;
+  }
+  /* Whether two boxes touch or nearly do: what is in one may be in the way of what is in the other. */
+  /** @param {LineRouterBox} a @param {LineRouterBox} b */
+  const isNear = (a, b) =>
+    a.x1 <= b.x2 + 1 && b.x1 <= a.x2 + 1 && a.y1 <= b.y2 + 1 && b.y1 <= a.y2 + 1;
+  /** @param {LineRouterPoint[]} a @param {LineRouterPoint[]} b */
+  const isSamePath = (a, b) =>
+    a.length === b.length && a.every((q, i) => q.x === b[i].x && q.y === b[i].y);
 
   /* Whether point q lies on the line through pts. */
   /** @param {LineRouterPoint[]} pts @param {LineRouterPoint} q */
@@ -515,7 +538,22 @@ export const lineRouter = (() => {
      * @param {LineRouterEnd} to
      * @param {{ ports: LineRouterPoint[], lines: LineRouterPoint[][] }} keepOff
      * @returns {LineRouterPoint[]} */
-    function routeAround(from, to, keepOff) {
+    const routeAround = (from, to, keepOff) => routeAndReach(from, to, keepOff).points;
+
+    /* That route, and its reach: the box around every way it was tried along. What is in the way
+       outside it makes no difference to the route. */
+    /**
+     * @param {LineRouterEnd} from
+     * @param {LineRouterEnd} to
+     * @param {{ ports: LineRouterPoint[], lines: LineRouterPoint[][] }} keepOff
+     * @returns {{ points: LineRouterPoint[], reach: LineRouterBox }} */
+    function routeAndReach(from, to, keepOff) {
+      const reach = noBox(),
+        points = routeKeptOff(from, to, keepOff, reach);
+      return { points, reach };
+    }
+    /** @param {LineRouterEnd} from @param {LineRouterEnd} to @param {{ ports: LineRouterPoint[], lines: LineRouterPoint[][] }} keepOff @param {LineRouterBox} reach grown by each way tried */
+    function routeKeptOff(from, to, keepOff, reach) {
       const a = pointOf(from),
         b = pointOf(to),
         da = from.direction,
@@ -525,8 +563,13 @@ export const lineRouter = (() => {
         q => (q.x !== a.x || q.y !== a.y) && (q.x !== b.x || q.y !== b.y)
       );
       // In the way: another port on the path, or a stretch along another line.
-      const blocked = (/** @type {LineRouterPoint[]} */ pts) =>
-        others.some(q => onPath(pts, q)) || keepOff.lines.some(l => sharedStretches(pts, l).length);
+      const blocked = (/** @type {LineRouterPoint[]} */ pts) => {
+        growBox(reach, pts);
+        return (
+          others.some(q => onPath(pts, q)) ||
+          keepOff.lines.some(l => sharedStretches(pts, l).length)
+        );
+      };
       if (!blocked(first)) return first;
       const isThroughEnd = (/** @type {LineRouterPoint[]} */ pts) =>
         pts.some((q, i) => i && [from, to].some(({ box }) => runsThrough(pts[i - 1], q, box)));
@@ -644,23 +687,68 @@ export const lineRouter = (() => {
       });
     }
 
-    return {
-      /** @param {LineRouterLine[]} lines @param {LineRouterPoint[]} ports */
-      routeLines(lines, ports) {
-        /** @type {Map<string, LineRouterPoint[]>} */
-        const routed = new Map();
-        /** @type {LineRouterPoint[][]} */
-        const before = [];
-        for (const line of lines) {
-          const points =
-            line.corners && line.corners.length
-              ? throughCorners(line.from, line.corners, line.to)
-              : routeAround(line.from, line.to, { ports, lines: before });
-          routed.set(line.id, points);
-          before.push(points);
+    /** A line as it was routed last: what was given of it (as text), where it runs, and the reach of
+     * its route (routeAndReach).
+     * @typedef {{ given: string, points: LineRouterPoint[], reach: LineRouterBox }} RoutedLine */
+    /* The lines routed last, in their order, and the ports they were kept off, by their place. */
+    let linesRouted = /** @type {Map<string, RoutedLine>} */ (new Map()),
+      portsRouted = /** @type {Map<string, LineRouterPoint>} */ (new Map());
+
+    /* Routes the lines, each kept off the ports and the lines before it. One routed last time is
+       routed again only when it changed, or something in its reach did. */
+    /** @param {LineRouterLine[]} lines @param {LineRouterPoint[]} ports */
+    function routeLines(lines, ports) {
+      const portsNow = new Map(ports.map(q => [q.x + ',' + q.y, q])),
+        idsNow = new Set(lines.map(line => line.id)),
+        // (lines in another order give way to others than they did: all are routed again)
+        idsKept = [...linesRouted.keys()].filter(id => idsNow.has(id)),
+        last = lines.filter(({ id }) => linesRouted.has(id)).every(({ id }, i) => id === idsKept[i])
+          ? linesRouted
+          : /** @type {typeof linesRouted} */ (new Map());
+      // where something in the way came, went or changed, so far
+      /** @type {LineRouterBox[]} */
+      const changes = [];
+      const changed = (/** @type {LineRouterPoint[]} */ points) =>
+        changes.push(growBox(noBox(), points));
+      for (const [key, q] of portsNow) if (!portsRouted.has(key)) changed([q]);
+      for (const [key, q] of portsRouted) if (!portsNow.has(key)) changed([q]);
+      for (const [id, { points }] of last) if (!idsNow.has(id)) changed(points);
+
+      /** @type {typeof linesRouted} */
+      const routed = new Map();
+      /** @type {LineRouterPoint[][]} */
+      const before = [];
+      for (const { id, from, to, corners } of lines) {
+        const given = JSON.stringify([from, to, corners]),
+          was = last.get(id);
+        /** @type {RoutedLine} */
+        let line;
+        if (was && was.given === given && !changes.some(box => isNear(box, was.reach))) line = was;
+        else {
+          line = {
+            given,
+            ...(corners && corners.length
+              ? // (its own corners: nothing makes a difference to it)
+                { points: throughCorners(from, corners, to), reach: noBox() }
+              : routeAndReach(from, to, { ports, lines: before }))
+          };
+          // (the same as it was: the same points, and no change for the lines after it)
+          if (was && isSamePath(was.points, line.points)) line.points = was.points;
+          else {
+            if (was) changed(was.points);
+            changed(line.points);
+          }
         }
-        return routed;
-      },
+        routed.set(id, line);
+        before.push(line.points);
+      }
+      linesRouted = routed;
+      portsRouted = portsNow;
+      return new Map([...routed].map(([id, { points }]) => [id, points]));
+    }
+
+    return {
+      routeLines,
       /** @param {LineRouterEnd} from @param {LineRouterEnd} to */
       route: plainRoute,
       routeAround,

@@ -1,5 +1,5 @@
 /* Color picker: the one thing a host page uses. colorPicker.create(options) makes a grid of color
-   swatches, under it a line of other colors the host has in use, and a + at its end that opens the
+   swatches, under it, on one line, a title and other colors the host has in use, and a + at its end that opens the
    browser's own color picker for any color; and, when the host asks, a button for the color things
    usually have. The host puts its element where it likes (on the page,
    in a menu, in a toolbar's list) and calls show(use) each time it is seen, saying which color is
@@ -26,7 +26,7 @@
      show(use)       shows them as use says, { inUse, usualColor, others, startColor, onChoose,
                      onOther, onTry, onTried }: inUse the color ringed, '#rrggbb', 'usual' for
                      the usual one (or anything else for none); usualColor what the usual color
-                     looks like, a CSS color, on a button beside the title of the other colors
+                     looks like, a CSS color, on a button before the title of the other colors
                      (null: no such button); others more colors, '#rrggbb' (those in the grid are not repeated);
                      startColor the CSS color the browser's picker opens on;
                      onChoose(color) a swatch was chosen, ringed at once ('usual' for the
@@ -191,18 +191,18 @@ export const colorPicker = (() => {
       );
       const now =
         options.swatches.map(swatchMarkup).join('') +
-        '<div class="colorPickerTitle">' +
+        '<div class="colorPickerOthers">' +
         (newUse.usualColor === null ? '' : usualMarkup(newUse.usualColor)) +
         '<span>' +
         escapeText(options.otherTitle) +
-        '</span></div>' +
+        '</span>' +
         others.map(color => swatchMarkup({ color, name: color })).join('') +
         '<button type="button" class="colorPickerOther"' +
         attribute('aria-label', options.otherLabel) +
         attribute(options.hintAttribute, options.otherLabel) +
         '>' +
         PLUS +
-        '</button>';
+        '</button></div>';
       if (now !== markup) element.innerHTML = markup = now;
       ringInUse();
     }

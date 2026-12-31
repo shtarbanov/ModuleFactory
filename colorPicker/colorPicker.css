@@ -1,6 +1,6 @@
-/* The color picker (colorPicker.js): its round swatches in lines, the one in use ringed, the title
-   over the other colors on a line of its own, and the + that opens the browser's picker, whose
-   input is never seen. Its colors, font and number of columns are the host's, set by the script. */
+/* The color picker (colorPicker.js): its round swatches in lines, the one in use ringed, then one
+   line with the usual color, the title, the other colors (more than fit go on below) and the +
+   that opens the browser's picker, whose input is never seen. Its colors, font and number of columns are the host's, set by the script. */
 .colorPicker {
   display: grid;
   grid-template-columns: repeat(var(--colorPicker-columns), auto);
@@ -54,14 +54,21 @@
 .colorPicker button[aria-checked='true']:focus-visible {
   box-shadow: 0 0 0 3px var(--colorPicker-accent);
 }
-.colorPickerTitle {
+/* (as wide as the lines over it, never making them wider) */
+.colorPickerOthers {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   grid-column: 1 / -1;
+  width: 0;
+  min-width: 100%;
   margin-top: 4px;
-  color: var(--colorPicker-muted-text);
   font-size: 11px;
+}
+.colorPickerOthers span {
+  margin: 0 4px;
+  color: var(--colorPicker-muted-text);
 }
 /* (its swatch beside its name) */
 .colorPicker .colorPickerUsual {

@@ -216,10 +216,14 @@ function tidy(d, routes) {
   dropRedundantContacts(d);
   makeJunctions(d);
   joinTouchingJunctions(d);
-  for (const junction of d.junctions) mergeAt(d, junction);
-  freeLoneJunctions(d);
-  d.keepLinks(line => !d.hasNoLength(line) || !d.freeEnds([line]).length);
-  freeLoneJunctions(d);
+  // (what goes may leave others with nothing to keep them apart)
+  const count = () => d.links().length + d.junctions.length;
+  for (let before = Infinity; count() < before;) {
+    before = count();
+    for (const junction of d.junctions) mergeAt(d, junction);
+    freeLoneJunctions(d);
+    d.keepLinks(line => !d.hasNoLength(line) || !d.freeEnds([line]).length);
+  }
   sortLinks(d);
   for (const line of d.lines.filter(goesRound)) openUp(d, routes, line);
 }

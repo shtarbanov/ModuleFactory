@@ -81,17 +81,20 @@ function longestSegment(points, isHorizontal) {
 /** @param {OpenDiagram} d @param {DiagramLine} line @param {DiagramPoint[]} points @param {number} index
  *  @returns {MovedSegment} */
 function movedSegment(d, line, points, index) {
-  const pointsAtStart = points.map(({ x, y }) => ({ x, y })),
-    isHorizontal = runsAcross(points, index),
+  const isHorizontal = runsAcross(points, index),
     touchesFirst = index === 0,
     touchesLast = index + 1 === points.length - 1,
-    last = { ...pointsAtStart[points.length - 1] };
-  // a segment touching an end gets a corner there, so that the end stays on its port
-  if (touchesFirst) {
-    pointsAtStart.unshift({ ...pointsAtStart[0] });
-    index = 1;
-  }
-  if (touchesLast) pointsAtStart.push(last);
+    // where nothing runs across to it, at an end of the line or where the line runs back along itself, it
+    // gets a corner, so that what is there stays
+    needsCorner = (/** @type {number} */ beside) =>
+      !points[beside] || !points[beside + 1] || runsAcross(points, beside) === isHorizontal,
+    copyOfPoint = (/** @type {DiagramPoint} */ { x, y }) => ({ x, y }),
+    upTo = points.slice(0, index + 1).map(copyOfPoint),
+    after = points.slice(index + 1).map(copyOfPoint);
+  if (needsCorner(index - 1)) upTo.push(copyOfPoint(points[index]));
+  if (needsCorner(index + 1)) after.unshift(copyOfPoint(points[index + 1]));
+  const pointsAtStart = [...upTo, ...after];
+  index = upTo.length - 1;
   return {
     lineId: line.id,
     index,

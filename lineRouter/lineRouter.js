@@ -155,10 +155,19 @@ export const lineRouter = (() => {
     return o;
   }
 
-  /* Points p without repeats, or those its run only goes on past: where it turns, back too, and its ends. */
+  /* The ends of a line through points p, and where it turns between them, back too: none twice, nor any it
+     only runs on past. */
   /** @param {LineRouterPoint[]} p @returns {LineRouterPoint[]} */
   function straightRuns(p) {
-    const o = p.filter((q, i) => !i || Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y) >= 0.5);
+    const isSame = (/** @type {LineRouterPoint} */ q, /** @type {LineRouterPoint} */ other) =>
+        Math.hypot(q.x - other.x, q.y - other.y) < 0.5,
+      /** @type {LineRouterPoint[]} */
+      o = [];
+    for (const q of p.slice(0, -1)) if (!o.length || !isSame(q, o[o.length - 1])) o.push(q);
+    for (const end of p.slice(-1)) {
+      while (o.length > 1 && isSame(o[o.length - 1], end)) o.pop();
+      o.push(end);
+    }
     return o.filter((q, i) => {
       const [a, b] = [o[i - 1], o[i + 1]];
       if (!a || !b) return true;
@@ -943,11 +952,13 @@ export const lineRouter = (() => {
           each => each.given === given && each.near === nearIn(each.reach, ports, before)
         );
         if (!route) {
-          const { points, reach } =
+          const { points: through, reach } =
             corners && corners.length
               ? // (its own corners: nothing makes a difference to it)
                 { points: throughCorners(from, corners, to), reach: noBox() }
               : routeAndReach(from, to, { ports, lines: before });
+          // (each of its stretches whole, none of no length: one is taken hold of to drag it)
+          const points = straightRuns(through);
           // (the same way as it ran before: the same list)
           const same = routes.find(each => isSamePath(each.points, points));
           route = {

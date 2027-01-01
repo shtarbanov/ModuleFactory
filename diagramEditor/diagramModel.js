@@ -9,8 +9,9 @@
 /** A port of a box: where it is from the box's place, and the way it faces (null: no way).
  * @typedef {DiagramPoint & { direction: DiagramPoint | null }} DiagramPort */
 /** A box: its place, and, all from there, its ports, its outline as it is, and its reach (the area
- * lines keep clear of).
+ * lines keep clear of), and its shape, the areas others are pushed by.
  * @typedef {{ id: string, x: number, y: number, outline: DiagramArea, reach: DiagramArea,
+ *   shape: DiagramArea[],
  *   ports: Record<string, DiagramPort> }} DiagramBox */
 /** A point where lines meet.
  * @typedef {{ id: string, x: number, y: number }} DiagramJunction */
@@ -85,6 +86,21 @@ const isSquare = points =>
   points.every(
     (q, i) => !i || Math.abs(q.x - points[i - 1].x) < 0.5 || Math.abs(q.y - points[i - 1].y) < 0.5
   );
+/* The place on the stretch from u to v nearest to q: the `point`, its `share` of the stretch (0 to 1),
+   how far `away` from q it is, and the stretch's `length`. */
+/** @param {DiagramPoint} u @param {DiagramPoint} v @param {DiagramPoint} q */
+function nearestOnSegment(u, v, q) {
+  const length = distance(u, v),
+    share = length
+      ? Math.max(
+          0,
+          Math.min(1, ((q.x - u.x) * (v.x - u.x) + (q.y - u.y) * (v.y - u.y)) / (length * length))
+        )
+      : 0,
+    point = { x: u.x + (v.x - u.x) * share, y: u.y + (v.y - u.y) * share };
+  return { point, share, length, away: distance(point, q) };
+}
+
 /* The place on the line through these points nearest to q, no farther than `most` from it: the
    point `at`, the `segment` it is on (to points[segment]), how far `along` the line it is and how
    far `away` from q; null when there is none. */
@@ -93,26 +109,15 @@ function nearestPlace(points, q, most) {
   /** @type {(PlaceOnLine & { along: number, away: number }) | null} */
   let best = null,
     along = 0;
-  for (let i = 1; i < (points?.length ?? 0); i++) {
-    const [u, v] = /** @type {DiagramPoint[]} (there are any: the loop runs) */ (points).slice(
-        i - 1,
-        i + 1
-      ),
-      length = distance(u, v),
-      share = length
-        ? ((q.x - u.x) * (v.x - u.x) + (q.y - u.y) * (v.y - u.y)) / (length * length)
-        : 0,
-      part = Math.max(0, Math.min(1, share)),
-      at = { x: u.x + (v.x - u.x) * part, y: u.y + (v.y - u.y) * part },
-      away = distance(at, q);
+  if (!points) return null;
+  for (let segment = 1; segment < points.length; segment++) {
+    const { point, share, length, away } = nearestOnSegment(
+      points[segment - 1],
+      points[segment],
+      q
+    );
     if (length && away <= most && (!best || away < best.away))
-      best = {
-        at,
-        segment: i,
-        points: /** @type {DiagramPoint[]} */ (points),
-        away,
-        along: along + part * length
-      };
+      best = { at: point, segment, points, away, along: along + share * length };
     along += length;
   }
   return best;
@@ -245,6 +250,9 @@ function open(diagram, options, routes, behavior = { reroute: true, onRemove: 'j
   const isAtPort = end => !isFreeEnd(end) && !!box(end[0]);
   /** @param {DiagramEnd} end */
   const isAtJunction = end => !isFreeEnd(end) && !!junction(end[0]);
+  /* Whether what has this id is a junction lines meet at: the ends of two or more. */
+  /** @param {string} id */
+  const isMeeting = id => !!junction(id) && lineEndsAt(id).length >= 2;
   /* Whether what an end is at is still in the diagram. */
   /** @param {DiagramEnd} end */
   const isThere = end => (isFreeEnd(end) ? linksAt(end.id).length > 0 : !!placeOf(end));
@@ -309,6 +317,7 @@ function open(diagram, options, routes, behavior = { reroute: true, onRemove: 'j
     facing,
     isAtPort,
     isAtJunction,
+    isMeeting,
     isThere,
     endsOf,
     hasNoLength,
@@ -332,6 +341,7 @@ export const diagramModel = {
   reachInto,
   wayAlong,
   isSquare,
+  nearestOnSegment,
   nearestPlace,
   pathFrom,
   isFreeEnd,

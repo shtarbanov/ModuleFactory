@@ -222,6 +222,7 @@ export const diagramJunctions = {
   linkBetween,
   lookAlike,
   mergeAt,
+  sortLinks,
   split,
   tidy
 };

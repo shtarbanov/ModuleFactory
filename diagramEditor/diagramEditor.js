@@ -3,15 +3,17 @@
    it is after the action. diagramEditor.create(options) makes one. What touches connects: a box
    put down on a line goes into it, a line's end put on a port, a line or another end joins it; where
    three lines meet, or two that look different, there is a junction, and two that look alike are
-   one line; a box removed can leave its lines joined. It also says where every line runs, with the
+   one line; a box removed can leave its lines joined; and a box moved pushes those it touches on, its
+   lines and junctions going along. It also says where every line runs, with the
    host's line router. It never changes the diagram it is given, so a page can show what an action
    would lead to, and use that very diagram once it is done. It needs no page (no element, no
    listener). Like every module it is a block: it knows nothing of the page and takes everything as
    inputs, with no defaults.
 
    A diagram is { boxes, junctions, lines, contacts, through, apart }:
-     boxes      [{ id, x, y, outline, reach, ports }]: outline the box as it is now, to tell what is
-                inside it, and reach what lines keep clear of, each { x1, y1, x2, y2 }; ports by name,
+     boxes      [{ id, x, y, outline, reach, shape, ports }]: outline the box as it is now, to tell what is
+                inside it, and reach what lines keep clear of, each { x1, y1, x2, y2 }; shape a list of
+                such areas, which push others and are pushed by theirs; ports by name,
                 each { x, y, direction }, direction the way a line leaves it, { x: 1, y: 0 } (right),
                 { x: 0, y: -1 } (up)…, or null. All of these are from the box's place, x and y
      junctions  [{ id, x, y }], the points where lines meet
@@ -30,6 +32,9 @@
      touchDistance  how close an end is to what it touches
      joinDistance   how close to a line's end something has to be to join that end, not the line
      loosenedBy     how far from a junction that is removed its lines end
+     overlapAllowed how far two boxes' shapes may be in each other before one pushes the other
+     cornerRoom     how far a port that moves keeps its line's first corner ahead of it
+     cornerCost     the length a corner counts for where a moved box's line is joined back to others
      router         a line router (the lineRouter module's create(), or one with the same functions)
      looksAlike(a, b)    whether two lines with these looks can be one line
      joinedLooks(all)    the looks for a contact that stands for lines with these looks
@@ -40,8 +45,6 @@
                     ends at nothing. Kept until asked for a diagram whose lines may run differently
      overlaps(diagram)  every stretch ([p, q] points) where the diagram looks connected and is not:
                     lines on top of each other, or over a port, or ends at one place not joined
-     routeSizesTo(diagram, end)  a function (at, taken) giving { corners, length } of the best route from
-                    the point `at` to this end of the diagram, leaving none of the ways in `taken` while it can
      lineEnd(diagram, end)  this end as the line router takes it: { x, y, direction, box }
      and the actions, each giving back the diagram after it, with `joined`, the places where it joined
      something; behavior is { reroute, onRemove }: reroute, whether a line that changes is routed anew
@@ -60,17 +63,28 @@
                     and none where only two that look alike meet
      mergeAt(diagram, junctionIds, keptId)  the two lines that meet alone at each of these junctions
                     become one, if they look alike: the one with the id keptId, if it is one of them (or null)
-     split(diagram, lineId, place, junctionId, pieceId)  splits a line at a place on it ({ at, points,
-                    segment }: the point, the line's points and which of them comes next), at a
-                    junction that is there; the new piece has the id pieceId (null: a new one)
+     and a move, made in steps, since what was pushed goes back only as the way clears:
+     startMove(diagram, ids, { pushes, areNew, lineIds })  a move of the boxes, junctions and free ends
+                    with these ids, and of the lines lineIds whole: whether they push others, and
+                    whether they were nowhere before, so that what they are in now is in their way too.
+                    The page keeps it and gives it to each of these, which give back the diagram then, with
+                    `moved`, the ids of all that moved, and `turned`, of what is turned (then connect() joins
+                    what moved, once it is put down):
+     moveTo(move, dx, dy)  on to this far from where it started, in whole grid steps
+     turn(move, { at, boxes })  turned where it started: at(point) is where a point goes, and boxes the
+                    boxes turned, as they are then. A second turn holds the first
+     pushOut(move)  what the boxes are in is pushed out of them, the shortest way
    Every option is required: a missing one is an error naming it. It has no stylesheet. */
 // @ts-check
 import { diagramConnecting } from './diagramConnecting.js';
 import { diagramJunctions } from './diagramJunctions.js';
+import { diagramMoves } from './diagramMoves.js';
 import { diagramModel } from './diagramModel.js';
 import { diagramRoutes } from './diagramRoutes.js';
-/** @import { Diagram, DiagramArea, DiagramBehavior, DiagramEnd, DiagramJunction, DiagramLine, DiagramPoint, EditedDiagram, OpenDiagram, PlaceOnLine } from './diagramModel.js' */
+/** @import { Diagram, DiagramArea, DiagramBehavior, DiagramEnd, DiagramLine, DiagramPoint, EditedDiagram, OpenDiagram } from './diagramModel.js' */
 /** @import { LinePoints } from './diagramConnecting.js' */
+/** @import { DiagramTurn } from './diagramMovedLines.js' */
+/** @import { DiagramMove, DiagramMoveOptions, MovedDiagram } from './diagramMoves.js' */
 
 /** An end of a line, as the router takes it.
  * @typedef {DiagramPoint & { direction: DiagramPoint | null, box: DiagramArea | null }} RouterEnd */
@@ -89,6 +103,9 @@ import { diagramRoutes } from './diagramRoutes.js';
  * @property {number} touchDistance
  * @property {number} joinDistance
  * @property {number} loosenedBy
+ * @property {number} overlapAllowed
+ * @property {number} cornerRoom
+ * @property {number} cornerCost
  * @property {DiagramRouter} router
  * @property {(a: any, b: any) => boolean} looksAlike
  * @property {(all: any[]) => any} joinedLooks
@@ -102,7 +119,15 @@ export const diagramEditor = (() => {
       throw new Error('A diagram editor needs ' + name);
     };
     if (!options) needs('options');
-    for (const name of ['gridSpacing', 'touchDistance', 'joinDistance', 'loosenedBy'])
+    for (const name of [
+      'gridSpacing',
+      'touchDistance',
+      'joinDistance',
+      'loosenedBy',
+      'overlapAllowed',
+      'cornerRoom',
+      'cornerCost'
+    ])
       if (!(Number.isFinite(options[name]) && options[name] > 0)) needs(name);
     for (const name of ['looksAlike', 'joinedLooks', 'newId'])
       if (typeof options[name] !== 'function') needs(name + '()');
@@ -136,12 +161,6 @@ export const diagramEditor = (() => {
       linePoints: diagram => routes.pointsOfAll(open(diagram)),
       /** @param {Diagram} diagram */
       overlaps: diagram => routes.overlaps(open(diagram)),
-      /** @param {Diagram} diagram @param {DiagramEnd} end */
-      routeSizesTo(diagram, end) {
-        const d = open(diagram);
-        return (/** @type {DiagramPoint} */ at, /** @type {DiagramPoint[]} */ taken) =>
-          routes.bestRouteSize(d, at, taken, end);
-      },
       /** @param {Diagram} diagram @param {DiagramEnd} end */
       lineEnd: (diagram, end) => routes.routerEnd(open(diagram), end),
       /** @param {Diagram} diagram @param {string[]} ids @param {DiagramBehavior} behavior */
@@ -182,12 +201,24 @@ export const diagramEditor = (() => {
               );
           }
         }),
-      /** @param {Diagram} diagram @param {string} lineId @param {PlaceOnLine} place
-       *  @param {string} junctionId @param {string | null} pieceId */
-      split: (diagram, lineId, place, junctionId, pieceId) =>
-        after(diagram, undefined, d => {
-          diagramJunctions.split(d, lineOf(d, lineId), place, [junctionId], pieceId ?? undefined);
-        })
+      /** @param {Diagram} diagram @param {string[]} ids @param {DiagramMoveOptions} how
+       *  @returns {DiagramMove} */
+      startMove: (diagram, ids, how) => diagramMoves.start(open(diagram), routes, ids, how),
+      /** @param {DiagramMove} move @param {number} dx @param {number} dy @returns {MovedDiagram} */
+      moveTo(move, dx, dy) {
+        diagramMoves.moveTo(move, dx, dy);
+        return diagramMoves.resultOf(move);
+      },
+      /** @param {DiagramMove} move @param {DiagramTurn} turning @returns {MovedDiagram} */
+      turn(move, turning) {
+        diagramMoves.turn(move, turning);
+        return diagramMoves.resultOf(move);
+      },
+      /** @param {DiagramMove} move @returns {MovedDiagram} */
+      pushOut(move) {
+        diagramMoves.pushOut(move);
+        return diagramMoves.resultOf(move);
+      }
     };
   }
   return { create };

@@ -13,6 +13,9 @@ export const sampleDiagramEditor = diagramEditor.create({
   touchDistance: 8,
   joinDistance: 9.5,
   loosenedBy: 20,
+  overlapAllowed: 5,
+  cornerRoom: 20,
+  cornerCost: 100,
   router: lineRouter.create({ gridSpacing: 10, straightOut: 16, maxShift: 8 }),
   looksAlike: (a, b) => a === b,
   joinedLooks: all => all[0],
@@ -30,6 +33,7 @@ const sampleDiagramBox = (id, x, y) => {
     y,
     outline: area,
     reach: area,
+    shape: [area],
     ports: {
       left: { x: -30, y: 0, direction: { x: -1, y: 0 } },
       right: { x: 30, y: 0, direction: { x: 1, y: 0 } }

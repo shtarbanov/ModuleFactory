@@ -3,10 +3,10 @@
 // @ts-check
 export const $ = (/** @type {string} */ id) =>
   /** @type {HTMLElement} (an element the page has) */ (document.getElementById(id));
-/* Where a pointer event is in a drawing's own coordinates, however wide the drawing is shown. */
+/* Where a mouse or pointer event is in a drawing's own coordinates, however wide the drawing is shown. */
 export const pointInDrawing = (
   /** @type {SVGSVGElement} */ drawing,
-  /** @type {PointerEvent} */ event
+  /** @type {MouseEvent} */ event
 ) => {
   const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
     /** @type {DOMMatrix} (it is shown) */ (drawing.getScreenCTM()).inverse()

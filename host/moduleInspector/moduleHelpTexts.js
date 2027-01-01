@@ -188,7 +188,23 @@ export const MODULE_HELP_TEXTS = {
       'It also says where lines overlap, and where to draw a dot because lines part.'
     ],
     example: '_sampleOptionsForLineRouter.js',
-    related: ['gridSurface', 'flowVisualization']
+    related: ['diagramEditor', 'gridSurface', 'flowVisualization']
+  },
+  diagramEditor: {
+    what: 'Works out what a drawing of boxes joined by lines becomes when you do something to it. You give it the drawing and the action, and it gives back the drawing afterwards.',
+    use: [
+      'Drop a box on a line, and it goes into the line.',
+      'Put an end on another end or on a line, and they connect.',
+      'Remove a box, and the lines it joined stay joined.'
+    ],
+    know: [
+      'It has nothing to see: the page draws the result.',
+      'It never changes the drawing it is given. A page can show what an action would do, and keep that same result when it is done.',
+      'Where three lines meet there is a junction. Two lines that look alike become one line.',
+      'It gets the paths of the lines from `lineRouter`, which the page gives it.'
+    ],
+    example: '_sampleOptionsForDiagramEditor.js',
+    related: ['lineRouter', 'undoHistory']
   },
   panZoomView: {
     what: 'Lets someone move around in a drawing and zoom in and out.',

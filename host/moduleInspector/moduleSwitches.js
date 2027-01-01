@@ -47,6 +47,7 @@ export const moduleSwitches = (() => {
     { name: 'panZoomView', needs: ['touchGestures'] },
     { name: 'gridSurface', needs: ['panZoomView'] },
     { name: 'lineRouter' },
+    { name: 'diagramEditor', needs: ['lineRouter'] },
     { name: 'undoHistory' },
     { name: 'boxSelection' },
     { name: 'touchGestures' },
@@ -163,6 +164,11 @@ export const moduleSwitches = (() => {
       script: 'host/_sampleOptionsForLineRouter.js',
       modules: ['lineRouter'],
       elements: ['lineRouterSample']
+    },
+    {
+      script: 'host/_sampleOptionsForDiagramEditor.js',
+      modules: ['diagramEditor', 'lineRouter'],
+      elements: ['diagramEditorSample']
     },
     {
       script: 'host/_sampleOptionsForUndoHistory.js',

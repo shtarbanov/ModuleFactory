@@ -36,6 +36,7 @@ import { iconToolbar } from '../../iconToolbar/iconToolbar.js';
 import { panZoomView } from '../../panZoomView/panZoomView.js';
 import { gridSurface } from '../../gridSurface/gridSurface.js';
 import { lineRouter } from '../../lineRouter/lineRouter.js';
+import { diagramEditor } from '../../diagramEditor/diagramEditor.js';
 import { undoHistory } from '../../undoHistory/undoHistory.js';
 import { sidePanel } from '../../sidePanel/sidePanel.js';
 import { boxSelection } from '../../boxSelection/boxSelection.js';
@@ -78,6 +79,7 @@ export const MODULE_OBJECTS = {
   panZoomView,
   gridSurface,
   lineRouter,
+  diagramEditor,
   undoHistory,
   sidePanel,
   boxSelection,

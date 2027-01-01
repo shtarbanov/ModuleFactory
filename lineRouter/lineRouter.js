@@ -67,17 +67,18 @@
 /** A routed line for junctionDots: its points and the ports it joins, named as the page likes.
  * @typedef {{ points: LineRouterPoint[], fromEnd: string, toEnd: string }} LineRouterJoinedLine */
 /** A step of a route being looked for (shortestRoute): where it is on the tracks, the way it goes there,
- * what the route costs so far, how far it has run straight, and whether it has turned.
- * @typedef {{ i: number, j: number, w: number, cost: number, out: number, turned: boolean,
+ * what the route costs so far and is to cost at least (`rank`: the lowest goes on first), how far it has run
+ * straight, and whether it has turned.
+ * @typedef {{ i: number, j: number, w: number, cost: number, rank: number, out: number, turned: boolean,
  *   before: LineRouterStep | null }} LineRouterStep */
-/* Steps to go on from, given back the cheapest first, of those that cost the same the first added. */
-function cheapestFirst() {
+/* Steps to go on from, given back the lowest in rank first, of those alike the first added. */
+function lowestFirst() {
   /** @type {{ step: LineRouterStep, n: number }[]} a heap: none before those at 2k + 1 and 2k + 2 */
   const heap = [];
   let added = 0;
   const isBefore = (/** @type {number} */ a, /** @type {number} */ b) =>
-      heap[a].step.cost < heap[b].step.cost ||
-      (heap[a].step.cost === heap[b].step.cost && heap[a].n < heap[b].n),
+      heap[a].step.rank < heap[b].step.rank ||
+      (heap[a].step.rank === heap[b].step.rank && heap[a].n < heap[b].n),
     swap = (/** @type {number} */ a, /** @type {number} */ b) => {
       [heap[a], heap[b]] = [heap[b], heap[a]];
     };
@@ -152,6 +153,20 @@ export const lineRouter = (() => {
       else i++;
     }
     return o;
+  }
+
+  /* Points p without repeats, or those its run only goes on past: where it turns, back too, and its ends. */
+  /** @param {LineRouterPoint[]} p @returns {LineRouterPoint[]} */
+  function straightRuns(p) {
+    const o = p.filter((q, i) => !i || Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y) >= 0.5);
+    return o.filter((q, i) => {
+      const [a, b] = [o[i - 1], o[i + 1]];
+      if (!a || !b) return true;
+      const isStraight =
+        (Math.abs(a.x - q.x) < 0.5 && Math.abs(q.x - b.x) < 0.5) ||
+        (Math.abs(a.y - q.y) < 0.5 && Math.abs(q.y - b.y) < 0.5);
+      return !isStraight || (q.x - a.x) * (b.x - q.x) + (q.y - a.y) * (b.y - q.y) < 0;
+    });
   }
 
   /* A box around nothing yet, and `box` grown to hold these points too. */
@@ -229,7 +244,7 @@ export const lineRouter = (() => {
   /* Where two lines look joined: two lines may only cross, each running straight on, so this is all
      else they share, as [p, q] pairs: a stretch of the same track, or a point (p and q the same) where
      one of them turns. Where one ends is not counted: an end is joined or not, whatever runs there.
-     The lines are given without repeats or corners on a straight run (cleanPoints). */
+     The lines are given by where they turn (straightRuns). */
   /** @param {LineRouterPoint[]} a @param {LineRouterPoint[]} b @returns {LineRouterPoint[][]} */
   function sharedPlaces(a, b) {
     const out = [];
@@ -253,7 +268,7 @@ export const lineRouter = (() => {
   function overlaps(all) {
     /** @type {LineRouterPoint[][]} */
     const out = [],
-      lines = all.map(cleanPoints);
+      lines = all.map(straightRuns);
     for (let i = 0; i < lines.length; i++)
       for (let j = 0; j < i; j++) out.push(...sharedPlaces(lines[i], lines[j]));
     return out;
@@ -419,18 +434,16 @@ export const lineRouter = (() => {
 
     /* The shortest route of the fewest corners between two ends, leaving and reaching them the
        way they face, straight out for straightOut when it can, and round what is at them; null
-       when there is none (one end is inside what is at the other). Clear of what else is in the
-       way, when `inTheWay` says whether something is, of a stretch from a point to another, or of a
-       turn at a point. With `sideways` it may also leave and reach
+       when there is none (one end is inside what is at the other). Clear of what else is
+       `inTheWay`, or with `throughAll`, when there is no such way, through the least of it. With `sideways` it may also leave and reach
        them straight sideways, along what is there, rather than the way they face. */
     /**
      * @param {LineRouterEnd} from
      * @param {LineRouterEnd} to
-     * @param {{ ofStretch: (p: LineRouterPoint, q: LineRouterPoint) => boolean,
-     *   ofTurn: (q: LineRouterPoint) => boolean }} [inTheWay]
-     * @param {boolean} [sideways]
+     * @param {InTheWay} [inTheWay]
+     * @param {{ sideways?: boolean, throughAll?: boolean }} [how]
      * @returns {LineRouterPoint[] | null} */
-    function shortestRoute(from, to, inTheWay, sideways = false) {
+    function shortestRoute(from, to, inTheWay, { sideways = false, throughAll = false } = {}) {
       const ends = [from, to],
         boxes = ends.flatMap(end => end.box ?? []),
         edges = boxes.map(({ x1, y1, x2, y2 }) => ({
@@ -476,57 +489,55 @@ export const lineRouter = (() => {
         shortCost = 100;
       const goalI = xs.indexOf(to.x),
         goalJ = ys.indexOf(to.y);
-      /** @type {Map<number, boolean>} the stretches looked at, by the place they go to and the way */
-      const closed = new Map(),
+      // what is in the way of the stretches and the turns looked at, by their places on the tracks and the way
+      // gone to them (kept in `inTheWay`: a line looked for again has the same tracks)
+      const { stretches, turns } = inTheWay?.known ?? { stretches: new Map(), turns: new Map() },
         keyOf = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ w) =>
           (i * ys.length + j) * 4 + w;
-      /* Whether something is in the way of the stretch of the tracks that goes to (i, j) the way w; what
-         is off them is closed too. */
-      const isClosed = (
+      /* What is in the way of the stretch of the tracks that goes to (i, j) the way w: 0 for nothing, Infinity
+         when it cannot be gone along (also one off the tracks). */
+      const harmOf = (
         /** @type {number} */ i,
         /** @type {number} */ j,
         /** @type {number} */ w
       ) => {
         const key = keyOf(i, j, w);
-        let is = closed.get(key);
-        if (is === undefined) {
+        let harm = stretches.get(key);
+        if (harm === undefined) {
           const p = { x: xs[i - ways[w].x], y: ys[j - ways[w].y] },
             q = { x: xs[i], y: ys[j] };
-          is =
+          harm =
             [p.x, p.y, q.x, q.y].includes(/** @type {any} */ (undefined)) ||
-            boxes.some(box => runsThrough(p, q, box)) ||
-            !!inTheWay?.ofStretch(p, q);
-          closed.set(key, is);
+            boxes.some(box => runsThrough(p, q, box))
+              ? Infinity
+              : (inTheWay?.ofStretch(p, q) ?? 0);
+          stretches.set(key, harm);
         }
-        return is;
+        return harm && !throughAll ? Infinity : harm;
+      };
+      /* What is in the way of turning at (i, j). */
+      const turnHarmAt = (/** @type {number} */ i, /** @type {number} */ j) => {
+        const key = keyOf(i, j, 0);
+        let harm = turns.get(key);
+        if (harm === undefined) {
+          harm = inTheWay?.ofTurn({ x: xs[i], y: ys[j] }) ?? 0;
+          turns.set(key, harm);
+        }
+        return harm;
       };
       // (an end closed on every side: there is no way, without looking any farther)
       const startI = xs.indexOf(from.x),
         startJ = ys.indexOf(from.y),
         leaves = [0, 1, 2, 3].filter(
-          w => isWay(from.direction, w) && !isClosed(startI + ways[w].x, startJ + ways[w].y, w)
-        ),
-        isReached = [0, 1, 2, 3].some(
           w =>
-            isWay(to.direction && { x: -to.direction.x, y: -to.direction.y }, w) &&
-            !isClosed(goalI, goalJ, w)
+            isWay(from.direction, w) && harmOf(startI + ways[w].x, startJ + ways[w].y, w) < Infinity
+        ),
+        leastAtGoal = Math.min(
+          ...[0, 1, 2, 3]
+            .filter(w => isWay(to.direction && { x: -to.direction.x, y: -to.direction.y }, w))
+            .map(w => harmOf(goalI, goalJ, w))
         );
-      if (!leaves.length || !isReached) return null;
-      const open = cheapestFirst();
-      for (const w of [0, 1, 2, 3].filter(way => isWay(from.direction, way)))
-        open.add({
-          i: xs.indexOf(from.x),
-          j: ys.indexOf(from.y),
-          w,
-          cost: 0,
-          out: 0,
-          turned: false,
-          before: null
-        });
-      // the steps gone on from, and what the cheapest yet to each costs
-      const settled = new Set(),
-        /** @type {Map<number, number>} */
-        costs = new Map();
+      if (!leaves.length || leastAtGoal === Infinity) return null;
       /* The least it still costs to the goal from a point gone to the way w: the distance, and a corner
          unless the goal is straight ahead, two when it is behind. */
       const costLeft = (/** @type {LineRouterPoint} */ q, /** @type {number} */ w) => {
@@ -536,64 +547,90 @@ export const lineRouter = (() => {
           aside = Math.abs(dx * ways[w].y) + Math.abs(dy * ways[w].x);
         return Math.abs(dx) + Math.abs(dy) + (ahead < 0 ? 2 : aside ? 1 : 0) * cornerCost;
       };
-      // (the cheapest way to the goal yet)
-      let goalCost = Infinity;
-      for (let at = open.next(); at; at = open.next()) {
-        const key = keyOf(at.i, at.j, at.w);
-        if (settled.has(key)) continue;
-        settled.add(key);
-        if (at.i === goalI && at.j === goalJ) {
-          /** @type {LineRouterPoint[]} */
-          const points = [];
-          for (let step = /** @type {LineRouterStep | null} */ (at); step; step = step.before)
-            points.unshift({ x: xs[step.i], y: ys[step.j] });
-          return cleanPoints(points);
-        }
-        const p = { x: xs[at.i], y: ys[at.j] },
-          step = at;
-        /** @type {boolean | undefined} whether something is in the way of turning here */
-        let isTurnClosed;
-        const cannotTurn = () => (isTurnClosed ??= !!inTheWay?.ofTurn(p));
-        ways.forEach((way, w) => {
-          const turns = w !== step.w;
-          // never back, nor turning where it starts
-          if ((w + 2) % 4 === step.w || (turns && (!step.before || cannotTurn()))) return;
-          const i = step.i + way.x,
-            j = step.j + way.y;
-          if (i < 0 || j < 0 || i >= xs.length || j >= ys.length) return;
-          const next = keyOf(i, j, w);
-          if (settled.has(next)) return;
-          const q = { x: xs[i], y: ys[j] },
-            length = Math.abs(q.x - p.x) + Math.abs(q.y - p.y),
-            isGoal = i === goalI && j === goalJ;
-          if (isGoal && !isWay(to.direction && { x: -to.direction.x, y: -to.direction.y }, w))
-            return;
-          if (q.x === from.x && q.y === from.y) return;
-          if (isClosed(i, j, w)) return;
-          const isAlongBox =
-            !!step.before && !isGoal && edges.some(edge => runsThrough(p, q, edge));
-          // (`out`: how far it has run straight, since the start or the last corner)
-          const cost =
-            step.cost +
-            length +
-            (turns ? cornerCost : 0) +
-            (isAlongBox ? shortCost : 0) +
-            (turns && !step.turned && step.out < straightOut ? shortCost : 0) +
-            (isGoal && (turns ? 0 : step.out) + length < straightOut && step.before
-              ? shortCost
-              : 0);
-          if (cost >= (costs.get(next) ?? Infinity) || cost + costLeft(q, w) > goalCost) return;
-          if (isGoal) goalCost = cost;
-          costs.set(next, cost);
+      /* Goes on from step to step until the goal: the cheapest first, or, `isStraightThere`, those that may cost
+         least in the end, which is there sooner. None that costs more than `most` is followed. */
+      const lookFor = (/** @type {boolean} */ isStraightThere, /** @type {number} */ most) => {
+        const open = lowestFirst();
+        for (const w of [0, 1, 2, 3].filter(way => isWay(from.direction, way)))
           open.add({
-            ...{ i, j, w, cost },
-            out: (turns ? 0 : step.out) + length,
-            turned: step.turned || turns,
-            before: step
+            i: xs.indexOf(from.x),
+            j: ys.indexOf(from.y),
+            w,
+            ...{ cost: 0, rank: 0 },
+            out: 0,
+            turned: false,
+            before: null
           });
-        });
-      }
-      return null;
+        // the steps gone on from, and what the cheapest yet to each costs
+        const settled = new Set(),
+          /** @type {Map<number, number>} */
+          costs = new Map();
+        // (the cheapest way to the goal yet)
+        let goalCost = most;
+        for (let at = open.next(); at; at = open.next()) {
+          const key = keyOf(at.i, at.j, at.w);
+          if (settled.has(key)) continue;
+          settled.add(key);
+          if (at.i === goalI && at.j === goalJ) {
+            return at;
+          }
+          const p = { x: xs[at.i], y: ys[at.j] },
+            step = at;
+          ways.forEach((way, w) => {
+            const isTurn = w !== step.w;
+            // never back, nor turning where it starts
+            if ((w + 2) % 4 === step.w || (isTurn && !step.before)) return;
+            const turnHarm = isTurn ? turnHarmAt(step.i, step.j) : 0;
+            if (turnHarm && !throughAll) return;
+            const i = step.i + way.x,
+              j = step.j + way.y;
+            if (i < 0 || j < 0 || i >= xs.length || j >= ys.length) return;
+            const next = keyOf(i, j, w);
+            if (settled.has(next)) return;
+            const q = { x: xs[i], y: ys[j] },
+              length = Math.abs(q.x - p.x) + Math.abs(q.y - p.y),
+              isGoal = i === goalI && j === goalJ;
+            if (isGoal && !isWay(to.direction && { x: -to.direction.x, y: -to.direction.y }, w))
+              return;
+            if (q.x === from.x && q.y === from.y) return;
+            const harm = harmOf(i, j, w) + turnHarm;
+            if (harm === Infinity) return;
+            const isAlongBox =
+              !!step.before && !isGoal && edges.some(edge => runsThrough(p, q, edge));
+            // (`out`: how far it has run straight, since the start or the last corner)
+            const cost =
+              step.cost +
+              length +
+              harm +
+              (isTurn ? cornerCost : 0) +
+              (isAlongBox ? shortCost : 0) +
+              (isTurn && !step.turned && step.out < straightOut ? shortCost : 0) +
+              (isGoal && (isTurn ? 0 : step.out) + length < straightOut && step.before
+                ? shortCost
+                : 0);
+            const least = cost + costLeft(q, w) + (isGoal ? 0 : leastAtGoal);
+            if (cost >= (costs.get(next) ?? Infinity) || least > goalCost) return;
+            if (isGoal) goalCost = cost;
+            costs.set(next, cost);
+            open.add({
+              ...{ i, j, w, cost, rank: isStraightThere ? least : cost },
+              out: (isTurn ? 0 : step.out) + length,
+              turned: step.turned || isTurn,
+              before: step
+            });
+          });
+        }
+        return null;
+      };
+      // (what the best costs, then, of those that cost that, the one the cheapest-first way comes to)
+      const best = lookFor(true, Infinity),
+        found = best && !throughAll ? lookFor(false, best.cost + 1e-6) : best;
+      if (!found) return null;
+      /** @type {LineRouterPoint[]} */
+      const points = [];
+      for (let step = /** @type {LineRouterStep | null} */ (found); step; step = step.before)
+        points.unshift({ x: xs[step.i], y: ys[step.j] });
+      return cleanPoints(points);
     }
 
     /* The usual route from a to b (leaving a along da, arriving at b along db, either may be
@@ -657,6 +694,60 @@ export const lineRouter = (() => {
      * @returns {LineRouterPoint[]} */
     const routeAround = (from, to, keepOff) => routeAndReach(from, to, keepOff).points;
 
+    /** What is in the way of a stretch across or up and down, and of a turn at a point: 0 for nothing, more the
+     * worse it is; and what was found of those looked at while a way is looked for (shortestRoute).
+     * @typedef {{ ofStretch: (p: LineRouterPoint, q: LineRouterPoint) => number,
+     *   ofTurn: (q: LineRouterPoint) => number,
+     *   known: { stretches: Map<number, number>, turns: Map<number, number> } }} InTheWay */
+    /* What these ports and lines (straightRuns) are in the way of. `reach` grows by all that is asked about. A
+       port is worst, which a line over it may be joined to; then a stretch along a line; then a turn where
+       another line is, which it may only cross running straight on. Each is worse than any way round. */
+    /** @param {LineRouterPoint[]} ports @param {LineRouterPoint[][]} lines @param {LineRouterBox} reach
+     *  @returns {InTheWay} */
+    function whatIsInTheWay(ports, lines, reach) {
+      const overPort = 1e9,
+        alongLine = 1e7,
+        turnOnLine = 1e5,
+        across = /** @type {Stretch[]} */ ([]),
+        down = /** @type {Stretch[]} */ ([]);
+      for (const l of lines)
+        for (let i = 1; i < l.length; i++) {
+          const [u, v] = [l[i - 1], l[i]];
+          if (Math.abs(u.y - v.y) < 0.5)
+            across.push({ at: u.y, lo: Math.min(u.x, v.x), hi: Math.max(u.x, v.x) });
+          if (Math.abs(u.x - v.x) < 0.5)
+            down.push({ at: u.x, lo: Math.min(u.y, v.y), hi: Math.max(u.y, v.y) });
+        }
+      return {
+        known: { stretches: new Map(), turns: new Map() },
+        ofStretch(p, q) {
+          const isAcross = Math.abs(p.y - q.y) < Math.abs(p.x - q.x),
+            at = isAcross ? p.y : p.x,
+            lo = isAcross ? Math.min(p.x, q.x) : Math.min(p.y, q.y),
+            hi = isAcross ? Math.max(p.x, q.x) : Math.max(p.y, q.y);
+          let harm = 0;
+          growBox(reach, [p, q]);
+          for (const port of ports) {
+            const along = isAcross ? port.x : port.y,
+              off = Math.abs((isAcross ? port.y : port.x) - at);
+            if (off < 0.5 && off * (hi - lo) < 0.5 && along >= lo - 0.5 && along <= hi + 0.5)
+              harm += overPort;
+          }
+          for (const stretch of isAcross ? across : down)
+            if (
+              Math.abs(stretch.at - at) < 0.5 &&
+              Math.min(hi, stretch.hi) - Math.max(lo, stretch.lo) > 0.5
+            )
+              harm += alongLine;
+          return harm;
+        },
+        ofTurn(q) {
+          growBox(reach, [q]);
+          return lines.some(line => runsPast(line, q)) ? turnOnLine : 0;
+        }
+      };
+    }
+
     /* That route, and its reach: the box around every way it was tried along. What is in the way
        outside it makes no difference to the route. */
     /**
@@ -679,15 +770,12 @@ export const lineRouter = (() => {
       const others = keepOff.ports.filter(
         q => (q.x !== a.x || q.y !== a.y) && (q.x !== b.x || q.y !== b.y)
       );
-      // In the way: another port on the path, or a stretch along another line.
-      const lines = keepOff.lines.map(cleanPoints);
-      const blocked = (/** @type {LineRouterPoint[]} */ pts) => {
-        growBox(reach, pts);
-        return (
-          others.some(q => onPath(pts, q)) ||
-          lines.some(line => sharedPlaces(cleanPoints(pts), line).length)
-        );
-      };
+      const inTheWay = whatIsInTheWay(others, keepOff.lines.map(straightRuns), reach),
+        blocked = (/** @type {LineRouterPoint[]} */ pts) =>
+          pts.some((q, i) => i > 0 && inTheWay.ofStretch(pts[i - 1], q) > 0) ||
+          cleanPoints(pts)
+            .slice(1, -1)
+            .some(q => inTheWay.ofTurn(q) > 0);
       if (!blocked(first)) return first;
       const isThroughEnd = (/** @type {LineRouterPoint[]} */ pts) =>
         pts.some((q, i) => i && [from, to].some(({ box }) => runsThrough(pts[i - 1], q, box)));
@@ -724,46 +812,12 @@ export const lineRouter = (() => {
               if (!doublesBack(t) && !isThroughEnd(t) && !blocked(t)) return t;
             }
       }
-      /* The same of one stretch across or up and down, quickly: many are looked at. */
-      const across = /** @type {Stretch[]} */ ([]),
-        down = /** @type {Stretch[]} */ ([]);
-      for (const l of lines)
-        for (let i = 1; i < l.length; i++) {
-          const [u, v] = [l[i - 1], l[i]];
-          if (Math.abs(u.y - v.y) < 0.5)
-            across.push({ at: u.y, lo: Math.min(u.x, v.x), hi: Math.max(u.x, v.x) });
-          if (Math.abs(u.x - v.x) < 0.5)
-            down.push({ at: u.x, lo: Math.min(u.y, v.y), hi: Math.max(u.y, v.y) });
-        }
-      const isStretchBlocked = (
-        /** @type {LineRouterPoint} */ p,
-        /** @type {LineRouterPoint} */ q
-      ) => {
-        const isAcross = p.y === q.y,
-          at = isAcross ? p.y : p.x,
-          lo = isAcross ? Math.min(p.x, q.x) : Math.min(p.y, q.y),
-          hi = isAcross ? Math.max(p.x, q.x) : Math.max(p.y, q.y);
-        growBox(reach, [p, q]);
-        for (const other of others) {
-          const along = isAcross ? other.x : other.y,
-            off = Math.abs((isAcross ? other.y : other.x) - at);
-          if (off < 0.5 && off * (hi - lo) < 0.5 && along >= lo - 0.5 && along <= hi + 0.5)
-            return true;
-        }
-        for (const stretch of isAcross ? across : down)
-          if (
-            Math.abs(stretch.at - at) < 0.5 &&
-            Math.min(hi, stretch.hi) - Math.max(lo, stretch.lo) > 0.5
-          )
-            return true;
-        return false;
-      };
-      // (a line may cross another only running straight on)
-      const inTheWay = {
-        ofStretch: isStretchBlocked,
-        ofTurn: (/** @type {LineRouterPoint} */ q) => lines.some(line => runsPast(line, q))
-      };
-      return shortestRoute(from, to, inTheWay) || shortestRoute(from, to, inTheWay, true) || first;
+      return (
+        shortestRoute(from, to, inTheWay) ||
+        shortestRoute(from, to, inTheWay, { sideways: true }) ||
+        shortestRoute(from, to, inTheWay, { throughAll: true }) ||
+        first
+      );
     }
 
     /* The point straight across or straight down from `last`, toward q, whichever is nearer q. */

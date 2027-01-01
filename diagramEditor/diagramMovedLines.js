@@ -100,7 +100,7 @@ const goesWhole = (d, leads, { movedLineIds }) =>
   1;
 
 /* Adds to `shifts` the junctions with more lines to things moved alike than to all others: they go
-   along with those (goesWhole), and one right on a port always goes with it. */
+   along with those when they go whole (goesWhole), or when it is right on a port that does. */
 /** @param {OpenDiagram} d @param {Map<string, Shift>} shifts @param {DiagramBefore} before */
 function takeJunctionsAlong(d, shifts, before) {
   const junctions = d.junctions.filter(({ id }) => d.isMeeting(id));
@@ -116,7 +116,10 @@ function takeJunctionsAlong(d, shifts, before) {
         most = leads
           .map(({ end }) => shifts.get(idAt(end)))
           .find(shift => shift && 2 * alike(shift).length > lines.length);
-      if (!most || !(portAtJunction(d, id) || goesWhole(d, alike(most), before))) continue;
+      if (!most) continue;
+      const port = portAtJunction(d, id),
+        goesWithPort = !!port && isSameShift(most, shifts.get(port[0]));
+      if (!goesWithPort && !goesWhole(d, alike(most), before)) continue;
       shifts.set(id, most);
       grew = true;
     }

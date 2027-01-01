@@ -50,16 +50,28 @@ const {
 /** @param {OpenDiagram} d @param {DiagramEnd} a @param {DiagramEnd} b */
 const isTouching = (d, a, b) => distance(d.at(a), d.at(b)) <= d.options.touchDistance;
 
-/* What has these ids, moved together: isCarrying says whether a line runs to a box of them, and snapBy
+/* What has these ids, moved together: isCarrying says whether a line runs to a box of them, straight or,
+   drawn by the router (round the box once it is down), from a junction that was right on a port; and snapBy
    moves them (with the corners of the lines between them) so that a port is exactly on what it
    touches. Only the first snap moves them, since a second would take that port off again. */
 /** @param {OpenDiagram} d @param {string[]} ids */
 function movedTogether(d, ids) {
-  const moved = new Set(ids);
+  const moved = new Set(ids),
+    fromJunctions = new Set(
+      ids
+        .flatMap(id =>
+          d.box(id) ? d.linksAt(id).map(line => ({ line, far: farEnd(line, id) })) : []
+        )
+        .filter(({ line, far }) => d.isAtJunction(far) && d.hasNoLength(line))
+        .flatMap(({ far }) => d.linksAt(idAt(far)))
+        .filter(line => !line.corners)
+    );
   let snapped = false;
   return {
     /** @param {DiagramLine} line */
-    isCarrying: line => SIDES.some(side => moved.has(idAt(line[side])) && d.isAtPort(line[side])),
+    isCarrying: line =>
+      fromJunctions.has(line) ||
+      SIDES.some(side => moved.has(idAt(line[side])) && d.isAtPort(line[side])),
     /** @param {number} dx @param {number} dy */
     snapBy(dx, dy) {
       if (snapped || (!dx && !dy)) return;

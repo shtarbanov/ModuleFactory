@@ -565,7 +565,8 @@ function connectLoose(d, routes) {
 /** @param {OpenDiagram} d @param {DiagramRoutes} routes @param {string[]} ids
  *  @param {DiagramLine} [laid] @param {LinePoints} [pointsBefore] */
 function connectMoved(d, routes, ids, laid, pointsBefore) {
-  d.through = new Set(ids);
+  // (only what moved: what a line is laid over stays, and the other lines keep off it)
+  d.through = new Set(laid ? [] : ids);
   joinTouching(d, routes, ids, laid && joinAlongside(d, laid, pointsBefore));
   d.through = new Set();
   if (laid) return;

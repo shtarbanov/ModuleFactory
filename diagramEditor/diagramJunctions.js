@@ -31,6 +31,16 @@ function lookAlike(d, lines) {
   return others.every(line => d.options.looksAlike(first.looks, line.looks));
 }
 
+/* The port a junction is right on; null for one out on the lines. */
+/** @param {OpenDiagram} d @param {string} id */
+function portAtJunction(d, id) {
+  for (const line of d.linksAt(id)) {
+    const far = farEnd(line, id);
+    if (d.isAtPort(far) && d.hasNoLength(line)) return far;
+  }
+  return null;
+}
+
 /* Puts each link where it belongs, after ends came together or went apart: what joins two right at
    each other is a contact, and the rest are lines. */
 /** @param {OpenDiagram} d */
@@ -222,6 +232,7 @@ export const diagramJunctions = {
   linkBetween,
   lookAlike,
   mergeAt,
+  portAtJunction,
   sortLinks,
   split,
   tidy

@@ -72,21 +72,11 @@ const shifted = (q, shift) => {
 
 /* ---- what goes along ---- */
 
-/* The port a junction is right on; null for one out on the lines. */
-/** @param {OpenDiagram} d @param {string} id */
-function portAtJunction(d, id) {
-  for (const line of d.linksAt(id)) {
-    const far = farEnd(line, id);
-    if (d.isAtPort(far) && d.hasNoLength(line)) return far;
-  }
-  return null;
-}
-
 /* What an end is at: a box (its id), also through the junction right on its port; else the junction or
    the free end itself. */
 /** @param {OpenDiagram} d @param {DiagramEnd} end */
 function heldBy(d, end) {
-  const port = d.isMeeting(idAt(end)) ? portAtJunction(d, idAt(end)) : null;
+  const port = d.isMeeting(idAt(end)) ? diagramJunctions.portAtJunction(d, idAt(end)) : null;
   return port ? port[0] : idAt(end);
 }
 
@@ -117,7 +107,7 @@ function takeJunctionsAlong(d, shifts, before) {
           .map(({ end }) => shifts.get(idAt(end)))
           .find(shift => shift && 2 * alike(shift).length > lines.length);
       if (!most) continue;
-      const port = portAtJunction(d, id),
+      const port = diagramJunctions.portAtJunction(d, id),
         goesWithPort = !!port && isSameShift(most, shifts.get(port[0]));
       if (!goesWithPort && !goesWhole(d, alike(most), before)) continue;
       shifts.set(id, most);
@@ -134,7 +124,7 @@ function takeJunctionsAlong(d, shifts, before) {
    box would be. */
 /** @param {OpenDiagram} d @param {DiagramEnd} end @param {DiagramPoint[]} corners */
 function stretchAcross(d, end, corners) {
-  const port = d.isMeeting(idAt(end)) ? portAtJunction(d, idAt(end)) : end,
+  const port = d.isMeeting(idAt(end)) ? diagramJunctions.portAtJunction(d, idAt(end)) : end,
     box = port && d.box(idAt(port)),
     way = port && d.facing(port);
   if (!port || !box || !way) return null;

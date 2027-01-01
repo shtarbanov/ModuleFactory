@@ -4,7 +4,7 @@
    put down on a line goes into it, a line's end put on a port, a line or another end joins it; where
    three lines meet, or two that look different, there is a junction, and two that look alike are
    one line; a box removed can leave its lines joined; and a box moved pushes those it touches on, its
-   lines and junctions going along. It also says where every line runs, with the
+   lines and junctions going along; and segments of lines dragged, junctions sliding with them. It also says where every line runs, with the
    host's line router. It never changes the diagram it is given, so a page can show what an action
    would lead to, and use that very diagram once it is done. It needs no page (no element, no
    listener). Like every module it is a block: it knows nothing of the page and takes everything as
@@ -33,7 +33,8 @@
      joinDistance   how close to a line's end something has to be to join that end, not the line
      loosenedBy     how far from a junction that is removed its lines end
      overlapAllowed how far two boxes' shapes may be in each other before one pushes the other
-     cornerRoom     how far a port that moves keeps its line's first corner ahead of it
+     cornerRoom     how far a port that moves keeps its line's first corner ahead of it, and a line runs
+                    out of a port before it turns off with a segment dragged
      cornerCost     the length a corner counts for where a moved box's line is joined back to others
      router         a line router (the lineRouter module's create(), or one with the same functions)
      looksAlike(a, b)    whether two lines with these looks can be one line
@@ -74,17 +75,26 @@
      turn(move, { at, boxes })  turned where it started: at(point) is where a point goes, and boxes the
                     boxes turned, as they are then. A second turn holds the first
      pushOut(move)  what the boxes are in is pushed out of them, the shortest way
+     startSegments(diagram, dragged, lineIds)  a drag of segments of lines, across their run: dragged is the one
+                    pressed, { lineId, index } (from the line's index-th point to the next), or, with
+                    none, { isHorizontal }; with it goes each of the lines lineIds, by its longest
+                    segment that runs the same way. The page keeps it, as it does a move: its isHorizontal
+                    says which way they run, its segments the lines that move, each by its lineId. Null when none does
+     moveSegments(drag, offset)  on to this far across from where it started, in whole grid steps (then layLine()
+                    joins each of those lines, once it is let go)
    Every option is required: a missing one is an error naming it. It has no stylesheet. */
 // @ts-check
 import { diagramConnecting } from './diagramConnecting.js';
 import { diagramJunctions } from './diagramJunctions.js';
 import { diagramMoves } from './diagramMoves.js';
 import { diagramModel } from './diagramModel.js';
+import { diagramSegments } from './diagramSegments.js';
 import { diagramRoutes } from './diagramRoutes.js';
 /** @import { Diagram, DiagramArea, DiagramBehavior, DiagramEnd, DiagramLine, DiagramPoint, EditedDiagram, OpenDiagram } from './diagramModel.js' */
 /** @import { LinePoints } from './diagramConnecting.js' */
 /** @import { DiagramTurn } from './diagramMovedLines.js' */
 /** @import { DiagramMove, DiagramMoveOptions, MovedDiagram } from './diagramMoves.js' */
+/** @import { DraggedSegment, SegmentsMove } from './diagramSegments.js' */
 
 /** An end of a line, as the router takes it.
  * @typedef {DiagramPoint & { direction: DiagramPoint | null, box: DiagramArea | null }} RouterEnd */
@@ -218,7 +228,13 @@ export const diagramEditor = (() => {
       pushOut(move) {
         diagramMoves.pushOut(move);
         return diagramMoves.resultOf(move);
-      }
+      },
+      /** @param {Diagram} diagram @param {DraggedSegment} dragged @param {string[]} lineIds
+       *  @returns {SegmentsMove | null} */
+      startSegments: (diagram, dragged, lineIds) =>
+        diagramSegments.start(open(diagram), dragged, lineIds),
+      /** @param {SegmentsMove} drag @param {number} offset @returns {EditedDiagram} */
+      moveSegments: (drag, offset) => diagramSegments.moveTo(drag, offset)
     };
   }
   return { create };

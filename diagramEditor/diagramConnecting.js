@@ -50,27 +50,39 @@ const {
 /** @param {OpenDiagram} d @param {DiagramEnd} a @param {DiagramEnd} b */
 const isTouching = (d, a, b) => distance(d.at(a), d.at(b)) <= d.options.touchDistance;
 
-/* What has these ids, moved together: isCarrying says whether a line runs to a box of them, straight or,
-   drawn by the router (round the box once it is down), from a junction that was right on a port; and snapBy
+/* The ids of the boxes a line runs to: at a port, or at a junction right on one. */
+/** @param {OpenDiagram} d @param {DiagramLine} line */
+const boxesAt = (d, line) =>
+  SIDES.flatMap(side => {
+    const id = idAt(line[side]);
+    return d.isAtJunction(line[side])
+      ? d
+          .linksAt(id)
+          .filter(d.hasNoLength)
+          .map(contact => farEnd(contact, id))
+      : [line[side]];
+  })
+    .filter(d.isAtPort)
+    .map(idAt);
+
+/* What has these ids, moved together: isCarrying says whether a line runs to a box of them, straight or
+   from a junction that was right on a port (a line with corners there only when the boxes stay where they
+   are, `isStaying`: a box moved onto it goes into it); and snapBy
    moves them (with the corners of the lines between them) so that a port is exactly on what it
    touches. Only the first snap moves them, since a second would take that port off again. */
-/** @param {OpenDiagram} d @param {string[]} ids */
-function movedTogether(d, ids) {
+/** @param {OpenDiagram} d @param {string[]} ids @param {boolean} isStaying */
+function movedTogether(d, ids, isStaying) {
   const moved = new Set(ids),
-    fromJunctions = new Set(
-      ids
-        .flatMap(id =>
-          d.box(id) ? d.linksAt(id).map(line => ({ line, far: farEnd(line, id) })) : []
-        )
-        .filter(({ line, far }) => d.isAtJunction(far) && d.hasNoLength(line))
-        .flatMap(({ far }) => d.linksAt(idAt(far)))
-        .filter(line => !line.corners)
+    runsToThem = new Set(
+      d
+        .links()
+        .filter(line => (isStaying || !line.corners) && boxesAt(d, line).some(id => moved.has(id)))
     );
   let snapped = false;
   return {
     /** @param {DiagramLine} line */
     isCarrying: line =>
-      fromJunctions.has(line) ||
+      runsToThem.has(line) ||
       SIDES.some(side => moved.has(idAt(line[side])) && d.isAtPort(line[side])),
     /** @param {number} dx @param {number} dy */
     snapBy(dx, dy) {
@@ -308,7 +320,8 @@ function dropDoubled(d, pieces, drawn, laid) {
 /** @param {OpenDiagram} d @param {DiagramRoutes} routes @param {string[]} ids
  *  @param {DiagramLine[]} [laid] */
 function joinTouching(d, routes, ids, laid = []) {
-  const moved = movedTogether(d, ids),
+  // (a line laid, or what lies loose: no box has moved)
+  const moved = movedTogether(d, ids, laid.length > 0),
     /** @type {Map<DiagramLine, DiagramPoint[]>} */
     pieces = new Map(),
     // (the pieces of `laid` that keep their corners: a line the router draws has none)
@@ -481,8 +494,9 @@ function joinAlongside(d, laid, pointsBefore) {
 /** @param {OpenDiagram} d @param {DiagramLine} line */
 function touchedBy(d, line) {
   const points = d.points(line),
+    itsBoxes = boxesAt(d, line),
     isOnLine = (/** @type {DiagramEnd} */ end) => !!nearestPlace(points, d.at(end), 0.5);
-  return [...d.boxes.filter(({ id }) => !endsAt(line, id)), ...d.junctions, ...d.freeEnds()]
+  return [...d.boxes.filter(({ id }) => !itsBoxes.includes(id)), ...d.junctions, ...d.freeEnds()]
     .filter(({ id }) => d.endsOf(id).some(isOnLine))
     .map(({ id }) => id);
 }

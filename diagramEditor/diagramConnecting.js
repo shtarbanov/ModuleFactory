@@ -50,40 +50,16 @@ const {
 /** @param {OpenDiagram} d @param {DiagramEnd} a @param {DiagramEnd} b */
 const isTouching = (d, a, b) => distance(d.at(a), d.at(b)) <= d.options.touchDistance;
 
-/* The ids of the boxes a line runs to: at a port, or at a junction right on one. */
-/** @param {OpenDiagram} d @param {DiagramLine} line */
-const boxesAt = (d, line) =>
-  SIDES.flatMap(side => {
-    const id = idAt(line[side]);
-    return d.isAtJunction(line[side])
-      ? d
-          .linksAt(id)
-          .filter(d.hasNoLength)
-          .map(contact => farEnd(contact, id))
-      : [line[side]];
-  })
-    .filter(d.isAtPort)
-    .map(idAt);
-
-/* What has these ids, moved together: isCarrying says whether a line runs to a box of them, straight or
-   from a junction that was right on a port (a line with corners there only when the boxes stay where they
-   are, `isStaying`: a box moved onto it goes into it); and snapBy
+/* What has these ids, moved together: isCarrying says whether a line runs to a box of them, and snapBy
    moves them (with the corners of the lines between them) so that a port is exactly on what it
    touches. Only the first snap moves them, since a second would take that port off again. */
-/** @param {OpenDiagram} d @param {string[]} ids @param {boolean} isStaying */
-function movedTogether(d, ids, isStaying) {
-  const moved = new Set(ids),
-    runsToThem = new Set(
-      d
-        .links()
-        .filter(line => (isStaying || !line.corners) && boxesAt(d, line).some(id => moved.has(id)))
-    );
+/** @param {OpenDiagram} d @param {string[]} ids */
+function movedTogether(d, ids) {
+  const moved = new Set(ids);
   let snapped = false;
   return {
     /** @param {DiagramLine} line */
-    isCarrying: line =>
-      runsToThem.has(line) ||
-      SIDES.some(side => moved.has(idAt(line[side])) && d.isAtPort(line[side])),
+    isCarrying: line => SIDES.some(side => moved.has(idAt(line[side])) && d.isAtPort(line[side])),
     /** @param {number} dx @param {number} dy */
     snapBy(dx, dy) {
       if (snapped || (!dx && !dy)) return;
@@ -115,21 +91,49 @@ function putEnd(d, end, at, moved) {
   point.y = at.y;
 }
 
-/* Whether joining two ends would only lead round a box: one is a port of it that has a line already, and
-   the other is joined to another of its ports (a box flipped in its line has each port where the
-   other was). A free end joins whatever it is put on. */
-/** @param {OpenDiagram} d @param {DiagramEnd} a @param {DiagramEnd} b */
-const isWayRound = (d, a, b) =>
-  ![a, b].some(isFreeEnd) &&
-  [
-    [a, b],
-    [b, a]
-  ].some(
-    ([port, far]) =>
-      d.isAtPort(port) &&
-      d.linksAtEnd(port).length > 0 &&
-      d.endsJoinedTo(far).some(joined => idAt(joined) === idAt(port) && !isSameEnd(joined, port))
+/** @typedef {(a: DiagramEnd, b: DiagramEnd) => boolean} LeadsRound */
+/* What is connected as the diagram is now, however far round: whether a line leads to a box (ledTo), and
+   one end to another (wereConnected); whether all that is at a box still is when asked later
+   (isStillConnected); and whether joining two ends would only lead round a box (leadsRound): one is a
+   port of it, and the other is connected to another of its ports. Then they stay apart: what
+   that port is connected to would come off it. A free end joins whatever it is put on. */
+/** @param {OpenDiagram} d */
+function connections(d) {
+  /** @type {Map<string, DiagramEnd[]>} the ends connected to each, by its name */
+  const connected = new Map(),
+    nameOf = (/** @type {DiagramEnd} */ end) => (isFreeEnd(end) ? end.id : end.join());
+  for (const { from, to } of d.links()) {
+    const [one, other] = [from, to].map(end => connected.get(nameOf(end)) ?? [end]);
+    if (one === other) continue;
+    const all = [...one, ...other];
+    for (const end of all) connected.set(nameOf(end), all);
+  }
+  const boxesOfLines = new Map(
+    d.links().map(line => [line, new Set((connected.get(nameOf(line.from)) ?? []).map(idAt))])
   );
+  const leadsTo = (/** @type {DiagramEnd} */ port, /** @type {DiagramEnd} */ far) =>
+    d.isAtPort(port) &&
+    (connected.get(nameOf(far)) ?? [far]).some(
+      end => idAt(end) === idAt(port) && !isSameEnd(end, port)
+    );
+  return {
+    /** @type {LeadsRound} */
+    leadsRound: (a, b) => ![a, b].some(isFreeEnd) && (leadsTo(a, b) || leadsTo(b, a)),
+    /** @param {DiagramLine} line @param {string} boxId */
+    ledTo: (line, boxId) => !!boxesOfLines.get(line)?.has(boxId),
+    /** @param {DiagramEnd} a @param {DiagramEnd} b */
+    wereConnected: (a, b) => !!connected.get(nameOf(a))?.some(end => isSameEnd(end, b)),
+    /* Whether all that was connected to a box's ports still is, as the diagram is when asked. */
+    /** @param {string} boxId */
+    isStillConnected: boxId =>
+      d.endsOf(boxId).every(port => {
+        const before = (connected.get(nameOf(port)) ?? []).filter(d.isAtPort);
+        if (before.length < 2) return true;
+        const now = d.endsJoinedTo(port);
+        return before.every(end => now.some(other => isSameEnd(other, end)));
+      })
+  };
+}
 
 /* Joins two ends at one place: the line of a free end, or the lines of one of two junctions, end at
    the other instead, two free ends at a new junction; else a contact joins them. Returns the end that is
@@ -157,8 +161,9 @@ function joinEnds(d, end, other) {
 /* Joins `end` to every port, junction and free end it touches: to junctions first, each joining it to all
    that meet there. Returns the end that is there now: itself, or, of a free end joined to another,
    the junction where they meet. */
-/** @param {OpenDiagram} d @param {DiagramEnd} end @param {MovedTogether} moved @returns {DiagramEnd} */
-function joinTouchingEnds(d, end, moved) {
+/** @param {OpenDiagram} d @param {DiagramEnd} end @param {MovedTogether} moved
+ *  @param {LeadsRound} leadsRound @returns {DiagramEnd} */
+function joinTouchingEnds(d, end, moved, leadsRound) {
   const others = [
     ...d.junctions.flatMap(({ id }) => d.endsOf(id)),
     ...d.freeEnds(),
@@ -168,7 +173,7 @@ function joinTouchingEnds(d, end, moved) {
     // (either may be gone, joined to the last)
     if (!d.isThere(end)) return end;
     if (!d.isThere(other) || !isTouching(d, end, other)) continue;
-    if (areJoinedThere(d, end, other) || isWayRound(d, end, other)) continue;
+    if (areJoinedThere(d, end, other) || leadsRound(end, other)) continue;
     // (joined by a line already; one with corners that is let go of there is closed, a loop)
     const line = linkBetween(d, end, other);
     if (line && !(line.corners && d.freeEnds([line]).length)) continue;
@@ -217,9 +222,18 @@ function touchedPlace(d, end, moved) {
    joined to it where it is now instead. The pieces of the lines split are kept in `pieces`, each
    with its points, and in each of `kinds` that the line is in. */
 /** @param {OpenDiagram} d @param {TouchedPlace} place @param {MovedTogether} moved
- *  @param {Map<DiagramLine, DiagramPoint[]>} pieces @param {Set<DiagramLine>[]} kinds */
-function joinAtPlace(d, { end, line, at, points, segment }, moved, pieces, kinds) {
-  if (!d.isThere(end) || isWayRound(d, end, line.from)) return;
+ *  @param {LeadsRound} leadsRound @param {Map<DiagramLine, DiagramPoint[]>} pieces
+ *  @param {Map<DiagramLine, DiagramLine>} splitFrom @param {Set<DiagramLine>[]} kinds */
+function joinAtPlace(
+  d,
+  { end, line, at, points, segment },
+  moved,
+  leadsRound,
+  pieces,
+  splitFrom,
+  kinds
+) {
+  if (!d.isThere(end) || SIDES.some(side => leadsRound(end, line[side]))) return;
   const own = d.linksAtEnd(end),
     // (it may have been split farther on, at the last place on it)
     lineEnd = [line.from, line.to].find(
@@ -248,17 +262,20 @@ function joinAtPlace(d, { end, line, at, points, segment }, moved, pieces, kinds
     piece = split(d, line, { at, points: left, segment }, junction);
   pieces.set(line, [...left.slice(0, segment), at]);
   pieces.set(piece, [at, ...left.slice(segment)]);
+  splitFrom.set(piece, splitFrom.get(line) ?? line);
   for (const kind of kinds) if (kind.has(line)) kind.add(piece);
 }
 
 /* The lines from `line`, whose `side` is at `port`, one after another, that run to another port of its
    box or to a free end inside it: the line alone, or several that meet, two by two, inside the box.
-   `between` names what they run between. Null when they lead elsewhere. */
+   `between` names what they run between. Null when they lead elsewhere, or the box did not just go into them
+   (isGoingIn: whether it does, between the port and another). */
 /** @param {OpenDiagram} d @param {DiagramLine} line @param {'from' | 'to'} side
  *  @param {DiagramPortEnd} port @param {(end: DiagramEnd) => DiagramPortEnd[]} portsAt the ports
  *  connected right at an end
+ *  @param {(lines: DiagramLine[], other: DiagramEnd) => boolean} isGoingIn
  *  @returns {{ lines: DiagramLine[], between: string } | null} */
-function runInside(d, line, side, port, portsAt) {
+function runInside(d, line, side, port, portsAt, isGoingIn) {
   const { x, y, outline } = /** @type {DiagramBox} (the port's) */ (d.box(port[0])),
     isInside = (/** @type {DiagramEnd} */ end) =>
       reachInto(areaAround([d.at(end)]), {
@@ -271,6 +288,7 @@ function runInside(d, line, side, port, portsAt) {
   let far = line[side === 'from' ? 'to' : 'from'];
   while (true) {
     const other = portsAt(far).find(([id, name]) => id === port[0] && name !== port[1]);
+    if (other && !isGoingIn(lines, other)) return null;
     if (other) return { lines, between: [port, other].map(String).sort().join() };
     if (!isInside(far)) return null;
     if (isFreeEnd(far)) return { lines, between: String(port) + ' ' + lines[0].id };
@@ -320,8 +338,10 @@ function dropDoubled(d, pieces, drawn, laid) {
 /** @param {OpenDiagram} d @param {DiagramRoutes} routes @param {string[]} ids
  *  @param {DiagramLine[]} [laid] */
 function joinTouching(d, routes, ids, laid = []) {
-  // (a line laid, or what lies loose: no box has moved)
-  const moved = movedTogether(d, ids, laid.length > 0),
+  const moved = movedTogether(d, ids),
+    { leadsRound, ledTo, wereConnected, isStillConnected } = connections(d),
+    /** @type {Map<DiagramLine, DiagramLine>} the line each piece was split from */
+    splitFrom = new Map(),
     /** @type {Map<DiagramLine, DiagramPoint[]>} */
     pieces = new Map(),
     // (the pieces of `laid` that keep their corners: a line the router draws has none)
@@ -331,32 +351,42 @@ function joinTouching(d, routes, ids, laid = []) {
   const isBox = (/** @type {string} */ id) => !!d.box(id),
     ends = [...ids.filter(isBox), ...ids.filter(id => !isBox(id))]
       .flatMap(d.endsOf)
-      .map(end => joinTouchingEnds(d, end, moved));
+      .map(end => joinTouchingEnds(d, end, moved, leadsRound));
   // all places found on the lines as drawn, before any is split: from the far end of each line back
   const { places, drawn } = d.reading(() => ({
     places: ends.flatMap(end => touchedPlace(d, end, moved) ?? []),
     drawn: new Map(d.lines.map(line => [line, d.points(line) ?? []]))
   }));
   places.sort((a, b) => b.along - a.along);
-  for (const place of places) joinAtPlace(d, place, moved, pieces, [keeping, laidPieces]);
+  for (const place of places)
+    joinAtPlace(d, place, moved, leadsRound, pieces, splitFrom, [keeping, laidPieces]);
   const portsAt = (/** @type {DiagramEnd} */ end) =>
     ends.filter(d.isAtPort).filter(port => areJoinedThere(d, end, port));
   // of the ways between two ports of one box only the shortest goes: a loop's other one stays
-  /** @type {Map<string, { lines: DiagramLine[], length: number }>} */
+  /** @type {Map<string, { lines: DiagramLine[], length: number, boxId: string }>} */
   const inside = new Map();
   for (const line of pieces.keys())
     for (const side of SIDES)
       for (const port of portsAt(line[side])) {
-        const run = runInside(d, line, side, port, portsAt);
+        // (neither the lines nor the other port led to the box at this one before)
+        const isGoingIn = (/** @type {DiagramLine[]} */ lines, /** @type {DiagramEnd} */ other) =>
+            !wereConnected(port, other) &&
+            !lines.some(each => ledTo(splitFrom.get(each) ?? each, port[0])),
+          run = runInside(d, line, side, port, portsAt, isGoingIn);
         if (!run) continue;
         const length = pathLength(
             run.lines.flatMap(each => pieces.get(each) ?? d.points(each) ?? [])
           ),
           last = inside.get(run.between);
-        if (!last || length < last.length) inside.set(run.between, { lines: run.lines, length });
+        if (!last || length < last.length)
+          inside.set(run.between, { lines: run.lines, length, boxId: port[0] });
       }
-  const goes = new Set([...inside.values()].flatMap(({ lines }) => lines));
-  d.keepLinks(line => !goes.has(line));
+  // (but where something would come off the box)
+  for (const { lines, boxId } of inside.values()) {
+    const { lines: linesNow, contacts } = d;
+    d.keepLinks(line => !lines.includes(line));
+    if (!isStillConnected(boxId)) Object.assign(d, { lines: linesNow, contacts });
+  }
   dropDoubled(d, pieces, drawn, laidPieces);
   // the pieces of a split line keep their parts of its path only when not rerouted
   if (d.behavior.reroute)
@@ -494,9 +524,8 @@ function joinAlongside(d, laid, pointsBefore) {
 /** @param {OpenDiagram} d @param {DiagramLine} line */
 function touchedBy(d, line) {
   const points = d.points(line),
-    itsBoxes = boxesAt(d, line),
     isOnLine = (/** @type {DiagramEnd} */ end) => !!nearestPlace(points, d.at(end), 0.5);
-  return [...d.boxes.filter(({ id }) => !itsBoxes.includes(id)), ...d.junctions, ...d.freeEnds()]
+  return [...d.boxes.filter(({ id }) => !endsAt(line, id)), ...d.junctions, ...d.freeEnds()]
     .filter(({ id }) => d.endsOf(id).some(isOnLine))
     .map(({ id }) => id);
 }

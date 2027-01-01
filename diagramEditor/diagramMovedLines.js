@@ -49,11 +49,13 @@ const copyOf = line => ({
 const snapshotOf = (d, lineIds) => ({
   boxes: d.boxes.map(box => ({ ...box })),
   junctions: d.junctions.map(junction => ({ ...junction })),
-  lines: d.links().map(line => ({
-    line: copyOf(line),
-    corners: d.options.router.cleanPoints(d.points(line) ?? []).slice(1, -1),
-    noLength: d.hasNoLength(line)
-  })),
+  lines: d.reading(() =>
+    d.links().map(line => ({
+      line: copyOf(line),
+      corners: d.options.router.cleanPoints(d.points(line) ?? []).slice(1, -1),
+      noLength: d.hasNoLength(line)
+    }))
+  ),
   places: new Map([...d.boxes, ...d.junctions].map(({ id, x, y }) => [id, { x, y }])),
   additions: new Map(),
   movedLineIds: new Set(lineIds)
@@ -282,20 +284,32 @@ function simplestPlace(d, routes, { port, junction, network }) {
     reach = size
       ? Math.ceil(Math.max(size.x2 - size.x1, size.y2 - size.y1) / 2 / gridSpacing) + 2
       : 0,
-    shapes = [...network]
-      .filter(line => d.links().includes(line))
-      .map(line => ({ line, points: router.cleanPoints(d.points(line) ?? []) }));
+    there = new Set(d.links()),
+    shapes = d.reading(() =>
+      [...network]
+        .filter(line => there.has(line))
+        .map(line => ({ line, points: router.cleanPoints(d.points(line) ?? []) }))
+    );
   const costOf = (/** @type {DiagramPoint} */ at) => {
     if (isSamePoint(at, from)) return 0;
     const { corners, length } = routes.bestRouteSize(d, at, waysOn(shapes, at), port);
     return length + corners * cornerCost;
   };
+  /* The least a route from there can cost: straight across and down, with a corner between. */
+  const leastCostOf = (/** @type {DiagramPoint} */ at) => {
+    const dx = Math.abs(at.x - from.x),
+      dy = Math.abs(at.y - from.y);
+    return dx + dy + (Math.min(dx, dy) > 0.5 ? cornerCost : 0);
+  };
   const wayFromStart = (/** @type {DiagramPoint} */ at) =>
     Math.abs(at.x - junction.x) + Math.abs(at.y - junction.y);
-  /** @type {JoiningPlace} */
-  let best = { at: { x: junction.x, y: junction.y }, line: null, points: [], segment: 0 },
-    // (the junction itself, when it is still one)
-    bestCost = d.junctions.includes(junction) ? costOf(best.at) : Infinity;
+  /** @type {{ place: JoiningPlace, least: number, cost: number }[]} */
+  const candidates = [],
+    add = (/** @type {JoiningPlace} */ place) =>
+      candidates.push({ place, least: leastCostOf(place.at), cost: Infinity });
+  // (the junction itself, when it is still one)
+  const where = { x: junction.x, y: junction.y };
+  if (d.junctions.includes(junction)) add({ at: where, line: null, points: [], segment: 0 });
   for (const { line, points } of shapes) {
     // (between two ports that touch: one point)
     if (points.length === 1) points.push(points[0]);
@@ -308,22 +322,33 @@ function simplestPlace(d, routes, { port, junction, network }) {
       for (let k = -reach; k <= reach; k++) {
         const isEnd = k === 0 && (share === 0 || share === 1),
           // on the grid along it, as far as its ends
-          at = isEnd
+          { x, y } = isEnd
             ? point
             : isAcross
               ? { x: within(snap(point.x) + k * gridSpacing, u.x, v.x), y: u.y }
-              : { x: u.x, y: within(snap(point.y) + k * gridSpacing, u.y, v.y) },
-          cost = costOf(at);
-        if (
-          cost < bestCost - 0.5 ||
-          (cost < bestCost + 0.5 && wayFromStart(at) < wayFromStart(best.at) - 0.5)
-        ) {
-          best = { at: { x: at.x, y: at.y }, line, points, segment };
-          bestCost = cost;
-        }
+              : { x: u.x, y: within(snap(point.y) + k * gridSpacing, u.y, v.y) };
+        add({ at: { x, y }, line, points, segment });
       }
     }
   }
+  // those that may cost least first, until no other can cost as little
+  let lowest = Infinity;
+  for (const each of [...candidates].sort((a, b) => a.least - b.least)) {
+    if (each.least >= lowest + 0.5) break;
+    each.cost = costOf(each.place.at);
+    lowest = Math.min(lowest, each.cost);
+  }
+  /** @type {JoiningPlace} */
+  let best = { at: where, line: null, points: [], segment: 0 },
+    bestCost = Infinity;
+  for (const { place, cost } of candidates)
+    if (
+      cost < bestCost - 0.5 ||
+      (cost < bestCost + 0.5 && wayFromStart(place.at) < wayFromStart(best.at) - 0.5)
+    ) {
+      best = place;
+      bestCost = cost;
+    }
   return best;
 }
 
@@ -392,18 +417,22 @@ function mergeLinesAt(d, junction, automatic, moving) {
 function leaveToRouter(d, automatic, moving) {
   const shapeOf = (/** @type {DiagramLine} */ line) =>
       d.options.router.cleanPoints(d.points(line) ?? []),
-    held = d
-      .links()
-      .filter(line => line.corners && automatic.has(line))
-      .map(line => ({ line, corners: shapeOf(line).slice(1, -1), shape: '' }));
-  for (const each of held) {
-    each.shape = JSON.stringify(shapeOf(each.line));
-    putCorners(each.line, null);
-  }
+    held = d.reading(() =>
+      d
+        .links()
+        .filter(line => line.corners && automatic.has(line))
+        .map(line => {
+          const shape = shapeOf(line);
+          return { line, corners: shape.slice(1, -1), shape: JSON.stringify(shape) };
+        })
+    );
+  for (const { line } of held) putCorners(line, null);
   let left = held.filter(({ line }) => staysAmong(line, moving));
   // (one held again may change how the router draws the next)
   for (let changed = true; changed;) {
-    const drawnElsewise = left.filter(({ line, shape }) => JSON.stringify(shapeOf(line)) !== shape);
+    const drawnElsewise = d.reading(() =>
+      left.filter(({ line, shape }) => JSON.stringify(shapeOf(line)) !== shape)
+    );
     for (const { line, corners } of drawnElsewise) putCorners(line, corners);
     left = left.filter(each => !drawnElsewise.includes(each));
     changed = drawnElsewise.length > 0;

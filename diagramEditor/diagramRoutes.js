@@ -47,12 +47,12 @@ const COST_OF_SHARED_WAY = 1e7,
   COST_OF_CORNER = 1000,
   CORNERS_OF_NO_WAY = 10;
 /* How many route sizes are kept. */
-const MOST_SIZES = 5000;
+const MOST_SIZES = 20000;
 /* How far a stretch over a port goes each way from it. */
 const OVER_PORT = 5;
 
 /** @param {DiagramEditorOptions} options */
-function create({ router }) {
+function create({ router, gridSpacing }) {
   /** @type {{ signature: string, points: Map<string, DiagramPoint[] | null> } | null} */
   let last = null,
     /** @type {OpenDiagram | null} the diagram being read, its routes worked out */
@@ -84,14 +84,17 @@ function create({ router }) {
   }
 
   /* The size of the route from the point `at`, leaving it along `way`, to the end `to`, any stretch
-     gone over twice counted twice. Kept: a drag asks for the same ones at every step. */
+     gone over twice counted twice. Kept by where they are from each other: it is the same anywhere on the
+     grid, and a drag asks for the same ones at every step. */
   /** @param {DiagramPoint} at @param {DiagramPoint} way @param {RouterEnd} to @returns {RouteSize} */
   function routeSize(at, way, to) {
     const { direction, box } = to,
+      left = Math.floor(to.x / gridSpacing) * gridSpacing,
+      top = Math.floor(to.y / gridSpacing) * gridSpacing,
       key = [
-        ...[at.x, at.y, way.x, way.y, to.x, to.y],
+        ...[at.x - left, at.y - top, way.x, way.y, to.x - left, to.y - top],
         ...(direction ? [direction.x, direction.y] : ['any']),
-        ...(box ? [box.x1, box.y1, box.x2, box.y2] : [])
+        ...(box ? [box.x1 - left, box.y1 - top, box.x2 - left, box.y2 - top] : [])
       ].join();
     let size = sizes.get(key);
     if (!size) {

@@ -10,7 +10,6 @@ import { diagramModel } from './diagramModel.js';
 
 const {
   areaAround,
-  distance,
   endsAt,
   idAt,
   isFreeEnd,
@@ -48,8 +47,6 @@ const COST_OF_SHARED_WAY = 1e7,
   CORNERS_OF_NO_WAY = 10;
 /* How many route sizes are kept. */
 const MOST_SIZES = 20000;
-/* How far a stretch over a port goes each way from it. */
-const OVER_PORT = 5;
 
 /** @param {DiagramEditorOptions} options */
 function create({ router, gridSpacing }) {
@@ -307,23 +304,18 @@ function create({ router, gridSpacing }) {
     });
   }
 
-  /* The stretches of a line that are over a port, a junction or a free end not at its own ends. */
-  /** @param {DiagramPoint[]} points @param {DiagramPoint[]} ports @returns {DiagramPoint[][]} */
-  function stretchesOverPorts(points, ports) {
+  /* The ports, junctions and free ends a line runs over that are not at its own ends. */
+  /** @param {DiagramPoint[]} points @param {DiagramPoint[]} ports @returns {DiagramPoint[]} */
+  function portsUnder(points, ports) {
     const ends = [points[0], points[points.length - 1]],
-      around = areaAround(points),
-      towards = (/** @type {DiagramPoint} */ q, /** @type {DiagramPoint} */ to) => {
-        const length = distance(q, to),
-          part = length ? Math.min(1, OVER_PORT / length) : 0;
-        return { x: q.x + (to.x - q.x) * part, y: q.y + (to.y - q.y) * part };
-      };
-    return ports.flatMap(q => {
-      // (most are nowhere near)
-      if (reachInto(around, areaAround([q])) < -1) return [];
-      if (ends.some(end => isSamePoint(end, q))) return [];
-      const i = points.findIndex((p, k) => k > 0 && router.onPath([points[k - 1], p], q));
-      return i > 0 ? [[towards(q, points[i - 1]), towards(q, points[i])]] : [];
-    });
+      around = areaAround(points);
+    // (most are nowhere near)
+    return ports.filter(
+      q =>
+        reachInto(around, areaAround([q])) >= -1 &&
+        !ends.some(end => isSamePoint(end, q)) &&
+        router.onPath(points, q)
+    );
   }
 
   return {
@@ -339,9 +331,9 @@ function create({ router, gridSpacing }) {
     /** @param {DiagramPoint[]} points */
     runsOverItself: points =>
       router.overlaps(points.slice(1).map((q, i) => [points[i], q])).length > 0,
-    /* Every stretch where the diagram looks connected and is not: lines that meet otherwise than crossing,
+    /* Every place, as [p, q] points, where the diagram looks connected and is not: lines that meet otherwise than crossing,
        each running straight on, a line over a port or an end it does not end at, or ends at one place that
-       are not connected. A place that is only a point is a short stretch across it. */
+       are not connected. A place that is only a point is both p and q. */
     /** @param {OpenDiagram} d @returns {DiagramPoint[][]} */
     overlaps: d =>
       reading(d, () => {
@@ -349,16 +341,11 @@ function create({ router, gridSpacing }) {
           ports = keptOff(d).map(({ at }) => at);
         return [
           ...router.overlaps(all),
-          ...all.flatMap(points => stretchesOverPorts(points, ports)),
-          ...placesOfUnconnectedEnds(d).map(at => [at, at])
-        ].map(([p, q]) =>
-          isSamePoint(p, q)
-            ? [
-                { x: p.x - OVER_PORT, y: p.y },
-                { x: p.x + OVER_PORT, y: p.y }
-              ]
-            : [p, q]
-        );
+          ...[
+            ...all.flatMap(points => portsUnder(points, ports)),
+            ...placesOfUnconnectedEnds(d)
+          ].map(at => [at, at])
+        ];
       }),
     /* Whether an end is right on a link that does not end there, or on another end. */
     /** @param {OpenDiagram} d @param {DiagramEnd} end */

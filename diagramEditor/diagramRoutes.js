@@ -339,8 +339,9 @@ function create({ router, gridSpacing }) {
     /** @param {DiagramPoint[]} points */
     runsOverItself: points =>
       router.overlaps(points.slice(1).map((q, i) => [points[i], q])).length > 0,
-    /* Every stretch where the diagram looks connected and is not: lines on top of each other, a line
-       over a port or an end it does not end at, or ends at one place that are not connected. */
+    /* Every stretch where the diagram looks connected and is not: lines that meet otherwise than crossing,
+       each running straight on, a line over a port or an end it does not end at, or ends at one place that
+       are not connected. A place that is only a point is a short stretch across it. */
     /** @param {OpenDiagram} d @returns {DiagramPoint[][]} */
     overlaps: d =>
       reading(d, () => {
@@ -349,11 +350,15 @@ function create({ router, gridSpacing }) {
         return [
           ...router.overlaps(all),
           ...all.flatMap(points => stretchesOverPorts(points, ports)),
-          ...placesOfUnconnectedEnds(d).map(({ x, y }) => [
-            { x: x - OVER_PORT, y },
-            { x: x + OVER_PORT, y }
-          ])
-        ];
+          ...placesOfUnconnectedEnds(d).map(at => [at, at])
+        ].map(([p, q]) =>
+          isSamePoint(p, q)
+            ? [
+                { x: p.x - OVER_PORT, y: p.y },
+                { x: p.x + OVER_PORT, y: p.y }
+              ]
+            : [p, q]
+        );
       }),
     /* Whether an end is right on a link that does not end there, or on another end. */
     /** @param {OpenDiagram} d @param {DiagramEnd} end */

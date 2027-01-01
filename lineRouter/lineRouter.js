@@ -42,8 +42,9 @@
                     ends at its last corner), going round the box of `to` when it comes from behind
      cleanPoints(points)  the points without repeats or corners on a straight run
      onPath(points, point)  whether the point lies on the line through the points
-     overlaps(pointLists)  every stretch where two of these lines run on top of each other, as
-                    [p, q] pairs (crossings do not count)
+     overlaps(pointLists)  every place where two of these lines look joined, as [p, q] pairs: they may
+                    only cross, each running straight on, so a stretch they share, or a point (p
+                    and q the same) where one of them turns; not where one ends
      junctionDots(lines)  where to draw a dot where lines leaving one port part: lines
                     [{ points, fromEnd, toEnd }], fromEnd and toEnd naming the port at each end (as
                     the page likes: 'pump1.out'); a point for each pair of lines sharing a port
@@ -220,25 +221,41 @@ export const lineRouter = (() => {
     return null;
   }
 
-  /* Where two lines run along the same track: the shared stretches, as [p, q] pairs. */
-  /** @param {LineRouterPoint[]} a @param {LineRouterPoint[]} b */
-  function sharedStretches(a, b) {
+  /* Whether a line runs on past the point q, not only ends there. */
+  /** @param {LineRouterPoint[]} line @param {LineRouterPoint} q */
+  const runsPast = (line, q) =>
+    onPath(line, q) && ![line[0], line[line.length - 1]].some(end => onPath([end, end], q));
+
+  /* Where two lines look joined: two lines may only cross, each running straight on, so this is all
+     else they share, as [p, q] pairs: a stretch of the same track, or a point (p and q the same) where
+     one of them turns. Where one ends is not counted: an end is joined or not, whatever runs there.
+     The lines are given without repeats or corners on a straight run (cleanPoints). */
+  /** @param {LineRouterPoint[]} a @param {LineRouterPoint[]} b @returns {LineRouterPoint[][]} */
+  function sharedPlaces(a, b) {
     const out = [];
     for (let i = 1; i < a.length; i++)
       for (let j = 1; j < b.length; j++) {
         const s = overlapOf(a[i - 1], a[i], b[j - 1], b[j]);
         if (s) out.push(s);
       }
+    for (const [line, other] of [
+      [a, b],
+      [b, a]
+    ])
+      for (const corner of line.slice(1, -1))
+        if (runsPast(other, corner) && !out.some(s => onPath(s, corner)))
+          out.push([corner, corner]);
     return out;
   }
 
-  /* Every stretch where two of these lines run on top of each other. */
+  /* Every place where two of these lines look joined (sharedPlaces). */
   /** @param {LineRouterPoint[][]} all @returns {LineRouterPoint[][]} */
   function overlaps(all) {
     /** @type {LineRouterPoint[][]} */
-    const out = [];
-    for (let i = 0; i < all.length; i++)
-      for (let j = 0; j < i; j++) out.push(...sharedStretches(all[i], all[j]));
+    const out = [],
+      lines = all.map(cleanPoints);
+    for (let i = 0; i < lines.length; i++)
+      for (let j = 0; j < i; j++) out.push(...sharedPlaces(lines[i], lines[j]));
     return out;
   }
 
@@ -403,15 +420,17 @@ export const lineRouter = (() => {
     /* The shortest route of the fewest corners between two ends, leaving and reaching them the
        way they face, straight out for straightOut when it can, and round what is at them; null
        when there is none (one end is inside what is at the other). Clear of what else is in the
-       way, when `isBlocked` says whether a stretch from a point to another is not. With `sideways` it may also leave and reach
+       way, when `inTheWay` says whether something is, of a stretch from a point to another, or of a
+       turn at a point. With `sideways` it may also leave and reach
        them straight sideways, along what is there, rather than the way they face. */
     /**
      * @param {LineRouterEnd} from
      * @param {LineRouterEnd} to
-     * @param {(p: LineRouterPoint, q: LineRouterPoint) => boolean} [isBlocked]
+     * @param {{ ofStretch: (p: LineRouterPoint, q: LineRouterPoint) => boolean,
+     *   ofTurn: (q: LineRouterPoint) => boolean }} [inTheWay]
      * @param {boolean} [sideways]
      * @returns {LineRouterPoint[] | null} */
-    function shortestRoute(from, to, isBlocked, sideways = false) {
+    function shortestRoute(from, to, inTheWay, sideways = false) {
       const ends = [from, to],
         boxes = ends.flatMap(end => end.box ?? []),
         edges = boxes.map(({ x1, y1, x2, y2 }) => ({
@@ -435,7 +454,7 @@ export const lineRouter = (() => {
         ]);
         values.push(middleOf(from[axis], to[axis]));
         // (and beside each of them, to get past what is in the way)
-        const all = isBlocked
+        const all = inTheWay
           ? values.flatMap(v => [v, snapToGrid(v - gridSpacing), snapToGrid(v + gridSpacing)])
           : values;
         return [...new Set(all)].sort((p, q) => p - q);
@@ -476,7 +495,7 @@ export const lineRouter = (() => {
           is =
             [p.x, p.y, q.x, q.y].includes(/** @type {any} */ (undefined)) ||
             boxes.some(box => runsThrough(p, q, box)) ||
-            !!isBlocked?.(p, q);
+            !!inTheWay?.ofStretch(p, q);
           closed.set(key, is);
         }
         return is;
@@ -532,10 +551,13 @@ export const lineRouter = (() => {
         }
         const p = { x: xs[at.i], y: ys[at.j] },
           step = at;
+        /** @type {boolean | undefined} whether something is in the way of turning here */
+        let isTurnClosed;
+        const cannotTurn = () => (isTurnClosed ??= !!inTheWay?.ofTurn(p));
         ways.forEach((way, w) => {
           const turns = w !== step.w;
           // never back, nor turning where it starts
-          if ((w + 2) % 4 === step.w || (turns && !step.before)) return;
+          if ((w + 2) % 4 === step.w || (turns && (!step.before || cannotTurn()))) return;
           const i = step.i + way.x,
             j = step.j + way.y;
           if (i < 0 || j < 0 || i >= xs.length || j >= ys.length) return;
@@ -658,11 +680,12 @@ export const lineRouter = (() => {
         q => (q.x !== a.x || q.y !== a.y) && (q.x !== b.x || q.y !== b.y)
       );
       // In the way: another port on the path, or a stretch along another line.
+      const lines = keepOff.lines.map(cleanPoints);
       const blocked = (/** @type {LineRouterPoint[]} */ pts) => {
         growBox(reach, pts);
         return (
           others.some(q => onPath(pts, q)) ||
-          keepOff.lines.some(l => sharedStretches(pts, l).length)
+          lines.some(line => sharedPlaces(cleanPoints(pts), line).length)
         );
       };
       if (!blocked(first)) return first;
@@ -704,7 +727,7 @@ export const lineRouter = (() => {
       /* The same of one stretch across or up and down, quickly: many are looked at. */
       const across = /** @type {Stretch[]} */ ([]),
         down = /** @type {Stretch[]} */ ([]);
-      for (const l of keepOff.lines)
+      for (const l of lines)
         for (let i = 1; i < l.length; i++) {
           const [u, v] = [l[i - 1], l[i]];
           if (Math.abs(u.y - v.y) < 0.5)
@@ -735,11 +758,12 @@ export const lineRouter = (() => {
             return true;
         return false;
       };
-      return (
-        shortestRoute(from, to, isStretchBlocked) ||
-        shortestRoute(from, to, isStretchBlocked, true) ||
-        first
-      );
+      // (a line may cross another only running straight on)
+      const inTheWay = {
+        ofStretch: isStretchBlocked,
+        ofTurn: (/** @type {LineRouterPoint} */ q) => lines.some(line => runsPast(line, q))
+      };
+      return shortestRoute(from, to, inTheWay) || shortestRoute(from, to, inTheWay, true) || first;
     }
 
     /* The point straight across or straight down from `last`, toward q, whichever is nearer q. */

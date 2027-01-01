@@ -45,7 +45,8 @@
      linePoints(diagram)  the points each line and contact runs through, a Map by id: null for one that
                     ends at nothing. Kept until asked for a diagram whose lines may run differently
      overlaps(diagram)  every stretch ([p, q] points) where the diagram looks connected and is not:
-                    lines on top of each other, or over a port, or ends at one place not joined
+                    lines that meet otherwise than crossing, each running straight on, or run over a
+                    port, or ends at one place not joined
      lineEnd(diagram, end)  this end as the line router takes it: { x, y, direction, box }
      and the actions, each giving back the diagram after it, with `joined`, the places where it joined
      something; behavior is { reroute, onRemove }: reroute, whether a line that changes is routed anew

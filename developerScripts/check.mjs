@@ -12,7 +12,7 @@
    counts, but these developer scripts (.mjs), the development tools (package.json,
    package-lock.json, jsconfig.json, node_modules) and dotfiles.
    The version number (6.12.25.4) is what a person reads, beside the page's name: the last digit
-   of the year, the month, the day, and which commit of that day the one about to be made is. */
+   of the year, the month, the day, and which version of that day it is. */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -60,26 +60,66 @@ function writeVersion() {
   console.log('page version: ' + version);
 }
 
-/* The version number, written into index.html. Days are counted in one time zone (UTC+9, the
-   repository's), whichever computer commits, so the numbers only go up. With nothing to commit it
-   is left as it is: it is the last commit's. */
+/* The version number, written into index.html. It is the last commit's while nothing changed since;
+   once any file did, the next: that day's next count, or that day's first. It is counted from the last
+   commit's, so checking one change again and again leaves it. Days are counted in one time zone
+   (UTC+9, Korea's and Japan's), whichever computer commits; never an earlier day than the last
+   commit's: that day's next count then. PneumaticStudio numbers its versions alike (its
+   developerScripts/fileFingerprints.mjs). */
+const VERSION_NUMBER = /(<small id="versionNumber">)([^<]*)/;
 function writeVersionNumber() {
-  if (!git('status', '--porcelain')) return;
-  const dayOf = milliseconds =>
-    new Date(milliseconds + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  const today = dayOf(Date.now()),
-    commitsToday = git('log', '--format=%ct')
-      .split('\n')
-      .filter(seconds => dayOf(seconds * 1000) === today).length;
-  const [year, month, day] = today.split('-').map(Number),
-    number = [year % 10, month, day, commitsToday + 1].join('.');
+  const lastNumber = (committed('index.html') ?? '').match(VERSION_NUMBER)?.[2] ?? '',
+    number = lastNumber && !filesChanged() ? lastNumber : nextNumber(lastNumber, new Date());
   const page = join(root, 'index.html'),
-    text = readFileSync(page, 'utf8'),
-    place = /(<small id="versionNumber">)[^<]*/;
-  if (!place.test(text)) throw new Error('index.html has no place for the version number');
-  const numbered = text.replace(place, (all, tag) => tag + number);
+    text = readFileSync(page, 'utf8');
+  if (!VERSION_NUMBER.test(text)) throw new Error('index.html has no place for the version number');
+  const numbered = text.replace(VERSION_NUMBER, (all, tag) => tag + number);
   if (numbered !== text) writeFileSync(page, numbered);
   console.log('version number: ' + number);
+}
+/* The number after `lastNumber` (the last commit's) for a commit made at the time `now`. */
+function nextNumber(lastNumber, now) {
+  // '2026-12-25' where it is 9 hours later than in UTC, as 6.12.25
+  const day = new Date(now.getTime() + 9 * 3600 * 1000)
+      .toISOString()
+      .slice(3, 10)
+      .replaceAll('-', '.'),
+    [, lastDay, lastCount] = lastNumber.match(/^(\d\.\d\d\.\d\d)\.(\d+)$/) ?? [],
+    // the same year's digit and a later month and day: the last commit's day is ahead of this clock
+    releaseDay = lastDay && lastDay[0] === day[0] && lastDay > day ? lastDay : day;
+  return releaseDay + '.' + (lastDay === releaseDay ? +lastCount + 1 : 1);
+}
+/* A file as it was at the last commit, or null. */
+function committed(file) {
+  try {
+    return git('show', 'HEAD:' + file);
+  } catch {
+    return null;
+  }
+}
+/* Whether any file changed since the last commit (new and removed ones too), in more than what this
+   script itself writes into the pages. */
+function filesChanged() {
+  const withoutVersions = text =>
+    text
+      .replace(/\r\n/g, '\n')
+      .replace(/\?v=[0-9a-f]*/g, '')
+      .replace(VERSION_NUMBER, '$1')
+      .trim();
+  return execFileSync(
+    'git',
+    ['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'],
+    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+  )
+    .split('\0')
+    .filter(Boolean)
+    .map(entry => entry.slice(3))
+    .some(
+      file =>
+        !PAGES.includes(file) ||
+        withoutVersions(committed(file) ?? '') !==
+          withoutVersions(readFileSync(join(root, file), 'utf8'))
+    );
 }
 
 const isPageFile = file =>

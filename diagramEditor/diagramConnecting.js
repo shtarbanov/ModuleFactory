@@ -92,11 +92,11 @@ function putEnd(d, end, at, moved) {
 }
 
 /** @typedef {(a: DiagramEnd, b: DiagramEnd) => boolean} LeadsRound */
-/* What is connected as the diagram is now, however far round: whether a line leads to a box (ledTo), and
-   one end to another (wereConnected); whether all that is at a box still is when asked later
-   (isStillConnected); and whether joining two ends would only lead round a box (leadsRound): one is a
-   port of it, and the other is connected to another of its ports. Then they stay apart: what
-   that port is connected to would come off it. A free end joins whatever it is put on. */
+/* What is connected as the diagram is now, however far round: whether one end is to another
+   (wereConnected); whether all that is connected still is when asked later (isAllConnected); and
+   whether joining two ends would only lead round a box (leadsRound): one is a port of it (or a
+   junction right on one), and the other is connected to another of its ports. Then they stay apart: what that port is connected to
+   would come off it. A free end joins whatever it is put on. */
 /** @param {OpenDiagram} d */
 function connections(d) {
   /** @type {Map<string, DiagramEnd[]>} the ends connected to each, by its name */
@@ -108,29 +108,50 @@ function connections(d) {
     const all = [...one, ...other];
     for (const end of all) connected.set(nameOf(end), all);
   }
-  const boxesOfLines = new Map(
-    d.links().map(line => [line, new Set((connected.get(nameOf(line.from)) ?? []).map(idAt))])
+  /** @type {Map<string, DiagramEnd[]>} the ports each junction is right on */
+  const portsOf = new Map(
+    d.junctions.map(({ id }) => [
+      id,
+      d
+        .linksAt(id)
+        .filter(d.hasNoLength)
+        .map(line => farEnd(line, id))
+        .filter(d.isAtPort)
+    ])
   );
-  const leadsTo = (/** @type {DiagramEnd} */ port, /** @type {DiagramEnd} */ far) =>
-    d.isAtPort(port) &&
-    (connected.get(nameOf(far)) ?? [far]).some(
-      end => idAt(end) === idAt(port) && !isSameEnd(end, port)
+  const leadsTo = (/** @type {DiagramEnd} */ end, /** @type {DiagramEnd} */ far) =>
+    (portsOf.get(idAt(end)) ?? [end]).some(
+      port =>
+        d.isAtPort(port) &&
+        (connected.get(nameOf(far)) ?? [far]).some(
+          other => idAt(other) === idAt(port) && !isSameEnd(other, port)
+        )
     );
   return {
     /** @type {LeadsRound} */
     leadsRound: (a, b) => ![a, b].some(isFreeEnd) && (leadsTo(a, b) || leadsTo(b, a)),
-    /** @param {DiagramLine} line @param {string} boxId */
-    ledTo: (line, boxId) => !!boxesOfLines.get(line)?.has(boxId),
     /** @param {DiagramEnd} a @param {DiagramEnd} b */
     wereConnected: (a, b) => !!connected.get(nameOf(a))?.some(end => isSameEnd(end, b)),
-    /* Whether all that was connected to a box's ports still is, as the diagram is when asked. */
-    /** @param {string} boxId */
-    isStillConnected: boxId =>
-      d.endsOf(boxId).every(port => {
-        const before = (connected.get(nameOf(port)) ?? []).filter(d.isAtPort);
-        if (before.length < 2) return true;
-        const now = d.endsJoinedTo(port);
-        return before.every(end => now.some(other => isSameEnd(other, end)));
+    /* Whether all the ports that were connected still are, as the diagram is when asked: also through
+       those of the boxes `goneIn` that none of them is a port of (a box gone into a line). */
+    /** @param {string[]} goneIn */
+    isAllConnected: goneIn =>
+      [...new Set(connected.values())].every(group => {
+        const ports = group.filter(d.isAtPort),
+          between = goneIn.filter(id => !ports.some(port => port[0] === id));
+        if (ports.length < 2) return true;
+        const reached = new Set([nameOf(ports[0])]),
+          from = /** @type {DiagramEnd[]} */ ([ports[0]]);
+        for (const end of from)
+          for (const other of [
+            ...d.endsJoinedTo(end),
+            ...(between.includes(idAt(end)) ? d.endsOf(idAt(end)) : [])
+          ]) {
+            if (!d.isAtPort(other) || reached.has(nameOf(other))) continue;
+            reached.add(nameOf(other));
+            from.push(other);
+          }
+        return ports.every(port => reached.has(nameOf(port)));
       })
   };
 }
@@ -223,16 +244,8 @@ function touchedPlace(d, end, moved) {
    with its points, and in each of `kinds` that the line is in. */
 /** @param {OpenDiagram} d @param {TouchedPlace} place @param {MovedTogether} moved
  *  @param {LeadsRound} leadsRound @param {Map<DiagramLine, DiagramPoint[]>} pieces
- *  @param {Map<DiagramLine, DiagramLine>} splitFrom @param {Set<DiagramLine>[]} kinds */
-function joinAtPlace(
-  d,
-  { end, line, at, points, segment },
-  moved,
-  leadsRound,
-  pieces,
-  splitFrom,
-  kinds
-) {
+ *  @param {Set<DiagramLine>[]} kinds */
+function joinAtPlace(d, { end, line, at, points, segment }, moved, leadsRound, pieces, kinds) {
   if (!d.isThere(end) || SIDES.some(side => leadsRound(end, line[side]))) return;
   const own = d.linksAtEnd(end),
     // (it may have been split farther on, at the last place on it)
@@ -262,20 +275,19 @@ function joinAtPlace(
     piece = split(d, line, { at, points: left, segment }, junction);
   pieces.set(line, [...left.slice(0, segment), at]);
   pieces.set(piece, [at, ...left.slice(segment)]);
-  splitFrom.set(piece, splitFrom.get(line) ?? line);
   for (const kind of kinds) if (kind.has(line)) kind.add(piece);
 }
 
 /* The lines from `line`, whose `side` is at `port`, one after another, that run to another port of its
    box or to a free end inside it: the line alone, or several that meet, two by two, inside the box.
-   `between` names what they run between. Null when they lead elsewhere, or the box did not just go into them
-   (isGoingIn: whether it does, between the port and another). */
+   `between` names what they run between. Null when they lead elsewhere, or the two ports were connected
+   before (wereConnected). */
 /** @param {OpenDiagram} d @param {DiagramLine} line @param {'from' | 'to'} side
  *  @param {DiagramPortEnd} port @param {(end: DiagramEnd) => DiagramPortEnd[]} portsAt the ports
  *  connected right at an end
- *  @param {(lines: DiagramLine[], other: DiagramEnd) => boolean} isGoingIn
+ *  @param {(a: DiagramEnd, b: DiagramEnd) => boolean} wereConnected
  *  @returns {{ lines: DiagramLine[], between: string } | null} */
-function runInside(d, line, side, port, portsAt, isGoingIn) {
+function runInside(d, line, side, port, portsAt, wereConnected) {
   const { x, y, outline } = /** @type {DiagramBox} (the port's) */ (d.box(port[0])),
     isInside = (/** @type {DiagramEnd} */ end) =>
       reachInto(areaAround([d.at(end)]), {
@@ -288,7 +300,7 @@ function runInside(d, line, side, port, portsAt, isGoingIn) {
   let far = line[side === 'from' ? 'to' : 'from'];
   while (true) {
     const other = portsAt(far).find(([id, name]) => id === port[0] && name !== port[1]);
-    if (other && !isGoingIn(lines, other)) return null;
+    if (other && wereConnected(port, other)) return null;
     if (other) return { lines, between: [port, other].map(String).sort().join() };
     if (!isInside(far)) return null;
     if (isFreeEnd(far)) return { lines, between: String(port) + ' ' + lines[0].id };
@@ -339,9 +351,7 @@ function dropDoubled(d, pieces, drawn, laid) {
  *  @param {DiagramLine[]} [laid] */
 function joinTouching(d, routes, ids, laid = []) {
   const moved = movedTogether(d, ids),
-    { leadsRound, ledTo, wereConnected, isStillConnected } = connections(d),
-    /** @type {Map<DiagramLine, DiagramLine>} the line each piece was split from */
-    splitFrom = new Map(),
+    { leadsRound, wereConnected, isAllConnected } = connections(d),
     /** @type {Map<DiagramLine, DiagramPoint[]>} */
     pieces = new Map(),
     // (the pieces of `laid` that keep their corners: a line the router draws has none)
@@ -359,33 +369,28 @@ function joinTouching(d, routes, ids, laid = []) {
   }));
   places.sort((a, b) => b.along - a.along);
   for (const place of places)
-    joinAtPlace(d, place, moved, leadsRound, pieces, splitFrom, [keeping, laidPieces]);
+    joinAtPlace(d, place, moved, leadsRound, pieces, [keeping, laidPieces]);
   const portsAt = (/** @type {DiagramEnd} */ end) =>
     ends.filter(d.isAtPort).filter(port => areJoinedThere(d, end, port));
   // of the ways between two ports of one box only the shortest goes: a loop's other one stays
-  /** @type {Map<string, { lines: DiagramLine[], length: number, boxId: string }>} */
+  /** @type {Map<string, { lines: DiagramLine[], length: number }>} */
   const inside = new Map();
   for (const line of pieces.keys())
     for (const side of SIDES)
       for (const port of portsAt(line[side])) {
-        // (neither the lines nor the other port led to the box at this one before)
-        const isGoingIn = (/** @type {DiagramLine[]} */ lines, /** @type {DiagramEnd} */ other) =>
-            !wereConnected(port, other) &&
-            !lines.some(each => ledTo(splitFrom.get(each) ?? each, port[0])),
-          run = runInside(d, line, side, port, portsAt, isGoingIn);
+        const run = runInside(d, line, side, port, portsAt, wereConnected);
         if (!run) continue;
         const length = pathLength(
             run.lines.flatMap(each => pieces.get(each) ?? d.points(each) ?? [])
           ),
           last = inside.get(run.between);
-        if (!last || length < last.length)
-          inside.set(run.between, { lines: run.lines, length, boxId: port[0] });
+        if (!last || length < last.length) inside.set(run.between, { lines: run.lines, length });
       }
-  // (but where something would come off the box)
-  for (const { lines, boxId } of inside.values()) {
+  // (but where something would come apart)
+  for (const { lines } of inside.values()) {
     const { lines: linesNow, contacts } = d;
     d.keepLinks(line => !lines.includes(line));
-    if (!isStillConnected(boxId)) Object.assign(d, { lines: linesNow, contacts });
+    if (!isAllConnected(ids.filter(isBox))) Object.assign(d, { lines: linesNow, contacts });
   }
   dropDoubled(d, pieces, drawn, laidPieces);
   // the pieces of a split line keep their parts of its path only when not rerouted

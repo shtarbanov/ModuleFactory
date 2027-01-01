@@ -403,9 +403,13 @@ function shorten(line, side, end, points) {
 }
 
 /* The first of joinAlongside's joins there is to make with one of `pieces`, which a new one is added to
-   when it is split; false when there is none. */
-/** @param {OpenDiagram} d @param {DiagramLine[]} pieces @param {LinePoints} [pointsBefore] */
-function joinOneAlongside(d, pieces, pointsBefore) {
+   when it is split; false when there is none. `left` has the places each line's ends have left: none goes
+   back to one (the router may take a line, shortened, along the same one again). */
+/** @param {OpenDiagram} d @param {DiagramLine[]} pieces @param {Map<DiagramLine, DiagramPoint[]>} left
+ *  @param {LinePoints} [pointsBefore] */
+function joinOneAlongside(d, pieces, left, pointsBefore) {
+  const hasLeft = (/** @type {DiagramLine} */ line, /** @type {DiagramPoint} */ place) =>
+    (left.get(line) ?? []).some(other => isSamePoint(other, place));
   const pointsOn = (
     /** @type {DiagramPoint[] | null} */ points,
     /** @type {'from' | 'to'} */ side
@@ -430,7 +434,14 @@ function joinOneAlongside(d, pieces, pointsBefore) {
             theirFar = other[otherOf(otherSide)];
           // (it had another end before)
           if (!isSamePoint(theirs[theirs.length - 1], d.at(theirFar))) continue;
-          if (!rest.length && !theirRest.length) {
+          const isWhole = !rest.length && !theirRest.length,
+            shortened = theirRest.length ? other : line;
+          if (!isWhole) {
+            if (hasLeft(shortened, at)) continue;
+            const { x, y } = points[0];
+            left.set(shortened, [...(left.get(shortened) ?? []), { x, y }]);
+          }
+          if (isWhole) {
             // the whole of both: the one laid stays
             if (!isSameEnd(far, theirFar) && !isFreeEnd(theirFar)) continue;
             d.keepLinks(each => each !== other);
@@ -459,8 +470,9 @@ function joinOneAlongside(d, pieces, pointsBefore) {
    the router draws has made room for it. Returns the pieces `laid` is in now. */
 /** @param {OpenDiagram} d @param {DiagramLine} laid @param {LinePoints} [pointsBefore] */
 function joinAlongside(d, laid, pointsBefore) {
-  const pieces = [laid];
-  while (joinOneAlongside(d, pieces, pointsBefore));
+  const pieces = [laid],
+    left = new Map();
+  while (joinOneAlongside(d, pieces, left, pointsBefore));
   return pieces.filter(line => d.links().includes(line));
 }
 

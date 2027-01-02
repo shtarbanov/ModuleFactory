@@ -37,10 +37,13 @@ const serve = () =>
   });
 
 /* Waits for two frames, so what the page does on its next frame is done. */
-const nextFrames = page =>
+export const nextFrames = page =>
   page.evaluate(
     () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
   );
+
+/* Runs fn(arg) in the page and returns its result. */
+export const run = (page, fn, arg) => page.evaluate(fn, arg);
 
 /* Waits until the page has loaded and its samples are made, then puts what `files` export on
    window, for the tests: each by its path from the page ('./fieldForm/fieldForm.js'), which the

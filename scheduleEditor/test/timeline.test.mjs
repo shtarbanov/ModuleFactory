@@ -152,3 +152,66 @@ test("a state title with a colon shows as two right-aligned lines, 'On:' above '
     { anchor: 'end', lines: ['Off:', 'closed'], sameX: true }
   ]);
 });
+
+test("a step's menu switches its state, and removes it", async () => {
+  await choose('[data-step-top="1"]', 'Insert step after');
+  const added = (await schedule()).steps;
+  await choose('[data-step-top="0"]', /^Off$/);
+  const switched = (await schedule()).steps;
+  await choose('[data-step-top="0"]', 'Remove');
+  const removed = (await schedule()).steps;
+  assert.deepStrictEqual(
+    { added, switched, removed },
+    {
+      added: ['on 4', 'off 5', 'on 5'],
+      // (one with the step after it, in the same state)
+      switched: ['off 9', 'on 5'],
+      removed: ['on 5']
+    }
+  );
+});
+
+test('lengths typed are kept within the limits', async () => {
+  const type = async (handle, entry, text) => {
+    await choose(handle, entry);
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+    // the whole timeline in view again, as an edit keeps the scale
+    await run(page, () => editor.fit());
+  };
+  await type('[data-step-top="0"]', 'Set length…', '0.01');
+  await type('[data-step-top="1"]', 'Set length…', '9999');
+  assert.deepStrictEqual((await schedule()).steps, ['on 0.1', 'off 300']);
+  await run(page, () => {
+    sampleSchedule.undo();
+    sampleSchedule.undo();
+    editor.setSchedule(sampleSchedule.schedule());
+    editor.fit();
+  });
+  await type('[data-delay-handle]', 'Set delay…', '9999');
+  assert.strictEqual((await schedule()).delay, 300);
+});
+
+test('the Repeat menu takes the focus and its own keys: Down goes through it, Escape closes it alone', async () => {
+  await page.click('#scheduleEditor [data-repeat]');
+  const state = () =>
+    run(page, () => {
+      const menu = document.querySelector('#scheduleEditor .repeatMenu');
+      return {
+        focused: menu.contains(document.activeElement) && document.activeElement.textContent.trim(),
+        menu: !menu.hidden,
+        window: scheduleEditorWindow.isOpen()
+      };
+    });
+  // (it takes the focus on the frame after the press)
+  await page.waitForFunction(() =>
+    document.querySelector('#scheduleEditor .repeatMenu').contains(document.activeElement)
+  );
+  const first = await state();
+  await page.keyboard.press('ArrowDown');
+  const next = await state();
+  await page.keyboard.press('Escape');
+  const closed = await state();
+  assert.ok(first.focused && next.focused && first.focused !== next.focused);
+  assert.deepStrictEqual([closed.menu, closed.window], [false, true]);
+});

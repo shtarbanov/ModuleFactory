@@ -39,3 +39,12 @@ test('activity, or Keep running, hides the countdown and starts the idle time ag
   await run(page, () => sampleIdleTimeout.stop());
   assert.strictEqual(await page.locator(NOTICE).isVisible(), false);
 });
+
+test('the countdown over, it says so once and stops watching', async () => {
+  await run(page, () => sampleIdleTimeout.start());
+  await startNow();
+  assert.deepStrictEqual(await after(12.5), [true, '1']);
+  assert.strictEqual((await after(13.5))[0], false);
+  assert.match(await page.textContent('#idleTimeoutOutput'), /^Timed out/);
+  assert.strictEqual(await run(page, () => sampleIdleTimeout.isWatching()), false);
+});

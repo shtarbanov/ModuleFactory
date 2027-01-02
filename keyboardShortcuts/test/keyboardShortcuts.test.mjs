@@ -163,3 +163,51 @@ test('keyOf reads the keys pressed as a shortcut writes them', async () => {
     null
   ]);
 });
+
+test("a key another shortcut has, or a shortcut that can't change, is refused; given a key the browser uses, it runs and the browser does nothing more", async () => {
+  const seen = await run(page, () => {
+    const ran = [],
+      shortcuts = keyboardShortcuts.create({
+        shortcuts: testTable,
+        changedKeys: {},
+        typingFields: 'input',
+        commandKeyFields: '',
+        commandKeyText: 'Ctrl',
+        onRun: name => ran.push(name)
+      });
+    const refused = [{ turn: ['F'] }, { leave: ['Q'] }, { flip: ['Ctrl+Nope+K'] }].map(keys => {
+      try {
+        shortcuts.setKeys(keys);
+        return 'set';
+      } catch (error) {
+        return error.message;
+      }
+    });
+    const clashes = [shortcuts.clashOf('turn', 'F'), shortcuts.clashOf('turn', 'R')],
+      kept = ['turn', 'flip'].map(name => shortcuts.textFor(name));
+    shortcuts.setKeys({ turn: ['Ctrl+R'], flip: ['F5'] });
+    const prevented = [{ key: 'r', ctrlKey: true }, { key: 'F5' }, { key: 'F6' }].map(init => {
+      const event = new KeyboardEvent('keydown', { ...init, cancelable: true });
+      shortcuts.keydown(event, null);
+      return event.defaultPrevented;
+    });
+    return { refused, clashes, kept, prevented, ran };
+  });
+  assert.match(seen.refused[0], /F is a key of both/);
+  assert.match(seen.refused[1], /not editable/);
+  assert.match(seen.refused[2], /not a key/);
+  assert.deepStrictEqual(
+    [seen.clashes, seen.kept],
+    [
+      ['flip', null],
+      ['R', 'F']
+    ]
+  );
+  assert.deepStrictEqual(
+    [seen.prevented, seen.ran],
+    [
+      [true, true, false],
+      ['turn', 'flip']
+    ]
+  );
+});

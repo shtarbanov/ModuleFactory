@@ -106,3 +106,122 @@ test('each step that switches a component on fills its track, labeled with its s
     `${drawn.boxBottom} in ${drawn.plotHeight}`
   );
 });
+
+/* One row's schedule, start, state and past at a time on the clock, 20 seconds shown: the colored
+   boxes and the zero lines, [from, to] in seconds, gone by and to come, and whether each is
+   muted. */
+const drawnFor = (row, clock) =>
+  run(
+    page,
+    ([given, clock]) => {
+      const row = {
+        key: 'valve',
+        label: 'V1',
+        labelHint: '',
+        states: COMPONENT_TYPES.valve.states
+      };
+      sampleScheduleViewer.showSeconds(20);
+      sampleScheduleViewer.show([{ ...row, ...given }], clock);
+      const plot = sampleScheduleViewer.rowElement('valve').querySelector('.scheduleViewerPlot'),
+        perSecond = plot.clientWidth / 20,
+        number = (element, name) => +element.getAttribute(name),
+        seconds = pixels => Math.round(pixels / perSecond),
+        part = selector => ({
+          on: [...plot.querySelectorAll(selector + ' .scheduleViewerStep rect')].map(r =>
+            [number(r, 'x'), number(r, 'x') + number(r, 'width')].map(seconds)
+          ),
+          zero: [...plot.querySelectorAll(selector + ' .scheduleViewerZero')].map(line =>
+            [number(line, 'x1'), number(line, 'x2')].map(seconds)
+          ),
+          muted: !!plot.querySelector(selector + '.notRunning')
+        });
+      return {
+        past: part('.scheduleViewerPastSteps'),
+        ahead: part('.scheduleViewerSteps:not(.scheduleViewerPastSteps)')
+      };
+    },
+    [row, clock]
+  );
+/* The valve's state that colors its track, and its rest state. */
+const [ON, OFF] = ['closed', 'open'];
+const once = {
+  delay: 1,
+  steps: [
+    { state: ON, seconds: 2 },
+    { state: OFF, seconds: 2 }
+  ],
+  cycles: 1,
+  repeatForever: false
+};
+
+test('what has gone by is what really happened, off a zero line; with no schedule only a zero line is to come', async () => {
+  const past = [
+    { time: 0, state: OFF },
+    { time: 2, state: ON },
+    { time: 3, state: OFF }
+  ];
+  const { past: gone, ahead } = await drawnFor(
+    { schedule: null, start: null, state: OFF, past },
+    4
+  );
+  assert.deepStrictEqual(
+    [gone.on, gone.zero],
+    [
+      [[2, 3]],
+      [
+        [0, 2],
+        [3, 4]
+      ]
+    ]
+  );
+  assert.deepStrictEqual(ahead, { on: [], zero: [[4, 20]], muted: true });
+});
+
+test('a schedule not running is muted, gone by and to come', async () => {
+  const past = [
+      { time: 0, state: OFF },
+      { time: 1, state: ON },
+      { time: 3, state: OFF }
+    ],
+    running = await drawnFor({ schedule: once, start: 0, state: OFF, past }, 4),
+    stopped = await drawnFor({ schedule: once, start: null, state: OFF, past }, 4);
+  assert.deepStrictEqual([running.past.on, running.past.muted], [[[1, 3]], false]);
+  assert.deepStrictEqual([stopped.past.on, stopped.past.muted], [[[1, 3]], true]);
+  // what it would do, started now
+  assert.deepStrictEqual([stopped.ahead.on, stopped.ahead.muted], [[[5, 7]], true]);
+});
+
+test('a schedule started late is drawn from then', async () => {
+  const past = [{ time: 0, state: OFF }];
+  const { ahead } = await drawnFor({ schedule: once, start: 6, state: OFF, past }, 6);
+  assert.deepStrictEqual(ahead.on, [[7, 9]]);
+});
+
+test('with no schedule, a state switched on by hand goes on to the edge, at 0 on the clock too', async () => {
+  for (const clock of [0, 2]) {
+    const { ahead } = await drawnFor(
+      { schedule: null, start: null, state: ON, past: [{ time: clock, state: ON }] },
+      clock
+    );
+    assert.deepStrictEqual(ahead.on, [[clock, 20]]);
+  }
+});
+
+test('each track draws within its row, however tall the viewer is', async () => {
+  await showThree(20);
+  const heights = await run(page, () => {
+    const sizes = () =>
+      [...document.querySelectorAll('#sampleScheduleViewer .scheduleViewerRow')].map(row => [
+        row.clientHeight,
+        Math.round(row.querySelector('.scheduleViewerPlot').getBoundingClientRect().height)
+      ]);
+    const fitting = sizes();
+    sampleScheduleViewer.sizeToRows(false);
+    sampleScheduleViewer.element.style.height = '400px';
+    const resized = sizes();
+    sampleScheduleViewer.sizeToRows(true);
+    sampleScheduleViewer.element.style.height = '';
+    return [...fitting, ...resized];
+  });
+  for (const [row, plot] of heights) assert.strictEqual(plot, row, JSON.stringify(heights));
+});

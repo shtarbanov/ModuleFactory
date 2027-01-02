@@ -50,3 +50,22 @@ test('a finger moved up the tiles scrolls them and moves no tile', async () => {
   assert.ok((await scrolled()) > 50, 'the tiles scrolled');
   assert.deepStrictEqual(await order(), before, 'no tile moved');
 });
+
+test('a finger moved sideways from a tile drags it out of the panel', async () => {
+  const tile = await middleOf(page, TILE, 0);
+  await swipe(tile, { x: 500, y: tile.y + 100 });
+  assert.strictEqual(await page.textContent('#tilePanelOutput'), 'Put down on the page');
+});
+
+test('one column of tiles is as far from the right edge as from the left, with no scroll bar', async () => {
+  const [left, right] = await run(
+    page,
+    selector => {
+      const area = sampleTilePanel.tilesElement.getBoundingClientRect(),
+        tile = document.querySelector(selector).getBoundingClientRect();
+      return [tile.left - area.left, area.right - tile.right].map(Math.round);
+    },
+    TILE
+  );
+  assert.ok(left > 0 && right >= left && right <= left + 1, `${left} px and ${right} px`);
+});

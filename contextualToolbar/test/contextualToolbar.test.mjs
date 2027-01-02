@@ -149,3 +149,63 @@ test('a list works from the keyboard: it opens on the one in use, Enter picks an
   assert.deepStrictEqual(await press('Enter'), ['corners:round', true]);
   assert.strictEqual((await press('Tab'))[1], false, 'Tab closes it');
 });
+
+test('a button changes when hovered, pressed or not', async () => {
+  await select(true);
+  for (const [action, pressed] of [
+    ['off', true],
+    ['on', false]
+  ]) {
+    const button = page.locator(`#sampleToolbar [data-action="${action}"]`),
+      background = () => button.evaluate(b => getComputedStyle(b).backgroundColor);
+    await page.mouse.move(0, 0);
+    const away = await background();
+    await button.hover();
+    assert.strictEqual(await button.evaluate(b => b.classList.contains('pressed')), pressed);
+    assert.notStrictEqual(await background(), away, action);
+  }
+});
+
+test('shown again where it was, it stays there when asked, while it covers none of its target; else it follows', async () => {
+  await select(false);
+  const places = await run(page, () => {
+    const area = { left: 0, top: 0, right: 1200, bottom: 800 },
+      content = {
+        label: 'Sample',
+        rows: [{ kind: 'button', action: 'one', label: 'One', icon: '' }]
+      },
+      placed = (target, stay) => {
+        sampleToolbar.show(content, { target, area, keepOff: [], stay });
+        const r = sampleToolbar.element.getBoundingClientRect();
+        return [Math.round(r.left), Math.round(r.top)];
+      },
+      text = { left: 500, right: 600, top: 300, bottom: 340 },
+      // the text made larger, and moved
+      larger = { ...text, right: 680, bottom: 360 },
+      first = placed(text, false);
+    const result = { first, stayed: placed(larger, true), followed: placed(larger, false) };
+    sampleToolbar.hide();
+    return result;
+  });
+  assert.deepStrictEqual(places.stayed, places.first);
+  assert.notDeepStrictEqual(places.followed, places.first);
+});
+
+test('Left, Right, Home and End go between its buttons, round the end', async () => {
+  await select(true);
+  await page.focus('#sampleToolbar [data-action="off"]');
+  const order = [];
+  for (const key of [
+    'ArrowRight',
+    'ArrowRight',
+    'ArrowLeft',
+    'End',
+    'ArrowRight',
+    'ArrowLeft',
+    'Home'
+  ]) {
+    await page.keyboard.press(key);
+    order.push(await focused());
+  }
+  assert.deepStrictEqual(order, ['on', 'schedule', 'on', 'properties', 'off', 'properties', 'off']);
+});

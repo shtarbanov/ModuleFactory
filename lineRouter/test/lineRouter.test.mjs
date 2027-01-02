@@ -287,3 +287,53 @@ test('a route with no clear way straight out of its ends leaves them sideways, n
   assert.ok(!router.onPath(route, ports[0]), text(route));
   assert.ok(route[1].x >= 0, 'not back into what it leaves: ' + text(route));
 });
+
+test('a moved end keeps the shape of a two-corner route, even level with its far corner', async () => {
+  const router = await made();
+  // The route ran across, down at x 50, then across; its start has moved level with the
+  // lower corner.
+  assert.strictEqual(
+    text(
+      router.throughCorners(
+        { x: 0, y: 40 },
+        [
+          { x: 50, y: 0 },
+          { x: 50, y: 40 }
+        ],
+        { x: 100, y: 80 }
+      )
+    ),
+    '0,40 50,40 50,80 100,80'
+  );
+});
+
+test('automatic routes turn on the grid, but where they line up with an end that is not', async () => {
+  const router = await made();
+  const ways = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }, null];
+  const off = [];
+  for (const a of [
+    { x: 0, y: 0 },
+    { x: 46, y: 5 }
+  ])
+    for (const b of [
+      { x: 290, y: 120 },
+      { x: -155, y: 46 },
+      { x: 35, y: -80 },
+      { x: 240, y: 0 }
+    ])
+      for (const da of ways)
+        for (const db of ways) {
+          const pts = router.routeAround(
+            { ...a, direction: da, box: null },
+            { ...b, direction: db, box: null },
+            { ports: [], lines: [] }
+          );
+          for (const q of pts.slice(1, -1))
+            if (
+              (q.x % 10 && q.x !== a.x && q.x !== b.x) ||
+              (q.y % 10 && q.y !== a.y && q.y !== b.y)
+            )
+              off.push(JSON.stringify({ a, da, b, db, q }));
+        }
+  assert.deepStrictEqual(off, []);
+});

@@ -264,9 +264,19 @@ function open(diagram, options, routes, behavior = { reroute: true, onRemove: 'j
     if (junction(id)) return [[id]];
     return freeEnds(links()).filter(end => end.id === id);
   }
-  /* Whether a link joins two things right at each other: it has no corners to go round by. */
+  /* Whether a link joins two things right at each other: it has no corners to go round by, or only such
+     as lead out and straight back. */
   /** @param {DiagramLine} line */
-  const hasNoLength = line => !line.corners && isSamePoint(placeOf(line.from), placeOf(line.to));
+  function hasNoLength({ from, to, corners }) {
+    const [start, end] = [placeOf(from), placeOf(to)];
+    if (!isSamePoint(start, end)) return false;
+    return (
+      !corners ||
+      !start ||
+      !end ||
+      options.router.cleanPoints([start, ...corners, end]).every(q => isSamePoint(q, start))
+    );
+  }
   /* The points a line runs through, and the same from its end at what has this id. */
   /** @param {DiagramLine} line */
   const points = line => routes.pointsOf(d, line);

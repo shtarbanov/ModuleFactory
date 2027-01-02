@@ -48,6 +48,7 @@ function sortLinks(d) {
   const all = d.links();
   d.lines = all.filter(link => !d.hasNoLength(link));
   d.contacts = all.filter(d.hasNoLength);
+  for (const contact of d.contacts) contact.corners = null;
 }
 
 /* Drops the contacts from an end to itself, and those joining two ends another joins: what is left over
@@ -223,6 +224,7 @@ function tidy(d, routes) {
     for (const junction of d.junctions) mergeAt(d, junction);
     freeLoneJunctions(d);
     d.keepLinks(line => !d.hasNoLength(line) || !d.freeEnds([line]).length);
+    dropRedundantContacts(d);
   }
   sortLinks(d);
   for (const line of d.lines.filter(goesRound)) openUp(d, routes, line);

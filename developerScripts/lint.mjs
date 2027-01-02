@@ -1,4 +1,4 @@
-/* Lint: checks every script of the page (each module's and host's, as ES modules) for likely
+/* Lint: checks every script of the page (each module's and host's, as ES modules) and the tests for likely
    mistakes: names used but never defined, names declared twice, names that hide an outer one,
    names defined or imported but never used, == or != but against null, a let never assigned
    again, var, an empty catch not saying why (emptyCatchRule.mjs); and no scripts that import each other in a loop (each imports only the files below
@@ -9,7 +9,7 @@
      npm install      once, for ESLint
      npm run lint */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
@@ -18,35 +18,59 @@ import * as espree from 'espree';
 import { emptyCatchRule } from './emptyCatchRule.mjs';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
-const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
   cwd: root,
   encoding: 'utf8'
 })
   .split('\n')
-  .filter(file => file.endsWith('.js'));
+  // (not one removed since the last commit)
+  .filter(file => file && existsSync(join(root, file)));
+const files = listed.filter(file => file.endsWith('.js')),
+  testFiles = listed.filter(file => /(^|\/)test\/[^/]+\.mjs$/.test(file));
 
-const linter = new ESLint({
-  cwd: root,
-  overrideConfigFile: true,
-  overrideConfig: {
-    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.browser },
-    plugins: { own: { rules: { emptyCatch: emptyCatchRule } } },
-    rules: {
-      'no-undef': 'error',
-      'no-redeclare': 'error',
-      'no-shadow': ['warn', { builtinGlobals: false }],
-      'no-unused-vars': ['warn', { vars: 'all', args: 'none', caughtErrors: 'none' }],
-      eqeqeq: ['error', 'smart'],
-      'prefer-const': 'warn',
-      'no-var': 'error',
-      'own/emptyCatch': 'error'
+const linterWith = (names, changedRules = {}) =>
+  new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: {
+      languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: names },
+      plugins: { own: { rules: { emptyCatch: emptyCatchRule } } },
+      rules: {
+        'no-undef': 'error',
+        'no-redeclare': 'error',
+        'no-shadow': ['warn', { builtinGlobals: false }],
+        'no-unused-vars': ['warn', { vars: 'all', args: 'none', caughtErrors: 'none' }],
+        eqeqeq: ['error', 'smart'],
+        'prefer-const': 'warn',
+        'no-var': 'error',
+        'own/emptyCatch': 'error',
+        ...changedRules
+      }
     }
-  }
-});
+  });
 
 let errors = 0,
   warnings = 0;
-for (const result of await linter.lintFiles(files)) {
+/* The tests (each module's in its folder's test/, .mjs) run in Node, their functions for the page in the browser with the names
+   the page's scripts export (put on window by the tests' samplePage.mjs); what such a function is given
+   keeps its name there, so a name may hide an outer one. */
+const exported = Object.fromEntries(
+  files.flatMap(file =>
+    [
+      ...readFileSync(join(root, file), 'utf8').matchAll(
+        /^export (?:async )?(?:const|let|function) ([\w$]+)/gm
+      )
+    ].map(([, name]) => [name, 'readonly'])
+  )
+);
+const results = [
+  ...(await linterWith(globals.browser).lintFiles(files)),
+  ...(await linterWith(
+    { ...globals.browser, ...globals.node, ...exported },
+    { 'no-shadow': 'off' }
+  ).lintFiles(testFiles))
+];
+for (const result of results) {
   const file = result.filePath.slice(root.length + 1).replace(/\\/g, '/');
   for (const m of result.messages)
     console.log(`${m.severity === 2 ? 'error' : 'warning'}  ${file}:${m.line}  ${m.message}`);
@@ -105,5 +129,7 @@ for (const group of loops) {
 }
 errors += loops.length;
 
-console.log(`lint: ${files.length} files, ${errors} errors, ${warnings} warnings`);
+console.log(
+  `lint: ${files.length + testFiles.length} files, ${errors} errors, ${warnings} warnings`
+);
 if (errors || warnings) process.exit(1);

@@ -1,7 +1,8 @@
 /* Check: what to run before each commit.
      node developerScripts/check.mjs   (npm run check) lints the page's scripts and checks their
-                                       types (lint.mjs, types.mjs: it stops here unless both
-                                       pass), then writes the page's version and
+                                       types (lint.mjs, types.mjs) and runs the tests the
+                                       changes can affect (test.mjs): it stops here
+                                       unless all pass; then writes the page's version and
                                        its version number
    The page's version (?v=3f9a1c2e) is a fingerprint of every script and stylesheet of the page,
    written after each file the pages (PAGES) load, and added to the files loaded from code
@@ -9,7 +10,7 @@
    minutes), and the new version makes a refresh fetch them again once they change. The modules
    are ES modules, importing one another by plain paths, so each page's import map
    (<script type="importmap">) gives every module's script the version too. Every file of the page
-   counts, but these developer scripts (.mjs), the development tools (package.json,
+   counts, but these developer scripts and the tests (.mjs), the development tools (package.json,
    package-lock.json, jsconfig.json, node_modules) and dotfiles.
    The version number (6.12.25.4) is what a person reads, beside the page's name: the last digit
    of the year, the month, the day, and which version of that day it is. */
@@ -18,18 +19,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { changedFiles, committed, git, PAGES, VERSION_NUMBER } from './changedFiles.mjs';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
-// (git's warnings, such as about line endings, are left out of the output.)
-const git = (...args) =>
-  execFileSync('git', args, {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore']
-  }).trim();
-
-const PAGES = ['index.html', 'scheduleEditorHelp.html'];
-
 /* A fingerprint of every script and stylesheet of the page (line ends counted as \n, so it is the
    same on every computer), written after each local file the pages load. */
 function writeVersion() {
@@ -66,10 +58,9 @@ function writeVersion() {
    (UTC+9, Korea's and Japan's), whichever computer commits; never an earlier day than the last
    commit's: that day's next count then. PneumaticStudio numbers its versions alike (its
    developerScripts/fileFingerprints.mjs). */
-const VERSION_NUMBER = /(<small id="versionNumber">)([^<]*)/;
 function writeVersionNumber() {
   const lastNumber = (committed('index.html') ?? '').match(VERSION_NUMBER)?.[2] ?? '',
-    number = lastNumber && !filesChanged() ? lastNumber : nextNumber(lastNumber, new Date());
+    number = lastNumber && !changedFiles().length ? lastNumber : nextNumber(lastNumber, new Date());
   const page = join(root, 'index.html'),
     text = readFileSync(page, 'utf8');
   if (!VERSION_NUMBER.test(text)) throw new Error('index.html has no place for the version number');
@@ -89,39 +80,6 @@ function nextNumber(lastNumber, now) {
     releaseDay = lastDay && lastDay[0] === day[0] && lastDay > day ? lastDay : day;
   return releaseDay + '.' + (lastDay === releaseDay ? +lastCount + 1 : 1);
 }
-/* A file as it was at the last commit, or null. */
-function committed(file) {
-  try {
-    return git('show', 'HEAD:' + file);
-  } catch {
-    return null;
-  }
-}
-/* Whether any file changed since the last commit (new and removed ones too), in more than what this
-   script itself writes into the pages. */
-function filesChanged() {
-  const withoutVersions = text =>
-    text
-      .replace(/\r\n/g, '\n')
-      .replace(/\?v=[0-9a-f]*/g, '')
-      .replace(VERSION_NUMBER, '$1')
-      .trim();
-  return execFileSync(
-    'git',
-    ['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'],
-    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-  )
-    .split('\0')
-    .filter(Boolean)
-    .map(entry => entry.slice(3))
-    .some(
-      file =>
-        !PAGES.includes(file) ||
-        withoutVersions(committed(file) ?? '') !==
-          withoutVersions(readFileSync(join(root, file), 'utf8'))
-    );
-}
-
 const isPageFile = file =>
   !file.endsWith('.mjs') &&
   !['package.json', 'package-lock.json', 'jsconfig.json'].includes(file) &&
@@ -148,7 +106,8 @@ function scripts() {
 
 for (const [script, what] of [
   ['lint.mjs', 'the lint'],
-  ['types.mjs', 'the types']
+  ['types.mjs', 'the types'],
+  ['test.mjs', 'the tests']
 ])
   try {
     execFileSync(process.execPath, [join(root, 'developerScripts', script)], {
@@ -156,7 +115,9 @@ for (const [script, what] of [
       stdio: 'inherit'
     });
   } catch {
-    console.log(`stopped: ${what} must pass first (once: npm install, for ESLint and TypeScript)`);
+    console.log(
+      `stopped: ${what} must pass first (once: npm install, for ESLint, TypeScript and Playwright)`
+    );
     process.exit(1);
   }
 writeVersion();

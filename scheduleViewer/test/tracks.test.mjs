@@ -1,5 +1,5 @@
-/* The schedule viewer module, on its sample: its tracks' boxes, zero lines and labels, and cycles
-   too short to tell apart drawn as one band. */
+/* The schedule viewer module, on its sample: its tracks' boxes, zero lines and labels, cycles
+   too short to tell apart drawn as one band, and the viewer as tall as its rows. */
 import assert from 'node:assert';
 import test from 'node:test';
 import { drag, middleOf, onSamplePage, run } from './samplePage.mjs';
@@ -224,4 +224,45 @@ test('each track draws within its row, however tall the viewer is', async () => 
     return [...fitting, ...resized];
   });
   for (const [row, plot] of heights) assert.strictEqual(plot, row, JSON.stringify(heights));
+});
+
+test('sized to its rows it is as tall as all of them, up to its parent’s greatest height; then they scroll', async () => {
+  const fit = count =>
+    run(
+      page,
+      count => {
+        const { label, states } = COMPONENT_TYPES.pump,
+          { element } = sampleScheduleViewer,
+          parent = element.parentElement,
+          rows = element.querySelector('.scheduleViewerRows');
+        parent.style.maxHeight = '500px';
+        sampleScheduleViewer.sizeToRows(true);
+        sampleScheduleViewer.show(
+          Array.from({ length: count }, (_, i) => ({
+            key: 'row' + i,
+            label,
+            labelHint: '',
+            states,
+            state: states[0].name,
+            schedule: null,
+            start: null,
+            past: []
+          })),
+          0
+        );
+        const shown = {
+          rows: rows.children.length,
+          toScroll: rows.scrollHeight - rows.clientHeight,
+          height: element.offsetHeight
+        };
+        parent.style.maxHeight = '';
+        return shown;
+      },
+      count
+    );
+  const [few, more, many] = [await fit(3), await fit(6), await fit(40)];
+  assert.deepStrictEqual([few.toScroll, more.toScroll], [0, 0], 'all shown');
+  assert.ok(more.height > few.height, few.height + ' then ' + more.height);
+  assert.strictEqual(many.rows, 40);
+  assert.ok(many.toScroll > 0 && many.height <= 500, JSON.stringify(many));
 });

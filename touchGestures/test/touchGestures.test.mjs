@@ -143,6 +143,27 @@ test("a double tap is told by afterTap, the browser's double-click after it bloc
   assert.deepStrictEqual([await said(), prevented], ['A double tap', [true, true]]);
 });
 
+test('a press long after a tap is no double tap, and its drag an ordinary one', async () => {
+  const at = await middle();
+  await touch('touchStart', [at]);
+  await touch('touchEnd', []);
+  await page.waitForTimeout(500); // past the sample's tapTime, 400
+  await middle(); // (what the tap itself was said to be, cleared)
+  const [pressed, told] = await swipe(at, 40, 0);
+  assert.strictEqual(pressed, '');
+  assert.strictEqual(told, 'A drag sideways');
+});
+
+test('a finger that moves, then stops, is no hold', async () => {
+  const at = await middle();
+  await touch('touchStart', [at]);
+  for (let step = 1; step <= 4; step++)
+    await touch('touchMove', [{ x: at.x + step * 10, y: at.y }]);
+  await page.waitForTimeout(600); // past the sample's holdTime, 500
+  assert.strictEqual(await said(), 'A drag sideways');
+  await touch('touchEnd', []);
+});
+
 test('two fingers are a pinch, told with how far it spread, and hold nothing', async () => {
   const at = await middle();
   const a = { x: at.x - 20, y: at.y },

@@ -1,5 +1,6 @@
 /* The window beside a button module, on its samples: where Tab goes with a window open, which
-   window is in front, which one Escape closes, and where a window goes on a phone, with no room
+   window is in front, what closes one, where one told to goes
+   below its button, how narrow it can be made, and where a window goes on a phone, with no room
    beside its button. */
 import assert from 'node:assert';
 import test from 'node:test';
@@ -111,6 +112,73 @@ test('one Escape closes one window, the one opened last, the focus going back to
   assert.deepStrictEqual(closedOne[0], [true, false]);
   await page.keyboard.press('Escape');
   assert.deepStrictEqual(await open(), [false, false]);
+});
+
+test('a window told to goes below its button, its arrow at it, as tall as what is in it', async () => {
+  const shown = await run(page, () => {
+    const button = document.getElementById('openWindowBelow');
+    button.scrollIntoView({ block: 'center' });
+    windowBelow.open(() => button);
+    const b = button.getBoundingClientRect(),
+      w = windowBelow.element.getBoundingClientRect(),
+      arrow = w.left + parseFloat(getComputedStyle(windowBelow.element, '::before').left);
+    return {
+      below: w.top >= b.bottom,
+      arrowAtButton: arrow > b.left - 10 && arrow < b.right + 10,
+      hidden: windowBelow.body.scrollHeight - windowBelow.body.clientHeight
+    };
+  });
+  assert.deepStrictEqual(shown, { below: true, arrowAtButton: true, hidden: 0 });
+});
+
+test('its button again, Escape or a press outside closes a window beside its button', async () => {
+  const isOpen = () => run(page, () => windowBelow.isOpen()),
+    BUTTON = '#openWindowBelow',
+    seen = [];
+  for (const close of [
+    () => page.click(BUTTON),
+    () => page.press('#windowBelow', 'Escape'),
+    () => page.click('#touchGesturesSample .sampleHint')
+  ]) {
+    await page.click(BUTTON);
+    seen.push(await isOpen());
+    await close();
+    seen.push(await isOpen());
+  }
+  assert.deepStrictEqual(seen, [true, false, true, false, true, false]);
+});
+
+test('a window whose title is not shown is still named by it', async () => {
+  await run(page, () => windowBelow.open(() => document.getElementById('openWindowBelow')));
+  assert.strictEqual(await page.getByRole('dialog', { name: 'Settings' }).count(), 1);
+  assert.strictEqual(await page.isVisible('#windowBelowTitle'), false);
+});
+
+test('told so, a window is never made narrower than what is in it needs', async () => {
+  const size = () =>
+    run(page, () => [
+      windowBelow.element.offsetWidth,
+      windowBelow.body.scrollWidth - windowBelow.body.clientWidth
+    ]);
+  await run(page, () => {
+    windowBelow.body.insertAdjacentHTML('beforeend', '<div id="wide" style="width: 300px"></div>');
+    windowBelow.open(() => document.getElementById('openWindowBelow'));
+  });
+  const corner = page.locator('#windowBelow').getByRole('button', { name: 'Resize the window' }),
+    sizes = [];
+  for (const key of ['ArrowRight', 'ArrowLeft'])
+    for (let i = 0; i < 12; i++) {
+      await corner.press(key);
+      sizes.push(await size());
+    }
+  await run(page, () => document.getElementById('wide').remove());
+  const widths = sizes.map(([width]) => width);
+  assert.ok(Math.max(...widths) > Math.min(...widths), 'it was resized');
+  assert.ok(Math.min(...widths) >= 300, 'narrowest ' + Math.min(...widths));
+  assert.ok(
+    sizes.every(([, sideways]) => sideways <= 0),
+    'nothing scrolls sideways'
+  );
 });
 
 test('a window as tall as what is in it stays so when it is widened', async () => {

@@ -1,6 +1,6 @@
 /* The contextual toolbar module, on its sample: focusFirst() putting the focus on its first
-   button that can be reached, and Shift+Tab there, and only there, taking it out; and the toolbar
-   keeping clear of what it is told to (keepOff). */
+   button that can be reached, and Shift+Tab there, and only there, taking it out; its buttons and a
+   slider being dragged staying as it is shown again; and the toolbar keeping clear of what it is told to (keepOff). */
 import assert from 'node:assert';
 import test from 'node:test';
 import { onSamplePage, run } from './samplePage.mjs';
@@ -63,6 +63,30 @@ test("a button's panel: an element of the page's, focused on the one in use, clo
   assert.deepStrictEqual(afterEscape, [false, 'color']);
   assert.deepStrictEqual(chosen, [true, '#178a3e'], 'a color chosen leaves it open');
   assert.deepStrictEqual(closed, [false, 'color']);
+});
+
+test('shown again with the same buttons it keeps them, and a slider being dragged keeps its place', async () => {
+  await select(true);
+  const result = await run(page, () => {
+    const on = sampleToolbar.button('on'),
+      slider = sampleToolbar.element.querySelector('input[type=range]');
+    on.click();
+    const kept = sampleToolbar.button('on') === on && on.getAttribute('aria-pressed');
+    const showLevel = level => {
+      sampleComponent.level = level;
+      showSampleComponent();
+      return slider.value;
+    };
+    slider.value = '70';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const whileDragged = showLevel(20);
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+    const letGo = showLevel(20);
+    sampleComponent.state = 'off';
+    showLevel(40);
+    return [kept, whileDragged, letGo];
+  });
+  assert.deepStrictEqual(result, ['true', '70', '20']);
 });
 
 test('it moves aside, or below, rather than cover what it keeps off', async () => {

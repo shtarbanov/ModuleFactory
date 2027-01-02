@@ -1,5 +1,5 @@
 /* The right-click menu module, on its sample: how tall its entries are and what they show, with
-   the mouse and on a touch screen, and its rows of icons. */
+   the mouse and on a touch screen, its rows of icons, and what it opens beside. */
 import assert from 'node:assert';
 import test from 'node:test';
 import { onSamplePage, run } from './samplePage.mjs';
@@ -113,4 +113,27 @@ test('the chosen icon of a row changes when hovered', async () => {
   await chosen.hover();
   assert.notStrictEqual(await background(), away);
   await page.keyboard.press('Escape');
+});
+
+test('told what to keep clear of it opens beside it, not over it', async () => {
+  const covered = await run(page, () => {
+    const heading = document.querySelector('#rightClickMenuSample h2');
+    heading.scrollIntoView({ block: 'center' });
+    const r = heading.getBoundingClientRect();
+    heading.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: r.left + 20,
+        clientY: r.top + r.height / 2
+      })
+    );
+    const m = document.querySelector('#sampleMenu').getBoundingClientRect();
+    return {
+      open: m.width > 0,
+      over: m.left < r.right && m.right > r.left && m.top < r.bottom && m.bottom > r.top
+    };
+  });
+  await page.keyboard.press('Escape');
+  assert.deepStrictEqual(covered, { open: true, over: false });
 });

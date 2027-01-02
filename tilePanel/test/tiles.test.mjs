@@ -162,3 +162,28 @@ test('a tile reached with the keyboard has a ring round it in the accent color',
   });
   assert.deepStrictEqual(ring, { onTile: true, outline: 'solid 2px', accent: true });
 });
+
+test('Left, Right, Home and End go through the tiles, round the end', async () => {
+  const count = await page.locator('#sampleTilePanel .tilePanelTile').count();
+  await page.locator('#sampleTilePanel .tilePanelTile').first().focus();
+  const places = [];
+  for (const key of [
+    'ArrowRight',
+    'ArrowRight',
+    'ArrowLeft',
+    'End',
+    'ArrowRight',
+    'ArrowLeft',
+    'Home'
+  ]) {
+    await page.keyboard.press(key);
+    places.push(
+      await run(page, () =>
+        [...document.querySelectorAll('#sampleTilePanel .tilePanelTile')].indexOf(
+          document.activeElement
+        )
+      )
+    );
+  }
+  assert.deepStrictEqual(places, [1, 2, 1, count - 1, 0, count - 1, 0]);
+});

@@ -5,7 +5,9 @@
      npm test -- --all              every one
    A change can affect a test file when it is in what the file uses: itself, its module's folder,
    the scripts it names and the samples of its module, every script these import, and for a test
-   on the page the page itself (PAGE_FILES), of whose samples only its module's. check.mjs runs them after the lint and the types.
+   on the page the page itself (PAGE_FILES), of whose samples only its module's. Another module that
+   only the page or a sample uses (the page's tooltips) is not counted: it has its own tests, so a
+   change to one module runs its tests, and those of the modules whose own scripts import it. check.mjs runs them after the lint and the types.
    A few files run at once, in one browser; each test has 5 seconds. A file where something ran out
    of time (a busy computer) runs again alone at the end, and that result counts. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -43,14 +45,17 @@ function scriptsNamed(file) {
 /* The module's folder a test file is for: what its test/ folder is in. */
 const moduleFolder = file => dirname(dirname(file));
 
-/* Every file test file `file` uses. */
+/* Every file test file `file` uses (but other modules only the page uses). */
 function usedBy(file) {
   const folder = moduleFolder(file),
     used = new Set(),
+    // the page's own scripts: its samples and helpers, and the Module Inspector but for its own tests
+    isPages = name => name.startsWith('host/') && !name.startsWith(folder + '/'),
     follow = name => {
       if (used.has(name)) return;
       used.add(name);
-      for (const to of scriptsNamed(name)) follow(to);
+      for (const to of scriptsNamed(name))
+        if (!isPages(name) || isPages(to) || to.startsWith(folder + '/')) follow(to);
     };
   follow(file);
   const isOnPage = used.has(dirname(file) + '/samplePage.mjs');
@@ -104,11 +109,12 @@ if (changed.includes('index.html')) {
 }
 const files = args.includes('--all')
   ? all
-  : all.filter(file =>
-      named.length
-        ? named.includes(basename(moduleFolder(file)))
-        : changed.some(name => usedBy(file).has(name) || name.startsWith(moduleFolder(file) + '/'))
-    );
+  : all.filter(file => {
+      const folder = moduleFolder(file);
+      if (named.length) return named.includes(basename(folder));
+      const used = usedBy(file);
+      return changed.some(name => used.has(name) || name.startsWith(folder + '/'));
+    });
 console.log(`tests: ${files.length} of ${all.length} files to run`);
 
 /* Runs these files, `atOnce` at a time: how many tests passed, and each failure. */

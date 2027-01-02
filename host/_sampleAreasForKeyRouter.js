@@ -1,8 +1,8 @@
 /* A sample of the key router (keyRouter/): a drawing (a place) whose
    square the arrow keys move while it has the keys, a toolbar over it (a passing area) whose
    buttons the Left and Right keys move between, and a panel beside it (a place) taking no keys.
-   A press on the drawing or the panel gives it the keys; a click on a toolbar button leaves them
-   on the drawing, but Tab into the toolbar gives them to it, and Tab out gives them back. Each
+   A press on the drawing or the panel gives it the keys; a click on a toolbar button, or Tab into
+   the toolbar, gives them to the toolbar, and Tab out of it or Escape gives them back. Each
    area's onKey gets the keys only while it has them. The line under it says who has the keys. */
 // @ts-check
 import { keyRouter } from '../keyRouter/keyRouter.js';
